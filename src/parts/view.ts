@@ -1,0 +1,29 @@
+/* 零件库的画面部分：React 组件。只有界面和整车的画面代码从这里导入 */
+import type { ComponentType } from "react";
+import type { Axle } from "../engine/index.ts";
+import type { P3 } from "./kit/geometry.ts";
+import type { Reading } from "./types.ts";
+
+export interface RigProps {
+  axle: Axle;
+  setting: number;
+  color: string;
+  /** 每帧调用，返回此刻的变形和受力 */
+  read: () => Reading;
+  /** 变形的画面放大倍数。只有 PartView.magnified 为真的零件才需要用它 */
+  magnify: number;
+}
+
+/** 一个零件在试验台上的样子 */
+export interface PartView {
+  /** 台架和装在上面的零件，原点在台面中心 */
+  Rig: ComponentType<RigProps>;
+  /** 真实变形太小、需要放大才看得见 */
+  magnified: boolean;
+  camera: { from: P3; at: P3 };
+  /** 原始与改后两套台架各放在哪里，标签放在哪里（相对台架） */
+  place: { a: P3; b: P3 };
+  tag: { a: P3; b: P3 };
+}
+export { arbView, Bar } from "./arb/view.tsx";
+export { springView } from "./spring/view.tsx";

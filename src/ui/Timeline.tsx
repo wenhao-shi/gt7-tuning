@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { DEG } from "../physics/car.ts";
-import { clock, duration, sample, timeAt, useCorner, useLab } from "../store.ts";
+import { DEG, sample } from "../engine/index.ts";
+import { clock, duration, timeAt, useCorner, useLab } from "./store.ts";
 
 const PHASES = ["直道制动", "入弯", "弯心", "出弯", "直道加速"];
 const pct = (x: number) => `${Math.round(Math.min(x, 1) * 100)}%`;

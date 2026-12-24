@@ -1,0 +1,32 @@
+import { expect, test } from "bun:test";
+import { antiRollBar, coilSpring, tyre, type ArbSpec, type SpringSpec } from "./index.ts";
+import { arbRate, arbState } from "./arb/law.ts";
+import { springRate, springState, wireOf } from "./spring/law.ts";
+
+const ARB: ArbSpec = { od: 0.035, wall: 0.0035, length: 1.19, mount: 0.35, arm: 0.21, width: 0.032, thick: 0.0095, steps: 6 };
+const SPRING: SpringSpec = { id: 0.06, active: 8, turns: 10 };
+
+test("防倾杆每升一档都更硬，软档靠刀片弯，硬档靠管扭", () => {
+  for (let i = 2; i <= ARB.steps; i++) expect(arbRate(ARB, i)).toBeGreaterThan(arbRate(ARB, i - 1));
+  expect(arbState(ARB, 1, 0.01).tubeShare).toBeLessThan(0.5);
+  expect(arbState(ARB, ARB.steps, 0.01).tubeShare).toBeGreaterThan(0.8);
+});
+test("防倾杆：管端转动加上刀片弯曲等于端头总位移", () => {
+  const s = arbState(ARB, 3, 0.01);
+  expect((s.twist / 2) * ARB.arm + s.bend).toBeCloseTo(0.01, 9);
+  expect(antiRollBar({ f: ARB, r: ARB }).law("f", 3)(0.01)).toBeCloseTo(s.force, 6);
+});
+test("弹簧：由刚度求出的钢丝直径，代回公式得到同样的刚度", () => {
+  for (const k of [160e3, 210e3, 380e3]) expect(springRate(SPRING, wireOf(SPRING, k)) / k).toBeCloseTo(1, 6);
+  expect(coilSpring(SPRING).law("f", 200)(0.05)).toBeCloseTo(10000, 6);
+});
+test("手动加载到最大也不会压并弹簧", () => {
+  for (const k of [160, 380]) {
+    const x = coilSpring(SPRING).bench.manual("f", k, 16);
+    expect(0.34 - x).toBeGreaterThan(springState(SPRING, k * 1000, x).solid);
+  }
+});
+test("轮胎负荷敏感：两侧载荷越不均，合计抓地越小", () => {
+  const { capacity } = tyre({ mu0: 1.5, fz0: 3500, sensitivity: 0.14, slipPeak: 0.14 });
+  expect(capacity(2000) + capacity(5000)).toBeLessThan(2 * capacity(3500));
+});

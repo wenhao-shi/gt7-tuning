@@ -1,0 +1,26 @@
+/** 出处登记处。新增资料先在这里登记，再在数值旁引用 */
+export const SOURCES = {
+  "iracing-amg-gt3": {
+    title: "iRacing Mercedes-AMG GT3 2020 手册 V9",
+    url: "https://s100.iracing.com/wp-content/uploads/2024/07/Mercedes-AMG-GT3-2020-Manual_V9.pdf",
+  },
+  "iracing-ford-gt3": {
+    title: "iRacing Ford GT GT3 手册",
+    url: "https://www.manualslib.com/manual/2121387/Ford-Gt-Gt3.html?page=17",
+  },
+  "optimumg-2": {
+    title: "OptimumG Springs & Dampers Tech Tip 2",
+    url: "https://optimumg.com/wp-content/uploads/2020/01/SpringsDampers_Tech_Tip_2.pdf",
+  },
+  "setup-genius": {
+    title: "Setup Genius: Ride Frequency",
+    url: "https://setupgenius.com.au/resources/glossary/ride-frequency",
+  },
+} as const;
+export type SourceId = keyof typeof SOURCES;
+
+/** assumed：没有出处，只保证量级合理 */
+export type Origin = SourceId | "assumed";
+/** 一组数值和它们的出处。漏标任何一个都无法通过类型检查 */
+export interface Sourced<T> { value: T; origin: Record<keyof T, Origin> }
+export const sourced = <T extends object>(value: T, origin: Record<keyof T, Origin>): Sourced<T> => ({ value, origin });

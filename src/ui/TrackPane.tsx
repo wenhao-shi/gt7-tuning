@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { TRACKS } from "../data/tracks.ts";
-import { trackFit, type CornerFit, type Factor } from "../physics/fit.ts";
-import { useLab } from "../store.ts";
-import { FACTOR } from "./explain.ts";
+import { trackFit, type CornerFit, type Factor } from "../engine/index.ts";
+import { FACTOR, TRACKS, type Corner } from "../library/index.ts";
+import { useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
 
 const word = (d: number) =>
@@ -11,7 +10,7 @@ const word = (d: number) =>
 const signed = (d: number) => `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(1)}`;
 
 function Bars({ corners, scale, selected, onSelect, full }: {
-  corners: CornerFit[]; scale: number; selected: number; onSelect?: (i: number) => void; full: boolean;
+  corners: CornerFit<Corner>[]; scale: number; selected: number; onSelect?: (i: number) => void; full: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   return (
@@ -45,8 +44,8 @@ function Bars({ corners, scale, selected, onSelect, full }: {
 const Num = ({ v }: { v: number }) => <span className="font-num py-0.5 text-xs">{signed(v)}</span>;
 
 export function TrackPane({ main }: { main: boolean }) {
-  const { a, b, trackIndex, cornerIndex, selectTrack, selectCorner, set } = useLab();
-  const fits = useMemo(() => TRACKS.map((t) => trackFit(a, b, t)), [a, b]);
+  const { cars, trackIndex, cornerIndex, selectTrack, selectCorner, set } = useLab();
+  const fits = useMemo(() => TRACKS.map((track) => ({ track, ...trackFit(cars.a, cars.b, track.corners) })), [cars]);
   const fit = fits[trackIndex];
   // 四条赛道共用一个刻度，切换赛道时柱高可以直接比较；下限避免微小差异被放大
   const scale = Math.max(4, ...fits.flatMap((f) => f.corners.map((c) => Math.abs(c.delta))));

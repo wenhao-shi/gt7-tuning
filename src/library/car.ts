@@ -1,0 +1,49 @@
+import type { Axle, Body } from "../engine/index.ts";
+import type { ArbSpec, SpringSpec, TyreSpec } from "../parts/index.ts";
+import { sourced, type Sourced } from "./source.ts";
+
+/** 一辆参考车的全部数据。换车就是换一份这样的表 */
+export interface CarSheet {
+  name: string;
+  /** 显示在界面底部的说明 */
+  note: string;
+  body: Sourced<Body>;
+  rollCenter: Sourced<Record<Axle, number>>;
+  arb: Record<Axle, Sourced<ArbSpec>>;
+  spring: Sourced<SpringSpec>;
+  tyre: Sourced<TyreSpec>;
+}
+
+const arbOrigin = {
+  od: "assumed", wall: "assumed", length: "assumed", mount: "assumed",
+  arm: "assumed", width: "assumed", thick: "assumed", steps: "iracing-amg-gt3",
+} as const;
+
+/** 虚构的前置后驱 GT3，前后双叉臂。说明见 docs/reference-car.md */
+export const GT3: CarSheet = {
+  name: "前置后驱 GT3",
+  note: "参考车是一辆虚构的前置后驱 GT3，含车手和燃油 1440 kg。防倾杆档位、弹簧范围来自 iRacing 的 GT3 手册，"
+    + "杆件尺寸、重心和轮胎是假设值。目前没有计入下压力、车身俯仰和轮胎压缩。",
+  body: sourced<Body>({
+    mass: 1440, wheelbase: 2.63,
+    // 由手册车宽 2.04 m 减去轮胎宽度估算
+    track: 1.7,
+    frontWeight: 0.48, cgHeight: 0.43, unsprung: 45,
+    rollInertia: 480, yawInertia: 2000, rollDamping: 19000, brakeFront: 0.7,
+  }, {
+    mass: "iracing-amg-gt3", wheelbase: "iracing-amg-gt3", track: "assumed",
+    frontWeight: "assumed", cgHeight: "assumed", unsprung: "assumed",
+    rollInertia: "assumed", yawInertia: "assumed", rollDamping: "assumed", brakeFront: "assumed",
+  }),
+  rollCenter: sourced({ f: 0.05, r: 0.08 }, { f: "assumed", r: "assumed" }),
+  // 尺寸是为了落在合理侧倾刚度范围而假设的。两轴的 length、mount、arm 须相同，悬挂硬点按同一组尺寸布置
+  arb: {
+    f: sourced<ArbSpec>({ od: 0.035, wall: 0.0035, length: 1.19, mount: 0.35, arm: 0.21, width: 0.032, thick: 0.0095, steps: 6 }, arbOrigin),
+    r: sourced<ArbSpec>({ od: 0.03, wall: 0.003, length: 1.19, mount: 0.35, arm: 0.21, width: 0.03, thick: 0.009, steps: 7 }, arbOrigin),
+  },
+  spring: sourced<SpringSpec>({ id: 0.06, active: 8, turns: 10 }, { id: "assumed", active: "assumed", turns: "assumed" }),
+  tyre: sourced<TyreSpec>(
+    { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180 },
+    { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed" },
+  ),
+};

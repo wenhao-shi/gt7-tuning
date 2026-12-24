@@ -1,18 +1,16 @@
 import { useState } from "react";
-import { G } from "../physics/car.ts";
-import type { AxleLoad } from "../physics/steady.ts";
-import { tireCapacity } from "../physics/tire.ts";
+import { G, type AxleLoad, type Law } from "../engine/index.ts";
 import { Key } from "./Timeline.tsx";
 
 const W = 306, H = 186, L = 40, R = 12, T = 12, B = 42, Y0 = 84;
 
 /** 整根轴的合计抓地，随左右载荷差增大而下降。以左右均分时为 100%。 */
-export function GripChart({ name, a, b }: { name: string; a: AxleLoad; b: AxleLoad }) {
+export function GripChart({ name, a, b, capacity }: { name: string; a: AxleLoad; b: AxleLoad; capacity: Law }) {
   const [hover, setHover] = useState<"a" | "b" | null>(null);
   const mean = (a.inner + a.outer) / 2;
   const max = Math.ceil(mean / G / 100) * 100;
   const grip = (kg: number) =>
-    ((tireCapacity(mean - kg * G) + tireCapacity(mean + kg * G)) / (2 * tireCapacity(mean))) * 100;
+    ((capacity(mean - kg * G) + capacity(mean + kg * G)) / (2 * capacity(mean))) * 100;
   const x = (kg: number) => L + (kg / max) * (W - L - R);
   const y = (p: number) => T + ((100 - p) / (100 - Y0)) * (H - T - B);
   const end = mean / G;

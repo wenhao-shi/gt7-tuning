@@ -1,50 +1,23 @@
 import { useMemo } from "react";
-import { ARB } from "../components/arb.ts";
-import { SPRING } from "../components/spring.ts";
-import { DEFAULT_SETUP, sameSetup, type Setup } from "../physics/car.ts";
-import { rideFrequency } from "../physics/rates.ts";
-import { useLab, type Item } from "../store.ts";
+import { assess, DEG, G, type Axle } from "../engine/index.ts";
+import { DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, sameSetup, VERDICT, type Control, type ItemId } from "../library/index.ts";
+import { settingOf } from "./bench.ts";
 import { BenchPanel } from "./BenchPanel.tsx";
-import { facts, REF_G, VERDICT } from "./explain.ts";
+import { REF_G } from "./explain.ts";
 import { GripChart } from "./GripChart.tsx";
+import { useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
 
-interface Control { key: keyof Setup; name: string; min: number; max: number; step: number; show: (s: Setup) => string; unit: string }
-const CONTROLS: Record<Item, Control[]> = {
-  arb: [
-    { key: "arbF", name: "前防倾杆", min: 1, max: ARB.f.steps, step: 1, show: (s) => `D${s.arbF}`, unit: "" },
-    { key: "arbR", name: "后防倾杆", min: 1, max: ARB.r.steps, step: 1, show: (s) => `D${s.arbR}`, unit: "" },
-  ],
-  spring: [
-    { key: "springF", name: "前弹簧", min: SPRING.min.f, max: SPRING.max.f, step: SPRING.step, show: (s) => String(s.springF), unit: "N/mm" },
-    { key: "springR", name: "后弹簧", min: SPRING.min.r, max: SPRING.max.r, step: SPRING.step, show: (s) => String(s.springR), unit: "N/mm" },
-  ],
-};
-const ITEM: Record<Item, { title: string; part: string }> = {
-  arb: { title: "防倾杆", part: "防倾杆" }, spring: { title: "自然频率", part: "弹簧" },
-};
-const PRESETS: Record<Item, { name: string; b: Partial<Setup> }[]> = {
-  arb: [
-    { name: "前硬后软", b: { arbF: 6, arbR: 1 } }, { name: "前软后硬", b: { arbF: 1, arbR: 7 } },
-    { name: "都硬", b: { arbF: 6, arbR: 7 } }, { name: "都软", b: { arbF: 1, arbR: 1 } },
-  ],
-  spring: [
-    { name: "前硬后软", b: { springF: 280, springR: 160 } }, { name: "前软后硬", b: { springF: 160, springR: 240 } },
-    { name: "都硬", b: { springF: 300, springR: 270 } }, { name: "都软", b: { springF: 160, springR: 160 } },
-  ],
-};
-
-function Slider({ c }: { c: Control }) {
+function Slider({ c, hz }: { c: Control; hz?: number }) {
   const { a, b, setValue } = useLab();
   const pos = (v: number) => (v - c.min) / (c.max - c.min);
-  const hz = c.key === "springF" ? "f" : c.key === "springR" ? "r" : null;
   return (
     <div>
       <div className="flex items-baseline justify-between">
         <label htmlFor={c.key} className="text-sm">{c.name}</label>
         <span className="text-xs text-dim">
-          原始 <span className="font-num">{c.show(a)}</span>
-          <span className="font-num ml-3 text-xl text-text">{c.show(b)}</span> {c.unit}
+          原始 <span className="font-num">{c.format(a[c.key])}</span>
+          <span className="font-num ml-3 text-xl text-text">{c.format(b[c.key])}</span> {c.unit}
         </span>
       </div>
       <div className="relative">
@@ -52,11 +25,11 @@ function Slider({ c }: { c: Control }) {
         <span className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-a" aria-hidden
           style={{ left: `calc(9px + (100% - 18px) * ${pos(a[c.key])})` }} />
         <input id={c.key} type="range" className="slider relative block" min={c.min} max={c.max} step={c.step}
-          value={b[c.key]} aria-valuetext={`${c.show(b)} ${c.unit}，原始 ${c.show(a)}`}
+          value={b[c.key]} aria-valuetext={`${c.format(b[c.key])} ${c.unit}，原始 ${c.format(a[c.key])}`}
           style={{ "--fill": "var(--color-b)", "--progress": `${pos(b[c.key]) * 100}%` } as React.CSSProperties}
           onChange={(e) => setValue(c.key, Number(e.target.value))} />
       </div>
-      {hz && <p className="-mt-1 mb-1 text-xs text-dim">自然频率 <span className="font-num text-text">{rideFrequency(b, hz).toFixed(2)}</span> Hz</p>}
+      {hz !== undefined && <p className="-mt-1 mb-1 text-xs text-dim">自然频率 <span className="font-num text-text">{hz.toFixed(2)}</span> Hz</p>}
     </div>
   );
 }
@@ -67,27 +40,27 @@ const diff = (d: number, digits: number, unit = "") => {
 };
 
 export function Side() {
-  const { a, b, item, focus, view, setBoth, setItem, adoptB } = useLab();
-  const A = useMemo(() => facts(a), [a]), B = useMemo(() => facts(b), [b]);
+  const { a, b, cars, item, focus, view, setBoth, setItem, adoptB } = useLab(), { controls, presets, derived, text } = ITEMS[item];
+  const A = useMemo(() => assess(cars.a, REF_G), [cars]), B = useMemo(() => assess(cars.b, REF_G), [cars]);
   const same = sameSetup(a, b), bench = focus === "bench" && view === "part";
   // 讲解用户改动更大的那根轴
-  const other: Item = item === "arb" ? "spring" : "arb";
-  const changed = (i: Item) => CONTROLS[i].some((c) => a[c.key] !== b[c.key]);
-  const mixed = changed(other), lead = mixed && !changed(item) ? other : item;
-  const move = (k: "F" | "R") => Math.abs(b[`${lead}${k}`] / a[`${lead}${k}`] - 1);
-  const front = move("F") >= move("R");
-  const ax = front ? "f" : "r", axName = front ? "前轴" : "后轴";
-  const dCap = ((front ? B.capF / A.capF : B.capR / A.capR) - 1) * 100;
-  const dTr = front ? B.transferF - A.transferF : B.transferR - A.transferR;
+  const changed = (i: ItemId) => ITEMS[i].controls.filter((c) => a[c.key] !== b[c.key]);
+  const others = ITEM_IDS.filter((i) => i !== item && changed(i).length > 0), own = changed(item).length > 0;
+  // 本项没有改动时，变化来自别的项，解释也跟着换
+  const lead = others.length && !own ? others[0] : item;
+  const partName = (i: ItemId) => ITEMS[i].partName;
+  const move = (x: Axle) => Math.abs(settingOf(b, lead, x) / settingOf(a, lead, x) - 1);
+  // 讲解改动更大的那根轴
+  const ax: Axle = move("f") >= move("r") ? "f" : "r", axName = ax === "f" ? "前轴" : "后轴";
+  const dCap = (B.capacity[ax] / A.capacity[ax] - 1) * 100, dTr = (B.transfer[ax] - A.transfer[ax]) / G;
+  const deg = (x: number) => `${(x / DEG).toFixed(2)}°`, kg = (n: number) => `${(n / G).toFixed(0)} kg`, hz = (x: number) => `${x.toFixed(2)} Hz`;
   const rows: [string, string, string, string][] = [
-    ["车身侧倾", `${A.roll.toFixed(2)}°`, `${B.roll.toFixed(2)}°`, diff(B.roll - A.roll, 2, "°")],
-    ["前轴载荷转移", `${A.transferF.toFixed(0)} kg`, `${B.transferF.toFixed(0)} kg`, diff(B.transferF - A.transferF, 0, " kg")],
-    ["后轴载荷转移", `${A.transferR.toFixed(0)} kg`, `${B.transferR.toFixed(0)} kg`, diff(B.transferR - A.transferR, 0, " kg")],
+    ["车身侧倾", deg(A.roll), deg(B.roll), diff((B.roll - A.roll) / DEG, 2, "°")],
+    ["前轴载荷转移", kg(A.transfer.f), kg(B.transfer.f), diff((B.transfer.f - A.transfer.f) / G, 0, " kg")],
+    ["后轴载荷转移", kg(A.transfer.r), kg(B.transfer.r), diff((B.transfer.r - A.transfer.r) / G, 0, " kg")],
     ["弯中极限", `${A.limit.toFixed(3)} g`, `${B.limit.toFixed(3)} g`, diff(B.limit - A.limit, 3, " g")],
-    ...(item === "spring" ? [
-      ["前自然频率", `${A.freqF.toFixed(2)} Hz`, `${B.freqF.toFixed(2)} Hz`, diff(B.freqF - A.freqF, 2)],
-      ["后自然频率", `${A.freqR.toFixed(2)} Hz`, `${B.freqR.toFixed(2)} Hz`, diff(B.freqR - A.freqR, 2)],
-    ] as [string, string, string, string][] : []),
+    ...(derived ? (["f", "r"] as const).map((x): [string, string, string, string] =>
+      [`${x === "f" ? "前" : "后"}自然频率`, hz(A[derived][x]), hz(B[derived][x]), diff(B[derived][x] - A[derived][x], 2)]) : []),
     ["弯中倾向", VERDICT[A.verdict], VERDICT[B.verdict], ""],
   ];
   return (
@@ -95,14 +68,14 @@ export function Side() {
       <section>
         {/* 窄屏没有左侧导航，在这里切换调校项 */}
         <div className="mb-4 grid grid-cols-2 gap-1.5 min-[1080px]:hidden" role="group" aria-label="调校项目">
-          {(["arb", "spring"] as const).map((i) => (
+          {ITEM_IDS.map((i) => (
             <button key={i} aria-pressed={i === item} onClick={() => setItem(i)}
-              className={`rounded py-2 text-sm ${i === item ? "bg-text text-ink" : "bg-raised hover:bg-line"}`}>{ITEM[i].title}</button>
+              className={`rounded py-2 text-sm ${i === item ? "bg-text text-ink" : "bg-raised hover:bg-line"}`}>{ITEMS[i].name}</button>
           ))}
         </div>
-        {CONTROLS[item].map((c) => <Slider key={c.key} c={c} />)}
+        {controls.map((c) => <Slider key={c.key} c={c} hz={derived && B[derived][c.axle]} />)}
         <div className="mt-2 grid grid-cols-4 gap-1.5">
-          {PRESETS[item].map((p) => (
+          {presets.map((p) => (
             <button key={p.name} onClick={() => setBoth({ ...b, ...p.b })}
               className="rounded bg-raised px-1 py-1.5 text-xs hover:bg-line">{p.name}</button>
           ))}
@@ -113,13 +86,13 @@ export function Side() {
           <button className="py-1 underline underline-offset-4 hover:text-text"
             onClick={() => { setBoth(DEFAULT_SETUP); adoptB(); }}>全部重置</button>
         </div>
-        {mixed && !bench && (
+        {others.length > 0 && !bench && (
           <p className="mt-3 rounded bg-raised px-3 py-2 text-xs leading-relaxed">
-            {ITEM[other].part}也改过（{CONTROLS[other].filter((c) => a[c.key] !== b[c.key]).map((c) => `${c.name[0]} ${c.show(a)} → ${c.show(b)}`).join("，")}），
-            {changed(item) ? "下面是两项合在一起的结果。" : `${ITEM[item].part}没有改动，下面的变化全部来自${ITEM[other].part}。`}
+            {others.map((i) => `${partName(i)}（${changed(i).map((c) => `${c.name[0]} ${c.format(a[c.key])} → ${c.format(b[c.key])}`).join("，")}）`).join("、")}也改过，
+            {own ? "下面是合在一起的结果。" : `${partName(item)}没有改动，下面的变化全部来自${others.map(partName).join("和")}。`}
             <button className="ml-1 underline underline-offset-4 hover:text-white"
-              onClick={() => setBoth({ ...b, ...Object.fromEntries(CONTROLS[other].map((c) => [c.key, a[c.key]])) })}>
-              只看{ITEM[item].part}
+              onClick={() => setBoth({ ...b, ...Object.fromEntries(others.flatMap((i) => ITEMS[i].controls).map((c) => [c.key, a[c.key]])) })}>
+              只看{partName(item)}
             </button>
           </p>
         )}
@@ -152,14 +125,12 @@ export function Side() {
         <h2 className="text-sm font-semibold">为什么</h2>
         <ol className="mt-2 list-decimal space-y-2.5 pl-4 text-sm leading-relaxed marker:text-dim">
           <li>
-            {lead === "arb"
-              ? "车身侧倾时，左右车轮一高一低，带着两片刀片反向摆动，把扭力管拧紧。刀片立得越直，杆越硬，侧倾就越小："
-              : "车身侧倾时，外侧弹簧压短、内侧伸长。弹簧越硬，同样的力压得越少，侧倾就越小："}
-            {A.roll.toFixed(2)}° → {B.roll.toFixed(2)}°。
+            {ITEMS[lead].text.why}
+            {deg(A.roll)} → {deg(B.roll)}。
           </li>
           <li>
-            {lead === "arb" && item === "arb" ? "前后两根杆" : "前后弹簧和防倾杆"}共同抵抗侧倾，哪根轴更硬，哪根轴分担更多。前轴分担的比例：
-            {A.share.toFixed(0)}% → {B.share.toFixed(0)}%。
+            {lead === item ? text.together : "前后弹簧和防倾杆"}共同抵抗侧倾，哪根轴更硬，哪根轴分担更多。前轴分担的比例：
+            {(A.frontRollShare * 100).toFixed(0)}% → {(B.frontRollShare * 100).toFixed(0)}%。
           </li>
           <li>
             {same || Math.abs(dTr) < 1
@@ -172,13 +143,12 @@ export function Side() {
               : B.verdict === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
           </li>
         </ol>
-        <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} /></div>
+        <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} capacity={cars.a.tyre.capacity} /></div>
       </section>
 
       </>}
       <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-dim">
-        参考车是一辆虚构的前置后驱 GT3，含车手和燃油 1440 kg。防倾杆档位、弹簧范围来自 iRacing 的 GT3 手册，
-        杆件尺寸、重心和轮胎是假设值。目前没有计入下压力、车身俯仰和轮胎压缩。GT7 用级数和自然频率表示同样的设定。
+        {GT3.note}{text.game}
       </p>
     </aside>
   );

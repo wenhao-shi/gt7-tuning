@@ -1,7 +1,11 @@
-import { EXAGGERATION, useCorner, useLab, type Item, type View } from "../store.ts";
-import { MotionScene } from "../scene/MotionScene.tsx";
-import { PartScene } from "../scene/PartScene.tsx";
-import { headline } from "./explain.ts";
+import { useMemo } from "react";
+import { assess } from "../engine/index.ts";
+import { ITEM_IDS, ITEMS, MENU, sameSetup } from "../library/index.ts";
+import { VIEWS as PART_VIEWS } from "../assembly/view.ts";
+import { headline, REF_G } from "./explain.ts";
+import { MotionScene } from "./MotionScene.tsx";
+import { PartScene } from "./PartScene.tsx";
+import { EXAGGERATION, useCorner, useLab, type View } from "./store.ts";
 import { Side } from "./Side.tsx";
 import { Key, Timeline } from "./Timeline.tsx";
 import { TrackPane } from "./TrackPane.tsx";
@@ -9,14 +13,8 @@ import { TrackPane } from "./TrackPane.tsx";
 const VIEWS: { id: View; name: string }[] = [
   { id: "part", name: "零件" }, { id: "motion", name: "动态" }, { id: "track", name: "赛道" },
 ];
-const GROUPS = [
-  { name: "悬挂", items: ["车身高度", "防倾杆", "阻尼比", "自然频率", "外倾角", "束角"] },
-  { name: "差速器" }, { name: "空力" }, { name: "变速箱" }, { name: "制动" },
-  { name: "转向" }, { name: "动力与重量" }, { name: "轮胎" },
-];
-
-/** 已经做好的调校项 */
-const READY: Record<string, Item> = { 防倾杆: "arb", 自然频率: "spring" };
+/** 已经做好的调校项，按名称查 */
+const READY = Object.fromEntries(ITEM_IDS.map((i) => [ITEMS[i].name, i]));
 
 function Nav() {
   const { item, setItem } = useLab();
@@ -24,7 +22,7 @@ function Nav() {
     <nav className="nav overflow-y-auto px-4 py-5 text-sm" style={{ gridArea: "nav" }} aria-label="调校项目">
       <p className="mb-6 leading-snug font-semibold">GT7<br />调校实验室</p>
       <ul className="space-y-3">
-        {GROUPS.map((g) => (
+        {MENU.map((g) => (
           <li key={g.name}>
             <span className={g.items ? "" : "text-dim"}>{g.name}</span>
             {g.items && (
@@ -58,7 +56,7 @@ const Chip = ({ on, children, ...p }: React.ComponentProps<"button"> & { on: boo
 
 function StageControls({ view }: { view: View }) {
   const { focus, item, bench, camera, exaggerate, set } = useLab();
-  const onBench = view === "part" && focus === "bench";
+  const onBench = view === "part" && focus === "bench", { text, part } = ITEMS[item], { magnified } = PART_VIEWS[part];
   if (view === "track") return null;
   return (
     <div className="absolute inset-x-6 bottom-4 flex flex-wrap items-center gap-1.5">
@@ -70,10 +68,10 @@ function StageControls({ view }: { view: View }) {
       ))}
       <span className="ml-auto rounded bg-ink/80 px-2 py-1.5 text-xs">
         {view === "motion" ? "两车的方向盘、刹车和油门完全相同"
-          : onBench ? (item === "arb" ? (bench.follow ? "两根杆各按自己的整车侧倾受力" : "两根杆的两端移动同样的距离，看谁更费力") : (bench.follow ? "外侧车轮的弹簧，各按自己的侧倾受力" : "两根弹簧压同样的力，看谁缩得多"))
-          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : item === "spring" ? "红色为改后的弹簧，和原始的粗细对比请看单件试验台" : focus !== "car" ? "半透明蓝杆是原始设定的参照，没有装在车上" : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
+          : onBench ? (bench.follow ? text.bench.follow : text.bench.manual)
+          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
       </span>
-      {!(onBench && item === "spring") && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>
+      {(!onBench || magnified) && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>
         {onBench ? `变形放大 ×${EXAGGERATION}` : exaggerate ? `侧倾放大 ×${EXAGGERATION}` : "侧倾真实比例"}
       </Chip>}
     </div>
@@ -81,7 +79,8 @@ function StageControls({ view }: { view: View }) {
 }
 
 export function App() {
-  const { a, b, view, item, set } = useLab();
+  const { a, b, cars, view, item, set } = useLab();
+  const title = useMemo(() => headline(assess(cars.a, REF_G), assess(cars.b, REF_G), sameSetup(a, b)), [cars, a, b]);
   const corner = useCorner();
   const minis = VIEWS.filter((v) => v.id !== view);
   // 三个画面始终挂载，只换位置，切换时 3D 场景不用重建
@@ -92,7 +91,7 @@ export function App() {
   };
   return (
     <main className="lab">
-      <title>{`${item === "arb" ? "防倾杆" : "自然频率"} | GT7 调校实验室`}</title>
+      <title>{`${ITEMS[item].name} | GT7 调校实验室`}</title>
       <Nav />
       {VIEWS.map(({ id, name }) => {
         const main = id === view;
@@ -106,7 +105,7 @@ export function App() {
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-ink to-transparent" />
                 <header className="pointer-events-none absolute inset-x-6 top-5 flex items-start justify-between gap-6">
                   <h1 className="text-lg leading-snug font-semibold text-balance sm:text-2xl" aria-live="polite">
-                    {headline(a, b)}
+                    {title}
                   </h1>
                   <p className="flex shrink-0 gap-4 pt-2 text-xs"><Key which="a" /><Key which="b" /></p>
                 </header>
