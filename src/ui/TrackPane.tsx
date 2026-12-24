@@ -28,7 +28,7 @@ function useFits(cars: { a: CarModel; b: CarModel }, index: number): (Fit | unde
   return TRACKS.map((_, i) => (i === index ? now : rest.cars === cars ? rest.fits[i] : undefined));
 }
 
-const Off = ({ children }: { children: React.ReactNode }) => <span className="text-xs text-warn">{children}</span>;
+const Off = ({ children }: { children: React.ReactNode }) => <span className="text-xs leading-4 text-warn">{children}</span>;
 
 function Bars({ corners, scale, selected, onSelect, full }: {
   corners: CornerFit<Corner>[]; scale: number; selected: number; onSelect?: (i: number) => void; full: boolean;
@@ -72,11 +72,11 @@ export function TrackPane({ main }: { main: boolean }) {
   const { cars, trackIndex, cornerIndex, selectTrack, selectCorner, set } = useLab();
   const fits = useFits(cars, trackIndex), fit = fits[trackIndex]!, track = TRACKS[trackIndex], total = trackWord(fit);
   // 刻度固定，切换赛道、拖动滑块时柱高都可以直接比较。只有差别特别大时才放宽
-  const scale = Math.max(5, ...fit.corners.map((c) => Math.abs(c.delta)));
+  const scale = Math.max(4, ...fit.corners.map((c) => Math.abs(c.delta)));
   if (!main)
     return (
       <div className="flex h-full flex-col px-4 pt-9 pb-3">
-        <p className="text-sm">{track.name}：{total.verdict}{total.off && <span className="text-xs text-warn">　{total.off}</span>}</p>
+        <p className="text-sm"><span className="mr-3 inline-block">{track.name}：{total.verdict}</span><span className="inline-block"><Off>{total.off}</Off></span></p>
         <div className="@container mt-1 min-h-0 flex-1">
           <Bars corners={fit.corners} scale={scale} selected={cornerIndex} full={false} />
         </div>
@@ -88,7 +88,7 @@ export function TrackPane({ main }: { main: boolean }) {
     .filter(([, v]) => Math.abs(v) >= 0.05)
     .sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto px-6 pt-24 pb-5">
+    <div className="flex h-full flex-col gap-3 overflow-y-auto px-6 pt-24 pb-5">
       <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="选择赛道">
         {TRACKS.map((t, i) => {
           const f = fits[i], w = f && trackWord(f);
@@ -96,12 +96,12 @@ export function TrackPane({ main }: { main: boolean }) {
             className={`rounded px-3 py-2 text-left ${i === trackIndex ? "bg-raised" : "hover:bg-panel"}`}>
             <span className="block font-semibold">{t.name}</span>
             <span className="block text-xs">{w ? w.verdict : "计算中…"}</span>
-            <span className="block min-h-4"><Off>{w?.off}</Off></span>
             <span className="mt-0.5 block text-xs text-dim">{t.trait}</span>
+            <span className="mt-0.5 block h-4 leading-4"><Off>{w?.off}</Off></span>
           </button>;
         })}
       </div>
-      <div className="flex min-h-56 flex-1 flex-col">
+      <div className="flex min-h-52 flex-1 flex-col">
         <div className="mb-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-dim">
           <span className="flex items-center gap-1.5"><Key which="b" label={false} />向上：改后更适合</span>
           <span className="flex items-center gap-1.5"><Key which="a" label={false} />向下：原始更适合</span>
@@ -112,14 +112,10 @@ export function TrackPane({ main }: { main: boolean }) {
         </div>
       </div>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-line pt-3">
-        <div className="min-w-0 text-sm">
-          <h3 className="font-semibold">{sel.corner.name}：{cornerWord(sel)}</h3>
-          {sel.runoff && (
-            <p className="mt-1">
-              <span className="text-warn">{runoffNote(sel)}。</span>
-              {sum > 0.05 && `单看下面几项是 ${signed(sum)}，但路都留不住，不算更适合。`}
-            </p>
-          )}
+        <div className="min-w-0 flex-1 basis-72 text-sm">
+          <h3 className="mr-3 inline-block font-semibold">{sel.corner.name}：{cornerWord(sel)}</h3>
+          {sel.runoff && <span className="text-warn">{runoffNote(sel)}</span>}
+          {sel.runoff && sum > 0.05 && <p className="mt-1">单看下面几项是 {signed(sum)}，但路都留不住，不算更适合。</p>}
           {parts.length === 0 ? (
             <p className="mt-1 text-dim">两套设定在这个弯没有差别。</p>
           ) : (
@@ -132,7 +128,7 @@ export function TrackPane({ main }: { main: boolean }) {
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-dim">1 分约等于 1% 的过弯抓地，只用来比较两套设定。换算和弯道数据都是估计值，不代表圈速。</p>
+          <p className="mt-2 text-xs text-dim">1 分约等于 1% 的过弯抓地。换算和弯道数据都是估计值，不代表圈速。还没有计入下压力和车高，会低估加硬的好处。</p>
         </div>
         <button onClick={() => set({ view: "motion" })}
           className="shrink-0 rounded bg-text px-4 py-2 text-sm font-semibold text-ink hover:bg-white">
