@@ -9,8 +9,6 @@ import { CORNERS, LoadArrows, Shell, Wheel } from "../assembly/view.ts";
 import { Studio } from "./PartScene.tsx";
 import { clock, EXAGGERATION, useLab } from "./store.ts";
 
-const HALF_WIDTH = 6;
-
 /** 平面坐标 (x, y) → 三维 (x, 0, -y) */
 function ribbon(path: TrackPath, from: number, to: number, y: number, dash?: number) {
   const pos: number[] = [], idx: number[] = [];
@@ -30,14 +28,14 @@ function ribbon(path: TrackPath, from: number, to: number, y: number, dash?: num
 
 function Road({ path }: { path: TrackPath }) {
   const layers = useMemo(() => {
-    const w = HALF_WIDTH;
+    const w = path.halfWidth, k = w + path.kerb;
     return [
       { g: ribbon(path, -w, w, 0), c: "#1B2029" },
       { g: ribbon(path, w - 0.22, w, 0.01), c: "#AEB6C5" },
       { g: ribbon(path, -w, -w + 0.22, 0.01), c: "#AEB6C5" },
       // 路肩用灰白相间，红蓝只留给两套设定
-      { g: ribbon(path, w, w + 0.9, 0.01, 2), c: "#6F7888" },
-      { g: ribbon(path, -w - 0.9, -w, 0.01, 2), c: "#6F7888" },
+      { g: ribbon(path, w, k, 0.01, 2), c: "#6F7888" },
+      { g: ribbon(path, -k, -w, 0.01, 2), c: "#6F7888" },
     ];
   }, [path]);
   useEffect(() => () => layers.forEach((l) => l.g.dispose()), [layers]);
