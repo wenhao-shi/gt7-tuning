@@ -40,7 +40,8 @@ const cornerOf = (t: number, c: number): Corner => TRACKS[t].corners[c];
 export const useLab = create<State>((set, get) => {
   const rerun = (p: Partial<State>) => {
     const s = { ...get(), ...p };
-    const cars = p.a || p.b ? { a: buildCar(s.a), b: buildCar(s.b) } : s.cars;
+    // 没改的那辆车沿用，引擎才能沿用它已经算过的过弯结果
+    const cars = p.a || p.b ? { a: p.a ? buildCar(s.a) : s.cars.a, b: p.b ? buildCar(s.b) : s.cars.b } : s.cars;
     set({ ...p, cars, cmp: compare(cars.a, cars.b, cornerOf(s.trackIndex, s.cornerIndex)) });
   };
   const b: Setup = { ...DEFAULT_SETUP, "arb.f": 6 }, cars = { a: buildCar(DEFAULT_SETUP), b: buildCar(b) };

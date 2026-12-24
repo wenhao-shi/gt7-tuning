@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { assess } from "../engine/index.ts";
 import { ITEM_IDS, ITEMS, MENU, sameSetup } from "../library/index.ts";
 import { VIEWS as PART_VIEWS } from "../assembly/view.ts";
-import { headline, REF_G } from "./explain.ts";
+import { benchHeadline, headline, REF_G } from "./explain.ts";
 import { MotionScene } from "./MotionScene.tsx";
 import { PartScene } from "./PartScene.tsx";
 import { EXAGGERATION, useCorner, useLab, type View } from "./store.ts";
@@ -79,8 +79,11 @@ function StageControls({ view }: { view: View }) {
 }
 
 export function App() {
-  const { a, b, cars, view, item, set } = useLab();
-  const title = useMemo(() => headline(assess(cars.a, REF_G), assess(cars.b, REF_G), sameSetup(a, b)), [cars, a, b]);
+  const { a, b, cars, view, item, focus, bench: { axle }, set } = useLab(), onBench = view === "part" && focus === "bench";
+  const title = useMemo(() => {
+    const A = assess(cars.a, REF_G), B = assess(cars.b, REF_G);
+    return onBench ? benchHeadline(A, B, a, b, item, axle) : headline(A, B, sameSetup(a, b));
+  }, [cars, a, b, onBench, item, axle]);
   const corner = useCorner();
   const minis = VIEWS.filter((v) => v.id !== view);
   // 三个画面始终挂载，只换位置，切换时 3D 场景不用重建
