@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "@fontsource/b612-mono/latin-400.css";
+
+@theme {
+  --color-ink: #0b0d12;
+  --color-panel: #14171f;
+  --color-raised: #1d222c;
+  --color-line: #2a303c;
+  --color-text: #f2f4f8;
+  --color-dim: #98a1b3;
+  --color-a: #3d7bff;
+  --color-b: #ff3b46;
+  --color-warn: #ffb020;
+  --font-sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-num: "B612 Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body { background: var(--color-ink); color: var(--color-text); font-family: var(--font-sans); }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+}
+
+@layer components {
+  .lab {
+    display: grid;
+    height: 100dvh;
+    min-height: 700px;
+    grid-template: "nav main side" minmax(0, 1fr) "nav time side" auto "nav m1 side" 25% / 148px minmax(0, 1fr) 348px;
+    gap: 1px;
+    background: var(--color-line);
+  }
+  .lab > * { background: var(--color-ink); min-width: 0; min-height: 0; }
+  .minis { grid-area: m1; }
+  .pane { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+
+  @media (width < 1080px) {
+    .lab {
+      height: auto;
+      grid-template: "main" 58dvh "time" auto "m1" 190px "side" auto / minmax(0, 1fr);
+    }
+    .lab > .nav { display: none; }
+  }
+
+  /* 滑块：填充段由 --progress 驱动，Firefox 用自带的 progress 伪元素 */
+  .slider {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 2.25rem;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .slider::-webkit-slider-runnable-track {
+    block-size: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--fill) var(--progress), #6b7485 var(--progress));
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin-block-start: -7px;
+    border-radius: 50%;
+    border: 3px solid var(--color-ink);
+    outline: 2px solid var(--fill);
+    background: var(--fill);
+  }
+  .slider::-moz-range-track { block-size: 4px; border-radius: 2px; background: #6b7485; }
+  .slider::-moz-range-progress { block-size: 4px; border-radius: 2px; background: var(--fill); }
+  .slider::-moz-range-thumb {
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: 50%;
+    border: 3px solid var(--color-ink);
+    outline: 2px solid var(--fill);
+    background: var(--fill);
+  }
+  .slider:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; border-radius: 4px; }
+}
