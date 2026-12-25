@@ -29,7 +29,7 @@ export const damper = (spec: DamperSpec): Part<"damper"> => ({
         title: "动得越快，力越大", caption: "活塞速度（mm/s），纵轴为力（kN）", sides: ["回弹", "压缩"],
         x: { min: -300, max: 300, tick: 100, unit: "mm/s", scale: 1e3 }, y: { name: "阻尼力", min: -8, max: 8, tick: 4, unit: "kN", scale: 1e-3 },
       },
-      wide: { x: { min: -1200, max: 1200, tick: 400, unit: "mm/s", scale: 1e3 }, y: { min: -30, max: 30, tick: 10, unit: "kN", scale: 1e-3 } },
+      wide: { x: { min: -2000, max: 2000, tick: 1000, unit: "mm/s", scale: 1e3 }, y: { min: -15, max: 15, tick: 5, unit: "kN", scale: 1e-3 } },
       facts: [
         { name: "慢速压缩", value: rate(law(slow) / slow) },
         { name: "慢速回弹", value: rate(-law(-slow) / slow) },
