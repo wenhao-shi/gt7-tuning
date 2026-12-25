@@ -4,7 +4,6 @@
 @theme {
   --color-ink: #000000;
   --color-panel: #14171f;
-  --color-raised: #1d222c;
   --color-line: #2a303c;
   --color-text: #f2f4f8;
   --color-dim: #98a1b3;
@@ -149,6 +148,7 @@
   .slider .read > :first-child { flex: 1; font-size: 15px; }
   .slider .read em { white-space: nowrap; }
   .slider .read > :first-child em { display: block; }
+  .slider .read > :first-child .idle { color: rgb(255 255 255 / 0.9); }
   .slider .read s { font-size: 16px; }
   .slider .read b { font-size: 28px; font-weight: 650; line-height: 1.1; }
   .track { --thumb: 34px; position: relative; display: block; height: 34px; }
@@ -170,11 +170,14 @@
   /* 右边 */
   .balance { min-height: 0; overflow-y: auto; padding: 12px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.3) transparent; }
   .balance table { width: 100%; table-layout: fixed; }
-  .balance thead td { width: 56px; }
+  .balance thead td { width: 60px; }
   .balance th { text-align: left; font-size: 15px; font-weight: 600; white-space: nowrap; padding: 2px 0 2px 8px; }
   .balance th em { display: block; font-size: 11px; }
   .cell { width: 100%; padding: 8px; border-radius: 16px; text-align: left; line-height: 1.35; }
   .cell:hover { background: rgb(255 255 255 / 0.08); }
+  /* 标题点名的那一格：只画一圈，不填色，和选中的格子分得开 */
+  .cell[data-most] { outline: 2px solid rgb(255 255 255 / 0.85); outline-offset: -2px; }
+  .cell[data-most]:focus-visible { outline-width: 4px; outline-offset: -4px; }
   .cell strong { display: block; font-size: clamp(14px, 1.15vw, 17px); font-weight: 650; white-space: nowrap; }
   .balance td { vertical-align: top; }
   .shift { white-space: nowrap; }
@@ -189,7 +192,7 @@
   .dot { position: absolute; top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
   .dot[data-which="a"] { background: #4a9dff; box-shadow: 0 0 5px 1px var(--color-a), 0 0 14px 2px var(--color-a); }
   .dot[data-which="b"] { background: #ff5a72; box-shadow: 0 0 6px 1px var(--color-b), 0 0 16px 3px var(--color-b); }
-  .ends { display: flex; justify-content: space-between; padding: 4px 8px 0 64px; font-size: 12px; color: rgb(255 255 255 / 0.68); }
+  .ends { display: flex; justify-content: space-between; padding: 4px 8px 0 68px; font-size: 12px; color: rgb(255 255 255 / 0.68); }
   .ends.brief { display: none; }
   .balance .explain { padding: 8px 8px 4px; }
 
@@ -235,12 +238,12 @@
   .right { container: right / inline-size; }
   @container right (width < 394px) {
     .balance { padding: 8px; }
-    .balance thead td { width: 48px; }
+    .balance thead td { width: 53px; }
     .balance th { padding-left: 4px; font-size: 14px; }
     .cell { padding: 7px 6px; }
     .cell strong { font-size: 14px; }
     .wordy { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-    .ends { padding-left: 54px; font-size: 11px; }
+    .ends { padding-left: 59px; font-size: 11px; }
     .ends.brief { display: flex; }
   }
   /* 矮窗口：滑块排紧一点，少滚动 */

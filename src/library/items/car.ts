@@ -110,14 +110,15 @@ export const ballast: TuningItem = {
   id: "ballast", name: "配重", gt7: "配重 Ballast、配重位置 Ballast Positioning", group: "more", part: "ballast", glow: ["ballast"],
   controls: [
     { key: "ballast.mass", name: "配重", min: 0, max: 200, step: 5, unit: "kg", format: String },
-    { key: "ballast.position", name: "位置", min: -50, max: 50, step: 5, unit: "", format: (v) => (v ? `${v < 0 ? "前" : "后"} ${Math.abs(v)}` : "正中") },
+    { key: "ballast.position", name: "位置", min: -50, max: 50, step: 5, unit: "", format: (v) => (v ? `${v < 0 ? "前" : "后"} ${Math.abs(v)}` : "正中"),
+      needs: { key: "ballast.mass", why: "先加配重，位置才有作用" } },
   ],
   presets: [
     { name: "100 kg 放最前", b: { "ballast.mass": 100, "ballast.position": -50 }, lesson: "前轮负担变重，中速弯和高速弯的弯中更容易转向不足" },
     { name: "100 kg 放最后", b: { "ballast.mass": 100, "ballast.position": 50 }, lesson: "弯中更容易转向过度；入弯反而更容易转向不足，因为前轮变轻，刹车却没有少分" },
     { name: "200 kg 放正中", b: { "ballast.mass": 200, "ballast.position": 0 }, lesson: "每个弯的极限都变低，加速明显变慢" },
   ],
-  start: { corner: "fast", phase: "mid" }, measures: ["mass", "frontWeight"],
+  start: { corner: "fast", phase: "mid" }, measures: ["mass", "frontWeight", "accel"],
   text: {
     change: "加重量，车在弯里和直道都变慢。放在后面，弯中更容易转向过度，入弯却更容易转向不足。放在前面大致反过来。",
     why: "重量压得越多，那一头的轮胎抓地也多，但多得不够抵消它自己，所以弯中那一头先滑。入弯相反：前后刹车的比例没有跟着变，变轻的那一头先不够用。",

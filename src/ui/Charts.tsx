@@ -83,6 +83,8 @@ function Figures({ a, b }: { a: BumpRun; b: BumpRun }) {
     <dl className="measures">
       {BUMP_FIGURES.map(({ id, of }) => {
         const { name, unit, digits } = MEASURES[id], is = of(b);
+        // 粗糙路面没有尽头，原始的车也不会停下来，这一行说明不了什么
+        if (is === undefined && of(a) === undefined) return null;
         return <div key={id}><dt>{name}</dt><dd>{is !== undefined && <s>{text(of(a), digits)}</s>}<b>{text(is, digits)}</b>{is !== undefined && <em>{unit}</em>}</dd></div>;
       })}
     </dl>

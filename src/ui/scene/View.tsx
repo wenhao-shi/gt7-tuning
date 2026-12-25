@@ -11,7 +11,7 @@ const AIM: [number, number, number] = [0, 0.4, 0];
 const NEED = { w: 4.8, h: 3.3 }, NEED_NARROW = 5;
 
 /** 面板占掉四边以后剩下的那块，单位 px。面板没量好之前都是 0 */
-export interface Free { left: number; right: number; top: number; bottom: number }
+interface Free { left: number; right: number; top: number; bottom: number }
 export function freeOf(el: HTMLElement | null | undefined): Free {
   const px = (side: string) => parseFloat(el?.style.getPropertyValue(`--free-${side}`) ?? "") || 0;
   return { left: px("left"), right: px("right"), top: px("top"), bottom: px("bottom") };

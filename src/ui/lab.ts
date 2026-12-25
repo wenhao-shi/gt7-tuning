@@ -9,7 +9,7 @@ import { revive } from "./job.ts";
  * 新界面的全部状态。三维画面、图表、表格和试验台都只从这里读，互相不认识。
  * 每帧变化的东西（播放到哪里）不在这里，见 playback.ts。
  */
-export type Mode = "corner" | "bump";
+type Mode = "corner" | "bump";
 export interface Lab {
   /** 滑块的位置。看颠簸时在后台计算，它会比 now 早一点 */
   setup: Setup;
@@ -24,6 +24,8 @@ export interface Lab {
   bump: number;
   /** 平衡表里选中的那一格。在进度条上拖动以后不再停在格子上，就是 undefined */
   phase?: Phase;
+  /** 选中的那一格是玩家自己点的。自己点的，标题就一直说它 */
+  picked?: boolean;
   /** 每次 open、show、showBump 加一。播放时钟看到它变了就跳过去，所以再点一次同一格也有反应 */
   visit: number;
   /** 正在看哪根轴的试验台，不看就是 undefined */
@@ -36,7 +38,7 @@ export interface Lab {
   /** 换调校项，并停到变化最明显的地方 */
   open(item: ItemId): void;
   /** 平衡表的一格 */
-  show(corner: number, phase: Phase): void;
+  show(corner: number, phase: Phase, picked?: boolean): void;
   showBump(bump: number): void;
   set(p: Partial<Pick<Lab, "bench" | "hideBody" | "phase">>): void;
 }
@@ -68,8 +70,8 @@ export const useLab = create<Lab>((set, get) => {
       const keys: SetupKey[] | undefined = item && ITEMS[item].controls.map((c) => c.key);
       put(keys ? { ...get().setup, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_SETUP[k]])) } : DEFAULT_SETUP);
     },
-    open: (item) => visit({ item, bench: undefined, ...startOf(item) }),
-    show: (corner, phase) => visit({ mode: "corner", corner, phase }),
+    open: (item) => visit({ item, bench: undefined, picked: false, ...startOf(item) }),
+    show: (corner, phase, picked = false) => visit({ mode: "corner", corner, phase, picked }),
     showBump: (bump) => visit({ mode: "bump", bump, phase: undefined }),
     set,
   };
