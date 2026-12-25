@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { Axle } from "../engine/index.ts";
-import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type MeasureId, type SetupKey, type TuningItem } from "../library/index.ts";
+import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type MeasureId, type TuningItem } from "../library/index.ts";
 import { measure, type Solved } from "../assembly/index.ts";
 import { Glass } from "./Glass.tsx";
 import { useLab } from "./lab.ts";
+import { presetOf, settingsOf } from "./presets.ts";
 import { link } from "./share.ts";
-import { bumpLine, cornerLine, num, sourceLine } from "./words.ts";
+import { bumpLine, cornerLine, figureLine, KERB, num, shiftOf, sourceLine, steadyBump } from "./words.ts";
 
 const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digits);
 
@@ -13,10 +14,13 @@ const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digi
 function Result() {
   const { setup, base, now, item, mode, corner, bump, phase = "mid" } = useLab(), source = sourceLine(item, setup);
   const worst = (x: Solved) => { const { variation: v } = x.bump(bump); return Math.max(v[1], v[3]) * 100; };
-  const line = sameSetup(now.setup, DEFAULT_SETUP) ? "拖动滑块，看车怎么变"
-    : mode === "bump" ? bumpLine(BUMPS[bump].name, worst(base), worst(now))
-    : cornerLine(`${CORNERS[corner].name}${PHASE[phase]}`, base.table[corner].cells[phase], now.table[corner].cells[phase]);
-  return <div className="result" role="status"><h2>{line}</h2>{source && <p>{source}</p>}</div>;
+  const where = mode === "bump" ? BUMPS[bump].name : `${CORNERS[corner].name}${PHASE[phase]}`, cells = [base, now].map((x) => x.table[corner].cells[phase]);
+  const line = mode === "bump" ? bumpLine(where, worst(base), worst(now)) : cornerLine(where, cells[0], cells[1]);
+  const quiet = mode === "bump" ? steadyBump(worst(base), worst(now)) : shiftOf(cells[0].balance, cells[1].balance).toward === "none";
+  const { measures }: TuningItem = ITEMS[item];
+  const other = quiet ? figureLine(measures.filter((id) => mode === "corner" || !KERB[id]).map((id) => ({ id, a: measure(base, id), b: measure(now, id) }))) : undefined;
+  if (sameSetup(now.setup, DEFAULT_SETUP)) return <div className="result" role="status"><h2>拖动滑块，看车怎么变</h2></div>;
+  return <div className="result" role="status"><h2>{other ?? line}</h2>{other && <p>{line}</p>}{source && <p>{source}</p>}</div>;
 }
 
 /** 一个滑块。大字是 GT7 的单位，小字是真实的量。蓝色竖线是原始的位置，红色一段是改了多少 */
@@ -45,8 +49,6 @@ function Share() {
   return <><button className="pill" onClick={copy}>复制链接</button><span role="status" className="dim">{said}</span></>;
 }
 
-/** 只在压路肩时才有的数字 */
-const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
 /** 滑块分前后的，一根轴一台；不分前后的（发动机、差速器）只有一台 */
 function benchesOf({ part, controls }: TuningItem): [Axle, string][] {
   if (!part) return [];
@@ -58,18 +60,24 @@ const ROOMY = () => matchMedia("(width < 1080px), (height >= 1000px)").matches;
 export function Settings() {
   const { setup, base, now, item, mode, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
   const [roomy, setRoomy] = useState(ROOMY);
-  const chosen = info.presets.find((p) => Object.entries(p.b).every(([k, v]) => setup[k as SetupKey] === v)), untouched = sameSetup(setup, DEFAULT_SETUP);
+  const chosen = presetOf(info, setup), untouched = sameSetup(setup, DEFAULT_SETUP);
   const own = info.controls.every((c) => setup[c.key] === DEFAULT_SETUP[c.key]);
   // 看颠簸时，这几个数字在下面那排图里，按正在看的路面算；这里的只算第一种路面，两处会对不上，就不重复列
-  const figures = info.measures.filter((id) => mode === "corner" || !(id in KERB)), benches = benchesOf(info);
+  const figures = info.measures.filter((id) => mode === "corner" || !KERB[id]), benches = benchesOf(info);
   return (
     <div className="left">
       <Result />
       <Glass className="settings" aria-label={info.name}>
+        {figures.length > 0 && (
+          <dl className="measures pinned">
+            {figures.some((id) => KERB[id]) && <p>{BUMPS[0].name}时</p>}
+            {figures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
+          </dl>
+        )}
         <div className="scroll">
         {info.controls.map((c) => <Slider key={c.key} c={c} />)}
         <div className="presets" role="group" aria-label="预设">
-          {info.presets.map((p) => <button key={p.name} className="pill filled" aria-pressed={p === chosen} onClick={() => change(p.b)}>{p.name}</button>)}
+          {info.presets.map((p) => <button key={p.name} className="pill filled" aria-pressed={p === chosen} onClick={() => change(settingsOf(info, p))}>{p.name}</button>)}
         </div>
         {chosen && <p>{chosen.lesson}</p>}
         <div className="row">
@@ -80,12 +88,6 @@ export function Settings() {
           <div className="row" role="group" aria-label="单件试验台">
             {benches.map(([axle, name]) => <button key={axle} className="pill filled" data-opens={axle} aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}试验台</button>)}
           </div>
-        )}
-        {figures.length > 0 && (
-          <dl className="measures">
-            {figures.some((id) => id in KERB) && <p>{BUMPS[0].name}时</p>}
-            {figures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
-          </dl>
         )}
         <div className="row"><Share /></div>
         </div>
