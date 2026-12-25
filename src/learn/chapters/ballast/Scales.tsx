@@ -14,7 +14,7 @@ const car = { mass: REF.mass, wheelbase: WHEELBASE, frontShare: ({ mass, at }: {
 function Loaded({ position }: { position: number }) {
   const invalidate = useThree((s) => s.invalidate), front = put(position).frontWeight;
   useEffect(() => invalidate(), [position, invalidate]);
-  return <Rig axle="f" setting={{ mass: KG, position, car }} color={C.b} read={() => ({ x: KG, force: front })} magnify={1} />;
+  return <Rig axle="f" setting={{ mass: KG, position, car }} color={C.b} force={C.text} read={() => ({ x: KG, force: front })} magnify={1} />;
 }
 /** 整车停在前后两个秤上，用的就是实验室的配重试验台 */
 export default function Scales({ position }: { position: number }) {
