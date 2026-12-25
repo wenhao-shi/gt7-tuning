@@ -5,7 +5,7 @@
  */
 export type { Bench, ChartAxis, Load, Part, PartId, PartTypes, Reading, Setting } from "./types.ts";
 export { antiRollBar } from "./arb/part.ts";
-export { arbRate, arbState, bladeAngle } from "./arb/law.ts";
+export { arbPair, arbRate, arbState, bladeAngle } from "./arb/law.ts";
 export type { ArbSpec } from "./arb/law.ts";
 export { coilSpring } from "./spring/part.ts";
 export type { SpringSpec } from "./spring/law.ts";

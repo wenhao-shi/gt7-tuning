@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { bolt, box, merge, once, rod } from "../kit/geometry.ts";
 import { C } from "../kit/palette.ts";
-import { arbState, bladeAngle, type ArbSpec } from "./law.ts";
+import { arbPair, bladeAngle, type ArbSpec } from "./law.ts";
 
 const RAD = 28, RINGS = 48;
 /** 刀片尖端关节座的半宽，连杆球销横穿它 */
@@ -23,14 +23,8 @@ function make(spec: ArbSpec) {
   /** 刀片从夹头伸出到端头之间的范围，沿力臂方向 */
   const ROOT = 0.03, TIP = ARM - 0.014;
 
-  /**
-   * 端头总转角 → 管端转角 + 刀片弯曲角。比例来自零件的柔度计算，
-   * 所以软档时看到的主要是刀片在弯，硬档时主要是管在扭。
-   */
-  function split(step: number, total: number) {
-    const root = total * arbState(spec, step, 1e-3).tubeShare;
-    return { root, bend: total - root };
-  }
+  /** 左右端头各转多少 → 管端转角和刀片弯曲角。比例来自零件的柔度计算 */
+  const pair = (step: number, left: number, right: number) => arbPair(spec, step, left, right);
 
   /** 扭力管：每个顶点按所在位置在左右端转角之间插值。白线用来看出扭转 */
   function buildTube(color: string) {
@@ -142,5 +136,5 @@ function make(spec: ArbSpec) {
     { name: "防倾杆衬套", geo: bushings, mat: "rubber" }, { name: "防倾杆卡箍", geo: clamps, mat: "steel" },
     { name: "防倾杆卡箍螺栓", geo: clampBolts, mat: "zinc" },
   ] as const;
-  return { split, buildTube, buildBlade, tipMatrix, hub, eye, mounts };
+  return { pair, buildTube, buildBlade, tipMatrix, hub, eye, mounts };
 }

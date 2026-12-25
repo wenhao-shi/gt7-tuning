@@ -38,17 +38,25 @@ function solid(name: string, src: THREE.BufferGeometry, m: THREE.Matrix4): Solid
 interface At { phi?: number; steer?: number; heave?: number; camber?: number; toe?: number }
 const framesAt = (axle: Axle, { phi = 0, steer = 0, heave = 0, camber = 0, toe = 0 }: At) =>
   solveFrames(axle, phi * DEG, steer * DEG, newFrames(), heave / 1000, align(camber * DEG, toe * DEG));
-/** 一根轴的右侧车轮，加上全部车身件和防倾杆 */
-function assemble(axle: Axle, at_: At, hard: boolean, f = framesAt(axle, at_)): Solid[] {
-  const phi = (at_.phi ?? 0) * DEG, heave = (at_.heave ?? 0) / 1000;
+/**
+ * 另一侧车轮把防倾杆那一头转到多少 rad。侧倾相反，行程和 stance.ts 一样截在它自己的范围里：
+ * same 两轮压在同一高度的路上，up 收到顶，down 伸到底
+ */
+function mate(axle: Axle, { phi = 0, heave = 0, camber = 0 }: At, where: "same" | "up" | "down" = "same") {
+  const lean = -phi * DEG * HALF, clamp = THREE.MathUtils.clamp, low = droopLimit(axle, camber * DEG);
+  const travel = { same: clamp(heave / 1000 - lean, -LIMIT.bump, low), up: -LIMIT.bump, down: low }[where], h = clamp(travel + lean, -LIMIT.heave, LIMIT.heave);
+  return solveBar(-phi * DEG, solveCorner(-phi * DEG, h), h);
+}
+/** 一根轴的右侧车轮，加上全部车身件和防倾杆。other 是另一侧车轮那一头的转角 */
+function assemble(axle: Axle, at_: At, hard: boolean, f = framesAt(axle, at_), other = mate(axle, at_)): Solid[] {
   const shift = (m: THREE.Matrix4, x: number, y: number, z: number) =>
     m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
   const wheel = shift(f.knuckle, HALF, WHEEL_R, 0), at = shift(f.body, 0, BAR.y, BAR.z);
   const spec = GT3.arb[axle].value, bar = barShape(spec), step = hard ? spec.steps : 1;
-  const [l, r] = [solveBar(-phi, solveCorner(-phi, heave), heave), f.bar].map((a) => bar.split(step, a));
+  const { root: turned, bend } = bar.pair(step, other, f.bar);
   const tube = bar.buildTube("#ffffff"), blade = bar.buildBlade(step), spring = buildSpring(GT3.spring.value, hard ? 380e3 : 160e3);
-  tube.twist(l.root, r.root); blade.bend(r.bend); spring.set(springLength(axle, f));
-  const root = at.clone().multiply(new THREE.Matrix4().makeRotationX(r.root).setPosition(BAR.reach, 0, 0));
+  tube.twist(...turned); blade.bend(bend[1]); spring.set(springLength(axle, f));
+  const root = at.clone().multiply(new THREE.Matrix4().makeRotationX(turned[1]).setPosition(BAR.reach, 0, 0));
   return [
     ...[...cornerParts(axle), ...linkParts].map((p) => solid(p.name, p.geo(), f[p.frame])),
     ...Object.entries(wheelParts).map(([k, g]) => solid(`车轮:${k}`, g(), wheel)),
@@ -56,7 +64,7 @@ function assemble(axle: Axle, at_: At, hard: boolean, f = framesAt(axle, at_)): 
     ...bodyParts.map((p) => solid(p.name, p.geo(), shift(f.body, 0, 0, p.z - AXLE_Z[axle]))),
     ...bar.mounts.map((p) => solid(p.name, p.geo(), at)),
     solid("扭力管", tube.g, at), solid("夹头", bar.hub(), root), solid("刀片", blade.g, root),
-    solid("刀片端头", bar.eye(), root.clone().multiply(bar.tipMatrix(r.bend))), solid("弹簧", spring.g, f.spring),
+    solid("刀片端头", bar.eye(), root.clone().multiply(bar.tipMatrix(bend[1]))), solid("弹簧", spring.g, f.spring),
   ];
 }
 
@@ -146,7 +154,7 @@ describe.each(["f", "r"] as const)("%s 轴装配", (axle) => {
   const POSES = poses(axle), EDGES = edges(axle);
   test.each(POSES.map((p) => [name(p), p] as const))("%s：零件互不穿插", (_, p) => {
     for (const at of axle === "f" ? [p, turned(axle, p)] : [p])
-      for (const hard of [false, true]) expect(clashes(assemble(axle, at, hard))).toEqual([]);
+      for (const hard of [false, true]) for (const where of ["same", "up", "down"] as const) expect(clashes(assemble(axle, at, hard, undefined, mate(axle, at, where)))).toEqual([]);
   });
   test.each([POSES[0], EDGES[0], EDGES[9], EDGES[12], EDGES[17]].map((p) => [name(p), p] as const))("%s：没有悬空的零件", (_, p) => {
     expect(floating(assemble(axle, turned(axle, p), false))).toEqual([]);
@@ -198,6 +206,6 @@ test.each(LEANING)("车轮按真实角度摆，%s：过弯和过颠簸时零件�
   for (const pose of runs) {
     const at = stance(pose, setup, by), frames = WHEELS.map(newFrames);
     poseWheels(at, pose.steer, fit, { f: setup["toe.f"] * DEG, r: setup["toe.r"] * DEG }, frames);
-    WHEELS.forEach(({ side, axle }, i) => expect(clashes(assemble(axle, { phi: (side * at.roll) / DEG, heave: at.heave[i] * 1000 }, false, frames[i]))).toEqual([]));
+    WHEELS.forEach(({ side, axle }, i) => expect(clashes(assemble(axle, { phi: (side * at.roll) / DEG, heave: at.heave[i] * 1000 }, false, frames[i], frames[i ^ 1].bar))).toEqual([]));
   }
 });

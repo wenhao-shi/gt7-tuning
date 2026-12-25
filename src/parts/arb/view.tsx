@@ -31,13 +31,13 @@ export function Bar({ spec, step, color, angles, ghost = false, glow = false }: 
   useEffect(() => () => { mat.tube.dispose(); mat.blade.dispose(); }, [mat]);
   const roots = useRef<(THREE.Group | null)[]>([]), tips = useRef<(THREE.Group | null)[]>([]);
   useFrame(() => {
-    const parts = angles().map((a) => bar.split(step, a));
-    tube.twist(parts[0].root, parts[1].root);
-    parts.forEach((p, i) => {
-      blades[i].bend(p.bend);
-      if (roots.current[i]) roots.current[i]!.rotation.x = p.root;
+    const { root, bend } = bar.pair(step, ...angles());
+    tube.twist(...root);
+    bend.forEach((b, i) => {
+      blades[i].bend(b);
+      if (roots.current[i]) roots.current[i]!.rotation.x = root[i]!;
       const t = tips.current[i];
-      if (t) bar.tipMatrix(p.bend, t.matrix);
+      if (t) bar.tipMatrix(b, t.matrix);
     });
   });
   const m = M(), shade = !ghost;

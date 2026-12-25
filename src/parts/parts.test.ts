@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { antiRollBar, coilSpring, tyre, type ArbSpec, type SpringSpec } from "./index.ts";
-import { arbRate, arbState } from "./arb/law.ts";
+import { arbPair, arbRate, arbState } from "./arb/law.ts";
 import { springRate, springState, wireOf } from "./spring/law.ts";
 
 const ARB: ArbSpec = { od: 0.035, wall: 0.0035, length: 1.19, mount: 0.35, arm: 0.21, width: 0.032, thick: 0.0095, steps: 6 };
@@ -15,6 +15,15 @@ test("防倾杆：管端转动加上刀片弯曲等于端头总位移", () => {
   const s = arbState(ARB, 3, 0.01);
   expect((s.twist / 2) * ARB.arm + s.bend).toBeCloseTo(0.01, 9);
   expect(antiRollBar({ f: ARB, r: ARB }).model("f", 3)(0.01)).toBeCloseTo(s.force, 6);
+});
+test("防倾杆：两轮一起抬时整根杆只是跟着转，不扭也不弯；只有相差的部分让它变形", () => {
+  for (const step of [1, 3, ARB.steps]) {
+    const share = arbState(ARB, step, 0.01).tubeShare, both = arbPair(ARB, step, 0.2, 0.2), apart = arbPair(ARB, step, -0.2, 0.2), mixed = arbPair(ARB, step, 0.1, 0.3);
+    expect(both.bend).toEqual([0, 0]); expect(both.root).toEqual([0.2, 0.2]);
+    expect(apart.root[1]).toBeCloseTo(0.2 * share, 12); expect(apart.bend[1]).toBeCloseTo(0.2 * (1 - share), 12); expect(apart.bend[0]).toBeCloseTo(-apart.bend[1], 12);
+    // 端头转到哪里由车轮决定，怎么分都要对得上；弯多少只看左右差多少
+    expect(mixed.root[0] + mixed.bend[0]).toBeCloseTo(0.1, 12); expect(mixed.root[1] + mixed.bend[1]).toBeCloseTo(0.3, 12); expect(mixed.bend[1]).toBeCloseTo(apart.bend[1] / 2, 12);
+  }
 });
 test("弹簧：由刚度求出的钢丝直径，代回公式得到同样的刚度", () => {
   for (const k of [160e3, 210e3, 380e3]) expect(springRate(SPRING, wireOf(SPRING, k)) / k).toBeCloseTo(1, 6);

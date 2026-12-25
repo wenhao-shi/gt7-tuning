@@ -98,11 +98,11 @@ function Bar({ axle, step, left, right, bright }: { axle: Axle; step: number; le
     const now = [left.bar, right.bar];
     if (blades[0].g === shownBlade.current && now.every((v, i) => v === last.current[i])) return;
     shownBlade.current = blades[0].g; last.current = now;
-    const [l, r] = now.map((a) => bar.split(step, a));
-    tube.twist(l.root, r.root);
-    [l, r].forEach((p, i) => {
-      blades[i].bend(p.bend); roots.current[i]!.rotation.x = p.root;
-      bar.tipMatrix(p.bend, tips.current[i]!.matrix);
+    const { root, bend } = bar.pair(step, left.bar, right.bar);
+    tube.twist(...root);
+    bend.forEach((b, i) => {
+      blades[i].bend(b); roots.current[i]!.rotation.x = root[i]!;
+      bar.tipMatrix(b, tips.current[i]!.matrix);
     });
   });
   const m = bright ? glow() : barMetal();

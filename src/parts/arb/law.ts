@@ -62,3 +62,12 @@ export function arbState(s: ArbSpec, step: number, travel: number): ArbState {
     shear: (Math.abs(force) * s.arm * (s.od / 2)) / polar(s),
   };
 }
+
+/**
+ * 左右两端的胳膊各转过 left、right（rad）时，管端各转多少、刀片各弯多少。
+ * 两边一样的那部分，整根杆在支座里跟着转，不变形；只有相差的部分才由扭力管和刀片分担：软档主要是刀片在弯，硬档主要是管在扭。
+ */
+export function arbPair(s: ArbSpec, step: number, left: number, right: number): { root: [number, number]; bend: [number, number] } {
+  const both = (left + right) / 2, half = (right - left) / 2, tube = half * arbState(s, step, 1e-3).tubeShare;
+  return { root: [both - tube, both + tube], bend: [tube - half, half - tube] };
+}
