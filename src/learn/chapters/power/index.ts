@@ -7,7 +7,7 @@ import { symbols } from "./symbols.ts";
 
 /* 零件·动力：同一个车速只有功率说了算；低速被后轮拦住，高速被空气拦住 */
 export default chapter({
-  id: "power", section: "零件", short: "动力", title: "动力：功率推着车走，三样东西拦着它",
+  id: "power", section: "零件", short: "动力", title: "动力：功率推车，三样东西拦着它",
   symbols, equations, numbers, checks, start,
   figures: {
     pull: fig("实验：同一个车速，扭矩最大还是功率最大", "扭矩随转速怎么变。车速固定，只改变速箱，让发动机转到不同的转速。"),
