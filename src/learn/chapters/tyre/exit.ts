@@ -10,6 +10,8 @@ import { REF } from "../../model/reference.ts";
 const car = once(() => carOf(at())), corner = CORNERS.find((c) => c.id === "medium")!;
 /** 换几个滑块以后，三个弯出弯的平衡 */
 export const exits = (setup: Partial<Setup> = {}) => solve({ ...DEFAULT_SETUP, ...setup }).table.map((r) => r.cells.exit.balance);
+/** 中速弯的入弯、弯中、出弯，平衡各是多少 */
+export const medium = (setup: Partial<Setup> = {}) => { const { entry, mid, exit } = solve({ ...DEFAULT_SETUP, ...setup }).table[1]!.cells; return { entry: entry.balance, mid: mid.balance, exit: exit.balance }; };
 /** 中速弯出弯，每次只关掉一件事，平衡差多少 */
 export const why = once(() => causes(car(), corner, "exit"));
 /** 继续加快到后轴用满的那一刻，后轮要推的三份 */

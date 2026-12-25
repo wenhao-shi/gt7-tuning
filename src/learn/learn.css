@@ -300,3 +300,10 @@ th { font-weight: 500; color: var(--dim); text-align: left; }
 .play button:disabled { color: var(--dim); border-color: var(--line); }
 /* 正文里要强调的词 */
 .sec em { font-style: normal; border-bottom: 1px solid var(--dim); }
+/* 几种调法放在一起比的小表格 */
+table.values { width: 100%; }
+.values td, .values thead th { text-align: right; padding: 5px 0 5px 12px; }
+.values tbody tr > * { border-top: 1px solid #1b1f28; }
+.values th[scope="row"] { padding: 5px 0; }
+.values thead th { font-size: 13px; }
+.values thead th:first-child { text-align: left; padding-left: 0; }

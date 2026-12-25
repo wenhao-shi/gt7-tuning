@@ -18,14 +18,14 @@ import { coilRate, withTyre } from "./rates.ts";
 checkChapter("spring", {
   said: {
     B: "+4.1%", KF: "330", KR: "197", KbF: "93", KbHard: "176", KsF: "237", KsSoft: "153", Kt: "491", KxF: "197", KxR: "140", a130: "−6.8%", a20: "+2.8%", a55: "−2.5%", b130: "−11.2%", b20: "−0.9%", b55: "−5.7%",
-    barHigh: "+6.6%", barLow: "+2.2%", both130: "−6.8%", both20: "+2.8%", both55: "−2.6%", bothRoll: "0.95°", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
+    barHigh: "+6.6%", barLow: "+2.2%", bothRoll: "0.95°", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
     few: "764 MPa", fewKg: "1.4 kg", fixB: "+4.1%", goal: "3.0 Hz", goalK: "202 N/mm", hzF: "3.72 Hz", hzHigh: "4.11 Hz", hzLow: "2.67 Hz", hzR: "2.63 Hz", i: "1.375", i2: "1.89", inner: "60 mm", kHigh: "380 N/mm", kLow: "160 N/mm",
     ksF: "310 N/mm", ksR: "170 N/mm", kt: "340 N/mm", kwF: "164 N/mm", la130: "1.60", la20: "1.35", la55: "1.46", lamX: "0.584", lb130: "1.58", lb20: "1.38", lb55: "1.44", lc130: "1.60", lc20: "1.35", lc55: "1.46",
     brake: "0.39", brakeSag: "7 mm", brakeTyre: "3 mm", leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "332 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "451 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
     roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+3.1%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
     springHigh: "+5.6%", springLow: "−2.9%", square: "0.65", squash: "+3.9%", stiffer: "1.8", sumX: "338", thicker: "20%", twist: "2.4°", wireR: "15.6 mm",
   },
-  given: ["GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点"],
+  given: ["200 km/h", "20 m", "55 m", "130 m", "GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点"],
   done: { spring: { front: SOFT, pick: FIXED } },
 });
 

@@ -97,7 +97,11 @@ export default function Air() {
           <li>如果摩擦系数不随载荷下降，也不算载荷转移，那么 {m`\vn = \vmu(1+\vz)`}。{m`\vz`} 又和 {m`\vn`} 成正比，半径到 <V id="endless" /> 时，抓地和要出的力一起涨，再快也不会滑。橡胶扣掉的那一项让真车到不了，极限总还是有的。</li>
         </Checks>
         <Figure id="limit" note="灰线没有空气，白实线加上下压力，都是小模型。白点线是完整计算，把别的几件事也算进来了。"><Limit /></Figure>
-        <p>完整计算里，慢弯、中速弯、快弯的极限是 <V id="limSlow" />、<V id="limMid" />、<V id="limFast" /> g。把下压力关掉，只有 <V id="bareSlow" />、<V id="bareMid" />、<V id="bareFast" />。<strong>同样的空气套件，慢弯里几乎白装，快弯里多出两成多。</strong></p>
+        <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+          <tr><th scope="row">有下压力</th><td><V id="limSlow" /> g</td><td><V id="limMid" /> g</td><td><V id="limFast" /> g</td></tr>
+          <tr><th scope="row">关掉下压力</th><td><V id="bareSlow" /> g</td><td><V id="bareMid" /> g</td><td><V id="bareFast" /> g</td></tr>
+        </tbody></table>
+        <p>表里是完整计算的极限。<strong>同样的空气套件，慢弯里几乎白装，快弯里多出两成多。</strong></p>
       </Sec>
 
       <Sec title="快弯里哪一头先滑">
@@ -105,8 +109,8 @@ export default function Air() {
         <Step kind="approx">由 <R eq="press" />，一根轴的极限主要跟着 {m`\va(1+\vz)`} 走，两根轴的 {m`\va`} 一样。所以要比的不是 {m`\vZf`} 和 {m`\vZr`} 哪个大，而是 {m`\vzf`} 和 {m`\vzr`} 哪个大。空气不改变平衡的条件，近似是：</Step>
         <Eq id="even" />
         <p>记成一句话：<strong>拿下压力的前后比，去和重量的前后比对照。前轴分到的下压力比它分到的重量少，车越快越推头；多，就越快越甩尾。</strong>这句话不需要知道下压力一共多大，所以换一辆车也能用。</p>
-        <p>这辆车前轴得到的偏少，应当往推头走。中速弯里，小模型加上空气，平衡变 <V id="smallBy" /> 点；完整计算只打开这一件事，是 <V id="realBy" /> 点。两边只有车高不同：完整计算这时把弹簧当成硬的，车身不会被压低，小模型按压低以后的高度算。弯越快压得越低，这点差别才看得出来。按<P id="again" />那张图的次序，在别的几件事之后才打开，它是 <V id="ladderBy" /> 点，极限从 <V id="from" /> 升到 <V id="to" /> g。</p>
-        <p>再试试这句话准不准。在完整计算里先把空气阻力关掉，把前下压力加到 <V id="even" />：空气让平衡动的，中速弯是 <V id="evenMid" /> 点，快弯是 <V id="evenFast" /> 点。而原始设定在快弯里是 <V id="stockFast" /> 点。几乎抵消了，剩下的一点来自推导里没有算的载荷转移：车更快，左右搬得更多，前轴分走的那份大，亏得也多。</p>
+        <p>这辆车前轴得到的偏少，应当往推头走。中速弯里，小模型加上空气，平衡变 <V id="smallBy" /> 点；完整计算只打开这一件事，是 <V id="realBy" /> 点。两边只有车高不同：完整计算这时把弹簧当成硬的，车身不会被压低，小模型按压低以后的高度算。弯越快压得越低，这点差别才看得出来。按<P id="again" />那张图的次序，在别的几件事之后才打开，它是 <V id="ladderBy" /> 点。</p>
+        <p>再试试这句话准不准。在完整计算里先把空气阻力关掉，把前下压力加到 <V id="even" />：空气让快弯的平衡动的，从 <V id="stockFast" /> 点减到 <V id="evenFast" /> 点。几乎抵消了，剩下的一点来自推导里没有算的载荷转移：车更快，左右搬得更多，前轴分走的那份大，亏得也多。</p>
       </Sec>
 
       <Sec title="空气要收两次钱">
@@ -115,10 +119,10 @@ export default function Air() {
         <p>下压力加倍，这部分阻力变四倍；一次推动的空气越多，越便宜，所以尾翼要做得宽。每多一平方米下压力面积，多付 {m`\mathrm d\vAd/\mathrm d\vA = \vA/2\vS`}。实验室的后面用 {m`${q("dragR")}`}，由一辆房车赛车的仿真推断，反推出来 {m`\vS`} 约 <V id="spread" />，和一辆车的正面差不多大，说得通。前唇的代价没有数据，假设只有零点一。车身本来的阻力面积是 <V id="Ad" />，也是推断。</p>
         <p>第二次收在弯里，容易忘。快弯开到极限时，空气往后拖 <V id="dragN" />，要保持车速，后轮就得一直往前推。由<P id="tyre" />的 <R eq="tyre/push" /> 和 <R eq="tyre/rear" />，往前推掉的一份要从侧面扣。<strong>这笔钱全由后轴出</strong>，所以阻力总是把车往甩尾推。</p>
         <Figure id="both" note="完整计算，每次多打开一样。下压力往推头推，阻力往甩尾推。"><Both /></Figure>
-        <p>中速弯里两样差不多正好抵消：<V id="downMid" /> 和 <V id="dragMid" />。快弯里阻力更凶，是 <V id="dragFast" />。所以这辆车从慢弯到快弯，平衡是 <V id="BSlow" />、<V id="BMid" />、<V id="BFast" />，越快越甩尾。（没有空气时它也有一点往这边走，那是差速器在慢弯里拖住了车头。）</p>
+        <p>中速弯里两样差不多正好抵消：<V id="downMid" /> 和 <V id="dragMid" />。快弯里阻力更凶，是 <V id="dragFast" />。所以这辆车从慢弯到快弯，平衡从 <V id="BSlow" /> 走到 <V id="BFast" />，越快越甩尾。（没有空气时它也有一点往这边走，那是差速器在慢弯里拖住了车头。）</p>
         <Experiment id="split" code={MODEL} ask={<>你算出来，前下压力加到 <V id="even" />，两根轴多压得一样多。真的这样调，快弯和原始设定比会怎样？</>} options={["更稳，不偏了", "更偏转向不足", "更偏转向过度"]} right={2}
           task={<>前后下压力各调多少，才能同时做到三件事：快弯和中速弯的平衡相差不超过 1 个点；快弯的极限不比原始低；最高车速不低于 268 km/h。先想清楚哪一头该加，哪一头该减。</>}
-          why={<><p>前面加到 <V id="even" />，快弯的平衡从 <V id="BFast" /> 走到 <V id="evenB" />。下压力那一份确实不推了，可是阻力还在，没有东西去顶它。<strong>后轴要多得一些帮助，才付得起推车的那一份。</strong></p><p>只减前面，平衡能稳住，快弯的极限会掉；只加后面，极限涨了，直道又太慢。前面减一点、后面加一点才三样都够。比如前 80%、后 120%：中速弯 <V id="tryMid" />，快弯 <V id="tryFast" />，极限从 <V id="wasLim" /> 升到 <V id="tryLim" /> g，最高 <V id="tryTop" />。</p></>}>
+          why={<><p>前面加到 <V id="even" />，快弯的平衡从 <V id="BFast" /> 走到 <V id="evenB" />。下压力那一份确实不推了，可是阻力还在，没有东西去顶它。<strong>后轴要多得一些帮助，才付得起推车的那一份。</strong></p><p>只减前面，平衡能稳住，快弯的极限会掉；只加后面，极限涨了，直道又太慢。前面减一点、后面加一点才三样都够，比如前 80%、后 120%。</p></>}>
           <Split />
         </Experiment>
       </Sec>
@@ -126,11 +130,18 @@ export default function Air() {
       <Sec title="坐进 GT7 里怎么用">
         <p>先看毛病出在哪里。<strong>慢弯也有，就别动空力</strong>，去找防倾杆、弹簧和差速器。慢弯正常，越快越偏，才轮到它：</p>
         <ul>
-          <li><strong>快弯里车尾甩</strong>：加后下压力。这辆车快弯里先滑的是后轴，加后面，极限和平衡一起变好：后面加到 140%，平衡 <V id="rearB" />，极限 <V id="rearLim" /> g，代价是最高车速从 <V id="top" /> 掉到 <V id="rearTop" />。不想丢直道，就减前面：减到 60%，平衡 <V id="lessB" />，极限略降到 <V id="lessLim" /> g。</li>
-          <li><strong>快弯里车头推</strong>：反过来，加前下压力，或者减后下压力。前面便宜，先加前面。</li>
-          <li><strong>加在没有先滑的那一头，快不了</strong>。原始设定的前面加到 140%，快弯的极限是 <V id="noseLim" /> g，原来是 <V id="wasLim" /> g，等于没涨，只多了甩尾。</li>
-          <li><strong>整条赛道都是快弯</strong>：前后一起加。都到 140%，快弯 <V id="bothLim" /> g，慢弯只有 <V id="bothSlow" /> g，最高车速 <V id="bothTop" />。长直道加慢弯的赛道，正相反。</li>
+          <li><strong>快弯里车尾甩</strong>：加后下压力。先滑的是后轴，帮了它，平衡和极限一起变好，代价是直道慢一截。不想丢直道，就减前下压力，代价是快弯的极限低一点。</li>
+          <li><strong>快弯里车头推</strong>：反过来，加前下压力，或者减后下压力。前面的阻力代价小，先加前面。</li>
+          <li><strong>加在没有先滑的那一头，快不了</strong>。这辆车快弯里先滑的是后轴，前面加到 140%，极限没有涨，只多了甩尾。</li>
+          <li><strong>整条赛道都是快弯</strong>：前后一起加，极限涨得最多，直道也丢得最多。慢弯里几乎没有好处，所以长直道加慢弯的赛道正相反。</li>
         </ul>
+        <table className="values"><thead><tr><td /><th scope="col">快弯的平衡</th><th scope="col">快弯最多</th><th scope="col">最高车速</th></tr></thead><tbody>
+          <tr><th scope="row">原始</th><td><V id="BFast" /></td><td><V id="limFast" /> g</td><td><V id="top" /></td></tr>
+          <tr><th scope="row">后面加到 140%</th><td><V id="rearB" /></td><td><V id="rearLim" /> g</td><td><V id="rearTop" /></td></tr>
+          <tr><th scope="row">前面减到 60%</th><td><V id="lessB" /></td><td><V id="lessLim" /> g</td><td><V id="lessTop" /></td></tr>
+          <tr><th scope="row">前面加到 140%</th><td><V id="noseB" /></td><td><V id="noseLim" /> g</td><td><V id="noseTop" /></td></tr>
+          <tr><th scope="row">前后都到 140%</th><td><V id="bothB" /></td><td><V id="bothLim" /> g</td><td><V id="bothTop" /></td></tr>
+        </tbody></table>
         <p>什么时候它不灵：慢弯里没有风；底板已经低到最好的高度以下，或者碰了地，再压只会更糟；轮子已经压得很重时，多压的每一牛都换得更少。</p>
         <p>这里的百分数以这辆参考车的原始设定为一百，60 到 140 的范围是实验室定的。GT7 给每辆车的是它自己的一组数，没有说单位，也没有公布一格是多少牛，前后两个数能不能直接相除也没有在游戏里核对过。方向可以带走，数字不要带走。</p>
         <p>换一辆没见过的车，问两句：前轴分到的下压力，比它分到的重量多还是少？推车的是哪根轴？第一句说下压力往哪边推，第二句说阻力往哪边推。前驱车的阻力由前轮来付，第二句就要反过来。这一句是照道理推的，实验室里只有后驱车，没有算过。</p>
