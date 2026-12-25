@@ -132,7 +132,7 @@ export default function Spring() {
             <p>前面软了，前轴分走的从 <V id="lamX" /> 降到 <V id="softLam" />，后轴多分，小模型从 <V id="B" /> 变成 <V id="softB" />，往甩尾走。</p>
             <p>要回去，不用重新算串联和平衡：后轴没有动，前轴的 {m`\vKs+\vKb`} 和原来一样就行。弹簧从 <V id="KsF" /> 掉到 <V id="KsSoft" />，杆从 <V id="KbF" /> 加到 <V id="need" />。最硬的 D6 是 <V id="KbHard" />，刚好够，小模型回到 <V id="fixB" />。</p>
             <p>实验室的完整计算同意吗？弯中的平衡，和最多几个 g：</p>
-            <table className="cars"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+            <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
               <tr><th scope="row">原始</th><td><V id="a20" />，<V id="la20" /> g</td><td><V id="a55" />，<V id="la55" /> g</td><td><V id="a130" />，<V id="la130" /> g</td></tr>
               <tr><th scope="row">只放软前弹簧</th><td><V id="b20" />，<V id="lb20" /> g</td><td><V id="b55" />，<V id="lb55" /> g</td><td><V id="b130" />，<V id="lb130" /> g</td></tr>
               <tr><th scope="row">再把前杆拧到 D6</th><td><V id="c20" />，<V id="lc20" /> g</td><td><V id="c55" />，<V id="lc55" /> g</td><td><V id="c130" />，<V id="lc130" /> g</td></tr>
@@ -145,7 +145,7 @@ export default function Spring() {
 
       <Sec title="弹簧能做、防倾杆做不到的">
         <p>左右一起动的时候，防倾杆不出力，全靠弹簧。只换前弹簧，完整计算给出：</p>
-        <table className="cars"><thead><tr><th scope="col">前弹簧</th><th scope="col"><V id="kLow" /></th><th scope="col"><V id="ksF" /></th><th scope="col"><V id="kHigh" /></th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">前弹簧</th><th scope="col"><V id="kLow" /></th><th scope="col"><V id="ksF" /></th><th scope="col"><V id="kHigh" /></th></tr></thead><tbody>
           <tr><th scope="row">频率</th><td><V id="hzLow" /></td><td><V id="hzF" /></td><td><V id="hzHigh" /></td></tr>
           <tr><th scope="row">200 km/h，空气把车头压低</th><td><V id="sinkLow" /></td><td><V id="sinkNow" /></td><td><V id="sinkHigh" /></td></tr>
           <tr><th scope="row">刹车 1 g，车头沉下去</th><td><V id="diveLow" /></td><td><V id="diveNow" /></td><td><V id="diveHigh" /></td></tr>
@@ -161,11 +161,11 @@ export default function Spring() {
 
       <Sec title="坐进 GT7 里怎么用">
         <ul>
-          <li><strong>先定高低，看路。</strong>颠簸、要压路肩，前后一起降；路面平、车速高、下压力大，前后一起升。按同样的比例动，平衡几乎不变：前后都硬两成多，三个弯是 <V id="both20" />、<V id="both55" />、<V id="both130" />，原来是 <V id="a20" />、<V id="a55" />、<V id="a130" />。变的是 1 g 歪多少，从 <V id="roll1" /> 到 <V id="bothRoll" />。</li>
+          <li><strong>先定高低，看路。</strong>颠簸、要压路肩，前后一起降；路面平、车速高、下压力大，前后一起升。按同样的比例动，平衡几乎不变，变的是车身动多少：前后都硬两成多，每 1 g 从歪 <V id="roll1" /> 减到 <V id="bothRoll" />。</li>
           <li><strong>再定前后之差，看平衡。</strong>推头，前面降一点，或者后面升一点；甩尾，反过来。代价是上一张表里的那几行也跟着变。</li>
           <li><strong>最后用防倾杆收尾。</strong>弹簧动完，平衡差的那一点交给杆，见<R fig="pair" />。</li>
         </ul>
-        <p><strong>什么时候不灵。</strong>同一个改动，快弯和慢弯要的可能正相反。前弹簧放软，这辆车在慢弯从 <V id="la20" /> 升到 <V id="lb20" /> g，在快弯却从 <V id="la130" /> 降到 <V id="lb130" /> g：慢弯原来是前轴先用满，软一点正好帮它；快弯原来就是后轴先用满，再让后轴多分，只会更糟。所以先看清楚时间丢在哪一种弯。往另一头走也有尽头：前弹簧加到最硬，慢弯的平衡只从 <V id="a20" /> 变到 <V id="slowHard" />。</p>
+        <p><strong>什么时候不灵。</strong>同一个改动，快弯和慢弯要的可能正相反。前弹簧放软，这辆车慢弯变快，快弯却变慢：慢弯原来是前轴先用满，软一点正好帮它；快弯原来就是后轴先用满，再让后轴多分，只会更糟。所以先看清楚时间丢在哪一种弯。往另一头走也有尽头：前弹簧加到最硬，慢弯的平衡只从 <V id="a20" /> 变到 <V id="slowHard" />。</p>
         <p>GT7 没有公布每辆车的弹簧刚度、运动比，也没有说清楚它的赫兹怎么算，菜单上的叫法我们还没有在游戏里核对。所以这里的百分数只属于参考车，方向和“按平方算”可以带走。</p>
       </Sec>
 

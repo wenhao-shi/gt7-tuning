@@ -8,9 +8,4 @@
   .many path.faint { stroke: #8b93a5; stroke-dasharray: 2 4; }
   .key i.light { border-top: 2px dotted #8b93a5; }
   .key i.heavy { border-top-color: #8b93a5; }
-  .cars { width: 100%; }
-  .cars td, .cars thead th { text-align: right; padding: 5px 0 5px 12px; }
-  .cars tbody tr > * { border-top: 1px solid #1b1f28; }
-  .cars th[scope="row"] { padding: 5px 0; }
-  .cars thead th { font-size: 13px; }
 }

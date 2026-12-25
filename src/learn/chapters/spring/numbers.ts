@@ -43,6 +43,6 @@ export const numbers = {
   kLow: () => rate(low * 1000), kHigh: () => rate(high * 1000), hzLow: () => num(hertzOf("f", { "spring.f": low }), 2, "Hz"), hzHigh: () => num(hertzOf("f", { "spring.f": high }), 2, "Hz"),
   sinkLow: () => sinks(low), sinkNow: () => sinks(STOCK.f), sinkHigh: () => sinks(high), diveLow: () => dives(low), diveNow: () => dives(STOCK.f), diveHigh: () => dives(high), shakeLow: () => shakes(low), shakeNow: () => shakes(STOCK.f), shakeHigh: () => shakes(high),
   springLow: () => pct(simple({ "spring.f": low, "spring.r": REACH.r[1] }).balance), springHigh: () => pct(simple({ "spring.f": high, "spring.r": REACH.r[0] }).balance), barLow: () => pct(simple({ "arb.f": SWING.f, "arb.r": SWING.r }).balance), barHigh: () => pct(simple({ "arb.f": STEPS.f, "arb.r": 1 }).balance),
-  both20: () => real({ "spring.f": 380, "spring.r": 210 }, 20), both55: () => real({ "spring.f": 380, "spring.r": 210 }, 55), both130: () => real({ "spring.f": 380, "spring.r": 210 }, 130), bothRoll: () => `${degree(rollAngle(1, { "spring.f": 380, "spring.r": 210 })).toFixed(2)}°`,
+  bothRoll: () => `${degree(rollAngle(1, { "spring.f": 380, "spring.r": 210 })).toFixed(2)}°`,
   slowHard: () => real({ "spring.f": high }, 20),
 };

@@ -21,12 +21,13 @@ checkChapter("air", {
     mass: "1.35", more: "1.23", mach250: "250 km/h", mach: "2%", under: "41%", over: "31%", gap: "39 mm", gapLow: "2", gapHigh: "6 cm", bestF: "37 mm", bestR: "68 mm",
     halfF: "115 mm", stand: "95%", A: "3.4 m²", Ad: "1.15 m²", Zf: "2734 N", Zr: "3620 N", part: "45%", grip: "36%", ceiling: "298 km/h", top: "274 km/h", ratio: "1.22",
     endless: "466 m", limSlow: "1.35", limMid: "1.46", limFast: "1.60", bareSlow: "1.33", bareMid: "1.33", bareFast: "1.29", frontPart: "43%", frontWeight: "48%",
-    even: "122%", smallBy: "+3.5", realBy: "+3.5", ladderBy: "+2.6", from: "1.33", to: "1.46", evenMid: "+1.0", evenFast: "+0.5", stockFast: "+5.0", spread: "2.8 m²",
-    dragR: "0.336", dragN: "1442 N", downMid: "+2.6", dragMid: "−2.7", dragFast: "−6.5", BSlow: "+2.8%", BMid: "−2.5%", BFast: "−6.8%", evenB: "−11.6%", tryMid: "+0.8%",
-    tryFast: "+1.1%", tryLim: "1.635", wasLim: "1.605", tryTop: "269 km/h", noseLim: "1.603", rearLim: "1.70", rearTop: "261 km/h", lessLim: "1.58", lessB: "+0.9%",
-    rearB: "+1.2%", bothLim: "1.73", bothSlow: "1.36", bothTop: "258 km/h",
+    even: "122%", smallBy: "+3.5", realBy: "+3.5", ladderBy: "+2.6", evenFast: "+0.5", stockFast: "+5.0", spread: "2.8 m²",
+    dragR: "0.336", dragN: "1442 N", downMid: "+2.6", dragMid: "−2.7", dragFast: "−6.5", BSlow: "+2.8%", BFast: "−6.8%", evenB: "−11.6%", 
+    rearLim: "1.70", rearTop: "261 km/h", lessLim: "1.58", lessB: "+0.9%",
+    rearB: "+1.2%", bothLim: "1.73", bothTop: "258 km/h",
+    noseLim: "1.60", noseB: "−15.6%", noseTop: "271 km/h", lessTop: "277 km/h", bothB: "−7.3%",
   },
-  given: ["GT7", "268 km/h", "1 个点", "140%", "60%", "80%", "120%", "60 到 140"],
+  given: ["20 m", "55 m", "130 m", "GT7", "268 km/h", "1 个点", "140%", "60%", "80%", "120%", "60 到 140"],
   done: { air: { speed: 200, front: 80, rear: 120 } },
 });
 

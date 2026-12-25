@@ -13,7 +13,7 @@ import arb, { EVERY } from "../arb/index.ts";
 import { both, pull } from "./bristle.ts";
 import { checks } from "./checks.ts";
 import { coastEdge, coasting, edge, spare, wheels } from "./drive.ts";
-import { atExit, exits, why } from "./exit.ts";
+import { atExit, exits, medium, why } from "./exit.ts";
 import { honest, planar } from "./honest.ts";
 import { sideLeft, slipFor, term, termFor } from "./model.ts";
 import { apart, EASED, full, small, top } from "./numbers.ts";
@@ -22,12 +22,14 @@ import { start } from "./start.ts";
 checkChapter("tyre", {
   said: {
     coast: "0.17 g", inner: "1860 N", innerMost: "2975 N", half: "87%", tenth: "1297 N", tenthShare: "44%", apart: "2%", apart80: "6%", area: "1.15 m²", p10: "1025 N", p13: "2053 N", times: "2.0",
-    front13: "795 N", rear13: "764 N", air13: "494 N", nTenth: "1.347", kw13: "54 kW", nr0: "1.432", nr1: "1.353", nf: "1.349", P: "3175 N", frontPart: "40%", each: "1588 N", most: "7586 N", lostIn: "458 N", lostOut: "168 N",
-    lost: "626 N", uneven: "389 N", B1: "+0.4%", real1: "+0.4%", by: "−5.8", step: "−4.6", honestR: "1.368", honestB: "+1.3%", honestA: "7°", P5: "2245 N", by5: "−2.9", by9: "−6.4", fwd: "+17.3%", softN: "5%", softB: "+0.6",
-    eased: "1.28", gain: "0.17 g", naive: "0.07 g", gain2: "0.10 g", rearGas: "1.28", rearSteady: "1.35", rearCoast: "1.36", coastB: "−4.6%", exitP: "5364 N", exitUp: "3214 N", exitScrub: "1481 N", exitAir: "669 N", exitTimes: "1.7", exitLoss: "2.9", slow: "−25.3%", mid: "−19.0%", fast: "−15.7%",
-    bestSlow: "−23.9%", bestMid: "−14.5%", bestFast: "−9.9%", yaw: "−8.2", lock: "+5.3", wingMid: "+4.3", wingFast: "+10.8",
+    nTenth: "1.347", nr0: "1.432", nr1: "1.353", nf: "1.349", P: "3175 N", frontPart: "40%", each: "1588 N", lostIn: "458 N", lostOut: "168 N",
+    lost: "626 N", uneven: "389 N", B1: "+0.4%", real1: "+0.4%", by: "−5.8", step: "−4.6", honestR: "1.368", honestB: "+1.3%", honestA: "7°", P5: "2245 N", by5: "−2.9", by9: "−6.4", fwd: "+17.3%", softB: "+0.6",
+    gain: "0.17 g", naive: "0.07 g", gain2: "0.10 g", coastB: "−4.6%", exitTimes: "1.7", exitLoss: "2.9", mid: "−19.0%", 
+    yaw: "−8.2",
+    exitShare: "60%",
+    stockIn: "+4.6%", stockMid: "−2.5%", bestIn: "+10.5%", bestMid: "+2.1%", bestOut: "−14.5%", lockIn: "+4.6%", lockMid: "−2.5%", lockOut: "−13.7%", wingIn: "+9.7%", wingMid: "+1.0%", wingOut: "−14.7%",
   },
-  given: ["GT7", "GT3", "1 m", "1.0 g", "1.3 g", "8°", "5°", "9°", "90°", "5%", "95%", "0.2 g", "1.5", "1.6", "1 个点"],
+  given: ["GT7", "GT3", "1 m", "1.0 g", "1.3 g", "8°", "5°", "9°", "90°", "5%", "95%", "0.2 g", "1 个点"],
   done: { tyre: { push: 1297, alpha: 8, n: 1.345, ax: 0.17, nx: 1.28 } },
 });
 
@@ -112,6 +114,11 @@ describe("轮胎：放回整车", () => {
     for (const id of ["pedal", "airDrag", "yaw", "diff", "downforce"] as const) expect(Math.abs(w.slipDrag)).toBeGreaterThan(Math.abs(w[id]));
     const best = exits({ "spring.f": 380, "spring.r": 160, "arb.f": 6, "arb.r": 1 }); for (const x of best) expect(x).toBeLessThan(-0.09);
     for (const s of [{ "arb.f": 1 }, { "arb.r": 7 }, { "spring.f": 160 }, { "spring.r": 280 }]) exits({ ...DEFAULT_SETUP, ...s }).forEach((x, i) => expect(x).toBeLessThan(best[i]!));
+  });
+  test("中速弯：弹簧和防倾杆让出弯好多少，入弯就至少推头多少；加速灵敏度只动出弯；后下压力三段都动", () => {
+    const was = medium(), by = (s: Parameters<typeof medium>[0]) => { const x = medium(s); return { entry: x.entry - was.entry, mid: x.mid - was.mid, exit: x.exit - was.exit }; };
+    const hard = by({ "spring.f": 380, "spring.r": 160, "arb.f": 6, "arb.r": 1 }), lock = by({ "diff.accel": 5 }), wing = by({ "aero.r": 140 });
+    expect(hard.entry).toBeGreaterThan(hard.exit); expect(lock.exit).toBeGreaterThan(hard.exit); expect(Math.abs(lock.entry)).toBeLessThan(0.001); expect(Math.abs(lock.mid)).toBeLessThan(0.001); expect(wing.entry).toBeGreaterThan(0.03);
   });
   test("差速器松一点、后轮压重一点，三个弯的出弯都往回走", () => { const was = exits(); for (const s of [{ "diff.accel": 5 }, { "aero.r": 140 }]) exits(s).forEach((x, i) => expect(x).toBeGreaterThan(was[i]! + 0.015)); });
   test("换成前轮推，平衡往转向不足走；抓地变大，平衡只动一点", () => {
