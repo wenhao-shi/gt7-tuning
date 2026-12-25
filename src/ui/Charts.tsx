@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BumpRun, DampingPoint, Pose, Replay } from "../engine/index.ts";
-import { CHANNELS, CHARTS, ITEMS, MEASURES, type ChannelId, type Setup, type TuningItem } from "../library/index.ts";
+import { BUMPS, CHANNELS, CHARTS, ITEMS, MEASURES, type ChannelId, type Setup, type TuningItem } from "../library/index.ts";
 import { channel, type Solved } from "../assembly/index.ts";
 import { line } from "./background.ts";
 import type { Jobs } from "./job.ts";
@@ -83,23 +83,28 @@ const FIGURES: { id: "variation" | "airborne" | "settle" | "jolt"; of: (r: BumpR
 function Figures({ a, b }: { a: BumpRun; b: BumpRun }) {
   const text = (v: number | undefined, digits: number) => (v === undefined ? "一直在晃" : num(v, digits));
   return (
-    <dl className="measures figures">
+    <div className="figures">
+    <dl className="measures">
       {FIGURES.map(({ id, of }) => {
         const { name, unit, digits } = MEASURES[id], is = of(b);
         return <div key={id}><dt>{name}</dt><dd>{is !== undefined && <s>{text(of(a), digits)}</s>}<b>{text(is, digits)}</b>{is !== undefined && <em>{unit}</em>}</dd></div>;
       })}
     </dl>
+    <p>冲击和接地力的尖峰偏大：轮胎按只有一个点着地算。</p>
+    </div>
   );
 }
 
 const KEYS = ["bump.f", "bump.r", "rebound.f", "rebound.r"] as const;
 /** 四个阻尼比的平均。整条曲线是把四个一起乘上同一个倍数，所以用它当横轴，两套设定才能画在一起 */
 const average = (s: Setup) => KEYS.reduce((sum, k) => sum + s[k], 0) / KEYS.length;
+/** 锯齿路肩上这条曲线没有最低点，讲不了“太小太大都不好”，改画压上路肩的 */
+const sweepOn = (bump: number) => (BUMPS[bump].id === "teeth" ? BUMPS.findIndex((b) => b.id === "kerb") : bump);
 /** 停手多久才重算这条曲线 ms */
 const REST = 120;
 /** 阻尼的 U 形曲线：太小晃个不停，太大把颠簸传给车身。圆点是现在的设定 */
 function Sweep() {
-  const { setup, base, bump } = useLab(), [found, setFound] = useState<{ setup: Setup; bump: number; out: Jobs["sweep"]["out"] }>(), sweeps = useMemo(() => line("sweep"), []);
+  const { setup, base, bump: road } = useLab(), bump = sweepOn(road), [found, setFound] = useState<{ setup: Setup; bump: number; out: Jobs["sweep"]["out"] }>(), sweeps = useMemo(() => line("sweep"), []);
   useEffect(() => {
     const timer = setTimeout(() => sweeps.ask({ setup, bump }, (out) => setFound({ setup, bump, out })), REST);
     return () => { clearTimeout(timer); sweeps.drop(); };
@@ -113,7 +118,7 @@ function Sweep() {
   const at = (p: { x: number; v: number }) => [4 + ((p.x - x0) / (x1 - x0)) * (W - 8), H - 4 - ((p.v - v0) / Math.max(v1 - v0, 0.1)) * (H - 8)];
   return (
     <figure className="chart sweep" aria-busy={!ready}>
-      <figcaption><span>阻尼多大最稳</span><em>越低越稳</em></figcaption>
+      <figcaption><span>{bump !== road && `${BUMPS[bump].name}时，`}阻尼多大最稳</span>{bump === road && <em>越低越稳</em>}</figcaption>
       <svg viewBox={`0 -4 ${W} ${H + 8}`} preserveAspectRatio="none" role="img" aria-label="四个阻尼一起加大时，接地力波动先变小再变大。圆点是现在的设定">
         <path d={`M0 ${H}H${W}`} className="axis" />
         {lines?.map(({ which, points }) => <polyline key={which} points={points.map((p) => at(p).join()).join(" ")} data-which={which} />)}
