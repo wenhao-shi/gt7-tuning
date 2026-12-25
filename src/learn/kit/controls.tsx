@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** 滑块。蓝色刻度是原来的位置，红色是从那里动了多少 */
 export function Range({ name, value, from, min, max, step, show, onChange, disabled }: {
@@ -20,13 +20,18 @@ export const Read = ({ name, was, children }: { name: ReactNode; /** 原来是�
 /** 容器有多宽，图就画多宽，字的大小不随图缩放 */
 export function useWidth(start = 720) {
   const ref = useRef<HTMLDivElement>(null), [w, setW] = useState(start);
-  useEffect(() => { const el = ref.current; if (!el) return; const o = new ResizeObserver(([e]) => setW(Math.round(e!.contentRect.width))); o.observe(el); return () => o.disconnect(); }, []);
+  // 装上就先量一次：等 ResizeObserver 来说，页面已经按错的高度滚过了，“后退”会停错地方
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const set = (now: number) => { if (now > 0) setW(Math.round(now)); }, o = new ResizeObserver(([e]) => set(e!.contentRect.width));
+    set(el.clientWidth); o.observe(el); return () => o.disconnect();
+  }, []);
   return [ref, w] as const;
 }
 
 /** 在不在屏幕里 */
-export function useSeen(margin = "0px") {
-  const ref = useRef<HTMLDivElement>(null), [seen, setSeen] = useState(false);
+export function useSeen<E extends Element = HTMLDivElement>(margin = "0px") {
+  const ref = useRef<E>(null), [seen, setSeen] = useState(false);
   useEffect(() => { const el = ref.current; if (!el) return; const o = new IntersectionObserver(([e]) => setSeen(e!.isIntersecting), { rootMargin: margin }); o.observe(el); return () => o.disconnect(); }, [margin]);
   return [ref, seen] as const;
 }

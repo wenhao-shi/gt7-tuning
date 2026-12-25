@@ -1,0 +1,7 @@
+/*
+ * 全部的章，一行一章，从上到下就是阅读的先后。编号、目录、上一页和下一页都按这个顺序。
+ * 加一章：在 chapters/ 里建一个文件夹，再在这里插一行。名字和那一章的 id 一样。
+ */
+export { default as whole } from "./chapters/whole/index.ts";
+export { default as arb } from "./chapters/arb/index.ts";
+export { default as again } from "./chapters/again/index.ts";

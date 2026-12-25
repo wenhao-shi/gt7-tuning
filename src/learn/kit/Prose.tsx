@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
-import type { Kind } from "../equations.ts";
-import { KIND } from "./math.tsx";
-import { LISTINGS, type ListingId } from "./listings.ts";
-import { R } from "./math.tsx";
-import { EQ_IDS, type EqId } from "../equations.ts";
+import type { CSSProperties, ReactNode } from "react";
+import type { Kind } from "../chapter.ts";
+import type { Listing } from "./code.ts";
+import { KIND, withRefs } from "./math.tsx";
 
 export const Sec = ({ title, children }: { title: string; children: ReactNode }) => <section className="sec"><h2>{title}</h2>{children}</section>;
 
@@ -18,16 +16,15 @@ export const Checks = ({ children }: { children: ReactNode }) => <div className=
 /** 可以跳过的内容：只放数学复习和旁证 */
 export const Aside = ({ title, children }: { title: string; children: ReactNode }) => <details className="aside"><summary>{title}</summary><div>{children}</div></details>;
 
-/** 正在跑的代码。注释里的 [axle] 变成可以点的式子编号 */
-export function Code({ id, title = "看看这张图在跑的代码" }: { id: ListingId; title?: string }) {
-  const { file, code } = LISTINGS[id];
+/** 正在跑的代码。注释里的 [whole/axle] 变成可以点的式子编号；太长的行折到下一行，比原来多缩进两格，看得出没有完 */
+export function Code({ file, code, title = "看看这张图在跑的代码" }: Listing & { title?: string }) {
   return (
     <details className="code">
       <summary>{title}<small>{file}</small></summary>
       <pre tabIndex={0}><code>
         {code.split("\n").map((line, i) => {
           const at = line.search(/\/\*\*|\/\/|^\s*\*/), comment = at < 0 ? "" : line.slice(at);
-          return <span key={i}>{at < 0 ? line : line.slice(0, at)}{comment && <em>{comment.split(/\[(\w+)\]/).map((t, j) => (j % 2 && EQ_IDS.includes(t as EqId) ? <R key={j} eq={t as EqId} /> : j % 2 ? `[${t}]` : t))}</em>}{"\n"}</span>;
+          return <span key={i} className="row" style={{ "--in": line.search(/\S|$/) } as CSSProperties}>{at < 0 ? line : line.slice(0, at)}{comment && <i>{withRefs(comment)}</i>}{"\n"}</span>;
         })}
       </code></pre>
     </details>

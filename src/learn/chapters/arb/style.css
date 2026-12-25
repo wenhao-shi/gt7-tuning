@@ -1,0 +1,12 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="arb"] {
+  .split { display: grid; grid-template-columns: auto minmax(0, 1fr) 3em auto minmax(0, 1fr) 3em; align-items: center; gap: 0 10px; font-size: 13px; line-height: 1.6; color: var(--dim); }
+  .split i { height: 6px; border-radius: 2px; background: #a9b1c1; transition: width 0.5s; }
+  .split output { color: var(--read); }
+  .stack rect { fill: #6b7385; }
+  .stack .blade { fill: #a9b1c1; }
+  .stack.on .tube, .stack.on .blade { stroke: var(--b); stroke-width: 1.5; }
+  rect.spring { fill: #a9b1c1; }
+  rect.rod { fill: var(--b); }
+  .reach { stroke: #8791a5; stroke-width: 5; stroke-linecap: round; }
+}

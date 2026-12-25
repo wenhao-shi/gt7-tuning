@@ -1,2 +1,2 @@
-/* 学习部分的入口：三页正文 */
+/* 学习部分的入口 */
 export { Reader } from "./Reader.tsx";
