@@ -6,6 +6,8 @@ export interface PowerCurve { power(rpm: number): number; readonly redline: numb
 export type Gearing = Pick<DriveModel, "push" | "gearAt">;
 /** 压上配重后，车身的质量、重心和惯量怎么变 */
 export interface Load { mass: number; /** 离轴距中点多远 m，车尾方向为正 */ at: number }
+/** 压着配重的那辆车，只有试验台要用。frontShare 就是装车时用的那个算法：放上这块配重，前轴承重占全车多少 0–1 */
+export interface Carrier { /** 不含配重 kg */ mass: number; wheelbase: number; frontShare(load: Load): number }
 
 /**
  * 每个零件由什么设定决定（setting，用界面单位，换算成 SI 是零件自己的事），交给引擎什么（model）。
@@ -31,7 +33,7 @@ export interface PartTypes {
   /** 都是 % */
   engine: { setting: { output: number; restrictor: number }; model: PowerCurve };
   /** kg；position 是 GT7 的 −50（最前）到 50（最后） */
-  ballast: { setting: { mass: number; position: number }; model: Load };
+  ballast: { setting: { mass: number; position: number; car?: Carrier }; model: Load };
 }
 /** 有试验台的零件 */
 export type PartId = keyof PartTypes;
@@ -72,6 +74,8 @@ export interface Bench {
   facts: { name: string; value: string }[];
   /** 有固定档位的零件：每一档的数值，画成柱状图。at 是现在这一档的位置 */
   steps?: { title: string; at: number; list: { name: string; value: number }[] };
+  /** 几个调校项共用一个零件、但要看的不是同一件事时，按调校项的 id 换成另一张台（轮胎：默认讲外倾角，toe 讲束角） */
+  byItem?: Readonly<Record<string, Bench>>;
   /** 还没做。全部做完后删掉这一行和 pendingBench */
   pending?: true;
 }

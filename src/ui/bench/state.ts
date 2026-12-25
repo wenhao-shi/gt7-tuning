@@ -14,8 +14,8 @@ export const NAME: Record<Which, string> = { a: "原始", b: "改后" };
 export const MAGNIFY = 10;
 
 interface BenchState {
-  /** 每个零件各记一个手动加载量，没拖过就用它的 start */
-  load: Partial<Record<PartId, number>>;
+  /** 每个调校项各记一个手动加载量，没拖过就用它的 start */
+  load: Partial<Record<string, number>>;
   following: boolean;
   /** 不放大，看真实比例 */
   real: boolean;
@@ -24,28 +24,28 @@ export const useBench = create<BenchState>(() => ({ load: {}, following: false, 
 
 /** 当前调校项的零件；车身高度没有 */
 export const partOf = (item: TuningItem): PartId | undefined => item.part;
-const kept: Partial<Record<Which, { part: PartId; setup: Setup; axle: Axle; bench: Bench }>> = {};
-/** 这一边的零件描述。设定没变就沿用上一次的，每帧都可以调用 */
+const kept: Partial<Record<Which, { part: PartId; item: string; setup: Setup; axle: Axle; bench: Bench }>> = {};
+/** 这一边的零件描述。几项共用一个零件时（轮胎），用这一项自己的那张台。设定没变就沿用上一次的，每帧都可以调用 */
 export function benchFor(which: Which, part: PartId, axle: Axle): Bench {
-  const lab = useLab.getState(), { setup } = which === "a" ? lab.base : lab.now, k = kept[which];
-  if (k?.part === part && k.setup === setup && k.axle === axle) return k.bench;
-  const bench = benchOf(part, setup, axle);
-  kept[which] = { part, setup, axle, bench };
+  const lab = useLab.getState(), { item } = lab, { setup } = which === "a" ? lab.base : lab.now, k = kept[which];
+  if (k?.part === part && k.item === item && k.setup === setup && k.axle === axle) return k.bench;
+  const all = benchOf(part, setup, axle), bench = all.byItem?.[item] ?? all;
+  kept[which] = { part, item, setup, axle, bench };
   return bench;
 }
 /** 此刻的回放对这个零件有没有意义，没有就只能手动加载 */
-export const canFollow = (part: PartId, axle: Axle) => follow(part, useLab.getState().now.car, shown().b, axle) !== undefined;
+export const canFollow = (part: PartId, axle: Axle) => { const { now, item } = useLab.getState(); return follow(part, now.car, shown().b, axle, item) !== undefined; };
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 试验台此刻的读数。手动时两个零件受同样的加载；跟随回放时各用自己那辆车算出的量 */
 export function readNow(which: Which, part: PartId, axle: Axle): Reading {
   const lab = useLab.getState(), { following, load } = useBench.getState(), bench = benchFor(which, part, axle), main = bench.curves[0].law;
   if (following) {
-    const { car } = which === "a" ? lab.base : lab.now, pose = shown()[which], x = follow(part, car, pose, axle);
+    const { car } = which === "a" ? lab.base : lab.now, pose = shown()[which], x = follow(part, car, pose, axle, lab.item);
     if (x !== undefined) return { x, force: main(x), place: place(part, car, pose, axle) };
   }
   // 减少动态效果时，来回运动的台架停在第一个行程的中间
-  const l = load[part] ?? bench.load.start, t = calm() ? 0.6 : performance.now() / 1000, x = bench.manual(l, t);
+  const l = load[lab.item] ?? bench.load.start, t = calm() ? 0.6 : performance.now() / 1000, x = bench.manual(l, t);
   return { x, force: main(x), place: bench.place?.(l, t) };
 }
 

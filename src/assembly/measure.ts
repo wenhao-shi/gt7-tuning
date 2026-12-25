@@ -41,23 +41,25 @@ const CHANNEL: Record<ChannelId, (car: CarModel, f: Pose) => number> = {
 /** 一条曲线在某一刻的值。gripF、gripR 只有过弯时有，road 只有过颠簸时有 */
 export const channel = (id: ChannelId, car: CarModel, f: Pose) => CHANNEL[id](car, f);
 
-/** 试验台“跟随回放”时，每个零件主曲线的 x 此刻是多少，单位和它的 Bench 一致。轮胎和悬挂零件读右侧 */
-const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number | undefined } = {
+/** 试验台“跟随回放”时，每个零件主曲线的 x 此刻是多少，单位和它的 Bench 一致。轮胎和悬挂零件读右侧。过颠簸时没有的量返回 undefined */
+const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle, item?: string) => number | undefined } = {
   arb: (car, f, a) => partMotion(car, f, a).bar,
   spring: (car, f, a) => partMotion(car, f, a).spring,
   damper: (car, f, a) => partMotion(car, f, a).damper,
-  tyre: (_, f, a) => f.wheels[a === "f" ? 1 : 3].load,
+  // 束角那张台放大了 10 倍，弯里的角度画不下，只留手动加载
+  tyre: (_, f, a, item) => (item === "toe" ? undefined : (f as Frame).wheels[a === "f" ? 1 : 3].lean),
   // 发动机经差速器传到后轴的扭矩。刹车不经过差速器，所以减速时最多只有发动机能拖住的那么多。过颠簸不算驱动力，没有这个数
   diff: (car, f) => {
     const { wheels: [, , l, r] } = f as Frame, { wheelRadius, engineBrake } = car.drive;
     return l.fx === undefined ? undefined : Math.max((l.fx + r.fx) * wheelRadius, -engineBrake);
   },
   wing: (_, f) => f.speed,
+  brake: (_, f) => { const x = (f as Frame).wheels.reduce((n, w) => n - w.fx, 0); return Number.isFinite(x) ? Math.max(x, 0) : undefined; },
   gearbox: (_, f) => f.speed,
   engine: (car, f) => car.drive.gearAt(f.speed).rpm,
 };
-/** 没有意义的零件返回 undefined，试验台就只留手动加载 */
-export const follow = (id: PartId, car: CarModel, f: Pose, a: Axle) => FOLLOW[id]?.(car, f, a);
+/** item 是正在讲的调校项，只有几项共用的零件（轮胎）要看它。没有意义的零件返回 undefined，试验台就只留手动加载 */
+export const follow = (id: PartId, car: CarModel, f: Pose, a: Axle, item?: string) => FOLLOW[id]?.(car, f, a, item);
 /** 主曲线的 x 是速度的零件，此刻的位置 m：减振器比静止时多压了多少。见 Reading.place */
 const PLACE: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number } = {
   damper: (car, f, a) => f.wheels[a === "f" ? 1 : 3].travel / car.axle[a].motionRatio,

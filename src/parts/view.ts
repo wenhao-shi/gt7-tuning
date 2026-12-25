@@ -10,6 +10,8 @@ export interface RigProps<K extends PartId> {
   color: string;
   /** 每帧调用，返回此刻的变形和受力 */
   read: () => Reading;
+  /** 正在讲哪个调校项。只有几项共用的零件（轮胎）需要，和 Bench.byItem 一致 */
+  item?: string;
   /** 变形的画面放大倍数。只有 PartView.magnified 为真的零件才需要用它 */
   magnify: number;
 }
@@ -41,3 +43,8 @@ export { springView } from "./spring/view.tsx";
 export { damperView } from "./damper/view.tsx";
 export { diffView } from "./diff/view.tsx";
 export { gearboxView } from "./gearbox/view.tsx";
+export { tyreView } from "./tyre/view.tsx";
+export { wingView } from "./wing/view.tsx";
+export { brakeView } from "./brake/view.tsx";
+export { engineView } from "./engine/view.tsx";
+export { ballastView } from "./ballast/view.tsx";

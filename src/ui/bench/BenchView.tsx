@@ -32,14 +32,14 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
   );
 }
 
-function Load({ part, bench }: { part: PartId; bench: Bench }) {
-  const { load } = bench, value = useBench((s) => s.load[part]) ?? load.start;
+function Load({ item, bench }: { item: string; bench: Bench }) {
+  const { load } = bench, value = useBench((s) => s.load[item]) ?? load.start;
   return (
     <label className="bench-load">
       <span>{load.label}</span><span><b>{value}</b> {load.unit}</span>
       <input type="range" min={load.min} max={load.max} step={load.step} value={value} aria-valuetext={`${value} ${load.unit}`}
         style={{ "--at": `${((value - load.min) / (load.max - load.min)) * 100}%` } as React.CSSProperties}
-        onChange={(e) => { const v = e.target.valueAsNumber; useBench.setState((s) => ({ load: { ...s.load, [part]: v } })); }} />
+        onChange={(e) => { const v = e.target.valueAsNumber; useBench.setState((s) => ({ load: { ...s.load, [item]: v } })); }} />
     </label>
   );
 }
@@ -82,7 +82,7 @@ export function BenchView() {
               <Pill on={following} onClick={() => useBench.setState({ following: true })}>跟随回放</Pill>
             </div>
           )}
-          {!following && <Load part={part} bench={b} />}
+          {!following && <Load item={id} bench={b} />}
           {hint && <p className="bench-dim">{hint}</p>}
           {magnified && <p className="bench-scale"><span>{real ? "变形按真实比例" : `变形放大 ${MAGNIFY} 倍`}</span><Pill on={real} onClick={() => useBench.setState({ real: !real })}>看真实比例</Pill></p>}
           {caveat && <p className="bench-dim">{caveat}。</p>}

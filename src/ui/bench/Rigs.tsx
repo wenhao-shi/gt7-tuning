@@ -33,12 +33,12 @@ const placeOf = ({ place, beside }: AnyView, { width, height }: { width: number;
 
 function Stand({ which, part, axle }: { which: Which; part: PartId; axle: Axle }) {
   const size = useThree((s) => s.size);
-  const setup = useLab((s) => (which === "a" ? s.base : s.now).setup), real = useBench((s) => s.real), view = viewOf(part), home = useHome();
+  const item = useLab((s) => s.item), setup = useLab((s) => (which === "a" ? s.base : s.now).setup), real = useBench((s) => s.real), view = viewOf(part), home = useHome();
   const setting = useMemo(() => settingOf(part, setup, axle), [part, setup, axle]), read = useMemo(() => () => readNow(which, part, axle), [which, part, axle]);
   const { title, detail } = benchFor(which, part, axle).tag;
   return (
     <group position={placeOf(view, size)[which]}>
-      <view.Rig axle={axle} setting={setting} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
+      <view.Rig item={item} axle={axle} setting={setting} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
       <Html portal={home} position={view.tag[which]} center zIndexRange={[5, 0]} className="bench-tag" style={{ pointerEvents: "none" }}>
         <p data-which={which}><b>{NAME[which]}</b> {title}{detail && <span>{detail}</span>}</p>
       </Html>
