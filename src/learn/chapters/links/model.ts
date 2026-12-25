@@ -1,0 +1,116 @@
+import { assess, type Axle } from "../../../engine/index.ts";
+import { LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
+import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
+import type { Term } from "../../chapter.ts";
+import { balance, limits, type SimpleCar } from "../../model/car.ts";
+import { at, carOf, type At } from "../../model/gap.ts";
+import { grow } from "../../model/grow.ts";
+import { G, REF } from "../../model/reference.ts";
+import { grip } from "../../model/tyre.ts";
+import arb from "../arb/index.ts";
+import spring, { rollStiffness, wheelRateOf } from "../spring/index.ts";
+import { centreOf, rollCentre, type Arm, type Centre, type Point } from "./arms.ts";
+import { moment, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
+
+const half = GT3.body.value.track / 2, AXLES = ["f", "r"] as const;
+/** 两根轴的侧倾中心各多高 m */
+export type Heights = Record<Axle, number>;
+
+/* ---------- 摆臂 ---------- */
+/** 实验室里那套摆臂的硬点。up 是车身比默认高多少 m：外端几乎不动，车身端跟着车身走 */
+export function armsAt(up = 0): { lower: Arm; upper: Arm } {
+  const c = solveCorner(0, up), arm = (inner: readonly [number, number], outer: readonly [number, number], angle: number): Arm => {
+    const long = Math.hypot(outer[0] - inner[0], outer[1] - inner[1]), pivot = { across: half - inner[0], up: inner[1] + up };
+    return { pivot, ball: { across: pivot.across - long * Math.cos(angle), up: pivot.up + long * Math.sin(angle) } };
+  };
+  return { lower: arm(LOWER.inner, LOWER.out, c.lower), upper: arm(UPPER.inner, UPPER.out, c.upper) };
+}
+/** 车身比默认高 up 米时的瞬心 */
+export const centreAt = (up = 0): Centre => { const { lower, upper } = armsAt(up); return centreOf(lower, upper); };
+/** 由硬点算出的侧倾中心高 m。实验室只取它随车高的变化，不取它本身，见 heightsOf */
+export const drawnHeight = (up = 0, track = REF.track) => rollCentre(centreAt(up).push, track);
+/** 车轮相对车身每抬 1 m，往车内倒多少 rad */
+export const tiltAt = (up = 0) => centreAt(up).tilt;
+/** 这根轴比默认车高高多少 m */
+export const raisedBy = (a: Axle, setup: Partial<Setup> = {}) => ((setup[`ride.${a}`] ?? DEFAULT_SETUP[`ride.${a}`]) - DEFAULT_SETUP[`ride.${a}`]) / 1000;
+/** 实验室用的侧倾中心高 m：默认车高时是假设的 50 和 80 mm，随车高的变化由硬点算 */
+export function heightsOf(setup: Partial<Setup> = {}): Heights {
+  const of = (a: Axle) => GT3.rollCenter.value[a] + drawnHeight(raisedBy(a, setup)) - drawnHeight();
+  return { f: of("f"), r: of("r") };
+}
+export const STOCK: Heights = { f: GT3.rollCenter.value.f, r: GT3.rollCenter.value.r };
+
+/** 车身已经歪了 roll，外侧或内侧车轮此刻的 η。车身端跟着车身转，所以两侧不再一样 */
+export function pushRolled(roll: number, side: "out" | "in") {
+  const c = solveCorner(side === "out" ? roll : -roll), cos = Math.cos(c.camber), sin = Math.sin(c.camber), foot = c.ball[0] + (half - LOWER.out[0]) * cos + LOWER.out[1] * sin;
+  const at = (x: number, y: number) => { const dx = x - LOWER.out[0], dy = y - LOWER.out[1]; return { across: foot - (c.ball[0] + dx * cos - dy * sin), up: c.ball[1] + dx * sin + dy * cos }; };
+  const arm = (ball: Point, angle: number): Arm => ({ ball, pivot: { across: ball.across + Math.cos(angle), up: ball.up - Math.sin(angle) } });
+  return centreOf(arm(at(...LOWER.out), c.lower), arm(at(...UPPER.out), c.upper)).push;
+}
+
+/* ---------- 第一个实验：只挪上摆臂的车身端 ---------- */
+const drawn = armsAt();
+export const PIVOT = Math.round(drawn.upper.pivot.up * 1000);
+export const withPivot = (mm: number) => ({ lower: drawn.lower, upper: { ...drawn.upper, pivot: { ...drawn.upper.pivot, up: mm / 1000 } } });
+export const pivotCentre = (mm: number) => { const { lower, upper } = withPivot(mm); return centreOf(lower, upper); };
+export const pivotHeight = (mm: number) => rollCentre(pivotCentre(mm).push, REF.track);
+/** 后轴要的侧倾中心高 m */
+export const GOAL = STOCK.r;
+/** 上摆臂的车身端放到多高 mm，侧倾中心正好是 h m。下摆臂是平的，所以瞬心和它一样高 */
+export function pivotFor(h: number, track = REF.track) {
+  const { lower, upper } = drawn, far = (lower.ball.up * track) / 2 / h, drop = (upper.ball.up - lower.ball.up) / (far - upper.ball.across);
+  return (upper.ball.up - drop * (upper.pivot.across - upper.ball.across)) * 1000;
+}
+
+/* ---------- 整车 ---------- */
+export const weight = (a: Axle, car: SimpleCar = REF) => car.mass * G * (a === "f" ? car.frontWeight : 1 - car.frontWeight);
+export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF): Record<Axle, Side> {
+  const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a] }; };
+  return { f: of("f"), r: of("r") };
+}
+/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N */
+export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
+  const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
+  return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, all: D.f + D.r };
+}
+/** 横向加速度是 n 个 g 时车身歪多少 rad，摆臂传走的那一份已经扣掉 */
+export const rollAngle = (n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF) => n * splitOf(heightsOf(setup), setup, car).roll;
+export const shareOf = (setup: Partial<Setup> = {}, car: SimpleCar = REF) => splitOf(heightsOf(setup), setup, car).share;
+
+/** 这一章讲细了哪一项：前轴分走几成。歪得少了，重心歪出去多搬的那一点也跟着变 */
+const termWith = (heights: (setup: Partial<Setup>) => Heights): Term => ({
+  covers: ["links"], needs: ["squash", "lean"], within: 0.0015,
+  replace: (_before, { setup, car }) => { const { share, all } = splitOf(heights(setup), setup, car); return { share: () => share, moved: (n) => all * n }; },
+});
+export const term = termWith(heightsOf);
+/** 读到这一页为止的小模型。侧倾中心可以自己给 */
+export function simple(hc: Heights | undefined = undefined, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
+  const where: At = at(setup, car), ends = limits(grow([arb.model!, spring.model!, hc ? termWith(() => hc) : term], where));
+  return { ...ends, balance: balance(ends), limit: Math.min(ends.f, ends.r) };
+}
+/** 实验室的完整计算，只换掉两个侧倾中心 */
+export function full(hc: Heights, setup: Partial<Setup> = {}, radius?: number) {
+  const where = at(setup, REF, radius), c = carOf(where), { balance, limit } = assess({ ...c, axle: { f: { ...c.axle.f, rollCenter: hc.f }, r: { ...c.axle.r, rollCenter: hc.r } } }, 1, where.radius);
+  return { balance, limit };
+}
+
+/* ---------- 摆臂把车身往上抬 ---------- */
+/** 横向加速度 n 个 g 时，一根轴的摆臂把车身往上抬多少 N，弹簧因此伸长多少 m。左右两个轮子按各自最多能出的力来分 */
+export function jackOf(a: Axle, n: number, hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
+  const W = weight(a, car), D = n * splitOf(hc, setup, car).moved[a], most = [W / 2 + D, Math.max(W / 2 - D, 0)].map((N) => grip(car.tyre, N)) as [number, number], F = n * W;
+  const outer = (F * most[0]) / (most[0] + most[1]), inner = F - outer, push = (2 * hc[a]) / car.track, up = push * (outer - inner);
+  return { outer, inner, load: W / 2 + D, push, up, rise: up / (2 * wheelRateOf(a, setup)) };
+}
+
+/** 外侧前轮开到极限时，下摆臂沿着自己顶多大的力 N，因此缩短多少 m。两条腿各 1 平方厘米的钢，对下球头取力矩先得到上摆臂的力 */
+export function squeeze() {
+  const { outer: F, load: N } = jackOf("f", simple().limit), { lower, upper } = drawn, dx = upper.ball.across - lower.ball.across, dy = upper.ball.up - lower.ball.up, lean = (upper.ball.up - upper.pivot.up) / (upper.pivot.across - upper.ball.across);
+  const pull = (lower.ball.up * F - lower.ball.across * N) / (dy + lean * dx), force = F + pull;
+  return { force, short: (force * (lower.pivot.across - lower.ball.across)) / (205e9 * 2e-4) };
+}
+
+/** 第二个实验做完以后：后轴用第一个实验调出来的，前轴抬到摆臂不动平衡的高度。滑块五毫米一档 */
+export const STEP = 5;
+export const evenFront = (r = GOAL) => { const { f, r: b } = sidesOf(STOCK); return ((f.K / f.W) / (b.K / b.W)) * r; };
+export const EVEN: Heights = { f: Math.round((evenFront() * 1000) / STEP) * STEP / 1000, r: GOAL };
+export { AXLES };
