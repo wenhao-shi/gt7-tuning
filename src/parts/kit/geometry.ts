@@ -73,3 +73,15 @@ export function forged(outline: [number, number][], depth: number, holes: [numbe
   });
   return g.translate(0, 0, -(depth - bevel * 2) / 2).rotateX(Math.PI / 2);
 }
+
+/** 左右（或前后）各做一份 */
+export const both = <T,>(f: (s: 1 | -1) => T[]): T[] => [...f(1), ...f(-1)];
+/** 沿 z 的销轴：杆身贯穿，两头是螺栓头和螺母 */
+export const pin = (x: number, y: number, z: number, half: number, r: number): Geo[] => [
+  rod([x, y, z - half], [x, y, z + half], r, r, 16),
+  bolt([x, y, z + half], [0, 0, 1], r * 1.5), bolt([x, y, z - half], [0, 0, -1], r * 1.5),
+];
+/** 沿 z 的套管（空心），给衬套留出位置 */
+export const sleeve = (x: number, y: number, z: number, half: number, r0: number, r1: number): Geo =>
+  lathe([[-half, r0], [-half, r1 - 0.002], [-half + 0.002, r1], [half - 0.002, r1], [half, r1 - 0.002], [half, r0], [-half, r0]], 32)
+    .rotateX(Math.PI / 2).translate(x, y, z);
