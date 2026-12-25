@@ -25,15 +25,17 @@ const DOWN = `vec3 get(float x, float y) { return texture2D(map, u + vec2(x, y) 
   }`;
 /** 光晕从第一级（1/4 大小）往下共几级；越大的一级晕得越远 */
 const LEVELS = 5, WEIGHT = [1, 0.8, 0.6, 0.4, 0.25];
-/** 多亮才有光晕，光晕多强 */
-const BLOOM = { from: 0.82, gain: 0.55 };
+/** 多亮才有光晕，光晕多强。白色只有一点，鲜艳的颜色加强到 vivid 倍，所以霓虹线自己不必超过 1 */
+const BLOOM = { from: 0.6, gain: 0.4, vivid: 6 };
 
 function pipeline() {
   // 11 位浮点就够，读写量是 16 位的一半
   const image = (samples = 0) => new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, samples, depthBuffer: samples > 0, generateMipmaps: false });
   const main = image(4), down = Array.from({ length: LEVELS }, () => image()), up = Array.from({ length: LEVELS - 1 }, () => image());
   const input = () => ({ map: { value: null as THREE.Texture | null }, px: { value: new THREE.Vector2() } });
-  const pick = pass(input(), `${DOWN} void main() { vec3 c = small(); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(min(c, 12.) * smoothstep(${BLOOM.from}, ${BLOOM.from + 0.25}, l), 1.); }`);
+  const pick = pass(input(), `${DOWN} void main() { vec3 c = small(); float l = max(c.r, max(c.g, c.b)); 
+    float vivid = (l - min(c.r, min(c.g, c.b))) / max(l, .001);
+    gl_FragColor = vec4(c * mix(vec3(1.), c * ${BLOOM.vivid.toFixed(1)}, vivid) * smoothstep(${BLOOM.from}, ${BLOOM.from + 0.3}, l), 1.); }`);
   const shrink = pass(input(), `${DOWN} void main() { gl_FragColor = vec4(small(), 1.); }`);
   const grow = pass({ ...input(), base: { value: null }, k: { value: 1 }, own: { value: 1 } }, `vec3 get(float x, float y) { return texture2D(map, u + vec2(x, y) * px).rgb; }
     void main() {

@@ -35,24 +35,32 @@ function corner(path: TrackPath) {
 /** 颠簸路面：左右车轮各压着一条带子，带子随路面起伏，横条看得出高低和快慢。u 是里程，画在 −z 方向 */
 function bumps({ road, length }: BumpCase, tall: number) {
   const lines = new Sheet(), glow = new Sheet(), top = new Sheet(), from = -8, to = length + 14;
-  const fine = road.kind === "rough" ? 0.1 : 0.05, T = 0.03;
+  const HIGH = "height" in road ? road.height * 0.7 : 0.008, fine = road.kind === "rough" ? 0.1 : 0.05, T = 0.03;
   for (const [side, q] of [["left", -1], ["right", 1]] as const) {
-    const y = (u: number) => tall * roadHeight(road, side, u), x0 = q * (HALF - 0.27), x1 = q * (HALF + 0.27), hump = (u: number) => 0.35 + Math.min(0.65, Math.abs(y(u)) * 12);
+    const y = (u: number) => tall * roadHeight(road, side, u), x0 = q * (HALF - 0.27), x1 = q * (HALF + 0.27), 
+      // 抬起来的地方亮，平的地方暗，一眼看出哪里有颠簸
+      up = (u: number) => 0.16 + 0.84 * Math.min(1, Math.abs(y(u)) / tall / HIGH), hump = (u: number) => up(u) * 0.8;
     for (let u = from; u < to; u += fine) {
       const a = y(u), b = y(u + fine), v = u + fine;
       top.quad([x0, a - 0.004, -u], [x1, a - 0.004, -u], [x0, b - 0.004, -v], [x1, b - 0.004, -v]);
       for (const x of [x0, x1]) {
-        lines.quad([x - T / 2, a, -u], [x + T / 2, a, -u], [x - T / 2, b, -v], [x + T / 2, b, -v]);
+        lines.quad([x - T / 2, a, -u, 0, up(u)], [x + T / 2, a, -u, 0, up(u)], [x - T / 2, b, -v, 0, up(v)], [x + T / 2, b, -v, 0, up(v)]);
         // 抬起来的侧面，让高低看得见
         top.quad([x, a - 0.004, -u], [x, -0.01, -u], [x, b - 0.004, -v], [x, -0.01, -v]);
       }
       const m = (x0 + x1) / 2;
       glow.quad([m - 0.9, 0.001, -u, -1, hump(u)], [m + 0.9, 0.001, -u, 1, hump(u)], [m - 0.9, 0.001, -v, -1, hump(v)], [m + 0.9, 0.001, -v, 1, hump(v)]);
     }
-    for (let u = Math.ceil(from / 0.4) * 0.4; u < to; u += 0.4) lines.quad([x0, y(u), -u], [x1, y(u), -u], [x0, y(u + T), -u - T], [x1, y(u + T), -u - T]);
+    for (let u = Math.ceil(from / 0.4) * 0.4; u < to; u += 0.4) lines.quad([x0, y(u), -u, 0, up(u) * 0.7], [x1, y(u), -u, 0, up(u) * 0.7], [x0, y(u + T), -u - T, 0, up(u) * 0.7], [x1, y(u + T), -u - T, 0, up(u) * 0.7]);
   }
   return { lines: lines.build(), glow: glow.build(), top: top.build() };
 }
+/** 亮度写在 uv.y 上的白线 */
+const graded = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, toneMapped: false,
+  vertexShader: "varying float k; void main() { k = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  fragmentShader: "varying float k; void main() { gl_FragColor = vec4(vec3(.88, .94, 1.) * k, 1.);\n#include <colorspace_fragment>\n}",
+});
 const black = new THREE.MeshBasicMaterial({ color: "#000", side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 
 function Corner({ index }: { index: number }) {
@@ -78,7 +86,7 @@ function Bumps({ index, tall }: { index: number; tall: number }) {
   return (
     <group ref={g}>
       <mesh geometry={geo.glow} material={halo} frustumCulled={false} /><mesh geometry={geo.top} material={black} frustumCulled={false} />
-      <mesh geometry={geo.lines} material={paint.white} frustumCulled={false} />
+      <mesh geometry={geo.lines} material={graded} frustumCulled={false} />
     </group>
   );
 }

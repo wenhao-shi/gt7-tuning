@@ -99,7 +99,7 @@ function Contact({ index }: { index: number }) {
     [now.a, now.b].forEach((f, i) => { const { load } = f.wheels[index]; g.children[i].visible = load > 60; arrows[i].set(load / N_PER_M_UP, 0.018); });
   });
   return (
-    <group ref={group} position={[side * (HALF + 0.42), 0, AXLE_Z[axle]]}>
+    <group ref={group} position={[side * (HALF + (side > 0 ? 0.58 : 0.42)), 0, AXLE_Z[axle]]}>
       {arrows.map((x, i) => <mesh key={i} geometry={x.g} material={i ? paint.b : paint.a} position-x={i ? 0.08 : -0.08} />)}
     </group>
   );

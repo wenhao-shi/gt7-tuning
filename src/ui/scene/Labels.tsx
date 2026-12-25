@@ -32,7 +32,7 @@ export function Labels({ layer }: { layer: RefObject<HTMLDivElement | null> }) {
           <div data-note className="font-semibold text-warn" />
         </div>
       ))}
-      <p data-scale className="absolute left-0 top-0 whitespace-nowrap text-[13px] text-dim max-sm:text-[11px]" />
+      <p data-scale className="absolute left-0 top-0 whitespace-nowrap text-[13px] text-white/75 [text-shadow:0_0_3px_#000,0_0_8px_#000] max-sm:text-[11px]" />
     </div>
   );
 }

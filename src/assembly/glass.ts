@@ -19,7 +19,7 @@ export const glassInput = {
 const near = Object.values(AXLE_Z).map((z) => `length(vHere.yz - vec2(${ARCH.y.toFixed(4)}, ${z.toFixed(4)})) < ${ARCH.r}`).join(" || ");
 
 /** thick 是玻璃多厚 m；split 是折射把颜色分开多少；cut 挖掉轮拱；simple 不折射，只画反光，给手机用 */
-export function glassMaterial({ thick, split = 0, cut = false, simple = false }: { thick: number; split?: number; cut?: boolean; simple?: boolean }) {
+export function glassMaterial({ thick, split = 0, cut = false, simple = false, edge = 0.075 }: { thick: number; edge?: number; split?: number; cut?: boolean; simple?: boolean }) {
   return new THREE.ShaderMaterial({
     uniforms: glassInput, toneMapped: false,
     ...(simple && { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -43,16 +43,18 @@ export function glassMaterial({ thick, split = 0, cut = false, simple = false }:
         ${cut ? `if (abs(vHere.x) > ${ARCH.x} && (${near})) discard;` : ""}
         vec3 v = normalize(cameraPosition - vWorld), n = normalize(vN);
         float facing = clamp(dot(n, v), 0., 1.), shine = .018 + .432 * pow(1. - facing, 5.);
-        vec3 r = reflect(-v, n), light = textureCube(around, vec3(-r.x, r.yz)).rgb;
-        ${simple ? "vec3 c = light * shine + vec3(.03, .04, .055) * pow(1. - facing, 2.);" : `
+        vec3 r = reflect(-v, n), light = min(textureCube(around, vec3(-r.x, r.yz)).rgb * shine, vec3(1.1));
+        // 边缘一圈极淡的亮，看得出轮廓
+        light += vec3(.75, .87, 1.) * ${edge.toFixed(3)} * pow(1. - facing, 4.);
+        ${simple ? "vec3 c = light + vec3(.03, .04, .055) * pow(1. - facing, 2.);" : `
         vec3 back = vec3(texture2D(behind, seen(v, n, ${(1.5 - split).toFixed(4)})).r, texture2D(behind, seen(v, n, 1.5)).g, texture2D(behind, seen(v, n, ${(1.5 + split).toFixed(4)})).b);
-        vec3 c = back * vec3(.985, .99, 1.) * (1. - shine) + light * shine;`}
+        vec3 c = back * vec3(.985, .99, 1.) * (1. - shine) + light;`}
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }`,
   });
 }
 export const glasses = once(() => ({
-  full: { hull: glassMaterial({ thick: 0.09, split: 0.028, cut: true }), pane: glassMaterial({ thick: 0.03 }) },
+  full: { hull: glassMaterial({ thick: 0.09, split: 0.028, cut: true }), pane: glassMaterial({ thick: 0.03, edge: 0.22 }) },
   simple: { hull: glassMaterial({ thick: 0.09, cut: true, simple: true }), pane: glassMaterial({ thick: 0.03, simple: true }) },
 }));

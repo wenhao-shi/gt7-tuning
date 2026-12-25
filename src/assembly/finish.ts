@@ -34,8 +34,8 @@ export const plain = once(() => {
   return m;
 });
 /** 正在讲的零件：红，朝外的边更亮，看得出形状 */
-const glowing = (base: number, rim: number) => once(() => {
-  const m = new THREE.MeshStandardMaterial({ color: C.b, roughness: 0.4, metalness: 0.1 });
+const glowing = (color: string, base: number, rim: number) => once(() => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.1 });
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>",
       `{ float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.); totalEmissiveRadiance = vec3(1., .012, .04) * (${base.toFixed(2)} + ${rim.toFixed(2)} * edge); }`);
@@ -43,8 +43,8 @@ const glowing = (base: number, rim: number) => once(() => {
   m.customProgramCacheKey = () => `glow${base}/${rim}`;
   return m;
 });
-export const glow = glowing(0.45, 2.2);
+export const glow = glowing(C.b, 0.16, 0.55);
 /** 轮胎又大又圆，整个亮起来会盖住别的，只亮边 */
-export const glowTyre = glowing(0.06, 1.1);
+export const glowTyre = glowing("#30060E", 0.03, 1.3);
 /** 细线：比零件亮得多，看着像灯管 */
-export const lit = once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.01, 0.07), toneMapped: false }));
+export const lit = once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.01, 0.06), toneMapped: false }));

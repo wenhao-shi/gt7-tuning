@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-/** 霓虹颜色：比 1 亮的部分由光晕晕开。数值是线性的 */
+/** 霓虹颜色，线性，不超过 1：再亮的话，边缘抗锯齿会失效，线就成了锯齿。鲜艳的颜色由 Render.tsx 加强光晕 */
 const rgb = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
-export const INK = { a: rgb(0.01, 0.55, 9.5), b: rgb(5, 0.01, 0.07), warn: rgb(4.2, 1.5, 0.04), white: rgb(1.25, 1.4, 1.7), dim: rgb(0.3, 0.34, 0.42) };
+export const INK = { a: rgb(0.01, 0.36, 1), b: rgb(1, 0.01, 0.06), warn: rgb(1, 0.42, 0.01), white: rgb(0.88, 0.94, 1), dim: rgb(0.3, 0.34, 0.42) };
 export const flat = (color: THREE.Color) => new THREE.MeshBasicMaterial({ color, toneMapped: false, side: THREE.DoubleSide });
 export const paint = { a: flat(INK.a), b: flat(INK.b), warn: flat(INK.warn), white: flat(INK.white), dim: flat(INK.dim) };
 
