@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { ForceArrow } from "../kit/force.tsx";
 import { lathe, merge, once, rod } from "../kit/geometry.ts";
-import { M } from "../kit/materials.ts";
+import { glow, M } from "../kit/materials.ts";
 import { C } from "../kit/palette.ts";
 import type { PartView, RigProps } from "../view.ts";
 import type { SpringSpec } from "./law.ts";
@@ -27,7 +27,7 @@ export function springView(spec: SpringSpec): PartView<"spring"> {
   function Rig({ setting, color, read }: RigProps<"spring">) {
     const spring = useMemo(() => buildSpring(spec, setting * 1000), [setting]);
     useEffect(() => () => spring.g.dispose(), [spring]);
-    const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.15 }), [color]);
+    const mat = useMemo(() => glow(color), [color]);
     useEffect(() => () => mat.dispose(), [mat]);
     const plate = useRef<THREE.Mesh>(null), at = useMemo(() => new THREE.Vector3(), []);
     const length = () => Math.max(FREE_LENGTH - read().x, spec.turns * spring.wire);

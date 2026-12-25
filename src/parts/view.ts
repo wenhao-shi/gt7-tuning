@@ -25,7 +25,13 @@ export interface PartView<K extends PartId> {
   camera: { from: P3; at: P3 };
   /** 原始与改后两套台架各放在哪里，标签放在哪里（相对台架） */
   place: { a: P3; b: P3 };
+  /** 上下排的零件（差速器、变速箱）在扁的画面里会很小，那时改成左右排，用这两个位置 */
+  beside?: { a: P3; b: P3 };
   tag: { a: P3; b: P3 };
+  /** 台架上固定的小字，两套台架各写一份 */
+  labels?: { text: string; at: P3 }[];
+  /** 画面上不是真实大小或快慢的地方，用一句话说明。变形放大的倍数由试验台自己写，不用在这里重复 */
+  caveat?: string;
 }
 /** 台架还没做的零件先用它占位，pending.test.ts 靠这个名字找出它们。全部做完后删掉 */
 export const pendingView = <K extends PartId>(): PartView<K> => ({
@@ -34,6 +40,9 @@ export const pendingView = <K extends PartId>(): PartView<K> => ({
 });
 export { arbView, Bar } from "./arb/view.tsx";
 export { springView } from "./spring/view.tsx";
+export { damperView } from "./damper/view.tsx";
+export { diffView } from "./diff/view.tsx";
+export { gearboxView } from "./gearbox/view.tsx";
 export { tyreView } from "./tyre/view.tsx";
 export { wingView } from "./wing/view.tsx";
 export { brakeView } from "./brake/view.tsx";
