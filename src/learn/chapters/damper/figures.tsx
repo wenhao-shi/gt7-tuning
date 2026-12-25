@@ -58,7 +58,7 @@ function Flow({ act }: { act: Act }) {
 }
 /** inside：读到哪一段，减振器就做哪个动作 */
 export const Within = ({ children }: { children: Record<Act, ReactNode> }) => (
-  <Story id="damper/inside" acts={ACTS} note={(act) => act === "oil" ? "前减振器的筒身画成透明的。孔只表示谁大谁小，不是真实尺寸。" : act === "fast" ? "箭头是推拉活塞杆要用的力。活塞走得和真的一样快。" : "前减振器，红色的是活塞和活塞杆。动作和真的一样快。"}
+  <Story id="damper/inside" acts={ACTS} note={(act) => act === "oil" ? "前减振器从正中间切开，箭头是油，白的是薄片。动作放慢五倍，孔和薄片画大了。" : act === "fast" ? "箭头是推拉活塞杆要用的力。活塞走得和真的一样快。" : "前减振器，红色的是活塞和活塞杆。动作和真的一样快。"}
     picture={(act) => { const { label } = ACTS.find((a) => a.id === act)!; return <><Inside className="stage3d" act={act} label={label} still={<Sketch view={viewOf(act)} label={label} strokes={strokes(act)} />} /><Flow act={act} /></>; }}>{children}</Story>
 );
 

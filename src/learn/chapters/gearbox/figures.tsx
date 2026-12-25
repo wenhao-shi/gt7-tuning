@@ -5,7 +5,7 @@ import { Arrow, Plot } from "../../kit/plot.tsx";
 import { hands, usePassed } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import { hookAt, K, peakRpm, powerAt, REDLINE, WHEEL } from "../power/index.ts";
-import { BOX_VIEW, boxStrokes } from "./bench.ts";
+import { boxStrokes, viewOf } from "./bench.ts";
 import { STRAIGHT } from "./checks.ts";
 import { boxOf, FREE, lostBy, pick, RATIOS, rpmIn, run, shareAt, spread, sprint, STEEL, STOCK_BOX, TEETH, tooth, TOP, TOPS, type Box } from "./model.ts";
 import "./style.css";
@@ -20,10 +20,10 @@ const curveOf = (tip: number): [number, number][] => Array.from({ length: 61 }, 
 
 /** box：真的箱子，拖车速看哪一对在干活 */
 export function Inside() {
-  const v = use((s) => s.v), { gear, rpm } = pick(STOCK_BOX, v), force = push(STOCK_BOX[gear]!, v);
+  const v = use((s) => s.v), { gear, rpm } = pick(STOCK_BOX, v), force = push(STOCK_BOX[gear]!, v), [ref, w] = useWidth(), tall = w < 560;
   return (
-    <div className="play">
-      <Rig className="rig" v={v} still={<Sketch view={BOX_VIEW} label="变速箱里的两根轴、六对齿轮，接着一个后轮" strokes={boxStrokes(gear + 1, force)} />} />
+    <div className="play" ref={ref}>
+      <Rig className={tall ? "rig tall" : "rig"} v={v} gear={gear + 1} rpm={rpm} push={force} tall={tall} still={<Sketch view={viewOf(tall)} label="变速箱里的两根轴、六对齿轮，接着一个后轮；旁边是正在用的那一对，放大了" strokes={boxStrokes(gear + 1, force, tall)} />} />
       <Range name="车速" value={v} min={40} max={270} step={2} show={(x) => `${x} km/h`} onChange={(v) => put({ v })} />
       <Reads><Read name="挂着">{gear + 1} 挡</Read><Read name="齿比">{RATIOS[gear]!.toFixed(2)}</Read><Read name="发动机">{turns(rpm)}</Read><Read name="后轮推力">{kn(force)}</Read></Reads>
     </div>

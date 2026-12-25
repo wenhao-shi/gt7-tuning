@@ -1,6 +1,8 @@
 /* 只有这一章用的样式 */
 [data-chapter="gearbox"] {
-  .rig { height: clamp(250px, 46vw, 440px); }
+  .rig { height: clamp(300px, 46vw, 440px); }
+  .rig.tall { height: 430px; }
+  .tag3d { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 13px; color: var(--dim); white-space: nowrap; }
   .sec ol { padding-left: 1.5em; }
   .cog { fill: #0b0d12; stroke: var(--b); stroke-width: 1.5; stroke-linejoin: round; }
   .cog.other { stroke: #6b7385; }

@@ -5,7 +5,7 @@ import { mark } from "../../kit/Experiment.tsx";
 import { checkChapter, integral } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { band, hookAt, K, OMEGA, peakRpm, powerAt, REDLINE, topOf, torqueAt, WHEEL } from "../power/index.ts";
-import { BOX_VIEW, boxStrokes } from "./bench.ts";
+import { APART, boxStrokes, FIRST_WIDE, PAIRS, viewOf } from "./bench.ts";
 import { checks, STRAIGHT } from "./checks.ts";
 import { between, labCar, labRun, topKmh } from "./lab.ts";
 import { boxOf, evenRpm, EXIT, FREE, LEAST, lostBy, lowest, pick, pull, RATIOS, readEnd, REAL, rpmIn, run, RW, shareAt, spread, sprint, STEEL, STOCK_BOX, tooth, topFor, TOPS } from "./model.ts";
@@ -128,5 +128,5 @@ describe("变速箱：齿、挡数和真车多付的", () => {
 test("变速箱：检查手算能过；默认的 290 不算找到最低一格；线条图都在画面里", () => {
   expect(mark(checks.shift, (139.3 * 7070) / 7800).ok).toBe(true); expect(mark(checks.steps, 101 + (189 * 2) / 5).ok).toBe(true);
   for (const top of TOPS) expect(checks.final({ ...start, top }) === "").toBe(top === lowest(STRAIGHT)); expect(lostBy(STRAIGHT)[TOPS.indexOf(lowest(STRAIGHT))]!).toBeLessThanOrEqual(LEAST);
-  const see = project(BOX_VIEW), aspect = BOX_VIEW.half[0] / BOX_VIEW.half[1]; for (const [g, f] of [[1, 16300], [6, 4000]] as const) for (const { at } of boxStrokes(g, f)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(aspect); }
+  for (const tall of [false, true]) { const view = viewOf(tall), see = project(view), aspect = view.half[0] / view.half[1]; for (const [g, f] of [[1, 16300], [6, 4000]] as const) for (const { at } of boxStrokes(g, f, tall)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(aspect); } }
 });

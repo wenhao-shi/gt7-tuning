@@ -6,11 +6,12 @@ import { GT3 } from "../../../library/index.ts";
 import { buildSpring, C, lathe, M, once } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
 import { Scene } from "../../three/Scene.tsx";
+import { Section } from "./Section.tsx";
 import { LONG, LOW, moment, PERCH, SEAT, SETTING, STILL, viewOf, type Act } from "./inside.ts";
 
 const { Rig } = VIEWS.damper;
 /** 1 N 画多长 m。比试验台上长一些：这里的速度慢，力小 */
-const PER_N = 2.4 / 26000;
+const PER_N = 1.7 / 26000;
 const seat = once(() => lathe([[0, 0.0255], [0, 0.052], [0.006, 0.0535], [0.006, 0.0255]], 48));
 
 function Moving({ act }: { act: Act }) {
@@ -44,5 +45,5 @@ function Moving({ act }: { act: Act }) {
 }
 /** 实验室的那支前减振器，按真的速度来回 */
 export default function Inside({ act, label }: { act: Act; label: string }) {
-  return <Scene label={label} view={viewOf(act)}><Moving act={act} /></Scene>;
+  return <Scene label={label} view={viewOf(act)}>{act === "oil" ? <Section /> : <Moving act={act} />}</Scene>;
 }
