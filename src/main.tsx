@@ -1,4 +1,4 @@
 import { createRoot } from "react-dom/client";
-import { App } from "./ui/App.tsx";
+import { Shell } from "./ui/Shell.tsx";
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Shell />);

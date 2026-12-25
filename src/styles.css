@@ -17,66 +17,84 @@
 
 @layer base {
   html { color-scheme: dark; }
-  body { background: var(--color-ink); color: var(--color-text); font-family: var(--font-sans); }
+  body { background: var(--color-ink); color: var(--color-text); font-family: var(--font-sans); font-size: 14px; font-variant-numeric: tabular-nums; }
   button { cursor: pointer; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
 }
 
 @layer components {
-  .lab {
+  /* 布局。宽屏：三维画面铺满，面板在四周；.free 是中间空出来的一格，试验台放在这里 */
+  .shell {
+    position: relative;
     display: grid;
     height: 100dvh;
     min-height: 700px;
-    grid-template: "nav main side" minmax(0, 1fr) "nav time side" auto "nav m1 side" 25% / 148px minmax(0, 1fr) 348px;
-    gap: 1px;
-    background: var(--color-line);
+    padding: 18px 32px 26px;
+    gap: 20px;
+    grid-template: "top top top" auto "settings free balance" minmax(0, 1fr) "playback playback playback" auto / 300px minmax(0, 1fr) clamp(300px, 27vw, 428px);
   }
-  .lab > * { background: var(--color-ink); min-width: 0; min-height: 0; }
-  .minis { grid-area: m1; }
-  .pane { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+  .stage { position: absolute; inset: 0; overflow: hidden; }
+  .shell > :not(.stage) { position: relative; min-width: 0; min-height: 0; }
+  .free { grid-area: free; pointer-events: none; }
+  .free > * { pointer-events: auto; }
+  .top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .settings, .balance { align-self: start; max-height: 100%; overflow: auto; padding: 20px; }
+  .settings { grid-area: settings; display: grid; gap: 16px; }
+  .balance { grid-area: balance; }
+  .playback { grid-area: playback; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px; }
 
+  /* 窄屏：从上往下排，三维画面占一段，什么都不盖住它 */
   @media (width < 1080px) {
-    .lab {
+    .shell {
       height: auto;
-      grid-template: "main" 58dvh "time" auto "m1" 190px "side" auto / minmax(0, 1fr);
+      padding: 12px;
+      gap: 12px;
+      grid-template: "top" auto "free" 46dvh "playback" auto "settings" auto "balance" auto / minmax(0, 1fr);
     }
-    .lab > .nav { display: none; }
+    .shell[data-bench] { grid-template-rows: auto 80dvh auto auto auto; }
+    .stage { position: relative; inset: auto; grid-area: free; }
+    .top { flex-wrap: wrap; }
+    .settings, .balance { max-height: none; }
   }
 
-  /* 滑块：填充段由 --progress 驱动，Firefox 用自带的 progress 伪元素 */
-  .slider {
-    appearance: none;
-    inline-size: 100%;
-    block-size: 2.25rem;
-    margin: 0;
-    background: transparent;
-    cursor: pointer;
+  /* 玻璃。--glass-bend 是折弯边缘的滤镜，只有 Chromium 有，见 ui/Glass.tsx；别的浏览器用模糊 */
+  .glass {
+    position: relative;
+    background: linear-gradient(150deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.045) 42%, rgb(255 255 255 / 0.075)), rgb(0 0 0 / 0.42);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: var(--glass-bend, blur(14px) saturate(1.7));
+    box-shadow: inset 0 0 22px rgb(255 255 255 / 0.07), 0 24px 60px rgb(0 0 0 / 0.55);
+    border: 1px solid rgb(255 255 255 / 0.22);
   }
-  .slider::-webkit-slider-runnable-track {
-    block-size: 4px;
-    border-radius: 2px;
-    background: linear-gradient(to right, var(--fill) var(--progress), #6b7485 var(--progress));
+  @media (prefers-reduced-transparency: reduce) {
+    .glass { background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
-  .slider::-webkit-slider-thumb {
-    appearance: none;
-    inline-size: 18px;
-    block-size: 18px;
-    margin-block-start: -7px;
-    border-radius: 50%;
-    border: 3px solid var(--color-ink);
-    outline: 2px solid var(--fill);
-    background: var(--fill);
-  }
-  .slider::-moz-range-track { block-size: 4px; border-radius: 2px; background: #6b7485; }
-  .slider::-moz-range-progress { block-size: 4px; border-radius: 2px; background: var(--fill); }
-  .slider::-moz-range-thumb {
-    inline-size: 14px;
-    block-size: 14px;
-    border-radius: 50%;
-    border: 3px solid var(--color-ink);
-    outline: 2px solid var(--fill);
-    background: var(--fill);
-  }
-  .slider:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; border-radius: 4px; }
+
+  .logo { font-size: 23px; font-weight: 600; white-space: nowrap; text-shadow: 0 0 5px #7db6ff, 0 0 14px var(--color-a), 0 0 34px var(--color-a); }
+  .logo b { font-weight: 700; text-shadow: 0 0 5px #ff8a9c, 0 0 14px var(--color-b), 0 0 34px var(--color-b); }
+  .key { display: flex; gap: 20px; white-space: nowrap; }
+  .key span::before { content: ""; display: inline-block; width: 24px; margin-right: 8px; vertical-align: middle; border-top: 3px solid var(--color-b); }
+  .key [data-which="a"]::before { border-top: 3px dashed var(--color-a); }
+  .items { display: flex; max-width: 100%; overflow-x: auto; padding: 5px; }
+  .more { margin: 84px auto auto; padding: 20px; max-width: min(420px, calc(100vw - 24px)); border: 1px solid var(--color-line); border-radius: 26px; background: var(--color-panel); color: inherit; }
+  .more h2 { margin: 16px 0 8px; font-weight: 600; }
+  .more dl { display: grid; gap: 8px; }
+  .more dd { color: var(--color-dim); }
+
+  .pill { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; white-space: nowrap; }
+  .pill:hover { background: rgb(255 255 255 / 0.08); }
+  .pill[aria-current], .pill[aria-pressed="true"], .cell[aria-pressed="true"] { background: rgb(255 255 255 / 0.2); }
+  .slider { display: block; }
+  .slider s { color: #58a6ff; text-decoration: none; }
+  .slider b { font-size: 26px; line-height: 1.1; }
+  .slider em { color: var(--color-dim); font-size: 13px; font-style: normal; }
+  .slider input { display: block; width: 100%; height: 34px; accent-color: var(--color-b); }
+  .scrub { flex: 1 1 160px; height: 34px; accent-color: var(--color-text); }
+  .balance table { width: 100%; }
+  .balance th { text-align: left; font-weight: 600; white-space: nowrap; padding: 4px 8px; }
+  .cell { width: 100%; padding: 8px; border-radius: 14px; text-align: left; }
+  .cell:hover { background: rgb(255 255 255 / 0.07); }
+  .cell strong { display: block; font-weight: 650; }
+  .cell span { color: var(--color-dim); font-size: 12px; }
 }
