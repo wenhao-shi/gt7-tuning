@@ -3,10 +3,13 @@ import type { Axle } from "../../engine/index.ts";
 import type { Bench, PartId } from "../../parts/index.ts";
 import { benchFor, NAME, readNow, useTick, type Which } from "./state.ts";
 
-const L = 38, R = 10, T = 14, B = 36, N = 180;
+const L = 38, R = 10, T = 14, B = 20, N = 180;
 const SIDES: Which[] = ["a", "b"];
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const ticks = (lo: number, hi: number, d: number) => { const out: number[] = []; for (let v = Math.ceil(lo / d - 1e-9) * d; v <= hi + 1e-9; v += d) out.push(Number(v.toFixed(6))); return out; };
+
+/** 数字挤不下就隔几格写一个 */
+const thin = (all: number[], d: number, room: number) => { const wide = Math.max(...all.map((v) => String(v).length)) * 6.5 + 8, n = Math.ceil(wide / room); return all.filter((v) => Math.round(v / d) % n === 0); };
 
 /** 受力规律图：所有曲线，加上两个跟着台架走的圆点。蓝色虚线是原始，红色实线是改后 */
 export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a: Bench; b: Bench; wide: boolean }) {
@@ -48,16 +51,20 @@ export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a:
         {ticks(y0, Y.max, Y.tick).map((v) => (
           <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} data-zero={v === 0 || undefined} /><text x={L - 6} y={y(v) + 3.5} textAnchor="end">{v}</text></g>
         ))}
-        {ticks(x0, X.max, X.tick).map((v) => <text key={v} x={x(v)} y={H - B + 15} textAnchor="middle">{v}</text>)}
+        {thin(ticks(x0, X.max, X.tick), X.tick, x(x0 + X.tick) - L).map((v) => <text key={v} x={x(v)} y={H - B + 15} textAnchor="middle">{v}</text>)}
         {x0 < 0 && <line x1={x(0)} x2={x(0)} y1={T} y2={H - B} data-zero />}
         {chart.sides && <><text x={x(x0 / 2)} y={T - 4} textAnchor="middle">{chart.sides[0]}</text><text x={x(X.max / 2)} y={T - 4} textAnchor="middle">{chart.sides[1]}</text></>}
-        <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle">{chart.caption}</text>
         <g clipPath="url(#bench-frame)">
           {SIDES.flatMap((k) => { const { curves } = k === "a" ? a : b; return curves.map((c, i) => <path key={k + i} d={path(c.law)} data-which={k} data-main={i === 0 || undefined} />); })}
         </g>
-        {b.curves.map((c, i) => { const p = c.name && end(c.law); return p ? <text key={i} x={p.x + 3} y={p.y - 4} className="bench-name">{c.name}</text> : null; })}
+        {b.curves.map((c, i) => { const p = c.name && end(c.law); if (!p) return null;
+          // 右边写不下就靠右写在线的上方
+          const out = p.x + 3 + c.name!.length * 11 > W;
+          return <text key={i} x={out ? W : p.x + 3} y={Math.max(10, p.y - (out ? 9 : 4))} textAnchor={out ? "end" : "start"} className="bench-name">{c.name}</text>;
+        })}
         {SIDES.map((k) => <circle key={k} ref={(n) => { dots.current[k] = n; }} r="5" data-which={k} />)}
       </svg>
+      <p>{chart.caption}</p>
     </figure>
   );
 }

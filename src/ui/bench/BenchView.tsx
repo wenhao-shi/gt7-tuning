@@ -23,11 +23,15 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
   }));
   return (
     <div className="bench-out">
-      {SIDES.map((k) => (
-        <div key={k} data-which={k} ref={(n) => { out.current[k] = n; }}>
-          <span>{NAME[k]}　{(k === "a" ? a : b).chart.y.name}</span><p><b data-out /> {(k === "a" ? a : b).chart.y.unit}</p><span data-out /><span data-out />
-        </div>
-      ))}
+      {SIDES.map((k) => {
+        const { tag, chart: { y } } = k === "a" ? a : b;
+        return (
+          <div key={k} data-which={k} ref={(n) => { out.current[k] = n; }}>
+            <h3><b>{NAME[k]}</b> {tag.title}</h3>{tag.detail && <span>{tag.detail}</span>}
+            <p>{y.name && <span>{y.name}</span>} <b data-out /> {y.unit}</p><span data-out /><span data-out />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -43,6 +47,9 @@ function Load({ item, bench }: { item: string; bench: Bench }) {
     </label>
   );
 }
+
+/** 数值太长时只在括号前换行 */
+const Value = ({ text }: { text: string }) => text.split(/(?=（)/).map((s) => <span key={s}>{s}</span>);
 
 const Pill = ({ on, ...p }: React.ComponentProps<"button"> & { on: boolean }) => <button type="button" className="bench-pill" aria-pressed={on} {...p} />;
 
@@ -89,7 +96,7 @@ export function BenchView() {
           <Chart part={part} axle={axle} a={a} b={b} wide={following} />
           <table>
             <thead><tr><th><span className="sr-only">项目</span></th>{SIDES.map((k) => <th key={k} data-which={k}>{NAME[k]}</th>)}</tr></thead>
-            <tbody>{b.facts.map((f, i) => <tr key={f.name}><th>{f.name}</th><td>{a.facts[i].value}</td><td>{f.value}</td></tr>)}</tbody>
+            <tbody>{b.facts.map((f, i) => <tr key={f.name}><th>{f.name}</th><td><Value text={a.facts[i].value} /></td><td><Value text={f.value} /></td></tr>)}</tbody>
           </table>
           <Steps a={a} b={b} />
           {item.text.bench && <p>{item.text.bench}</p>}

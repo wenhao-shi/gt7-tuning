@@ -13,7 +13,7 @@ import type { PartId } from "../../parts/index.ts";
 import { C } from "../../parts/shape.ts";
 import type { PartView, RigProps } from "../../parts/view.ts";
 import { useLab } from "../lab.ts";
-import { benchFor, MAGNIFY, NAME, readNow, useBench, type Which } from "./state.ts";
+import { MAGNIFY, NAME, readNow, useBench, type Which } from "./state.ts";
 
 /** 每个零件的设定类型都不同，这里只负责转交，不认识具体零件 */
 type AnyView = Omit<PartView<PartId>, "Rig"> & { Rig: ComponentType<Omit<RigProps<PartId>, "setting"> & { setting: unknown }> };
@@ -35,12 +35,12 @@ function Stand({ which, part, axle }: { which: Which; part: PartId; axle: Axle }
   const size = useThree((s) => s.size);
   const item = useLab((s) => s.item), setup = useLab((s) => (which === "a" ? s.base : s.now).setup), real = useBench((s) => s.real), view = viewOf(part), home = useHome();
   const setting = useMemo(() => settingOf(part, setup, axle), [part, setup, axle]), read = useMemo(() => () => readNow(which, part, axle), [which, part, axle]);
-  const { title, detail } = benchFor(which, part, axle).tag;
   return (
     <group position={placeOf(view, size)[which]}>
       <view.Rig item={item} axle={axle} setting={setting} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
+      {/* 这里只写是哪一边。设定值写在画面下方的两栏里，台架挨得再近也不会叠字 */}
       <Html portal={home} position={view.tag[which]} center zIndexRange={[5, 0]} className="bench-tag" style={{ pointerEvents: "none" }}>
-        <p data-which={which}><b>{NAME[which]}</b> {title}{detail && <span>{detail}</span>}</p>
+        <b data-which={which}>{NAME[which]}</b>
       </Html>
       {view.labels?.map((l) => <Html key={l.text} portal={home} position={l.at} center zIndexRange={[4, 0]} className="bench-label" style={{ pointerEvents: "none" }}>{l.text}</Html>)}
     </group>
