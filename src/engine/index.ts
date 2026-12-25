@@ -4,6 +4,7 @@
  */
 export { AIR_DENSITY, DEG, G } from "./model.ts";
 export type { AeroModel, Axle, AxleModel, Body, CarModel, DriveModel, Law, TyreModel } from "./model.ts";
+export type { DiffModel } from "./diff.ts";
 export { assess } from "./assess.ts";
 export type { Assessment } from "./assess.ts";
 export { balanceTable } from "./balance.ts";

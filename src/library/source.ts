@@ -20,6 +20,10 @@ export const SOURCES = {
     title: "Ugolini、Uderzo：Ferrari 296 GT3 气动仿真，米兰理工硕士论文",
     url: "https://www.politesi.polimi.it/handle/10589/234326",
   },
+  "pirelli-igtc-2018": {
+    title: "倍耐力 IGTC 加州 8 小时 2018 GT3 技术手册",
+    url: "https://www.intercontinentalgtchallenge.com/documents/notice/2772/P_Book+-+IGTC+California+8+Hours+2018+GT3+Log+13.pdf",
+  },
   "iracing-mustang-gt3": {
     title: "iRacing Ford Mustang GT3 手册 V2",
     url: "https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf",

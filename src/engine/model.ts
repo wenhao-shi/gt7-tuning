@@ -3,6 +3,8 @@
  * 引擎不知道零件叫什么、调校项有几个，只认识这里的数值和受力规律。
  * 单位一律 SI：m、kg、s、N、rad。
  */
+import type { DiffModel } from "./diff.ts";
+
 export const G = 9.81;
 export const DEG = Math.PI / 180;
 /** 空气密度 kg/m³：国际标准大气，海平面、15 °C */
@@ -24,7 +26,7 @@ export interface Body {
   unsprung: number;
   /** 车身绕竖直轴转动的惯量 kg·m²：入弯要让车头转起来，出弯要让它停下来 */
   yawInertia: number;
-  /** 制动力前轴占比 0–1 */
+  /** 减速时轮胎出的力，前轴占多少 0–1。后轴那一份里包含发动机制动 */
   brakeFront: number;
 }
 
@@ -46,6 +48,10 @@ export interface TyreModel {
   capacity: Law;
   /** 要用掉侧向能力的多少（−1..1），就需要多大的侧偏角 rad */
   slip: (use: number) => number;
+  /** slip 的反函数：侧偏角 rad（不为负）→ 用掉侧向能力的多少 0–1 */
+  grab: (angle: number) => number;
+  /** 完全打滑时的滑移率：车轮比路面快或慢的比例。只用来算差速器两边的转速差 */
+  slipRatio: number;
 }
 
 /**
@@ -61,12 +67,17 @@ export interface AeroModel {
   frontShare: number;
 }
 
-/** 后轮驱动。左右怎么分在 diff.ts */
+/** 后轮驱动。左右怎么分见 diff.ts */
 export interface DriveModel {
   /** 发动机最大功率 W，当作任何车速都能用满 */
   power: number;
   /** 功率传到后轮还剩多少 0–1 */
   efficiency: number;
+  /** 后轮半径 m，把扭矩换成力 */
+  wheelRadius: number;
+  /** 松油门时发动机最多把两个后轮往回拖多少 N·m（合计，在车轮处） */
+  engineBrake: number;
+  diff: DiffModel;
 }
 
 export interface CarModel {

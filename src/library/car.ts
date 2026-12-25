@@ -1,4 +1,4 @@
-import type { AeroModel, Axle, Body, DriveModel } from "../engine/index.ts";
+import type { AeroModel, Axle, Body, DiffModel, DriveModel } from "../engine/index.ts";
 import type { ArbSpec, SpringSpec, TyreSpec } from "../parts/index.ts";
 import { sourced, type Sourced } from "./source.ts";
 
@@ -12,7 +12,8 @@ export interface CarSheet {
   rollCenter: Sourced<Record<Axle, number>>;
   arb: Record<Axle, Sourced<ArbSpec>>;
   spring: Sourced<SpringSpec>;
-  drive: Sourced<DriveModel>;
+  drive: Sourced<Omit<DriveModel, "diff">>;
+  diff: Sourced<DiffModel>;
   tyre: Sourced<TyreSpec>;
 }
 
@@ -45,10 +46,16 @@ export const GT3: CarSheet = {
   }, {
     downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
   }),
-  drive: sourced<DriveModel>({
+  drive: sourced<CarSheet["drive"]["value"]>({
     // 手册：500 bhp、373 kW。传动效率是常见的估计
     power: 373e3, efficiency: 0.9,
-  }, { power: "iracing-amg-gt3", efficiency: "assumed" }),
+    // 后胎 325/705-18，外径 705 mm，受载后略小
+    wheelRadius: 0.35,
+    // 6.2 升发动机收油后每转的阻力约 120 N·m，乘以二三挡的总速比约 8.5。真车随挡位和转速变，这里当作不变
+    engineBrake: 1000,
+  }, { power: "iracing-amg-gt3", efficiency: "assumed", wheelRadius: "inferred:pirelli-igtc-2018", engineBrake: "assumed" }),
+  // 没有找到 GT3 的数值。整套取自论文里的一个赛车差速器算例（坡道 45°/30°，6 个摩擦面，预紧 300 N·m），不是 GT3，见 docs/reference-car.md
+  diff: sourced<DiffModel>({ preload: 300, power: 0.42, coast: 0.73 }, { preload: "assumed", power: "assumed", coast: "assumed" }),
   rollCenter: sourced({ f: 0.05, r: 0.08 }, { f: "assumed", r: "assumed" }),
   // 尺寸是为了落在合理侧倾刚度范围而假设的。两轴的 length、mount、arm 须相同，悬挂硬点按同一组尺寸布置
   arb: {
@@ -57,7 +64,7 @@ export const GT3: CarSheet = {
   },
   spring: sourced<SpringSpec>({ id: 0.06, active: 8, turns: 10 }, { id: "assumed", active: "assumed", turns: "assumed" }),
   tyre: sourced<TyreSpec>(
-    { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180 },
-    { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed" },
+    { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180, slipRatio: 0.1 },
+    { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed", slipRatio: "assumed" },
   ),
 };

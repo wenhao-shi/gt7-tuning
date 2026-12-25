@@ -9,6 +9,8 @@ export interface TyreSpec {
   sensitivity: number;
   /** 完全滑动时的侧偏角 rad（刷子模型） */
   slipPeak: number;
+  /** 完全打滑时的滑移率：车轮比路面快或慢的比例 */
+  slipRatio: number;
 }
 /** 目前只有受力规律，三维外形和试验台待做 */
 export const tyre = (t: TyreSpec): TyreModel => ({
@@ -19,4 +21,6 @@ export const tyre = (t: TyreSpec): TyreModel => ({
     const angle = t.slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1)));
     return use < 0 ? -angle : angle;
   },
+  grab: (angle) => 1 - (1 - Math.min(angle / t.slipPeak, 1)) ** 3,
+  slipRatio: t.slipRatio,
 });

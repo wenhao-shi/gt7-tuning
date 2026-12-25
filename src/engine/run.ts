@@ -63,14 +63,17 @@ function wheelsOf({ load, grip, now: { fx, fy, room } }: Tyres): Frame["wheels"]
 function build(car: CarModel, path: TrackPath, pace: number): Run {
   const p = limitProfile(car, path), tyres = tyresOf(car), { cgTo } = rates(car);
   const frames: Frame[] = [];
-  for (let i = 0, t = 0, speed = 0; i < p.s.length; i++) {
+  // 一帧在一段的正中。段内加速度不变，所以半段的时间 = 路程 ÷ 两头车速的平均
+  for (let i = 0, t = 0, from = 0; i < p.s.length; i++) {
     const m: Moment = { curvature: p.curvature[i], curvatureRate: p.curvatureRate[i], v2: p.v2[i] * pace, ax: p.ax[i] * pace };
-    const state = tyres(m), { slip, drag } = state.now, before = speed;
-    speed = Math.sqrt(m.v2);
-    if (i > 0) t += (2 * (p.s[i] - p.s[i - 1])) / (before + speed);
+    const state = tyres(m), { slip, drag } = state.now, speed = Math.sqrt(m.v2), half = p.s[i] - from;
+    const enter = Math.sqrt(p.ends[i] * pace), leave = Math.sqrt(p.ends[i + 1] * pace);
+    if (i > 0) t += (2 * half) / (enter + speed);
+    const now = t;
+    t += (2 * half) / (speed + leave); from += 2 * half;
     let margin: Frame["margin"] | undefined;
     frames.push({
-      t, s: p.s[i], x: along(path, path.x, p.s[i]), y: along(path, path.y, p.s[i]),
+      t: now, s: p.s[i], x: along(path, path.x, p.s[i]), y: along(path, path.y, p.s[i]),
       heading: along(path, path.heading, p.s[i]) + slip.r - cgTo.r * m.curvature,
       roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
       speed, ax: m.ax, ay: state.ay, yawAccel: state.yawAccel, drag,

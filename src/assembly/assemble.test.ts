@@ -22,7 +22,7 @@ test("每个收录的弯都过得完：时间和里程一直增加，没有轮�
     const { frames } = drive(car, c, 1);
     for (let i = 1; i < frames.length; i++) {
       expect(frames[i].t).toBeGreaterThan(frames[i - 1].t); expect(frames[i].s).toBeGreaterThan(frames[i - 1].s);
-      expect(Math.max(...frames[i].wheels.map((w) => w.use))).toBeLessThan(1 + 1e-5);
+      expect(Math.max(...frames[i].wheels.map((w) => w.use))).toBeLessThan(1 + 2e-4);
     }
   }
 });
@@ -60,16 +60,16 @@ describe("平衡表", () => {
       const c = build(s), full = balanceTable(c, CORNERS, 1);
       for (const pace of [0.5, 0.7, 0.85]) balanceTable(c, CORNERS, pace).forEach((row, i) => {
         for (const p of PHASES) {
-          expect(row.cells[p].balance).toBeCloseTo(full[i].cells[p].balance, 6);
+          expect(row.cells[p].balance).toBeCloseTo(full[i].cells[p].balance, 4);
           expect(row.cells[p].reason).toBe(full[i].cells[p].reason);
         }
       });
     }
   });
   /*
-   * 两种例外，都只出现在入弯、内侧前轮几乎抬起时：
-   * - 原因从侧滑变成抱死的那一步会跳几个百分点：前轮几乎刚好抱死，差一点就换了结论
-   * - 已经是抱死的格子，加硬后极限线上的减速度也变了，数字可能反向动不到 1 个百分点
+   * 例外：带限滑差速器时，慢弯和中速弯的出弯格可能反向动不到 0.5 个百分点。
+   * 在同样的车速和加速度下方向从来不错（engine.test.ts 里单独检查）。但前面加硬，内侧后轮压得更重，极限加速度也更大，
+   * 多出来的油门又把平衡往甩尾推，两者几乎抵消。入弯偶尔也有，不到 0.25 个百分点，出现在前后轴几乎同时用满时
    */
   test("前面加硬，每一格都往推头走；后面加硬，每一格都往甩尾走；每动一小格都不会突然跳", () => {
     const others: Partial<Setup>[] = [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }, { "spring.f": 160, "spring.r": 280 }, { "spring.f": 380, "spring.r": 160 }];
@@ -77,8 +77,8 @@ describe("平衡表", () => {
       const n = (control.max - control.min) / control.step + 1;
       const rows = list(control, n).map((v) => cellsOf(build({ ...other, [control.key]: v })));
       for (let i = 1; i < rows.length; i++) rows[i].forEach((cell, k) => {
-        const before = rows[i - 1][k], moved = (cell.balance - before.balance) * sign, lock = [cell, before].filter((c) => c.reason === "lock").length;
-        expect(moved).toBeGreaterThan(lock === 2 ? -0.01 : 0); expect(moved).toBeLessThan(lock === 1 ? 0.1 : 0.06);
+        const moved = (cell.balance - rows[i - 1][k].balance) * sign, phase = PHASES[k % 3];
+        expect(moved).toBeGreaterThan({ entry: -0.0025, mid: 0, exit: -0.005 }[phase]); expect(moved).toBeLessThan(0.06);
       });
     }
   });
@@ -88,6 +88,13 @@ describe("平衡表", () => {
     for (let i = 1; i < rows.length; i++) CORNERS.forEach((_, k) => {
       expect(rows[i][k].cells.entry.balance).toBeGreaterThan(rows[i - 1][k].cells.entry.balance);
       for (const p of ["mid", "exit"] as Phase[]) expect(rows[i][k].cells[p].balance).toBeCloseTo(rows[0][k].cells[p].balance, 2);
+    });
+  });
+  test("差速器三项都调到 0，和开放式差速器一样：左右后轮永远出一样的力；参考车的差速器让每个弯的入弯更推头、出弯更甩尾", () => {
+    const open = { ...car, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } }, a = balanceTable(open, CORNERS), b = balanceTable(car, CORNERS);
+    CORNERS.forEach((c, i) => {
+      for (const f of drive(open, c).frames) expect(f.wheels[2].fx).toBe(f.wheels[3].fx);
+      expect(b[i].cells.entry.balance).toBeGreaterThan(a[i].cells.entry.balance); expect(b[i].cells.exit.balance).toBeLessThan(a[i].cells.exit.balance);
     });
   });
   test("最大侧倾和转向在装配测试检查过的范围里", () => {

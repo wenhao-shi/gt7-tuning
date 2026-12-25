@@ -1,19 +1,19 @@
 import { AIR_DENSITY, type CarModel } from "./model.ts";
 import type { TrackPath } from "./path.ts";
-import { lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
+import { earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
 
 /** 没有阻力的车会无限加速，封顶 100 m/s（360 km/h）。参考车有阻力，用不到 */
 const V2_CAP = 100 ** 2;
 
-/** 超出极限多少：四个摩擦圆和发动机功率，取最紧张的一个。不大于 0 就是做得到。按上限排除不可能最紧张的，省下反复代入 */
+/** 一根轴用量不到 90%，就不可能因为另一根轴滑得多一点或少一点而用满。所有测试设定里，这种影响最多两三个百分点 */
+const NEAR = 0.9;
+/** 超出极限多少：四个摩擦圆和发动机功率，取最紧张的一个。不大于 0 就是做得到。不可能最紧张的就不细算 */
 function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
-  const { slide, wheel, push } = t.most, first = slide.f > slide.r ? "f" : "r", second = first === "f" ? "r" : "f";
+  const { slide, push } = t.most, first = slide.f > slide.r ? "f" : "r", second = first === "f" ? "r" : "f";
+  let use = t.use(first);
+  if (use < 1 && (t.last(second) > NEAR || t.most.wheel[second] > use)) use = Math.max(use, t.use(second));
   const limit = drive.power * drive.efficiency, speed = Math.sqrt(v2);
-  let use = t.slide(first);
-  if (slide[second] > use) use = Math.max(use, t.slide(second));
-  if (wheel.f > use) use = Math.max(use, t.wheel("f"));
-  if (wheel.r > use) use = Math.max(use, t.wheel("r"));
-  if ((push * speed) / limit > use) { const { fx } = t.now; use = Math.max(use, ((fx[0] + fx[1] + fx[2] + fx[3]) * speed) / limit); }
+  if (use < 1 && push * speed > use * limit && t.mostPush * speed > use * limit) use = Math.max(use, (t.push * speed) / limit);
   return use - 1;
 }
 
@@ -32,18 +32,25 @@ export function steadyLimit2(car: CarModel, tyres: (m: Moment) => Tyres, curvatu
     if (hi >= top) return top;
     lo = hi; fLo = fHi; hi = Math.min(top, hi * 1.05); fHi = over(hi);
   }
-  return lastBelow(over, lo, hi, fLo, fHi);
+  const most = lastBelow(over, lo, hi, fLo, fHi);
+  // 只有前轴会先用满又松开。方向正在变的地方很少由这个车速封顶，不用细看
+  const sooner = curvatureRate === 0 && tyres({ curvature, curvatureRate, v2: most, ax: 0 }).slide("f") > NEAR && earlier(over, most);
+  return sooner ? lastBelow(over, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi) : most;
 }
 
+/** 把路线切成小段，每段里加速度不变，所以车速的平方沿里程直线变化。下面每个数组都是一段一个数，除了 ends */
 export interface LimitProfile {
-  /** 每个点的里程 m。弯道分段处和平衡表的读数点都正好落在点上 */
+  /** 每段正中的里程 m。平衡表的读数点都正好落在某一段正中 */
   s: Float64Array;
+  /** 每段正中的曲率和曲率变化 */
   curvature: Float64Array;
   curvatureRate: Float64Array;
-  /** 极限车速的平方 */
+  /** 每段正中极限车速的平方 */
   v2: Float64Array;
-  /** 从这个点到下一个点的加速度 m/s² */
+  /** 这一段的加速度 m/s² */
   ax: Float64Array;
+  /** 各段两端极限车速的平方，比段数多一个 */
+  ends: Float64Array;
 }
 
 /** 路线上任意里程的值，在相邻两点之间插值 */
@@ -52,64 +59,78 @@ export function along(path: TrackPath, values: Float64Array, s: number): number 
   return values[i] + (values[i + 1] - values[i]) * (p - i);
 }
 
+/**
+ * 弯道里大约切成多少段。加到近四十倍，试过的三套设定里平衡表的变化不到 0.4 个百分点。
+ * 只有默认设定的中速弯入弯例外，差 1.8 个百分点：那里前后轴几乎同时用满，差一点就换一根轴先到。两种切法都判为中性
+ */
+const POINTS = 80;
+/** 前后直道各切成弯道段数的这个比例。直道上受力变化慢，不用切那么细 */
+const STRAIGHT = 0.15;
+
+/** 各段的端点。弯道分段处是端点；读数点在一段的正中，正好能读到算出来的那一刻，不用插值 */
 function stations({ marks: m, read, length }: TrackPath, points: number): Float64Array {
-  const cuts = [0, m.turnIn, read.entry, m.mid, read.mid, m.exit, read.exit, m.end, length], s = [0];
+  const bend = m.end - m.turnIn, half = bend / points / 2, around = (x: number) => [x - half, x + half];
+  const cuts = [0, m.turnIn, ...around(read.entry), m.mid, ...around(read.mid), m.exit, ...around(read.exit), m.end, length], s = [0];
   for (let c = 1; c < cuts.length; c++) {
-    const from = cuts[c - 1], span = cuts[c] - from, n = Math.max(1, Math.round((span / length) * points));
+    const from = cuts[c - 1], span = cuts[c] - from, straight = c === 1 || c === cuts.length - 1;
+    const n = Math.max(1, Math.round(straight ? points * STRAIGHT : (span / bend) * points));
     for (let i = 1; i <= n; i++) s.push(from + (span * i) / n);
   }
   return Float64Array.from(s);
 }
 
-/** 一个弯大约取多少个点。加到十倍，平衡表的变化不到 0.2 个百分点 */
-const POINTS = 400;
-
 /**
  * 沿固定路线，四个摩擦圆允许的极限车速。
  *
- * 1. 每一点先问：不加速不减速，最快能开多少。车速不超过它
- * 2. 从终点往回走：为了在下一点慢得下来，这一点最快能是多少（刹车尽量晚、尽量狠，自然带进弯里）
+ * 1. 每一段先问：不加速不减速，最快能开多少。车速不超过它
+ * 2. 从终点往回走：为了在下一个端点慢得下来，这里最快能是多少（刹车尽量晚、尽量狠，自然带进弯里）
  * 3. 从起点往前走：四个圆和发动机功率允许时，尽量加速（自然在方向回正之前就开始加油）
  *
+ * 每一段是否超出极限，都用这一段正中的车速、曲率和加速度来量。量在起点的话，加速度会偏晚半段，要多切好几倍才一样准。
  * 第 1 步让弯心成为稳定过弯，这样弯中的平衡只反映设定。边减速边过弯心还能快 0.2%–2%，这里没有用
  */
 export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): LimitProfile {
   const tyres = tyresOf(car), { body, drive } = car, top = topSpeed2(car);
-  const s = stations(path, points), n = s.length;
+  const at = stations(path, points), n = at.length - 1;
+  const s = new Float64Array(n), ax = new Float64Array(n), v2 = new Float64Array(n);
+  for (let i = 0; i < n; i++) s[i] = (at[i] + at[i + 1]) / 2;
   const curvature = s.map((x) => along(path, path.curvature, x)), curvatureRate = s.map((x) => along(path, path.curvatureRate, x));
-  const steady = new Float64Array(n), most = new Float64Array(n), v2 = new Float64Array(n), ax = new Float64Array(n);
+  const steady = new Float64Array(n + 1), most = new Float64Array(n + 1), ends = new Float64Array(n + 1);
 
-  for (let i = 0; i < n; i++)
-    steady[i] = i && curvature[i] === curvature[i - 1] && curvatureRate[i] === curvatureRate[i - 1] ? steady[i - 1]
-      : steadyLimit2(car, tyres, curvature[i], curvatureRate[i], i && steady[i - 1] < top ? steady[i - 1] : 0);
+  // 力在每段正中量，所以封顶的车速也在正中算；端点取两边较低的
+  for (let i = 0, last = top; i < n; i++) {
+    if (!i || curvature[i] !== curvature[i - 1] || curvatureRate[i] !== curvatureRate[i - 1])
+      last = steadyLimit2(car, tyres, curvature[i], curvatureRate[i], last < top ? last : 0);
+    steady[i] = i ? Math.min(steady[i], last) : last; steady[i + 1] = last;
+  }
 
-  /** 在第 i 点车速平方是 v2，到下一点变成 next，超出极限多少 */
-  const over = (i: number, v2: number, next: number) =>
-    overLimit(car, tyres({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2, ax: (next - v2) / (2 * (s[i + 1] - s[i])) }), v2);
+  /** 第 i 段两端车速平方是 a 和 b，超出极限多少 */
+  const over = (i: number, a: number, b: number) => {
+    const mid = (a + b) / 2;
+    return overLimit(car, tyres({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2: mid, ax: (b - a) / (2 * (at[i + 1] - at[i])) }), mid);
+  };
 
-  most[n - 1] = steady[n - 1];
-  for (let i = n - 2; i >= 0; i--) {
+  most[n] = steady[n];
+  for (let i = n - 1; i >= 0; i--) {
     const cap = steady[i], next = most[i + 1];
     if (cap <= next) { most[i] = cap; continue; }
     const f = (x: number) => over(i, x, next);
-    // 从上一步的减速度猜起，猜不够再放宽
-    let lo = next, fLo = f(lo), hi = lo, fHi = fLo, grow = i + 2 < n ? Math.max(next - most[i + 2], s[i + 1] - s[i]) * 1.05 : 1;
+    // 从上一段的减速度猜起，猜不够再放宽
+    let lo = next, fLo = f(lo), hi = lo, fHi = fLo, grow = i + 2 <= n ? Math.max(next - most[i + 2], at[i + 1] - at[i]) * 1.05 : 1;
     while (fHi <= 0 && hi < cap) { lo = hi; fLo = fHi; hi = Math.min(cap, hi + grow); grow *= 2; fHi = f(hi); }
     most[i] = fHi <= 0 ? cap : lastBelow(f, lo, hi, fLo, fHi);
   }
 
-  v2[0] = most[0];
-  for (let i = 0; i < n - 1; i++) {
-    const now = v2[i], gap = s[i + 1] - s[i];
+  ends[0] = most[0];
+  for (let i = 0; i < n; i++) {
+    const now = ends[i], gap = at[i + 1] - at[i];
     // 不算阻力时功率能给的加速度，只用来缩小搜索范围
     let next = Math.min(most[i + 1], now + (2 * gap * drive.power * drive.efficiency) / (Math.sqrt(now) * body.mass));
     if (next > now) {
       const f = (x: number) => over(i, now, x), fHi = f(next);
       if (fHi > 0) next = lastBelow(f, now, next, Math.min(f(now), 0), fHi);
     }
-    v2[i + 1] = next; ax[i] = (next - now) / (2 * gap);
+    ends[i + 1] = next; ax[i] = (next - now) / (2 * gap); v2[i] = (now + next) / 2;
   }
-  // 终点没有“下一个点”，加速度无从谈起，不收
-  const trim = (a: Float64Array) => a.subarray(0, n - 1);
-  return { s: trim(s), curvature: trim(curvature), curvatureRate: trim(curvatureRate), v2: trim(v2), ax: trim(ax) };
+  return { s, curvature, curvatureRate, v2, ax, ends };
 }
