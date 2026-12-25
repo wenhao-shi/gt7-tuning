@@ -45,7 +45,7 @@ export function Circle() {
           <circle className="was" cx={cx - R} cy={cy} r={5} /><circle className="now" cx={lx} cy={ty} r={5} />
         </svg>
       </div>
-      <p className="key"><span><i className="a dot" />不推车时，侧面最多到这里</span> <span><i className="b dot" />推着车，侧面最多到这里</span></p>
+      <p className="key"><i className="a dot" />不推车时，侧面最多到这里<i className="b dot" />推着车，侧面最多到这里</p>
       <div className="sliders">
         <Range name="侧偏角" value={alpha} min={0} max={9} step={0.1} show={(x) => `${x.toFixed(1)}°`} onChange={(alpha) => put({ alpha })} />
         <Range name="朝前推" value={push} from={0} min={0} max={2800} step={1} show={N} onChange={(push) => put({ push })} />

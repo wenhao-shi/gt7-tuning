@@ -8,5 +8,4 @@
   .way { stroke: var(--dim); stroke-dasharray: 3 4; }
   .chord { stroke: #596172; }
   .tread { stroke: #6b7385; fill: #ffffff08; }
-  .key span { display: flex; flex-basis: auto; margin: 0 24px 0 0; white-space: nowrap; }
 }

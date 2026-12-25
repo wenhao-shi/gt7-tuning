@@ -71,7 +71,7 @@ export function Pair() {
           </>}
         </Plot>
       </div>
-      <p className="key"><span><i className="a dot" />两个后轮平行</span><span><i className="b dot" />现在，{nameOf(toe)}</span></p>
+      <p className="key"><i className="a dot" />两个后轮平行<i className="b dot" />现在，{nameOf(toe)}</p>
       <div className="sliders">
         <Range name="横向加速度" value={n} min={0.1} max={1.43} step={0.01} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
         <Range name="后束角" value={toe} from={0} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(toe) => put({ toe })} />

@@ -4,7 +4,6 @@
   .aim { stroke: var(--read); }
   .grey { fill: #596172; }
   .now { fill: var(--b); }
-  .key span { display: flex; flex-basis: auto; margin: 0 24px 0 0; white-space: nowrap; }
   /* 窄屏上从减号前面断行，宽屏上看不出断开过 */
   [data-eq$="gain"] { column-gap: 0.3em; }
 }
