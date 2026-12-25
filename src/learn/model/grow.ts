@@ -5,8 +5,15 @@ import { engine, type At, type CauseId } from "./gap.ts";
 /*
  * 小模型一章一章长大。它从第一页的五项开始；一章把哪一项讲细了，就在自己的文件夹里写一个 Term 换掉那一项，
  * 不用改别的章，也不用改这里。
+ *
+ * 换的时候先换“压着多少”（weight、moved、share），再换“要出多少、能出多少”（demand、grip），同一类里按阅读的先后。
+ * 后轮要推多少，得看四个轮子最后各压着多少；要是先算推力再加上下压力，推力就按没有下压力的车算了。
  */
-export const grow = (terms: readonly Term[], where: At): Terms => terms.reduce<Terms>((m, t) => ({ ...m, ...t.replace(m, where) }), plain(where.car, 0.5));
+export function grow(terms: readonly Term[], where: At): Terms {
+  const start = plain(where.car, 0.5), put = (m: Terms, t: Term) => ({ ...m, ...t.replace(m, where) }), force = (t: Term) => { const x = t.replace(start, where); return "demand" in x || "grip" in x; };
+  const [loads, forces] = [terms.filter((t) => !force(t)), terms.filter(force)];
+  return [...loads, ...forces].reduce(put, start);
+}
 
 export interface Explained {
   /** 哪一章 */
