@@ -18,13 +18,13 @@ export const glassInput = {
 };
 const near = Object.values(AXLE_Z).map((z) => `length(vHere.yz - vec2(${ARCH.y.toFixed(4)}, ${z.toFixed(4)})) < ${ARCH.r}`).join(" || ");
 
-/** thick 是玻璃多厚 m；split 是折射把颜色分开多少；cut 挖掉轮拱；simple 不折射，只画反光，给手机用 */
-export function glassMaterial({ thick, split = 0, cut = false, simple = false, edge = 0.075 }: { thick: number; edge?: number; split?: number; cut?: boolean; simple?: boolean }) {
+/** thick 是玻璃多厚 m；split 是折射把颜色分开多少；cut 挖掉轮拱；small 是又细又小的零件，整圈边缘都亮一点才看得出形状；simple 不折射，只画反光，给手机用 */
+export function glassMaterial({ thick, split = 0, cut = false, simple = false, small = false, edge = 0.075 }: { thick: number; small?: boolean; edge?: number; split?: number; cut?: boolean; simple?: boolean }) {
   return new THREE.ShaderMaterial({
     uniforms: glassInput, toneMapped: false,
     ...(simple && { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     vertexShader: /* glsl */ `
-      varying vec3 vHere; varying vec3 vWorld; varying vec3 vN;
+      varying vec3 vHere; centroid varying vec3 vWorld; centroid varying vec3 vN;
       void main() {
         vHere = position;
         vec4 w = modelMatrix * vec4(position, 1.);
@@ -33,7 +33,7 @@ export function glassMaterial({ thick, split = 0, cut = false, simple = false, e
       }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D behind; uniform samplerCube around;
-      varying vec3 vHere; varying vec3 vWorld; varying vec3 vN;
+      varying vec3 vHere; centroid varying vec3 vWorld; centroid varying vec3 vN;
       uniform mat4 projectionMatrix;
       vec2 seen(vec3 v, vec3 n, float ior) {
         vec4 p = projectionMatrix * viewMatrix * vec4(vWorld + refract(-v, n, 1. / ior) * ${thick.toFixed(4)}, 1.);
@@ -42,11 +42,16 @@ export function glassMaterial({ thick, split = 0, cut = false, simple = false, e
       void main() {
         ${cut ? `if (abs(vHere.x) > ${ARCH.x} && (${near})) discard;` : ""}
         vec3 v = normalize(cameraPosition - vWorld), n = normalize(vN);
+        vec3 turn = fwidth(vN);
         float facing = clamp(dot(n, v), 0., 1.), shine = .018 + .432 * pow(1. - facing, 5.);
-        vec3 r = reflect(-v, n), light = min(textureCube(around, vec3(-r.x, r.yz)).rgb * shine, vec3(1.1));
-        // 边缘一圈极淡的亮，看得出轮廓
-        light += vec3(.75, .87, 1.) * ${edge.toFixed(3)} * pow(1. - facing, 4.);
-        ${simple ? "vec3 c = light + vec3(.03, .04, .055) * pow(1. - facing, 2.);" : `
+        vec3 r = reflect(-v, n), e = textureCube(around, vec3(-r.x, r.yz)).rgb;
+        // 只有灯带留下亮线。暗的环境光只在最边缘反射，不然整片玻璃会蒙上一层灰，看着像黑玻璃
+        float rim = pow(1. - facing, 5.), lamp = smoothstep(1.5, 5., max(e.r, max(e.g, e.b)));
+        vec3 light = min(e * shine * mix(rim, 1., lamp), vec3(1.1)) + vec3(.75, .87, 1.) * ${edge.toFixed(3)} * rim * rim;
+        // 一个像素里就转过一大截的窄边，反光只会断断续续地冒出亮点，所以越窄越淡
+        ${small ? "light = min(light, vec3(.5)) + vec3(.14, .155, .175) * pow(1. - facing, 1.5);" : "light /= 1. + 6. * dot(turn, turn);"}
+        ${cut ? "light *= smoothstep(.1, .22, vHere.y); // 门槛翻到车底的窄边只剩碎点，那里由 sillLines 画线" : ""}
+        ${simple ? "vec3 c = light;" : `
         vec3 back = vec3(texture2D(behind, seen(v, n, ${(1.5 - split).toFixed(4)})).r, texture2D(behind, seen(v, n, 1.5)).g, texture2D(behind, seen(v, n, ${(1.5 + split).toFixed(4)})).b);
         vec3 c = back * vec3(.985, .99, 1.) * (1. - shine) + light;`}
         gl_FragColor = vec4(c, 1.);
@@ -55,6 +60,6 @@ export function glassMaterial({ thick, split = 0, cut = false, simple = false, e
   });
 }
 export const glasses = once(() => ({
-  full: { hull: glassMaterial({ thick: 0.09, split: 0.028, cut: true }), pane: glassMaterial({ thick: 0.03, edge: 0.22 }) },
-  simple: { hull: glassMaterial({ thick: 0.09, cut: true, simple: true }), pane: glassMaterial({ thick: 0.03, simple: true }) },
+  full: { hull: glassMaterial({ thick: 0.09, split: 0.028, cut: true }), pane: glassMaterial({ thick: 0.03, edge: 0.22 }), small: glassMaterial({ thick: 0.01, small: true }) },
+  simple: { hull: glassMaterial({ thick: 0.09, cut: true, simple: true }), pane: glassMaterial({ thick: 0.03, simple: true }), small: glassMaterial({ thick: 0.01, small: true, simple: true }) },
 }));

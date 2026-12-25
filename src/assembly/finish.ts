@@ -46,6 +46,8 @@ const glowing = (color: string, base: number, rim: number) => once(() => {
 export const glow = glowing(C.b, 0.06, 0.32);
 /** 轮胎又大又圆，整个亮起来会盖住别的，只亮边 */
 const glowTyre = glowing("#30060E", 0.03, 1.3);
+/** 前唇和尾翼的玻璃太薄，斜着看断断续续，用一条很暗的细线描出轮廓 */
+export const outline = once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.115, 0.135), toneMapped: false }));
 /** 细线：比零件亮得多，看着像灯管 */
 export const lit = once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.01, 0.06), toneMapped: false }));
 /** 发动机、变速箱、配重是大块：底色压暗，光晕才不会糊成一团 */

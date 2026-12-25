@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { G, type Axle } from "../../engine/index.ts";
 import { AXLE_Z, HALF, WHEELS } from "../../assembly/index.ts";
 import { useLab } from "../lab.ts";
-import { N_PER_M } from "./Forces.tsx";
+import { LIFT, N_PER_M, UP } from "./Forces.tsx";
 import { BAR_Z, GAUGE } from "./Gauges.tsx";
 import { live, NEAR } from "./live.ts";
 import { freeOf } from "./View.tsx";
@@ -55,22 +55,39 @@ export function LabelSync({ layer, host }: { layer: RefObject<HTMLDivElement | n
   useFrame(() => {
     const root = layer.current;
     if (!root) return;
-    const { now } = live, { item, mode } = useLab.getState(), free = freeOf(host), small = size.width < 640;
+    const { now, by } = live, { item, mode } = useLab.getState(), free = freeOf(host), small = size.width < 640;
     const lim = { x0: free.left + 4, x1: size.width - free.right - 4, y0: free.top + 2, y1: size.height - free.bottom - 24 };
     const screen = (x: number, y: number, z: number) => { v.set(x, y, z).project(camera); return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height] as const; };
     const fit = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi));
-    const wheels = root.querySelectorAll<HTMLElement>("[data-wheel]"), w = small ? 62 : 104, h = small ? 58 : 82;
+    const wheels = root.querySelectorAll<HTMLElement>("[data-wheel]"), w = small ? 60 : 86, h = small ? 52 : 66, gap = small ? 4 : 10;
     WHEELS.forEach(({ side, axle }, i) => {
-      const e = wheels[i], b = now.b.wheels[i], r = now.mode === "corner" ? Math.max(now.a.wheels[i].gripY, now.b.wheels[i].gripY) / N_PER_M : side > 0 ? 0.8 : 0.72; // 过颠簸时让开路面顶车轮的箭头
-      const [x, y] = screen(side * (HALF + r), 0, AXLE_Z[axle]), [other] = screen(-side * HALF, 0, AXLE_Z[axle]), left = x < other;
+      const e = wheels[i], b = now.b.wheels[i], [here] = screen(side * HALF, 0, AXLE_Z[axle]), [other] = screen(-side * HALF, 0, AXLE_Z[axle]), left = here < other;
+      let x: number, y: number;
+      if (now.mode === "bump") {
+        // 放在箭头外侧；旁边放不下就放到箭头脚下
+        const at = side * UP.out(side), [cx, cy] = screen(at, by.bounce * now.b.wheels[i].road, AXLE_Z[axle]), reach = (UP.half * camera.projectionMatrix.elements[5] * size.height) / 2 / camera.position.distanceTo(v.set(at, 0, AXLE_Z[axle]));
+        x = left ? cx - reach - gap - w : cx + reach + gap; y = left ? cy - h : cy - 30;
+        if (x < lim.x0 || x + w > lim.x1) { x = cx - w / 2; y = cy + gap; }
+      } else {
+        // 先量出圈在屏幕上占了哪里：外侧的字放在圈的上方，内侧的字放在圈的旁边
+        const [p, q] = [now.a.wheels[i], now.b.wheels[i]], rx = Math.max(p.gripY, q.gripY) / N_PER_M, rz = Math.max(p.gripX, q.gripX) / N_PER_M;
+        const edge = Array.from({ length: 32 }, (_, k) => { const t = (k / 16) * Math.PI; return screen(side * HALF + rx * Math.cos(t), LIFT, AXLE_Z[axle] + rz * Math.sin(t)); });
+        // 量角线、方向线也要让开
+        const line = item === "camber" ? [-0.3, 0, 0.3].map((dx) => screen(side * HALF + dx, 1.06, AXLE_Z[axle] - 0.37)) : item === "toe" ? [-0.3, -0.6, -0.95].map((dz) => screen(side * HALF, 0.76, AXLE_Z[axle] + dz)) : [];
+        const xs = edge.map((o) => o[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+        if (left) {
+          x = fit(x0 - w * 0.55, lim.x0, lim.x1 - w);
+          y = Math.min(...[...edge, ...line].filter((o) => o[0] > x - gap && o[0] < x + w + gap).map((o) => o[1]), screen(side * (HALF + rx), 0, AXLE_Z[axle])[1]) - h - gap;
+        } else { x = x1 + gap; y = screen(side * HALF, 0, AXLE_Z[axle])[1] - 24; }
+      }
       e.style.textAlign = left ? "right" : "left"; e.style.width = `${w}px`;
-      place(e, fit(left ? x - w + 14 : x + 12, lim.x0, lim.x1 - w), fit(left ? y - h - 14 : y - 30, lim.y0, lim.y1 - h));
+      place(e, fit(x, lim.x0, lim.x1 - w), fit(y, lim.y0, lim.y1 - h));
       write(e.querySelector("[data-b]"), kg(b.load)); write(e.querySelector("[data-a]"), kg(now.a.wheels[i].load));
       write(e.querySelector("[data-note]"), b.load <= 0 ? "车轮离地" : b.stop > 0 ? "顶到缓冲块" : now.mode === "corner" && now.b.wheels[i].use >= NEAR.from ? "快到极限" : "");
     });
     for (const a of ["f", "r"] as Axle[]) {
       const e = root.querySelector<HTMLElement>(`[data-axle=${a}]`)!, [x, y] = item === "ride" ? screen(0, now.b.ride[a] * GAUGE.ride, BAR_Z[a]) : screen(0, 0, AXLE_Z[a] + (a === "f" ? -1.25 : 1.1));
-      place(e, fit(x - 70, lim.x0, lim.x1 - 150), fit(a === "f" ? y + 12 : y - 42, lim.y0, lim.y1 - 30));
+      place(e, fit(x - 70, lim.x0, lim.x1 - 150), fit(a === "f" ? y + (small ? 22 : 36) : y - (small ? 40 : 60), lim.y0, lim.y1 - 30));
       if (item === "ride") { write(e.querySelector("[data-b]"), (now.b.ride[a] * 1000).toFixed(0)); write(e.querySelector("[data-a]"), (now.a.ride[a] * 1000).toFixed(0)); }
       write(e.querySelector("[data-note]"), now.b.ride[a] <= 0 ? "底板擦地" : "");
     }

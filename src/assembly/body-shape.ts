@@ -102,8 +102,9 @@ export const ARCH = { r: 0.415, x: 0.62, y: WHEEL_R };
 export const hull = once(() => skin(NOSE, TAIL, 170, hullAt, true));
 export const cabin = once(() => skin(-0.78, 1.98, 90, cabinAt, false));
 export const mirrors = once(() => [-1, 1].flatMap((s) => [
-  new THREE.SphereGeometry(1, 24, 16).scale(0.1, 0.05, 0.06).translate(s * 0.93, 0.985, -0.36),
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.72, 0.9, -0.34], [0.82, 0.955, -0.35], [0.88, 0.975, -0.36]].map(([x, y, z]) => new THREE.Vector3(s * x, y, z))), 16, 0.007, 8),
+  new THREE.SphereGeometry(1, 32, 20).scale(0.1, 0.052, 0.062).translate(s * 0.94, 0.95, -0.36),
+  // 支架从车门上沿长出来，根部埋进车身
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.74, deckY(-0.33, 0.74) - 0.015, -0.33], [0.79, 0.875, -0.34], [0.89, 0.94, -0.36]].map(([x, y, z]) => new THREE.Vector3(s * x, y, z))), 20, 0.018, 12),
 ]));
 
 /** 前唇、尾翼的原点装在哪里：前唇贴着底板伸出车头，鹅颈的底脚落在车尾盖上 */
@@ -118,3 +119,8 @@ export const floorLine = once(() => {
   const side = (s: number) => zs.map((z) => new THREE.Vector3(s * (sill(z) - 0.09), floor(z), z));
   return [...side(1), ...side(-1).reverse()];
 });
+/** 门槛下沿的线，两根轮拱之间，左右各一条：玻璃侧面几乎看不见，这条线交代车身到哪里为止。和玻璃一起画，不然会被折射出第二条 */
+export const sillLines = once(() => [-1, 1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => {
+  const z = F + ARCH.r + 0.03 + ((R - F - 2 * ARCH.r - 0.06) * i) / 20;
+  return new THREE.Vector3(s * (sill(z) + 0.004), floor(z) + 0.06, z);
+})), 60, 0.006, 6)));
