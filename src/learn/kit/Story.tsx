@@ -14,9 +14,14 @@ export function Story<A extends string>({ id, acts, picture, note, children }: {
 }) {
   const [act, setAct] = useState<A>(acts[0]!.id), text = useRef<HTMLDivElement>(null), { chapter, id: own, no } = BOOK.fig(id);
   useEffect(() => {
-    // 屏幕三分之二高的地方有一条看不见的线，哪一段压着它就是正在读哪一段
-    const o = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) setAct((e.target as HTMLElement).dataset.act as A); }, { rootMargin: "-66% 0px -33% 0px" });
-    for (const el of text.current!.children) o.observe(el);
+    // 屏幕三分之二高的地方有一条看不见的线，最后一个越过它的段落就是正在读的。
+    // 观察的范围从这条线一直往上：一下子跳过好几段，每一段也都算越过了，图不会停在旧的一步
+    const lines = [...text.current!.children], passed = new Set<Element>();
+    const o = new IntersectionObserver((all) => {
+      for (const e of all) if (e.isIntersecting) passed.add(e.target); else passed.delete(e.target);
+      setAct(((lines.findLast((el) => passed.has(el)) ?? lines[0]) as HTMLElement).dataset.act as A);
+    }, { rootMargin: "1000000px 0px -34% 0px" });
+    for (const el of lines) o.observe(el);
     return () => o.disconnect();
   }, []);
   return (
