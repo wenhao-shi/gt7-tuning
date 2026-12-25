@@ -37,7 +37,6 @@ export function Low() {
           {[-1, 1].map((s) => <rect key={s} className="patch" x={c + s * half * 0.93 - 20} y={Y(0.68)} width={40} height={0.68 * scale} rx={7} />)}
           <rect className="block" x={c - 34} y={Y(height) - 6} width={68} height={12} rx={2} /><text x={c + 44} y={Y(height) + 5}>100 kg</text>
           <circle className="was" cx={c} cy={Y(REF.cgHeight)} r={5} /><circle className="now" cx={c} cy={Y(car.cgHeight)} r={5} />
-          <text x={c - 42} y={Y(REF.cgHeight) + 4} textAnchor="end" className="dim">原来的重心</text>
         </svg>
       </div>
       <p className="key"><i className="a dot" />原来的重心<i className="b dot" />装上配重以后<i className="b box" />100 kg 配重</p>

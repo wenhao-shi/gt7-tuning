@@ -46,7 +46,7 @@ export default function Ballast() {
         </Checks>
       </Sec>
 
-      <Sec title="只加重量：要的多一成，给的不到一成">
+      <Sec title="只加重量：要的照样多，给的跟不上">
         <Step kind="approx">把钢板放在原来的重心上，前后比例和高度都不变，每个轮子的载荷都按同一个倍数变大。同样过 {m`\vnl`} 个 g，搬走的比例 {m`\vmo`} 不变，因为 {m`\vD`} 和 {m`\vW`} 一起变大。于是 <R eq="loss" /> 里扣掉的两份都乘上 {m`1+\vmb/\vm`}。原来一共扣 {m`\va-\vnl`}，所以</Step>
         <Eq id="heavier" />
         <p>要的侧向力和质量成正比，一点不打折；抓地也跟着多，可是少跟了一点。车重多 <V id="part" />，按这个式子极限少 <V id="guess" /> g。小模型实际少 <V id="real" />（从 <V id="limit0" /> 到 <V id="limit1" />）：极限低了一点，搬的载荷也少了一点，式子没有算这一层。</p>
@@ -83,7 +83,7 @@ export default function Ballast() {
         <Step kind="approx">把 {m`\vdW`} 从后轴挪到前轴，前轴的极限降一点，后轴的升一点。平衡 {m`\vB = \vnr/\vnf-1`} 就变了 {m`(\delta\vnr-\delta\vnf)/\vnl`}，这里把两根轴的极限都当成 {m`\vnl`}，也不算极限变了以后载荷跟着变的那一点：</Step>
         <Eq id="shift" />
         <Experiment id="move" code={MOVE} ask="同样 100 kg，从最后推到最前。前轴压得更重了，它会……" options={["更不容易先滑，压得重抓地就多", "更容易先滑", "不变，要的和给的一起变多"]} right={1}
-          task={<>钢板放在<R fig="low" /> 算出的高度 <V id="even" />。看看两个秤怎么变，再用 <R eq="shift" /> 算：从最后推到最前（一共挪 2.4 m，轴距 2.63 m），平衡变几个百分点？放在正中时 {m`\vmof = ${q("eF")}`}，{m`\vmor = ${q("eR")}`}，{m`\vnl = ${q("nMid")}`}；{m`\vb = 5.95\times10^{-5}`}。</>}
+          task={<>钢板放在<R fig="low" /> 算出的高度 <V id="even" />。看看两个秤怎么变，再用 <R eq="shift" /> 算：从最后推到最前（一共挪 2.4 m，轴距 2.63 m），平衡变几个百分点？放在正中时 {m`\vmof = ${q("eF")}`}，{m`\vmor = ${q("eR")}`}，{m`\vnl = ${q("nMid")}`}；{m`\vb = ${q("b")}\times10^{-5}`}。</>}
           why={<><p>前轴多压 <V id="dW" />，手算是 <V id="hand" /> 点：前轴变差 <V id="foreHalf" />，后轴变好 <V id="aftHalf" />。前轴的内侧轮已经很轻，所以大半是后轴的功劳。小模型不做近似，是 <V id="smallBy" /> 点。</p><p>完整计算在中速弯是 <V id="fullMid" /> 点，看起来对得很准。可是慢弯只有 <V id="fullSlow" />，快弯有 <V id="fullFast" />，小模型却每个弯都一样。<strong>对得准，要先怀疑是不是碰巧。</strong></p></>}>
           <Move />
         </Experiment>

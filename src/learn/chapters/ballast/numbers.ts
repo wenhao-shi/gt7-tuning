@@ -36,7 +36,7 @@ export const numbers = {
   backFull: () => back((c) => full(c).limit), costSlow: () => cost(full(alike, R.slow).limit, full(REF, R.slow).limit), costFull: () => cost(full(alike).limit, full(REF).limit), costFast: () => cost(full(alike, R.fast).limit, full(REF, R.fast).limit),
   lowMid: () => cost(full(floor).limit, full(REF).limit),
   /* 前后挪 */
-  dW: () => num(byHand().dW, 0, "N"), eF: () => num(byHand().f, 2), eR: () => num(byHand().r, 2), nMid: () => num(byHand().n, 2), hand: () => pts(byHand().shift), smallBy: () => pts(smallSwing()),
+  dW: () => num(byHand().dW, 0, "N"), eF: () => num(byHand().f, 2), b: () => num(((REF.tyre.mu0 * REF.tyre.s) / REF.tyre.N0) * 1e5, 2), eR: () => num(byHand().r, 2), nMid: () => num(byHand().n, 2), hand: () => pts(byHand().shift), smallBy: () => pts(smallSwing()),
   foreHalf: () => pts(byHand().shift - byHand().rearOnly), aftHalf: () => pts(byHand().rearOnly),
   fullSlow: () => pts(fullSwing(R.slow)), fullMid: () => pts(fullSwing(R.mid)), fullFast: () => pts(fullSwing(R.fast)),
   /* 不跟着重量走的 */

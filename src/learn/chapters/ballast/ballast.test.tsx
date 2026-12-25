@@ -17,7 +17,7 @@ checkChapter("ballast", {
   said: {
     lf: "1.37 m", fwas: "48.0%", fFore: "51.1%", fAft: "45.2%", gap: "0.36", own: "0.20", uneven: "0.16", etaF: "0.89", part: "6.9%", guess: "0.025",
     real: "0.020", limit0: "1.349", limit1: "1.329", t0: "6.26 s", t1: "6.69 s", t2: "7.13 s", even: "0.21 m", costSmall: "1.5%", costLow: "0.5%",
-    backSmall: "66%", backFull: "33%", costSlow: "1.7%", costFull: "2.1%", costFast: "3.2%", lowMid: "1.4%", dW: "895 N", eF: "0.85", eR: "0.50",
+    backSmall: "66%", backFull: "33%", costSlow: "1.7%", costFull: "2.1%", costFast: "3.2%", lowMid: "1.4%", dW: "895 N", eF: "0.85", eR: "0.50", b: "5.95",
     nMid: "1.34", hand: "+2.0", smallBy: "+1.8", foreHalf: "+0.5", aftHalf: "+1.5", fullSlow: "+1.7", fullMid: "+2.1", fullFast: "+5.8", chores: "−3.1",
     before: "+0.1", airSlow: "+0.9", airMid: "+2.6", airFast: "+6.9", kinkA: "+3.2%", kinkB: "+2.8%", kinkC: "+1.8%", lump: "0.97", yaw: "2400 kg·m²",
     two: "2486 kg·m²", yawFore: "2547", yawMore: "6%", carPart: "147", spin: "0.36 rad/s²", extra: "328 N", rMid: "3.4%", bSlow: "+12.7", bMid: "+6.5",
