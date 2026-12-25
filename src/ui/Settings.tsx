@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Axle } from "../engine/index.ts";
-import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type MeasureId, type TuningItem } from "../library/index.ts";
+import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type ItemId, type MeasureId, type TuningItem } from "../library/index.ts";
 import { measure, type Solved } from "../assembly/index.ts";
+import { roomForAdvice } from "./advice.ts";
 import { Glass } from "./Glass.tsx";
 import { useLab } from "./lab.ts";
 import { presetOf, settingsOf } from "./presets.ts";
@@ -44,9 +45,9 @@ function Slider({ c }: { c: Control }) {
 }
 
 function Share() {
-  const [said, say] = useState("");
-  const copy = () => navigator.clipboard.writeText(link()).then(() => say("已复制"), () => say("没有复制成功，请直接复制地址栏"));
-  return <><button className="pill" onClick={copy}>复制链接</button><span role="status" className="dim">{said}</span></>;
+  const [done, say] = useState<boolean>();
+  const copy = () => navigator.clipboard.writeText(link()).then(() => say(true), () => say(false));
+  return <><button className="pill" onClick={copy} onBlur={() => say(undefined)}>{done ? "已复制" : "复制链接"}</button><span role="status" className={done ? "sr-only" : "dim"}>{done ? "已复制" : done === false && "没有复制成功，请直接复制地址栏"}</span></>;
 }
 
 /** 滑块分前后的，一根轴一台；不分前后的（发动机、差速器）只有一台 */
@@ -54,20 +55,43 @@ function benchesOf({ part, controls }: TuningItem): [Axle, string][] {
   if (!part) return [];
   return controls.some((c) => c.axle) ? [["f", "前"], ["r", "后"]] : [["r", "单件"]];
 }
-/** 讲解一开始展不展开：面板随内容变高（窄屏）或窗口够高时展开；矮窗口先把地方留给滑块，标题钉在面板底部，一点就开 */
-const ROOMY = () => matchMedia("(width < 1080px), (height >= 1000px)").matches;
+/**
+ * 讲解展不展开。玩家在这一项里点过，就听玩家的；没点过，看滑块和按钮排完还剩多少地方。
+ * 窄屏的面板随内容变高，不用抢地方，总是展开
+ */
+function useAdvice(item: ItemId) {
+  const left = useRef<HTMLDivElement>(null), last = useRef<{ item: ItemId; open: boolean }>(undefined);
+  const [fits, setFits] = useState(false), [asked, ask] = useState<Partial<Record<ItemId, boolean>>>({});
+  useLayoutEffect(() => {
+    const box = left.current!, find = (q: string) => box.querySelector<HTMLElement>(q), narrow = matchMedia("(width < 1080px)");
+    const measure = () => {
+      // .scroll 不会比内容高，所以 scrollHeight 就是全部控件的高度
+      const taken = find(".scroll")!.scrollHeight + [".result", ".pinned", ".advice > summary"].reduce((sum, q) => sum + (find(q)?.offsetHeight ?? 0), 0);
+      const was = last.current?.item === item ? last.current.open : undefined;
+      const open = narrow.matches || roomForAdvice(box.clientHeight - parseFloat(getComputedStyle(box).rowGap) - taken, was);
+      last.current = { item, open };
+      setFits(open);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    for (const el of [box, find(".result")!, find(".scroll")!]) watch.observe(el);
+    return () => watch.disconnect();
+  }, [item]);
+  const open = asked[item] ?? fits;
+  return { left, open, asked: asked[item] === true, toggle: (now: boolean) => { if (now !== open) ask({ ...asked, [item]: now }); } };
+}
 /** 左边：结论、滑块、预设、派生的数字和讲解 */
 export function Settings() {
   const { setup, base, now, item, mode, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
-  const [roomy, setRoomy] = useState(ROOMY);
+  const { left, open, asked, toggle } = useAdvice(item);
   const chosen = presetOf(info, setup), untouched = sameSetup(setup, DEFAULT_SETUP);
   const own = info.controls.every((c) => setup[c.key] === DEFAULT_SETUP[c.key]);
   // 看颠簸时，这几个数字在下面那排图里，按正在看的路面算；这里的只算第一种路面，两处会对不上，就不重复列
   const figures = info.measures.filter((id) => mode === "corner" || !KERB[id]), benches = benchesOf(info);
   return (
-    <div className="left">
+    <div ref={left} className="left">
       <Result />
-      <Glass className="settings" aria-label={info.name}>
+      <Glass className="settings" aria-label={info.name} data-many={info.controls.length > 4 || undefined}>
         {figures.length > 0 && (
           <dl className="measures pinned">
             {figures.some((id) => KERB[id]) && <p>{BUMPS[0].name}时</p>}
@@ -80,18 +104,18 @@ export function Settings() {
           {info.presets.map((p) => <button key={p.name} className="pill filled" aria-pressed={p === chosen} onClick={() => change(settingsOf(info, p))}>{p.name}</button>)}
         </div>
         {chosen && <p>{chosen.lesson}</p>}
-        <div className="row">
+        <div className="row tight">
           <button className="pill" aria-disabled={own} onClick={() => reset(item)}>重置这一项</button>
           <button className="pill" aria-disabled={untouched} onClick={() => reset()}>全部重置</button>
+          <Share />
         </div>
         {benches.length > 0 && (
           <div className="row" role="group" aria-label="单件试验台">
             {benches.map(([axle, name]) => <button key={axle} className="pill filled" data-opens={axle} aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}试验台</button>)}
           </div>
         )}
-        <div className="row"><Share /></div>
         </div>
-        <details className="explain advice" open={roomy} onToggle={(e) => setRoomy(e.currentTarget.open)}>
+        <details className="explain advice" data-asked={asked || undefined} open={open} onToggle={(e) => toggle(e.currentTarget.open)}>
           <summary>怎么调、为什么</summary>
           <dl>
             {([["怎么调", text.turn], ["会怎样", text.change], ["为什么", text.why], ["代价", text.cost], ["和 GT7 不同", text.game]] as const).map(([name, what]) => what && <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}

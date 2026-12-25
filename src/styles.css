@@ -100,6 +100,8 @@
   .key span::before { content: ""; display: inline-block; width: 24px; margin-right: 8px; vertical-align: middle; border-top: 3px solid var(--color-b); }
   .key [data-which="a"]::before { border-top: 3px dashed var(--color-a); }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .row.tight { gap: 4px; margin-inline: -6px; }
+  .row.tight .pill { padding-inline: 8px; }
   .row.end { justify-content: flex-end; }
   .dim, .shell em { color: rgb(255 255 255 / 0.68); font-size: 12px; font-style: normal; font-weight: 400; }
   .shell s { color: #6fb1ff; text-decoration: none; }
@@ -130,8 +132,11 @@
   .result p { margin-top: 6px; color: rgb(255 255 255 / 0.75); }
   .settings { min-height: 0; display: flex; flex-direction: column; overflow: hidden; line-height: 1.55; }
   .scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 14px; padding: 18px 20px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.3) transparent; }
-  /* 讲解钉在面板底部，滑块再多也不用往下找 */
-  .advice { flex: none; max-height: 62%; overflow-y: auto; padding: 0 20px; border-top: 1px solid rgb(255 255 255 / 0.18); background: rgb(0 0 0 / 0.25); }
+  /* 讲解钉在面板底部，用滑块和按钮剩下的地方。玩家自己点开的，要多少给多少，滑块至少留一个 */
+  .advice { flex: 0 1 auto; overflow-y: auto; padding: 0 20px; border-top: 1px solid rgb(255 255 255 / 0.18); background: rgb(0 0 0 / 0.25); }
+  .advice:not([open]) { flex: none; }
+  .scroll:has(+ .advice[open]) { flex-shrink: 0; }
+  .scroll:has(+ .advice[data-asked]) { flex-shrink: 1000; min-height: 96px; }
   .advice > summary { padding: 10px 0; }
   .advice > dl { margin: 0 0 14px; }
   /* 派生的数字放在滑块上面，不随滑块滚走 */
@@ -236,12 +241,34 @@
   }
   /* 矮窗口：滑块排紧一点，少滚动 */
   @media (width >= 1080px) and (height < 1000px) {
-    .scroll { gap: 8px; padding-block: 14px; }
+    .scroll { gap: 6px; padding-block: 10px; }
+    .scroll .pill { min-height: 32px; }
     .slider .read b { font-size: 24px; }
     .track, .track input { height: 28px; }
     .track::before { inset-block: 11px; }
     .track .moved { top: 11px; }
     .track .origin { top: 3px; }
+  }
+  @media (width >= 1080px) and (height < 860px) {
+    .scroll { gap: 4px; }
+    .track, .track input { height: 24px; }
+    .track::before { inset-block: 9px; }
+    .track .moved { top: 9px; }
+    .track .origin { top: 1px; }
+  }
+  /* 滑块多的项（变速箱七个）：每个压到 40px 高，长度不变，拖起来一样准 */
+  @media (width >= 1080px) {
+    [data-many] .scroll { gap: 4px; padding-block: 8px; }
+    [data-many] .slider .read b { font-size: 18px; }
+    [data-many] .slider .read s { font-size: 14px; }
+    [data-many] .slider .read > :first-child { font-size: 14px; }
+    [data-many] .track, [data-many] .track input { height: 20px; }
+    [data-many] .track::before { inset-block: 7px; }
+    [data-many] .track .moved { top: 7px; }
+    [data-many] .track .origin { top: 1px; height: 18px; }
+    [data-many] .track input::-webkit-slider-thumb { height: 18px; }
+    [data-many] .track input::-moz-range-thumb { height: 18px; }
+    [data-many] .pill { min-height: 32px; }
   }
   /* 会滚动的一排按钮，焦点框画在里面，外面会被裁掉 */
   .items :focus-visible, .seg :focus-visible, .advice > summary:focus-visible { outline-offset: -2px; }
