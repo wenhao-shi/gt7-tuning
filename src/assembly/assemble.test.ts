@@ -3,6 +3,7 @@ import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt,
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type Setup, type SetupKey, type TuningItem } from "../library/index.ts";
 import { benchOf, buildCar, measure, PARTS, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
+import { LIMIT, magnify } from "./stance.ts";
 
 const car = buildCar(DEFAULT_SETUP);
 
@@ -134,10 +135,10 @@ describe("平衡表", () => {
     });
   });
   test("最大侧倾和转向在装配测试检查过的范围里", () => {
-    // assembly.test.ts 用 10.6° 侧倾（画面放大 9 倍）和 10.4° 转向
+    // assembly.test.ts 检查到 LIMIT.roll 的侧倾和 10.4° 的转向
     const deg = SETUPS.concat({ "arb.f": 1, "arb.r": 1, "spring.f": 160, "spring.r": 160 }).flatMap((s) =>
       CORNERS.map((c) => drive(build(s), c).frames.map((f) => [f.roll / DEG, Math.abs(f.steer) / DEG])).flat());
-    expect(Math.max(...deg.map((x) => x[0])) * 9).toBeLessThan(10.6);
+    expect(Math.max(...deg.map((x) => x[0])) * magnify(DEFAULT_SETUP).roll).toBeLessThan(LIMIT.roll / DEG);
     expect(Math.max(...deg.map((x) => x[1]))).toBeLessThan(10.4);
   });
 });

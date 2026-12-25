@@ -5,6 +5,7 @@ import type { Axle } from "../engine/index.ts";
 import { GT3 } from "../library/index.ts";
 import { barShape, buildSpring } from "../parts/shape.ts";
 import { linkParts } from "./drop-link.ts";
+import { droopLimit, LIMIT } from "./stance.ts";
 import {
   align, AXLE_Z, BAR, HALF, LINK_LEN, LOWER, newFrames, solveBar, solveCorner, solveFrames, springLength, TIE, UPPER, UPPER_LEN, WHEEL_R,
   type FrameId,
@@ -13,8 +14,8 @@ import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
 import { wheelParts } from "./wheel-geometry.ts";
 
 const DEG = Math.PI / 180;
-/** 三个代表弯和极端设定里的最大侧倾是 1.16°，放大 9 倍后 10.4°，留一点余量；最大转向 8.1°。由 assemble.test.ts 核对 */
-const ROLL = 10.6, STEER = 10.4;
+/** 画面上的姿态不会超出 stance.ts 的 LIMIT，这里检查到它的边上。三个代表弯的最大转向是 8.2°，由 assemble.test.ts 核对 */
+const ROLL = LIMIT.roll / DEG, STEER = 10.4;
 
 interface Solid { name: string; geo: THREE.BufferGeometry; bvh: MeshBVH; m: THREE.Matrix4; box: THREE.Box3 }
 const built = new Map<THREE.BufferGeometry, MeshBVH>();
@@ -129,27 +130,38 @@ function floating(s: Solid[]) {
   return pieces.filter((_, i) => find(i) !== main).map((p) => `${p.name} @ ${p.box.getCenter(new THREE.Vector3()).toArray().map((v) => v.toFixed(3))}`);
 }
 
-const POSES = [0, -ROLL, -8, -4, 4, 8, ROLL];
+/** 画面能摆出来的最边上的姿态：外倾角的两头和中间，车轮伸到底、收到顶，车身不倾和倾到头 */
+const edges = (axle: Axle): At[] => [0, 3, 6].flatMap((camber) => {
+  const low = droopLimit(axle, camber * DEG) * 1000, high = -LIMIT.bump * 1000, swing = (phi: number) => phi * DEG * HALF * 1000;
+  const at = (phi: number, droop: number): At => ({ phi, camber, toe: phi < 0 ? -0.5 : 0.5, heave: Math.min(Math.max(droop + swing(phi), -LIMIT.heave * 1000), LIMIT.heave * 1000) });
+  return [at(-ROLL, low), at(0, low), at(ROLL, low), at(-ROLL, high), at(0, high), at(ROLL, high)];
+});
+const poses = (axle: Axle): At[] => [{}, ...[-ROLL, -4, 4, ROLL].map((phi) => ({ phi, camber: 3 })), ...edges(axle)];
+/** 左弯时右轮在外侧，侧倾与转向同号；内侧车轮两者都取反。车轮离极限还远时才会打方向 */
+const turned = (axle: Axle, p: At): At => ({ ...p, steer: axle === "f" ? Math.sign(p.phi || 1) * STEER : 0 });
+const name = (p: At) => `侧倾 ${(p.phi ?? 0).toFixed(1)}° 车身 ${(p.heave ?? 0).toFixed(0)} mm 外倾 ${p.camber ?? 0}°`;
+
 describe.each(["f", "r"] as const)("%s 轴装配", (axle) => {
-  test.each(POSES)("侧倾 %p° 时零件互不穿插", (phi) => {
-    // 左弯时右轮在外侧，侧倾与转向同号；内侧车轮两者都取反
-    for (const steer of axle === "f" ? [0, Math.sign(phi || 1) * STEER] : [0])
-      for (const hard of [false, true]) expect(clashes(assemble(axle, phi * DEG, steer * DEG, hard))).toEqual([]);
+  const POSES = poses(axle), EDGES = edges(axle);
+  test.each(POSES.map((p) => [name(p), p] as const))("%s：零件互不穿插", (_, p) => {
+    for (const at of axle === "f" ? [p, turned(axle, p)] : [p])
+      for (const hard of [false, true]) expect(clashes(assemble(axle, at, hard))).toEqual([]);
   });
-  test.each([0, -ROLL, ROLL])("侧倾 %p° 时没有悬空的零件", (phi) => {
-    expect(floating(assemble(axle, phi * DEG, axle === "f" ? Math.sign(phi) * STEER * DEG : 0, false))).toEqual([]);
+  test.each([POSES[0], EDGES[0], EDGES[9], EDGES[12], EDGES[17]].map((p) => [name(p), p] as const))("%s：没有悬空的零件", (_, p) => {
+    expect(floating(assemble(axle, turned(axle, p), false))).toEqual([]);
   });
 
-  test.each(POSES)("侧倾 %p° 时杆长不变、球头重合", (phi) => {
-    const f = solveFrames(axle, phi * DEG, axle === "f" ? Math.sign(phi) * STEER * DEG : 0, newFrames());
+  test.each(POSES.map((p) => [name(p), p] as const))("%s：球头重合，杆长只随外倾角和束角变", (_, p) => {
+    const f = framesAt(axle, turned(axle, p)), fit = align((p.camber ?? 0) * DEG, (p.toe ?? 0) * DEG);
     const at = (frame: FrameId, x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(f[frame]);
     const gap = (a: THREE.Vector3, b: THREE.Vector3) => a.distanceTo(b);
     expect(gap(at("lower"), at("knuckle", ...LOWER.out, 0))).toBeLessThan(1e-6);
     expect(gap(at("upper"), at("knuckle", ...UPPER.out, 0))).toBeLessThan(1e-6);
     expect(gap(at("upper", -UPPER_LEN), at("body", ...UPPER.inner, 0))).toBeLessThan(1e-6);
+    expect(gap(at("upper", -UPPER_LEN), at("upper"))).toBeCloseTo(fit.upper, 6);
     expect(gap(at("lower", LOWER.inner[0] - LOWER.out[0]), at("body", ...LOWER.inner, 0))).toBeLessThan(1e-6);
     expect(gap(at("tieEnd"), at("knuckle", ...TIE.outer))).toBeLessThan(1e-6);
-    expect(gap(at("tie"), at("tieEnd"))).toBeCloseTo(Math.hypot(...TIE.inner.map((v, i) => v - TIE.outer[i])), 6);
+    expect(gap(at("tie"), at("tieEnd"))).toBeCloseTo(fit.tie, 6);
     expect(gap(at("link"), at("linkEnd"))).toBeCloseTo(LINK_LEN, 6);
     // 胎面中心贴地
     expect(at("knuckle", HALF, 0, 0).y).toBeCloseTo(0, 2);
@@ -159,4 +171,14 @@ describe.each(["f", "r"] as const)("%s 轴装配", (axle) => {
 test("车身不侧倾时，车轮直立、防倾杆不扭", () => {
   expect(solveCorner(0).camber).toBeCloseTo(0, 9);
   expect(solveBar(0)).toBeCloseTo(0, 9);
+});
+test("调外倾角、束角和车高：静止时车轮正好摆成设定的角度，车身正好在设定的高度", () => {
+  for (const axle of ["f", "r"] as const) for (const camber of [0, 3, 6]) for (const toe of [-0.5, 0, 0.5]) for (const height of [-0.03, 0, 0.03]) {
+    const f = solveFrames(axle, 0, 0, newFrames(), height, align(camber * DEG, toe * DEG, height)), out = new THREE.Vector3(1, 0, 0).transformDirection(f.knuckle);
+    // 车轮轴线朝下倒，就是顶部朝里；轴线朝前摆，就是前端朝外
+    // 主销是斜的，绕它转出束角时外倾会跟着动一点
+    expect(Math.asin(out.y) / DEG).toBeCloseTo(camber, 1);
+    if (axle === "r") expect(Math.atan2(-out.z, out.x) / DEG).toBeCloseTo(toe, 1);
+    expect(f.body.elements[13] - newFrames().body.elements[13]).toBeCloseTo(height, 9);
+  }
 });

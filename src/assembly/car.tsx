@@ -1,0 +1,173 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import type { Axle } from "../engine/index.ts";
+import { GT3, type GlowId, type Setup } from "../library/index.ts";
+import { barShape, box, buildSpring, C, once, splitterReach, wingShape, wingTilt } from "../parts/shape.ts";
+import { PARTS, settingOf } from "./assemble.ts";
+import { AERO_AT, cabin, floorLine, hull, mirrors } from "./body-shape.ts";
+import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
+import { linkParts } from "./drop-link.ts";
+import { glow, glowTyre, join, lit, plain, type Piece } from "./finish.ts";
+import { GLASS_LAYER, glasses } from "./glass.ts";
+import { AXLE_Z, BAR, HALF, newFrames, ROLL_AXIS_Y, solveFrames, springLength, WHEEL_R, type FrameId, type Frames } from "./linkage.ts";
+import { alignmentOf, WHEELS, type Stance } from "./stance.ts";
+import { wheelParts as W } from "./wheel-geometry.ts";
+
+/** 每帧要知道的：车怎么摆、方向打多少、走了多远 */
+export interface CarPose { stance: Stance; steer: number; s: number }
+/** hidden 时不画车身，但正在讲的前唇和尾翼留着。simple 给手机用：玻璃不折射 */
+interface Props { setup: Setup; glows: readonly GlowId[]; hidden: boolean; simple: boolean; read: () => CarPose }
+
+type Group = { part?: GlowId; geo: THREE.BufferGeometry };
+/** 按“属于哪个零件”分开合并：讲到它时，只有它换成发光的材料 */
+function grouped(pieces: (Piece & { part?: GlowId })[]): Group[] {
+  const by = new Map<GlowId | undefined, Piece[]>();
+  for (const p of pieces) by.set(p.part, [...(by.get(p.part) ?? []), p]);
+  return [...by].map(([part, list]) => ({ part, geo: join(list) }));
+}
+const corner = (axle: Axle) => once(() => {
+  const all = [...cornerParts(axle), ...linkParts.map((p) => ({ ...p, part: undefined }))], frames = [...new Set(all.map((p) => p.frame))];
+  return frames.flatMap((frame) => grouped(all.filter((p) => p.frame === frame).map((p) => ({ geo: p.geo(), mat: p.mat, part: p.part }))).map((g) => ({ ...g, frame: frame as FrameId })));
+});
+const CORNER = { f: corner("f"), r: corner("r") };
+const sprung = once(() => grouped(bodyParts.map((p) => ({ geo: p.geo(), mat: p.mat, part: p.part, at: new THREE.Matrix4().makeTranslation(0, 0, p.z) }))));
+const wheel = once(() => {
+  const back = new THREE.Matrix4().makeTranslation(-HALF, -WHEEL_R, 0);
+  return {
+    turning: grouped([
+      { geo: W.tire(), mat: "rubber", part: "tyre" }, { geo: W.mark(), mat: "mark" }, { geo: W.rim(), mat: "steel" }, { geo: W.lug(), mat: "zinc" },
+      { geo: W.disc(), mat: "disc", part: "brake" }, { geo: W.bell(), mat: "cast" }, { geo: hubAxle(), mat: "steel", at: back },
+    ]),
+    still: grouped([{ geo: W.caliper(), mat: "caliper", part: "brake" }]),
+  };
+});
+
+/** 和求解结果共用同一个矩阵对象，零件之间不会各算各的 */
+const share = (m: THREE.Matrix4) => (o: THREE.Object3D | null) => { if (o) o.matrix = m; };
+const glass = (o: THREE.Object3D | null) => { o?.layers.set(GLASS_LAYER); };
+
+function Groups({ list, lit: on }: { list: Group[]; lit: (part?: GlowId) => boolean }) {
+  return list.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? (g.part === "tyre" ? glowTyre() : glow()) : plain()} />);
+}
+
+function Corner({ index, frames, setup, on, read }: { index: number; frames: Frames; setup: Setup; on: (part?: GlowId) => boolean; read: () => CarPose }) {
+  const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), spin = useRef<THREE.Group>(null);
+  const rate = setup[`spring.${axle}`] * 1000, spring = useMemo(() => buildSpring(GT3.spring.value, rate), [rate]);
+  useEffect(() => () => spring.g.dispose(), [spring]);
+  useFrame(() => {
+    const { stance, s } = read();
+    // 车轮在车身下面往上收多少，这一角就整个升高多少
+    group.current!.position.y = -stance.heave[index];
+    spin.current!.rotation.x = -s / WHEEL_R;
+    spring.set(springLength(axle, frames));
+  });
+  const parts = CORNER[axle](), w = wheel();
+  return (
+    <group ref={group} scale={[side, 1, 1]} position={[0, 0, AXLE_Z[axle]]}>
+      {parts.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glow() : plain()} ref={share(frames[g.frame])} matrixAutoUpdate={false} frustumCulled={false} />)}
+      <mesh geometry={spring.g} ref={share(frames.spring)} matrixAutoUpdate={false} material={on("spring") ? glow() : springMetal()} frustumCulled={false} />
+      <group ref={share(frames.knuckle)} matrixAutoUpdate={false}>
+        <group position={[HALF, WHEEL_R, 0]}>
+          <Groups list={w.still} lit={on} />
+          <group ref={spin}><Groups list={w.turning} lit={on} /></group>
+        </group>
+      </group>
+    </group>
+  );
+}
+const springMetal = once(() => new THREE.MeshStandardMaterial({ color: "#C3C9D4", metalness: 0.55, roughness: 0.32 }));
+const barMetal = once(() => new THREE.MeshStandardMaterial({ color: C.idle, metalness: 0.7, roughness: 0.4 }));
+
+/** 防倾杆：管身扭转，刀片弯曲。左右两端各转多少，由两侧的连杆决定 */
+function Bar({ axle, step, left, right, bright }: { axle: Axle; step: number; left: Frames; right: Frames; bright: boolean }) {
+  const spec = GT3.arb[axle].value, bar = barShape(spec);
+  const tube = useMemo(() => bar.buildTube("#ffffff"), [bar]), blades = useMemo(() => [bar.buildBlade(step), bar.buildBlade(step)], [bar, step]);
+  useEffect(() => () => tube.g.dispose(), [tube]);
+  useEffect(() => () => blades.forEach((b) => b.g.dispose()), [blades]);
+  const fixed = useMemo(() => join(bar.mounts.map((p) => ({ geo: p.geo(), mat: p.mat }))), [bar]);
+  const hub = useMemo(() => join([{ geo: bar.hub(), mat: "forged" }]), [bar]), eye = useMemo(() => join([{ geo: bar.eye(), mat: "forged" }]), [bar]);
+  const roots = useRef<(THREE.Group | null)[]>([]), tips = useRef<(THREE.Group | null)[]>([]), last = useRef([NaN, NaN]);
+  useFrame(() => {
+    const now = [left.bar, right.bar];
+    if (blades[0].g === shownBlade.current && now.every((v, i) => v === last.current[i])) return;
+    shownBlade.current = blades[0].g; last.current = now;
+    const [l, r] = now.map((a) => bar.split(step, a));
+    tube.twist(l.root, r.root);
+    [l, r].forEach((p, i) => {
+      blades[i].bend(p.bend); roots.current[i]!.rotation.x = p.root;
+      bar.tipMatrix(p.bend, tips.current[i]!.matrix);
+    });
+  });
+  const shownBlade = useRef<THREE.BufferGeometry>(null), m = bright ? glow() : barMetal();
+  return (
+    <group position={[0, BAR.y, AXLE_Z[axle] + BAR.z]}>
+      <mesh geometry={tube.g} material={m} /><mesh geometry={fixed} material={plain()} />
+      {[-1, 1].map((s, i) => (
+        <group key={s} scale={[s, 1, 1]}>
+          <group ref={(o) => { roots.current[i] = o; }} position={[BAR.reach, 0, 0]}>
+            <mesh geometry={blades[i].g} material={m} /><mesh geometry={hub} material={plain()} />
+            <group ref={(o) => { tips.current[i] = o; }} matrixAutoUpdate={false}><mesh geometry={eye} material={plain()} /></group>
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** 前唇和尾翼。讲空力时轮廓发光，隐藏车身也留着 */
+function Aero({ setup, bright, simple }: { setup: Setup; bright: boolean; simple: boolean }) {
+  const pane = glasses()[simple ? "simple" : "full"].pane, { f, r } = { f: setup["aero.f"], r: setup["aero.r"] };
+  const draw = (list: (() => THREE.BufferGeometry)[]) => list.map((g, i) => <mesh key={i} geometry={g()} material={pane} ref={simple ? undefined : glass} />);
+  return (
+    <>
+      <group position={AERO_AT.front}><group position={[0, 0, -splitterReach(f)]}>
+        {draw(wingShape.front.moving)}{bright && <mesh geometry={wingShape.front.edge()} material={lit()} />}
+      </group></group>
+      <group position={AERO_AT.rear}>
+        {draw(wingShape.rear.fixed)}
+        <group rotation={[wingTilt(r), 0, 0]}>{draw(wingShape.rear.moving)}{bright && <mesh geometry={wingShape.rear.edge()} material={lit()} />}</group>
+      </group>
+    </>
+  );
+}
+
+/** 配重：一块钢板，压在底板上、两根纵梁之间，越重越长 */
+const PLATE = { w: 0.34, h: 0.055, y: 0.1, density: 7850 };
+function Ballast({ setup, bright }: { setup: Setup; bright: boolean }) {
+  const { mass, at } = PARTS.ballast.model("f", settingOf("ballast", setup, "f")), long = mass / (PLATE.density * PLATE.w * PLATE.h);
+  const geo = useMemo(() => long > 0 ? join([{ geo: box([0, 0, 0], [PLATE.w, PLATE.h, long], 0.006), mat: "steel" }]) : null, [long]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  return geo && <mesh geometry={geo} position={[0, PLATE.y, (AXLE_Z.f + AXLE_Z.r) / 2 + at]} material={bright ? glow() : plain()} />;
+}
+
+const floorTube = once(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(floorLine(), true), 200, 0.007, 6, true));
+
+/** 整辆车：底盘、车轮、玻璃车身。每帧先求解四个车轮，所有零件都挂在求解结果上 */
+export function Car({ setup, glows, hidden, simple, read }: Props) {
+  const all = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
+  const frames = useMemo(() => WHEELS.map(newFrames), []), fit = useMemo(() => ({ f: alignmentOf(setup, "f"), r: alignmentOf(setup, "r") }), [setup]);
+  const on = (part?: GlowId) => part !== undefined && glows.includes(part);
+  useFrame(() => {
+    const { stance: { roll, pitch, y, heave }, steer } = read();
+    all.current!.position.y = y; all.current!.rotation.x = pitch; body.current!.rotation.z = -roll;
+    WHEELS.forEach(({ side, axle }, i) => solveFrames(axle, side * roll, axle === "f" ? side * steer : 0, frames[i], heave[i], fit[axle]));
+  }, -1);
+  const skin = glasses()[simple ? "simple" : "full"], layer = simple ? undefined : glass;
+  return (
+    <group ref={all}>
+      {WHEELS.map((_, i) => <Corner key={i} index={i} frames={frames[i]} setup={setup} on={on} read={read} />)}
+      <group ref={body} position={[0, ROLL_AXIS_Y, 0]}><group position={[0, -ROLL_AXIS_Y, 0]}>
+        <Groups list={sprung()} lit={on} />
+        {(["f", "r"] as const).map((a, i) => <Bar key={a} axle={a} step={setup[`arb.${a}`]} left={frames[i * 2]} right={frames[i * 2 + 1]} bright={on("arb")} />)}
+        <Ballast setup={setup} bright={on("ballast")} />
+        {!hidden && <>
+          <mesh geometry={hull()} material={skin.hull} ref={layer} /><mesh geometry={cabin()} material={skin.pane} ref={layer} />
+          {mirrors().map((g, i) => <mesh key={i} geometry={g} material={skin.pane} ref={layer} />)}
+        </>}
+        {(!hidden || on("wing")) && <Aero setup={setup} bright={on("wing")} simple={simple} />}
+        {on("floor") && <mesh geometry={floorTube()} material={lit()} />}
+      </group></group>
+    </group>
+  );
+}
