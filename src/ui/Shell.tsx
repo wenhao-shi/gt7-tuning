@@ -56,6 +56,7 @@ export function Shell() {
       <div ref={stage} className="stage"><Stage /></div>
       <header className="top">
         <h1 className="logo"><b>Tuning</b> Lab</h1>
+        <nav className="sections" aria-label="别的部分"><a href="./learn.html#whole">原理</a><a href="./learn.html#arb">零件</a></nav>
         <ItemBar />
         <p className="key"><span data-which="a">原始</span><span data-which="b">改后</span></p>
       </header>

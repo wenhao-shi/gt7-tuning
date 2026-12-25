@@ -1,0 +1,12 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="again"] {
+  .goal { fill: #ffffff1c; }
+  circle.all { fill: #8791a5; }
+  .cars td, .cars thead th { text-align: right; padding: 4px 0 4px 40px; }
+  .cars tr + tr > *, .cars tbody tr > * { border-top: 1px solid #1b1f28; }
+  .cars th[scope="row"] { padding: 4px 0; }
+  .told { width: 100%; margin-top: 20px; }
+  .told caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
+  .told :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid #1b1f28; }
+  .told thead th { border-top: 0; font-size: 13px; }
+}

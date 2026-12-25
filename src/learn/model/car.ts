@@ -1,0 +1,62 @@
+import { grip, type Rubber } from "./tyre.ts";
+
+/** 最简单的车：四个数，加一种轮胎 */
+export interface SimpleCar {
+  mass: number;
+  /** 前轴的重量占几成 */
+  frontWeight: number;
+  cgHeight: number;
+  track: number;
+  tyre: Rubber;
+}
+const g = 9.81;
+
+/** 小模型只有这五项。n 是横向加速度有几个 g。以后哪个零件把其中一项讲细了，就只换那一项 */
+export interface Terms {
+  /** 一根轴压着多少 N */
+  weight: (axle: "f" | "r", n: number) => number;
+  /** 一根轴要出多少侧向力 N */
+  demand: (axle: "f" | "r", n: number) => number;
+  /** 两根轴一共搬多少载荷 N */
+  moved: (n: number) => number;
+  /** 前轴分走几成 */
+  share: (n: number) => number;
+  /** 压着 N 牛的一个轮子，最多能出多少侧向力。side 是内侧还是外侧 */
+  grip: (axle: "f" | "r", side: "in" | "out", N: number, n: number) => number;
+}
+
+/** 最简单的写法，一项一句话。share 是假设的 λ */
+export function plain(car: SimpleCar, share: number): Terms {
+  const W = { f: car.mass * g * car.frontWeight, r: car.mass * g * (1 - car.frontWeight) };
+  return {
+    weight: (axle) => W[axle],
+    demand: (axle, n) => W[axle] * n, // [whole/demand]
+    moved: (n) => (car.mass * g * n * car.cgHeight) / car.track, // [whole/transfer]
+    share: () => share, // [whole/split]
+    grip: (_axle, _side, N) => grip(car.tyre, N), // [whole/grip]
+  };
+}
+
+/** 横向加速度是 n 个 g 时，前后轴各用掉了几成抓地。1 就是用满 */
+export function used(m: Terms, n: number) {
+  const all = m.moved(n), Wf = m.weight("f", n), Wr = m.weight("r", n);
+  // 按比例分。内侧轮离了地，这根轴就分不到更多，剩下的归另一根
+  const Df = Math.min(Math.max(m.share(n) * all, all - Wr / 2), Wf / 2), Dr = all - Df;
+  // 外侧轮多压 D，内侧轮少压 D，两个轮子合起来，就是 [whole/axle]
+  const most = (axle: "f" | "r", W: number, D: number) => m.grip(axle, "out", W / 2 + D, n) + m.grip(axle, "in", W / 2 - D, n);
+  return { f: m.demand("f", n) / most("f", Wf, Df), r: m.demand("r", n) / most("r", Wr, Dr) };
+}
+
+/** [whole/limit] 每根轴在几个 g 时正好用满：从 0 到整车侧翻之间，对半找 */
+export function limits(m: Terms) {
+  const tips = (n: number) => m.moved(n) >= (m.weight("f", n) + m.weight("r", n)) / 2;
+  const find = (axle: "f" | "r") => {
+    let lo = 0, hi = 4;
+    for (let i = 0; i < 40; i++) { const n = (lo + hi) / 2; if (!tips(n) && used(m, n)[axle] < 1) lo = n; else hi = n; }
+    return lo;
+  };
+  return { f: find("f"), r: find("r") };
+}
+
+/** [whole/balance] 平衡。正：前轴先用满，转向不足；负：后轴先用满，转向过度 */
+export const balance = ({ f, r }: { f: number; r: number }) => r / f - 1;

@@ -1,0 +1,29 @@
+import { GT3 } from "../../../library/index.ts";
+import { arbState } from "../../../parts/index.ts";
+import { num, once, pct, share } from "../../kit/format.ts";
+import { at, atLimit } from "../../model/gap.ts";
+import { BAR_ARM, REF, WHEEL_RATE } from "../../model/reference.ts";
+import { barK, barRate, shareOf, simple, springK, STEPS, STOCK, SWING } from "./model.ts";
+
+const front = GT3.arb.f.value, inner = front.od - 2 * front.wall, squared = (BAR_ARM / (REF.track / 2)) ** 2, bars = barK("f", STOCK.f) + barK("r", STOCK.r);
+/** 和前杆的管子一样硬的实心杆有多粗 */
+const solid = (front.od ** 4 - inner ** 4) ** 0.25;
+/** 只算管子、只算平放的胳膊时，前杆的杆端刚度 */
+const part = (which: "tube" | "blade") => { const x = arbState(front, 1, 1e-3); return x.force / (1e-3 * (which === "tube" ? x.tubeShare : 1 - x.tubeShare)); };
+const limit = once(() => atLimit(at()));
+/** 开到极限时，前防倾杆端头走了多远 m */
+const barTravel = () => (BAR_ARM * (limit().travel[1] - limit().travel[0])) / REF.track;
+const stiff = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num(x / 1000, 0);
+
+export const numbers = {
+  kwF: () => stiff(WHEEL_RATE.f), kwR: () => stiff(WHEEL_RATE.r), KsF: () => roll(springK("f")), KsR: () => roll(springK("r")),
+  springOnly: () => num(springK("f") / (springK("f") + springK("r")), 3),
+  fourth: () => share(1.1 ** 4 - 1), upright: () => num((front.width / front.thick) ** 2, 1), tubeOnly: () => stiff(part("tube")), bladeFlat: () => stiff(part("blade")),
+  soft: () => stiff(barRate("f", 1)), hard: () => stiff(barRate("f", STEPS.f)), times: () => num(barRate("f", STEPS.f) / barRate("f", 1), 2),
+  solid: () => num(solid * 1000, 1, "mm"), heavier: () => num(solid ** 2 / (front.od ** 2 - inner ** 2), 1),
+  shear: () => num(arbState(front, STOCK.f, barTravel()).shear / 1e6, 0, "MPa"), e: () => num(BAR_ARM, 2, "m"), half: () => num(REF.track / 2, 2, "m"),
+  endF: () => stiff(barRate("f", STOCK.f)), squared: () => num(squared, 2), atWheel: () => stiff(barRate("f", STOCK.f) * squared),
+  KbF: () => roll(barK("f", STOCK.f)), KbR: () => roll(barK("r", STOCK.r)), lam: () => num(shareOf(STOCK), 3),
+  lamMin: () => num(shareOf(SWING), 3), lamMax: () => num(shareOf({ f: STEPS.f, r: 1 }), 3), barPart: () => share(bars / (springK("f") + springK("r") + bars)),
+  B: () => pct(simple(STOCK).balance),
+};

@@ -14,6 +14,8 @@
 
 ![单件试验台：两根防倾杆移动同样的距离，比较谁更费力](docs/images/bench.jpg)
 
+想知道为什么，左上角的**原理**和**零件**从牛顿定律开始，一步步推到防倾杆该往哪边调，再和完整计算比一比差在哪里。目前是三页的样章。
+
 ## 进度
 
 早期开发中。十二个调校项都可以调了：车身高度、防倾杆、阻尼比、自然频率、外倾角、束角、差速器、空力、制动平衡、变速箱、动力、配重。还有哪些不足，见[现状和下一步](docs/roadmap.md)。
@@ -40,6 +42,7 @@ bun run dev
 ## 文档
 
 - [架构和模块接口](docs/architecture.md)
+- [怎么写一章原理或零件](docs/chapter-guide.md)
 - [参考车的数据和假设](docs/reference-car.md)
 - [现状和下一步](docs/roadmap.md)
 - [GT7 可调项目清单](docs/gt7-tuning-inventory.md)
