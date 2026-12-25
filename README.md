@@ -42,6 +42,7 @@ bun run dev
 ## 文档
 
 - [架构和模块接口](docs/architecture.md)
+- [怎么写一章原理或零件](docs/chapter-guide.md)
 - [参考车的数据和假设](docs/reference-car.md)
 - [现状和下一步](docs/roadmap.md)
 - [GT7 可调项目清单](docs/gt7-tuning-inventory.md)
