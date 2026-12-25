@@ -7,7 +7,7 @@ const at = (kmh: number) => kmh / 3.6;
 /**
  * 过颠簸的几种情形，第一种是打开时的默认。尺寸的依据和待查的数据见 docs/grip-and-bumps.md 的“路面输入”，车速是假设。
  * 只压一侧时都压右边：零件跟随回放时读的就是右侧车轮。
- * 默认用“压上去、停在上面”：单个短颠簸上阻尼越大越不离地，玩家会学反
+ * 默认用“压上去、停在上面”：单个短颠簸上阻尼越大越不离地，玩家会学反。锯齿路肩每秒敲 35 下，阻尼怎么调，接地力波动都差不多
  */
 export const BUMPS: Bump[] = [
   { id: "kerb", name: "压上路肩", road: { kind: "kerb", side: "right", start: 8, height: 0.05, ramp: 0.8 }, speed: at(100), length: 65 },

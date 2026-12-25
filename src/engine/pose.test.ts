@@ -33,14 +33,14 @@ test("过弯：车身往外倾时，外侧车轮的外倾角被扳直，内侧�
 
 describe("过颠簸", () => {
   const run = bump(A, KERB);
-  test("没碰到路肩之前停稳不动，四轮接地力就是静载", () => {
-    const f = run.find("s", 3);
-    f.wheels.forEach((w, i) => { expect(w.load).toBeCloseTo((1400 * G * (i < 2 ? 0.48 : 0.52)) / 2, 6); expect(w.travel).toBeCloseTo(0, 9); });
+  test("没碰到路肩之前停稳不动，四轮接地力是静载加下压力，车已经被压低", () => {
+    const f = run.find("s", 3), q = 0.5 * 1.225 * 28 ** 2;
+    f.wheels.forEach((w, i) => { expect(w.load).toBeCloseTo((1400 * G * (i < 2 ? 0.48 : 0.52) + q * (i < 2 ? 1.3 : 1.7)) / 2, 5); expect(w.travel).toBeGreaterThan(1e-3); expect(w.piston).toBeCloseTo(0, 9); });
   });
-  test("只压右边：右轮升上去停在上面，左轮下的路面不动；晃完以后接地力回到静载", () => {
-    const end = run.frames.at(-1)!;
-    expect(end.wheels.map((w) => w.road)).toEqual([0, 0.05, 0, 0.05]); expect(end.wheels[1].rise).toBeCloseTo(0.05, 3);
-    expect(end.wheels[1].load).toBeCloseTo(run.frames[0].wheels[1].load, -2); expect(run.settle!).toBeGreaterThan(0.1);
+  test("只压右边：右轮升上去停在上面，左轮下的路面不动；晃完以后接地力回到开始时", () => {
+    const end = run.frames.at(-1)!, start = run.frames[0].wheels[1];
+    expect(end.wheels.map((w) => w.road)).toEqual([0, 0.05, 0, 0.05]); expect(end.wheels[1].rise - start.rise).toBeCloseTo(0.05, 3);
+    expect(end.wheels[1].load).toBeCloseTo(start.load, -2); expect(run.settle!).toBeGreaterThan(0.1);
   });
   test("按时间和按里程查到同一刻，超出范围停在首尾；同一辆车同一种情形只算一次", () => {
     expect(run.find("s", 28)).toBe(run.find("t", 1)); expect(run.find("t", 1e9)).toBe(run.frames.at(-1)!); expect(bump(A, KERB)).toBe(run);
