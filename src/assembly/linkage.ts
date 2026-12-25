@@ -69,19 +69,21 @@ export interface Corner {
   upper: number;
 }
 
-/** 车身侧倾 phi、升高 heave 时，叉臂、车轮的平面位置 */
-export function solveCorner(phi: number, heave = 0): Corner {
+/** 车轮外倾为 g 时，两个外球头在哪里 */
+function outer(g: number, li: readonly [number, number]) {
+  const c = Math.cos(g), s = Math.sin(g);
+  // 胎面中心贴地，得到球头高度；下叉臂长度不变，得到球头横向位置
+  const y = LOWER.out[1] * c - (HALF - LOWER.out[0]) * s;
+  const x = li[0] + Math.sqrt(LOWER_LEN ** 2 - (y - li[1]) ** 2);
+  const dx = UPPER.out[0] - LOWER.out[0], dy = UPPER.out[1] - LOWER.out[1];
+  return { x, y, ux: x + dx * c - dy * s, uy: y + dx * s + dy * c };
+}
+
+/** 车身侧倾 phi、升高 heave 时，叉臂、车轮的平面位置。upper 是上叉臂的长度，调外倾角改的就是它 */
+export function solveCorner(phi: number, heave = 0, upper = UPPER_LEN): Corner {
   const li = rollPoint(...LOWER.inner, phi, heave), ui = rollPoint(...UPPER.inner, phi, heave);
-  const at = (g: number) => {
-    const c = Math.cos(g), s = Math.sin(g);
-    // 胎面中心贴地，得到球头高度；下叉臂长度不变，得到球头横向位置
-    const y = LOWER.out[1] * c - (HALF - LOWER.out[0]) * s;
-    const x = li[0] + Math.sqrt(LOWER_LEN ** 2 - (y - li[1]) ** 2);
-    const dx = UPPER.out[0] - LOWER.out[0], dy = UPPER.out[1] - LOWER.out[1];
-    return { x, y, ux: x + dx * c - dy * s, uy: y + dx * s + dy * c };
-  };
-  const camber = root((g) => { const p = at(g); return Math.hypot(p.ux - ui[0], p.uy - ui[1]) - UPPER_LEN; });
-  const p = at(camber);
+  const camber = root((g) => { const p = outer(g, li); return Math.hypot(p.ux - ui[0], p.uy - ui[1]) - upper; });
+  const p = outer(camber, li);
   return {
     ball: [p.x, p.y], camber,
     lower: Math.atan2(p.y - li[1], p.x - li[0]),
@@ -90,12 +92,12 @@ export function solveCorner(phi: number, heave = 0): Corner {
 }
 
 /** 防倾杆端头的转角，由连杆长度不变求出 */
-export function solveBar(phi: number, corner = solveCorner(phi)): number {
+export function solveBar(phi: number, corner = solveCorner(phi), heave = 0): number {
   const c = Math.cos(corner.lower), s = Math.sin(corner.lower);
   const dx = LINK_LOW[0] - LOWER.out[0], dy = LINK_LOW[1] - LOWER.out[1];
   const lx = corner.ball[0] + dx * c - dy * s, ly = corner.ball[1] + dx * s + dy * c;
   return root((a) => {
-    const [x, y] = rollPoint(BAR.reach + LINK_OUT, BAR.y + BAR.arm * Math.sin(a), phi);
+    const [x, y] = rollPoint(BAR.reach + LINK_OUT, BAR.y + BAR.arm * Math.sin(a), phi, heave);
     return Math.hypot(x - lx, y - ly, BAR.z - BAR.arm * Math.cos(a) - LINK_LOW[2]) - LINK_LEN;
   });
 }
@@ -110,9 +112,10 @@ export const FRAMES = [
   "tie", "tieMid", "tieEnd", "rack", "rackBoot", "shaft", "shaftMid", "shaftEnd", "link", "linkMid", "linkEnd",
 ] as const;
 export type FrameId = (typeof FRAMES)[number];
-export type Frames = Record<FrameId, THREE.Matrix4>;
+/** bar 是防倾杆端头的转角 rad */
+export type Frames = Record<FrameId, THREE.Matrix4> & { bar: number };
 export const newFrames = () =>
-  Object.fromEntries(FRAMES.map((f) => [f, new THREE.Matrix4()])) as Frames;
+  ({ ...Object.fromEntries(FRAMES.map((f) => [f, new THREE.Matrix4()])), bar: 0 }) as Frames;
 
 /** 弹簧下座到减振器下销的距离。后轴要给半轴让出叉形空间，所以更高 */
 export const PERCH = { f: 0.176, r: 0.238 };
@@ -132,24 +135,43 @@ function span(p: THREE.Vector3, q: THREE.Vector3, whole: THREE.Matrix4, mid: THR
   mid.compose(p.clone().addScaledVector(d, from), r, new THREE.Vector3(1, len - from - to, 1));
 }
 
-/** 求出一个车轮周围全部坐标系。steer 为绕主销的转角 */
-export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames): Frames {
-  const c = solveCorner(phi);
+/** 把车轮放到位：外倾由上叉臂定，再绕主销转 a */
+const placeKnuckle = (m: THREE.Matrix4, ball: readonly [number, number], camber: number, a: number) => m
+  .compose(new THREE.Vector3(...ball, 0), tilt.setFromAxisAngle(Z, camber).multiply(turn.setFromAxisAngle(KING, a)), ONE)
+  .multiply(tmp.makeTranslation(-LOWER.out[0], -LOWER.out[1], 0));
+
+/** 四轮定位：调外倾角改上叉臂的长度，调束角改拉杆的长度 */
+export interface Alignment { upper: number; tie: number }
+export const STOCK: Alignment = { upper: UPPER_LEN, tie: TIE_LEN };
+/** 停在平地上、底板比参考车高 height 米时，要外倾 camber、束角 toe（rad，正负同 AxleModel），两根杆各多长 */
+export function align(camber: number, toe: number, height = 0): Alignment {
+  const li = rollPoint(...LOWER.inner, 0, height), ui = rollPoint(...UPPER.inner, 0, height), p = outer(camber, li);
+  const q = vec(TIE.outer).applyMatrix4(placeKnuckle(new THREE.Matrix4(), [p.x, p.y], camber, toe));
+  return { upper: Math.hypot(p.ux - ui[0], p.uy - ui[1]), tie: Math.hypot(q.x - TIE.inner[0], q.y - TIE.inner[1] - height, q.z - TIE.inner[2]) };
+}
+
+/**
+ * 求出一个车轮周围全部坐标系。steer 为绕主销的转角。
+ * heave 是车身比参考车高多少 m，从这个车轮的接地点量起：车轮往上收就是负的。
+ * 车身点头不在这里：叉臂的销轴固定在车身上，所以车轮和悬挂整个跟着车身点头，由父级一起转
+ */
+export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames, heave = 0, fit: Alignment = STOCK): Frames {
+  const c = solveCorner(phi, heave, fit.upper);
   const flat = (m: THREE.Matrix4, x: number, y: number, a: number) =>
     m.makeRotationZ(a).setPosition(x, y, 0);
-  out.body.makeRotationZ(-phi).setPosition(0, ROLL_AXIS_Y, 0).multiply(tmp.makeTranslation(0, -ROLL_AXIS_Y, 0));
+  out.body.makeRotationZ(-phi).setPosition(0, ROLL_AXIS_Y + heave, 0).multiply(tmp.makeTranslation(0, -ROLL_AXIS_Y, 0));
   flat(out.lower, ...c.ball, c.lower);
-  const up = rollPoint(...UPPER.inner, phi);
-  flat(out.upper, up[0] + UPPER_LEN * Math.cos(c.upper), up[1] + UPPER_LEN * Math.sin(c.upper), c.upper);
+  const up = rollPoint(...UPPER.inner, phi, heave);
+  // 上叉臂的长度可调，画面上沿杆长方向略微伸缩
+  flat(out.upper, up[0] + fit.upper * Math.cos(c.upper), up[1] + fit.upper * Math.sin(c.upper), c.upper)
+    .multiply(tmp.makeScale(fit.upper / UPPER_LEN, 1, 1));
 
-  const place = (a: number) => out.knuckle
-    .compose(new THREE.Vector3(...c.ball, 0), tilt.setFromAxisAngle(Z, c.camber).multiply(turn.setFromAxisAngle(KING, a)), ONE)
-    .multiply(tmp.makeTranslation(-LOWER.out[0], -LOWER.out[1], 0));
+  const place = (a: number) => placeKnuckle(out.knuckle, c.ball, c.camber, a);
   // 拉杆长度固定时，内球头相对静止位置要横移多少
   const toBody = out.body.clone().invert();
   const slide = () => {
     const q = vec(TIE.outer).applyMatrix4(out.knuckle).applyMatrix4(toBody);
-    return q.x - Math.sqrt(TIE_LEN ** 2 - (q.y - TIE.inner[1]) ** 2 - (q.z - TIE.inner[2]) ** 2) - TIE.inner[0];
+    return q.x - Math.sqrt(fit.tie ** 2 - (q.y - TIE.inner[1]) ** 2 - (q.z - TIE.inner[2]) ** 2) - TIE.inner[0];
   };
   // 前轴：齿条带着内球头横移。后轴：内球头固定，车轮自己转出一点束角
   if (axle === "r") steer = root((a) => { place(a); return slide(); });
@@ -169,7 +191,7 @@ export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames)
   // 弹簧只移动不缩放，长度由 springLength 给出
   out.spring.copy(out.damper).multiply(tmp.makeTranslation(0, PERCH[axle], 0));
   span(inBody(...SHAFT.inner), inKnuckle(SHAFT.outer), out.shaft, out.shaftMid, out.shaftEnd, 0.02, 0.01);
-  const a = solveBar(phi, c);
+  const a = (out.bar = solveBar(phi, c, heave));
   span(inLower(LINK_LOW),
     inBody(BAR.reach + LINK_OUT, BAR.y + BAR.arm * Math.sin(a), BAR.z - BAR.arm * Math.cos(a)),
     out.link, out.linkMid, out.linkEnd, 0.02, 0.02);

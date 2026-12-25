@@ -6,7 +6,7 @@ import { GT3 } from "../library/index.ts";
 import { barShape, buildSpring } from "../parts/shape.ts";
 import { linkParts } from "./drop-link.ts";
 import {
-  AXLE_Z, BAR, HALF, LINK_LEN, LOWER, newFrames, solveBar, solveCorner, solveFrames, springLength, TIE, UPPER, UPPER_LEN, WHEEL_R,
+  align, AXLE_Z, BAR, HALF, LINK_LEN, LOWER, newFrames, solveBar, solveCorner, solveFrames, springLength, TIE, UPPER, UPPER_LEN, WHEEL_R,
   type FrameId,
 } from "./linkage.ts";
 import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
@@ -32,14 +32,18 @@ function solid(name: string, src: THREE.BufferGeometry, m: THREE.Matrix4): Solid
   return { name, geo: bvh.geometry, bvh, m: m.clone(), box: box.applyMatrix4(m) };
 }
 
+/** 右侧车轮的一个姿态：角度用度，heave 是车身比参考车高多少 mm */
+interface At { phi?: number; steer?: number; heave?: number; camber?: number; toe?: number }
+const framesAt = (axle: Axle, { phi = 0, steer = 0, heave = 0, camber = 0, toe = 0 }: At) =>
+  solveFrames(axle, phi * DEG, steer * DEG, newFrames(), heave / 1000, align(camber * DEG, toe * DEG));
 /** 一根轴的右侧车轮，加上全部车身件和防倾杆 */
-function assemble(axle: Axle, phi: number, steer: number, hard: boolean): Solid[] {
-  const f = solveFrames(axle, phi, steer, newFrames());
+function assemble(axle: Axle, at_: At, hard: boolean): Solid[] {
+  const f = framesAt(axle, at_), phi = (at_.phi ?? 0) * DEG, heave = (at_.heave ?? 0) / 1000;
   const shift = (m: THREE.Matrix4, x: number, y: number, z: number) =>
     m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
   const wheel = shift(f.knuckle, HALF, WHEEL_R, 0), at = shift(f.body, 0, BAR.y, BAR.z);
   const spec = GT3.arb[axle].value, bar = barShape(spec), step = hard ? spec.steps : 1;
-  const [l, r] = [-phi, phi].map((p) => bar.split(step, solveBar(p)));
+  const [l, r] = [solveBar(-phi, solveCorner(-phi, heave), heave), f.bar].map((a) => bar.split(step, a));
   const tube = bar.buildTube("#ffffff"), blade = bar.buildBlade(step), spring = buildSpring(GT3.spring.value, hard ? 380e3 : 160e3);
   tube.twist(l.root, r.root); blade.bend(r.bend); spring.set(springLength(axle, f));
   const root = at.clone().multiply(new THREE.Matrix4().makeRotationX(r.root).setPosition(BAR.reach, 0, 0));
