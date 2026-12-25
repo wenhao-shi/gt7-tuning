@@ -5,4 +5,5 @@
 export { default as whole } from "./chapters/whole/index.ts";
 export { default as arb } from "./chapters/arb/index.ts";
 export { default as spring } from "./chapters/spring/index.ts";
+export { default as tyre } from "./chapters/tyre/index.ts";
 export { default as again } from "./chapters/again/index.ts";
