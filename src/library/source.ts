@@ -36,6 +36,14 @@ export const SOURCES = {
     title: "保时捷 911 GT3 R 2012 技术手册",
     url: "https://www.manualslib.com/manual/882094/Porsche-911-Gt3-R-2012.html",
   },
+  "porsche-gt3r-991": {
+    title: "The Racer's Group：保时捷 911 GT3 R（991）规格，FIA 认证的齿比",
+    url: "https://www.theracersgroup.com/racecars/porsche-911-gt3-r-991/",
+  },
+  "hrt-amg-gt3": {
+    title: "Haupt Racing Team：Mercedes-AMG GT3 赛车规格",
+    url: "https://hauptracingteam.de/en/mercedes-amg-gt3.html",
+  },
 } as const;
 export type SourceId = keyof typeof SOURCES;
 

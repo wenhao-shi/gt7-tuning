@@ -60,16 +60,23 @@ export const GT3: CarSheet = {
   }, {
     downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
   }),
-  // 6.2 升发动机收油后每转的阻力约 120 N·m，乘以二三挡的总速比约 8.5。真车随挡位和转速变，这里当作不变
+  // 6.2 升发动机收油后每转的阻力约 120 N·m（没有出处），乘以一二挡的总速比（约 10 和 7.5）。
+  // 真车挡位越低、转速越高拖得越重。没找到能用的实测，所以这里当作不变
   engineBrake: sourced({ torque: 1000 }, { torque: "assumed" }),
-  // 手册：500 bhp、373 kW。最高转速是假设
-  engine: sourced<EngineSpec>({ power: 373e3, redline: 7500 }, { power: "iracing-amg-gt3", redline: "assumed" }),
+  // 手册第 4 页：500 bhp（373 kW）、625 N·m、最高 7800 转。最大扭矩在 4800 转，取自一支车队公布的同款真车。
+  // 曲线的形状由这几个数推出来，见 parts/engine/law.ts 和 docs/reference-car.md
+  engine: sourced<EngineSpec>({ power: 373e3, torque: 625, torqueRpm: 4800, redline: 7800 },
+    { power: "iracing-amg-gt3", torque: "iracing-amg-gt3", torqueRpm: "hrt-amg-gt3", redline: "iracing-amg-gt3" }),
   gearbox: sourced<GearboxSpec>({
     // 常见的估计
     efficiency: 0.9,
     // 后胎 325/705-18，外径 705 mm，受载后略小
     wheelRadius: 0.35,
-  }, { efficiency: "assumed", wheelRadius: "inferred:pirelli-igtc-2018" }),
+    // 和 setup.ts 里 6 挡的默认值相同
+    topRatio: 1.1,
+    // 只在约 27 km/h 以下有用，三个弯和直道加速都用不到
+    launch: 2000,
+  }, { efficiency: "assumed", wheelRadius: "inferred:pirelli-igtc-2018", topRatio: "porsche-gt3r-991", launch: "assumed" }),
   // 默认 20、36、52 级，合 200 N·m、0.45、0.65。
   // 锁止比例取自保时捷 911 GT3 R 手册的 45% / 65%：真的 GT3，但发动机在后面，手册也没写比例怎么定义，这里当作左右扭矩差 ÷ 输入扭矩。
   // 预紧是假设：保时捷 Cup 赛车新件约 100 N·m，通常的量法只量到左右扭矩差的一半，所以乘以 2。见 docs/reference-car.md
@@ -83,12 +90,15 @@ export const GT3: CarSheet = {
     r: sourced<ArbSpec>({ od: 0.03, wall: 0.003, length: 1.19, mount: 0.35, arm: 0.21, width: 0.03, thick: 0.009, steps: 7 }, arbOrigin),
   },
   spring: sourced<SpringSpec>({ id: 0.06, active: 8, turns: 10 }, { id: "assumed", active: "assumed", turns: "assumed" }),
-  // 分界速度和高低速之比见 docs/tyre-aero-damper.md：40 mm/s（25–90），高速斜率约为低速的一半
+  // 分界速度和高低速之比见 docs/tyre-aero-damper.md 的“减振器”：40 mm/s（各资料 25–90），过了分界，斜率约为之前的一半。没有 GT3 的实测曲线
   damper: sourced<DamperSpec>({ knee: 0.04, fast: 0.5 }, { knee: "assumed", fast: "assumed" }),
+  // 间隙和刚度都在减振器处量，没有查到 GT3 的数字。这样取的效果：默认设定过弯碰不到，压上 50 mm 路肩时前轮轻轻碰一下（约 450 N）；
+  // 碰到以后比只有弹簧时硬一倍多。真的缓冲块越压越硬，这里当作直线
   bumpStop: { f: sourced<StopSpec>({ gap: 0.025, rate: 400e3 }, { gap: "assumed", rate: "assumed" }), r: sourced<StopSpec>({ gap: 0.035, rate: 400e3 }, { gap: "assumed", rate: "assumed" }) },
   tyre: sourced<TyreSpec>(
     { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180, slipRatio: 0.1,
-      // 倍耐力 GT3 轮胎 2.0 bar 时 315–360 N/mm，见 docs/tyre-aero-damper.md。阻尼没有数据，影响很小，先不计
+      // 倍耐力 GT3 轮胎 2.0 bar 时 315–360 N/mm，见 docs/tyre-aero-damper.md。阻尼没有 GT3 的数据，而且车速越高越小，先不计。
+      // 按 IndyCar 论文的 2000 N·s/m 算，压路肩和粗糙路面的结果变化不超过一成半，锯齿路肩的离地时间会多一半
       verticalRate: 340e3, verticalDamping: 0 },
     { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed", slipRatio: "assumed", verticalRate: "inferred:pirelli-igtc-2018", verticalDamping: "assumed" },
   ),

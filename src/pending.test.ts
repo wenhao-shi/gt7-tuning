@@ -11,31 +11,17 @@ const TODO = [
   // 过弯
   "滑块没有作用：camber.f", "滑块没有作用：camber.r", "滑块没有作用：toe.f", "滑块没有作用：toe.r",
 
-  // 动力
-  "滑块没有作用：gear.top", "滑块没有作用：gear.1", "滑块没有作用：gear.2", "滑块没有作用：gear.3",
-  "滑块没有作用：gear.4", "滑块没有作用：gear.5", "滑块没有作用：gear.6",
-
   // 零件：底盘和传动
   "没有试验台：damper", "没有台架：damper",
   "没有试验台：diff", "没有台架：diff",
   "没有试验台：gearbox", "没有台架：gearbox",
-
-  // 零件：其余
-  "没有试验台：tyre", "没有台架：tyre",
-  "没有试验台：wing", "没有台架：wing",
-  "没有试验台：brake", "没有台架：brake",
-  "没有试验台：engine", "没有台架：engine",
-  "没有试验台：ballast", "没有台架：ballast",
-
-  // 文字和预设
-  ...["ride", "damping", "camber", "toe", "diff", "aero", "brake", "gears", "power", "ballast"].flatMap((i) => [`没有文字：${i}`, `没有预设：${i}`]),
 ];
 
 /** 玩家看得见的结果：平衡表、每个弯的极限、直道、压路肩。滑块推到两头，这里总该有数字变 */
 const outcome = (s: Setup) => {
   const x = solve(s), kerb = x.bump(0);
   return [
-    ...x.table.flatMap((r) => PHASES.map((p) => r.cells[p].balance)), ...(["limit.slow", "limit.medium", "limit.fast", "topSpeed", "accel"] as const).map((m) => measure(x, m)),
+    ...x.table.flatMap((r) => PHASES.map((p) => r.cells[p].balance)), ...(["limit.slow", "limit.medium", "limit.fast", "topSpeed", "accel", "accel.50", "accel.100", "accel.150"] as const).map((m) => measure(x, m)),
     ...kerb.variation, kerb.jolt,
   ];
 };

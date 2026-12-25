@@ -76,7 +76,7 @@ const plates = once(() => merge(both((s) => {
 })));
 /** 鹅颈：从车尾盖升起，绕过前缘，从上面夹住翼片，不扰乱负责出力的下表面 */
 const necks = once(() => merge(both((s) => {
-  const line = new THREE.CatmullRomCurve3([[-0.33, -0.32], [-0.315, -0.2], [-0.285, -0.06], [-0.23, 0.045], [-0.14, 0.088], [-0.055, 0.075], [0, 0.03]].map(([z, y]) => V(0, y, z)));
+  const line = new THREE.CatmullRomCurve3([[-0.33, -0.32], [-0.315, -0.2], [-0.285, -0.06], [-0.23, 0.045], [-0.14, 0.088], [-0.055, 0.07], [-0.012, 0.014]].map(([z, y]) => V(0, y, z)));
   const at = line.getSpacedPoints(36), side = (k: number) => at.map((p, i) => {
     const t = line.getTangentAt(i / 36), w = 0.036 - 0.014 * (i / 36);
     return new THREE.Vector2(p.z - t.y * w * k, p.y + t.z * w * k);

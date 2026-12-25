@@ -10,7 +10,9 @@ export const MEASURES = {
   "cg": info("重心高", "mm", 0), "mass": info("车重", "kg", 0), "frontWeight": info("前轴重量占比", "%", 1),
   "down.f": info("前轴下压力（200 km/h）", "kg", 0), "down.r": info("后轴下压力（200 km/h）", "kg", 0), "drag": info("空气阻力（200 km/h）", "kg", 0),
   "diff.initial": info("预紧", "N·m", 0), "diff.accel": info("加油锁止", "%", 0), "diff.brake": info("松油门锁止", "%", 0),
-  "power": info("最大功率", "kW", 0), "topSpeed": info("最高车速", "km/h", 0), "accel": info("100–200 km/h", "s", 1),
+  "power": info("最大功率", "kW", 0), "topSpeed": info("最高车速", "km/h", 0), "accel": info("100–200 km/h", "s", 2),
+  // 一个挡只管一小段车速，放在 100–200 里就看不清了：1 挡看第一段，2、3 挡看第二段，4、5 挡看第三段
+  "accel.50": info("50–100 km/h", "s", 2), "accel.100": info("100–150 km/h", "s", 2), "accel.150": info("150–200 km/h", "s", 2),
   "limit.slow": info("低速弯极限", "g", 2), "limit.medium": info("中速弯极限", "g", 2), "limit.fast": info("高速弯极限", "g", 2),
   "variation": info("接地力波动", "%", 0), "airborne": info("离地", "ms", 0), "settle": info("晃完", "s", 2), "jolt": info("车身冲击", "g", 2),
 } satisfies Record<string, MeasureInfo>;
