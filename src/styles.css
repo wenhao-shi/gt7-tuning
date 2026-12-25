@@ -142,6 +142,9 @@
   .cell { width: 100%; padding: 8px; border-radius: 16px; text-align: left; line-height: 1.35; }
   .cell:hover { background: rgb(255 255 255 / 0.08); }
   .cell strong { display: block; font-size: clamp(14px, 1.15vw, 17px); font-weight: 650; white-space: nowrap; }
+  .balance td { vertical-align: top; }
+  .cell .shift { word-break: keep-all; }
+  .cell .shift b { white-space: nowrap; }
   .cell em, .cell .shift { display: block; font-size: 12px; }
   .cell .shift { color: rgb(255 255 255 / 0.72); }
   .cell .shift b { color: var(--color-text); }
@@ -178,9 +181,9 @@
   .chart [data-which="b"] { stroke: #ff5a72; }
   .chart .halo { stroke: var(--color-b); stroke-width: 9; opacity: 0.2; }
   .chart .cursor path { stroke: #fff; stroke-width: 1.2; }
-  .chart .cursor circle { stroke: none; }
-  .chart .cursor [data-which="a"] { fill: #6fb1ff; }
-  .chart .cursor [data-which="b"] { fill: #fff; }
+  /* 圆点是长度为零的圆头线，画布横向拉伸时才不会变扁 */
+  .chart .cursor .dot-line { stroke-width: 7; stroke-linecap: round; stroke-dasharray: none; }
+  .chart .cursor .dot-line[data-which="a"] { stroke: #6fb1ff; }
   .chart .mark { stroke-width: 11; stroke-linecap: round; stroke-dasharray: none; }
   .chart > p { display: flex; justify-content: space-between; font-size: 11px; color: rgb(255 255 255 / 0.68); }
   .sweep > svg { height: 64px; }
@@ -189,6 +192,8 @@
   .wheel [data-which="a"] path { stroke: #3d97ff; stroke-dasharray: none; }
   .figures { display: grid; align-content: space-between; min-width: 0; font-size: 13px; }
   .figures b { font-size: 17px; }
+  /* 图多而窄时，名字单独一行 */
+  @media (1080px <= width < 1360px) { .charts { gap: 18px; } .chart figcaption { height: 44px; flex-wrap: wrap; justify-content: flex-end; row-gap: 0; } .chart figcaption > :first-child { flex: 1 0 100%; } .chart .wheel { margin: -8px auto -8px 0; } }
   @media (width < 1080px) { .charts { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 22px; } }
-  @media (width < 720px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .figures { grid-column: 1 / -1; } .cell strong { font-size: 15px; } .cell { padding: 8px 6px; } .cell .shift { font-size: 11px; } }
+  @media (width < 720px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .figures { grid-column: 1 / -1; } .cell strong { font-size: 15px; } .cell { padding: 8px 6px; } .cell .shift { font-size: 11px; } .chart figcaption { gap: 4px; } .chart figcaption b { font-size: 18px; } .chart figcaption > :first-child { font-size: 12px; } }
 }

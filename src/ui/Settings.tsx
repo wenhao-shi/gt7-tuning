@@ -45,11 +45,20 @@ function Share() {
   return <><button className="pill" onClick={copy}>复制链接</button><span role="status" className="dim">{said}</span></>;
 }
 
+/** 只在压路肩时才有的数字 */
+const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
+/** 滑块分前后的，一根轴一台；不分前后的（发动机、差速器）只有一台 */
+function benchesOf({ part, controls }: TuningItem): [Axle, string][] {
+  if (!part) return [];
+  return controls.some((c) => c.axle) ? [["f", "前"], ["r", "后"]] : [["r", "单件"]];
+}
 /** 左边：结论、滑块、预设、派生的数字和讲解 */
 export function Settings() {
-  const { setup, base, now, item, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
+  const { setup, base, now, item, mode, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
   const chosen = info.presets.find((p) => Object.entries(p.b).every(([k, v]) => setup[k as SetupKey] === v)), untouched = sameSetup(setup, DEFAULT_SETUP);
   const own = info.controls.every((c) => setup[c.key] === DEFAULT_SETUP[c.key]);
+  // 看颠簸时，这几个数字在下面那排图里，按正在看的路面算；这里的只算第一种路面，两处会对不上，就不重复列
+  const figures = info.measures.filter((id) => mode === "corner" || !(id in KERB)), benches = benchesOf(info);
   return (
     <div className="left">
       <Result />
@@ -63,16 +72,15 @@ export function Settings() {
           <button className="pill" aria-disabled={own} onClick={() => reset(item)}>重置这一项</button>
           <button className="pill" aria-disabled={untouched} onClick={() => reset()}>全部重置</button>
         </div>
-        {info.part && (
+        {benches.length > 0 && (
           <div className="row" role="group" aria-label="单件试验台">
-            {([["f", "前"], ["r", "后"]] as [Axle, string][]).map(([axle, name]) => (
-              <button key={axle} className="pill filled" aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}试验台</button>
-            ))}
+            {benches.map(([axle, name]) => <button key={axle} className="pill filled" aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}试验台</button>)}
           </div>
         )}
-        {info.measures.length > 0 && (
+        {figures.length > 0 && (
           <dl className="measures">
-            {info.measures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
+            {figures.some((id) => id in KERB) && <p>{BUMPS[0].name}时</p>}
+            {figures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
           </dl>
         )}
         <p>{text.change}</p>

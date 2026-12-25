@@ -52,12 +52,12 @@ function Chart({ id, a, b }: { id: ChannelId; a: Replay<Pose>; b: Replay<Pose> }
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H, path = (x: Series) => x.map(([s, v]) => `${((s / end) * W).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const draw = useRef(() => {});
   useEffect(() => {
-    const [was, is, cursor] = ["s", "b", ".cursor"].map((q) => el.current!.querySelector(q)!), [da, db] = cursor.querySelectorAll("circle");
+    const [was, is, cursor] = ["s", "b", ".cursor"].map((q) => el.current!.querySelector(q)!), [da, db] = cursor.querySelectorAll(".dot-line");
     draw.current = () => {
       const at = shown(), va = channel(id, base.car, at.a), vb = channel(id, now.car, at.b);
       was.textContent = num(va, digits); is.textContent = num(vb, digits);
       cursor.setAttribute("transform", `translate(${(at.b.s / end) * W} 0)`);
-      da.setAttribute("cy", String(y(va))); db.setAttribute("cy", String(y(vb)));
+      da.setAttribute("d", `M0 ${y(va)}h0`); db.setAttribute("d", `M0 ${y(vb)}h0`);
     };
     draw.current();
   });
@@ -68,7 +68,7 @@ function Chart({ id, a, b }: { id: ChannelId; a: Replay<Pose>; b: Replay<Pose> }
       <svg viewBox={`0 -4 ${W} ${H + 8}`} preserveAspectRatio="none" aria-hidden="true">
         <path d={`M0 ${H}H${W}`} className="axis" />
         <polyline points={path(before)} data-which="a" /><polyline points={path(after)} className="halo" /><polyline points={path(after)} data-which="b" />
-        <g className="cursor"><path d={`M0 -4V${H + 4}`} /><circle r="3" data-which="a" /><circle r="3.6" data-which="b" /></g>
+        <g className="cursor"><path d={`M0 -4V${H + 4}`} /><path className="dot-line" data-which="a" /><path className="dot-line" data-which="b" /></g>
       </svg>
     </figure>
   );
