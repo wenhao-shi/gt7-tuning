@@ -20,7 +20,14 @@ export interface TrackPath {
   /** 入弯开始、弯心段开始、出弯开始、弯道结束的里程 */
   marks: { turnIn: number; mid: number; exit: number; end: number };
   length: number;
+  /** 路面半宽 m（到白线外沿）。画面和“冲出路面”的判断都只用这里的数 */
+  halfWidth: number;
+  /** 白线外的路肩宽 m */
+  kerb: number;
 }
+
+/** 路面全宽 12 m、路肩 0.9 m，是假设的典型赛道宽度，所有弯相同 */
+const HALF_WIDTH = 6, KERB = 0.9;
 
 const smooth = (t: number) => {
   const x = Math.min(Math.max(t, 0), 1);
@@ -57,7 +64,7 @@ export function buildPath({ radius, angle }: CornerShape): TrackPath {
       y[i] = y[i - 1] + Math.sin(h) * step;
     }
   }
-  return { step, x, y, heading, curvature, marks, length };
+  return { step, x, y, heading, curvature, marks, length, halfWidth: HALF_WIDTH, kerb: KERB };
 }
 
 /** 每帧记录。车轮顺序：左前、右前、左后、右后 */
@@ -122,14 +129,17 @@ function entrySpeed(path: TrackPath, vMid: number): number {
 }
 
 /**
- * 模拟过弯。不传 replay 时由“车手”循线驾驶；
- * 传入 replay 时逐步重放同样的方向盘和踏板，得到“同样操作，不同设定”的对比。
+ * 逐步推进。每隔 LOG_EVERY 步调用一次 see，返回 true 就提前停下。
+ * frame() 只在需要整帧时才建对象，只看偏离时很快。
  */
-export function simulate(car: CarModel, path: TrackPath, vMid: number, replay?: Input[]): Run {
+function drive(
+  car: CarModel, path: TrackPath, vMid: number, replay: Input[] | undefined,
+  see: (s: number, offset: number, frame: () => Frame) => boolean | void,
+): Input[] {
   const { body, axle, tyre } = car, { roll: { f: kF, r: kR }, mass, cgTo, arm } = rates(car);
   let x = 0, y = 0, psi = 0, vx = entrySpeed(path, vMid), vy = 0, r = 0;
   let phi = 0, phiDot = 0, steer = 0, ay = 0, idx = 0, slipDiff = 0;
-  const frames: Frame[] = [], inputs: Input[] = [];
+  const inputs = replay ?? [];
   const maxSteps = replay ? replay.length : Math.round(16 / DT);
 
   for (let i = 0; i < maxSteps; i++) {
@@ -150,7 +160,7 @@ export function simulate(car: CarModel, path: TrackPath, vMid: number, replay?: 
       const target = Math.max(-0.5, Math.min(0.5, want));
       steer += Math.max(-2.2 * DT, Math.min(2.2 * DT, (target - steer) * 14 * DT));
     }
-    inputs.push({ steer, ax });
+    if (!replay) inputs.push({ steer, ax });
 
     // 轴荷与横向转移：弹簧/防倾杆 + 减振器 + 侧倾中心
     const w = axleWeights(car, ax);
@@ -171,13 +181,16 @@ export function simulate(car: CarModel, path: TrackPath, vMid: number, replay?: 
 
     if (i % LOG_EVERY === 0) {
       const h = path.heading[idx];
-      const [left, right] = side > 0 ? (["inner", "outer"] as const) : (["outer", "inner"] as const);
-      frames.push({
-        t: i * DT, s, x, y, heading: psi, roll: phi, steer, speed: Math.hypot(vx, vy), ay,
-        loads: [load.f[left], load.f[right], load.r[left], load.r[right]],
-        usageF: Math.abs(uF), usageR: Math.abs(uR),
-        offset: -(x - path.x[idx]) * Math.sin(h) + (y - path.y[idx]) * Math.cos(h),
+      const offset = -(x - path.x[idx]) * Math.sin(h) + (y - path.y[idx]) * Math.cos(h);
+      const stop = see(s, offset, () => {
+        const [left, right] = side > 0 ? (["inner", "outer"] as const) : (["outer", "inner"] as const);
+        return {
+          t: i * DT, s, x, y, heading: psi, roll: phi, steer, speed: Math.hypot(vx, vy), ay,
+          loads: [load.f[left], load.f[right], load.r[left], load.r[right]],
+          usageF: Math.abs(uF), usageR: Math.abs(uR), offset,
+        };
       });
+      if (stop) break;
     }
 
     ay = (fyF * Math.cos(steer) + fyR) / body.mass;
@@ -193,17 +206,58 @@ export function simulate(car: CarModel, path: TrackPath, vMid: number, replay?: 
     x += (vx * Math.cos(psi) - vy * Math.sin(psi)) * DT;
     y += (vx * Math.sin(psi) + vy * Math.cos(psi)) * DT;
   }
+  return inputs;
+}
+
+/**
+ * 模拟过弯。不传 replay 时由“车手”循线驾驶；
+ * 传入 replay 时逐步重放同样的方向盘和踏板，得到“同样操作，不同设定”的对比。
+ */
+export function simulate(car: CarModel, path: TrackPath, vMid: number, replay?: Input[]): Run {
+  const frames: Frame[] = [];
+  const inputs = drive(car, path, vMid, replay, (_s, _offset, frame) => { frames.push(frame()); });
   return { frames, inputs, dt: FRAME_DT };
 }
 
 export interface Comparison { path: TrackPath; a: Run; b: Run; vMid: number }
 
+interface Lead { path: TrackPath; vMid: number; run: Run }
+const leads = new WeakMap<CarModel, WeakMap<CornerShape, Lead>>();
+/** 原始车循线过一个弯。拖动滑块时原始车不变，所以按车和弯记住结果；弯道数据不可修改 */
+function lead(car: CarModel, corner: CornerShape): Lead {
+  let own = leads.get(car);
+  if (!own) leads.set(car, (own = new WeakMap()));
+  let l = own.get(corner);
+  if (!l) {
+    const path = buildPath(corner);
+    const vMid = Math.sqrt(pace(corner.radius) * limit(car, "mid").g * G * corner.radius);
+    own.set(corner, (l = { path, vMid, run: simulate(car, path, vMid) }));
+  }
+  return l;
+}
+
 /** A 由车手循线驾驶，B 重放 A 的全部操作 */
 export function compare(a: CarModel, b: CarModel, corner: CornerShape): Comparison {
-  const path = buildPath(corner);
-  const vMid = Math.sqrt(pace(corner.radius) * limit(a, "mid").g * G * corner.radius);
-  const runA = simulate(a, path, vMid);
-  return { path, vMid, a: runA, b: simulate(b, path, vMid, runA.inputs) };
+  const { path, vMid, run } = lead(a, corner);
+  return { path, vMid, a: run, b: simulate(b, path, vMid, run.inputs) };
+}
+
+/** "corner" 弯里就冲出去；"after" 弯里还在路上，出弯后越走越偏才出去 */
+export type Runoff = "corner" | "after";
+
+/**
+ * 和 compare 相同的过程，只问 B 有没有冲出路面：外侧车轮越过路肩外沿。
+ * 一冲出去就停，也不记录每帧，比 compare 快。结果必须和 compare 的画面一致。
+ */
+export function runoff(a: CarModel, b: CarModel, corner: CornerShape): Runoff | null {
+  const { path, vMid, run } = lead(a, corner), edge = path.halfWidth + path.kerb - b.body.track / 2;
+  let off: Runoff | null = null;
+  drive(b, path, vMid, run.inputs, (s, offset) => {
+    if (Math.abs(offset) <= edge) return false;
+    off = s <= path.marks.end ? "corner" : "after";
+    return true;
+  });
+  return off;
 }
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
