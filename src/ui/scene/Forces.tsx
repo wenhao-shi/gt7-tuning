@@ -88,7 +88,7 @@ function Grip({ index }: { index: number }) {
 
 const patch = new THREE.RingGeometry(0.2, 0.235, 48).rotateX(-Math.PI / 2);
 /** 过颠簸：路面往上顶每个车轮的力。车轮离地时箭头消失，脚下的路面亮起琥珀色的圈 */
-const N_PER_M_UP = 9000;
+export const N_PER_M_UP = 9000;
 /** 这对箭头立在离轮心多远的外侧，左右一共占多宽 m。文字要让开它 */
 export const UP = { out: (side: number) => HALF + (side > 0 ? 0.58 : 0.42), half: 0.15 };
 function Contact({ index }: { index: number }) {

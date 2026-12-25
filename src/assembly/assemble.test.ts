@@ -150,7 +150,7 @@ describe("平衡表", () => {
   });
   test("最大侧倾和转向在装配测试检查过的范围里", () => {
     // assembly.test.ts 检查到 LIMIT.roll 的侧倾和 10.4° 的转向。连杆只看车轮相对车身动了多少，轮胎压扁的那份侧倾不经过它们。
-    // 画面画的是整车侧倾：默认设定放大后还在范围里；弹簧和防倾杆都最软时有 1.56°，放大后超出，会被 stance.ts 截住
+    // 画面画的是整车侧倾，极端组合由 stance.test.ts 核对
     const of = (s: Partial<Setup>) => CORNERS.flatMap((c) => drive(build(s), c).frames), by = magnify(DEFAULT_SETUP).roll;
     const deg = SETUPS.concat({ "arb.f": 1, "arb.r": 1, "spring.f": 160, "spring.r": 160 }).flatMap((s) =>
       of(s).map(({ steer, wheels: [a, b, c, d] }) => [Math.max(b.travel - a.travel, d.travel - c.travel) / car.body.track / DEG, Math.abs(steer) / DEG]));
