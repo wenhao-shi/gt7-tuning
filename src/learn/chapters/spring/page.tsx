@@ -35,9 +35,12 @@ export default function Spring() {
 
       <Sec title="为什么调的是频率">
         <p>路和车手给车的，是坎有多高、刹车有几个 g、弯有几个 g。这些都是位移和加速度，不是力。要多大的力，得看车有多重；车重一倍，弹簧也硬一倍，动起来就一模一样。</p>
-        <Step kind="derive">写出来看。整辆车有一个加速度，比如重力，或者刹车，压在弹簧上的力就是 {m`\vms`} 乘这个加速度。它每有 1 g，车身在弹簧上移动 {m`\vms\vg/\vkw`}。用 <R eq="freq" /> 换掉 {m`\vkw/\vms`}，质量就消失了：</Step>
+        <Step kind="derive">写出来看。先看上下方向，比如冲过坡底：车身有一个竖直的加速度，弹簧上多压的力就是 {m`\vms`} 乘这个加速度。它每有 1 g，车身在弹簧上移动 {m`\vms\vg/\vkw`}。用 <R eq="freq" /> 换掉 {m`\vkw/\vms`}，质量就消失了：</Step>
         <Eq id="sag" />
-        <p>这辆车前面 <V id="hzF" />，每 1 g 移动 <V id="sagF" />。别的车只要也是这个频率，不管多重，都是 <V id="sagF" />。反过来，只说“<V id="kwF" />”，你没法知道车会动多少：</p>
+        <Step kind="derive">刹车的加速度是往后的，压到前弹簧上的力要换一个算法。减速 1 g，地面往后拉 {m`\vm\vg`}，重心比地面高 {m`\vh`}，车身就受到往前翻的力矩 {m`\vm\vg\vh`}。顶住它，靠前轴多压、后轴少压，两根轴相隔 {m`\vL`}，所以前轴多压 {m`\vm\vg\vh/\vL`}，每个前轮一半。前弹簧让车头沉下去</Step>
+        {d`\frac{\vm\vg\vh}{2\vL}\cdot\frac{1}{\vkw} = \frac{\vm}{\vms}\cdot\frac{\vh}{2\vL}\;\vzg`}
+        <p>前面多了一个倍数，可是里面没有车重：车重一倍，{m`\vm`} 和 {m`\vms`} 一起重一倍，比值不变；{m`\vh/\vL`} 只看车的形状。</p>
+        <p>这辆车前面 <V id="hzF" />，竖直每 1 g 移动 <V id="sagF" />；刹车的倍数是 <V id="brake" />，所以刹 1 g，前弹簧让车头沉 <V id="brakeSag" />。别的车只要形状、前后配重和频率都一样，不管多重，都是这两个数。反过来，只说“<V id="kwF" />”，你没法知道车会动多少：</p>
         <Figure id="cars" note="三角轻重不同的车身，压一下再放开。弹簧一样硬，越重晃得越慢；频率一样，三条线重合成一条。"><Cars /></Figure>
         <p>所以<strong>刚度说的是零件，频率说的是车会怎么动</strong>。GT7 有几百辆车，轻的不到一吨，重的超过两吨，用频率才能放在一起比：一般公路车是一点几 Hz，赛车三到五 Hz。</p>
         <p>有一样东西例外：空气往下压的力不随车重变。下压力大的车要更高的频率，不是因为它重，是因为空气压得狠。</p>
@@ -45,10 +48,10 @@ export default function Spring() {
 
       <Sec title="弹簧是一根盘起来的扭杆">
         <p>频率要靠零件做出来。弹簧压短的时候，钢丝里面发生了什么？</p>
-        <Coil note={{ ring: <>拧的角度画得比真的大十倍。车停着时，这一圈实际只拧过 <V id="twist" />。</>, bar: <>拧的角度画得比真的大二十倍。车停着时，这一圈实际只拧过 <V id="twist" />。</> }}>{{
+        <Coil note={{ ring: <>拧的角度画得比真的大十倍。车停着时，这一圈实际只拧过 <V id="twist" />。</>, bar: <>蓝色虚线：没拧时的一条直线。白线：同一条线，拧了以后。角度画大了三十倍，车停着时实际只拧 <V id="twist" />。</> }}>{{
           spring: <p>弹簧套在减振器外面，两头的力 {m`\vFs`} 沿着中线压它。钢丝粗 {m`\vdw`}，一圈的平均直径是 {m`\vDm`}，一共有 {m`\vZ`} 圈能动。</p>,
           ring: <p>取出一圈。从钢丝两头各画一条想象的胳膊，伸到中线上，长 {m`\vDm/2`}，力就作用在胳膊的尖端。钢丝上不管哪一处，到中线的距离都是 {m`\vDm/2`}，所以<strong>处处受着同样大的扭矩</strong> {m`\vFs\vDm/2`}。钢丝被拧，两头就靠近了。</p>,
-          bar: <p>把这一圈拉直，就是一根两头带胳膊的杆，和<P id="arb" />的那根一样：力推胳膊，杆被拧。钢丝上的浅色线原来是直的，现在斜着绕过去了。<strong>弹簧就是一根盘起来省地方的扭杆。</strong></p>,
+          bar: <p>把这一圈拉直，就是一根两头带胳膊的杆，和<P id="arb" />的那根一样：力推胳膊，杆被拧。钢丝表面的白线原来和蓝色虚线重合，拧了以后就斜过去了。<strong>弹簧就是一根盘起来省地方的扭杆。</strong></p>,
         }}</Coil>
         <Step kind="derive">接下来直接用 <R eq="arb/torsion" />。实心的钢丝没有内径，{m`\vJ = \pi\vdw^4/32`}。钢丝一共长 {m`\pi\vDm\vZ`}（一圈一圈接近水平，斜的那一点不计），扭矩 {m`\vFs\vDm/2`} 让它一共拧过</Step>
         {d`\vpsi = \frac{\vFs\vDm/2}{\vGs\vJ}\cdot\pi\vDm\vZ = \frac{16\,\vFs\,\vDm^2\,\vZ}{\vGs\,\vdw^4}`}
@@ -148,6 +151,7 @@ export default function Spring() {
           <tr><th scope="row">刹车 1 g，车头沉下去</th><td><V id="diveLow" /></td><td><V id="diveNow" /></td><td><V id="diveHigh" /></td></tr>
           <tr><th scope="row">粗糙路面，前轮压地的力上下波动</th><td><V id="shakeLow" /></td><td><V id="shakeNow" /></td><td><V id="shakeHigh" /></td></tr>
         </tbody></table>
+        <p>刹车那一行可以和前面对上：前弹簧 <V id="ksF" /> 时，弹簧让车头沉 <V id="brakeSag" />，剩下的 <V id="brakeTyre" /> 是轮胎压扁的。</p>
         <p>中间两行说：想让车身稳稳地停在一个高度，要硬。最后一行说：想让车轮贴着路，要软。没有人一味装最硬的弹簧，原因就在最后一行。压得忽重忽轻，和左右压得不一样重是同一种亏：<R eq="whole/grip" /> 是往下弯的，平均下来总要落在曲线下面。亏多少，这个小模型说不准，只能取方向。</p>
         <p>反过来，防倾杆能做而弹簧做不到的，是<strong>改平衡而不动上面这几行</strong>。改平衡的力气，弹簧更大：两根弹簧能把小模型的平衡从 <V id="springLow" /> 拉到 <V id="springHigh" />，两根杆只有 <V id="barLow" /> 到 <V id="barHigh" />。所以分工很自然：<strong>弹簧先定车身怎么动，杆再把平衡找回来。</strong></p>
         <Aside title="旁证：要多软才算太软">

@@ -4,13 +4,16 @@ import * as THREE from "three";
 import { buildSpring, C, lathe, M, merge, once, rod } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
 import { Scene, useEase } from "../../three/Scene.tsx";
-import { ARROW, GOAL, PRESS, RADIUS, RATE, SPEC, TALL, viewOf, wire, WIRE, type Act } from "./coil.ts";
+import { ARROW, DASHES, FACE, GOAL, PRESS, RADIUS, RATE, SPEC, TALL, viewOf, wire, WIRE, type Act } from "./coil.ts";
 
 /* 弹簧是盘起来的扭杆。整根弹簧就是实验室那一根；取出来的一圈，形状在 coil.ts 里算 */
-const HALF = 48, RAD = 72;
+const HALF = 48, RAD = 72, MARK = Math.round((FACE / (2 * Math.PI)) * RAD) + RAD;
 /** 减振器的筒和活塞杆，上下两个弹簧座 */
 const strut = once(() => merge([rod([0, -0.03, 0], [0, TALL * 0.62, 0], 0.0285), rod([0, TALL * 0.62, 0], [0, TALL + 0.05, 0], 0.011)]));
 const seat = once(() => lathe([[-0.012, 0.029], [-0.012, 0.054], [0, 0.054], [0, 0.029], [-0.012, 0.029]], 48));
+
+/** 拉直以后，没拧时的那条线：蓝色虚线 */
+const before = once(() => merge(DASHES.map(([a, b]) => rod(a, b, 0.0006))));
 
 function Whole({ act }: { act: Act }) {
   const m = M(), spring = useMemo(() => buildSpring(SPEC, RATE), []), top = useRef<THREE.Mesh>(null), now = useRef(0), ease = useEase(), at = useMemo(() => new THREE.Vector3(), []);
@@ -27,11 +30,11 @@ function Whole({ act }: { act: Act }) {
 
 /** 一段钢丝：形状每帧重算，截面始终是圆的。浅色的线原来沿着钢丝，拧了就绕过去。线要细，拧才看得清，所以一圈分得密 */
 function Turn({ act }: { act: Act }) {
-  const m = M(), ease = useEase(), now = useRef({ curl: 1, load: 0 }), arms = useRef<(THREE.Mesh | null)[]>([]), tips = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
+  const m = M(), ease = useEase(), was = useRef<THREE.Mesh>(null), now = useRef({ curl: 1, load: 0 }), arms = useRef<(THREE.Mesh | null)[]>([]), tips = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
   const { g, paint, arm } = useMemo(() => {
     const n = 2 * HALF + 1, col = new Float32Array(n * RAD * 3), red = new THREE.Color(C.b), light = new THREE.Color(C.text), idx: number[] = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < RAD; j++) {
-      (j % 12 === 0 ? light : red).toArray(col, (i * RAD + j) * 3);
+      ((j - MARK + RAD) % 24 < 2 ? light : red).toArray(col, (i * RAD + j) * 3);
       if (i < n - 1) { const k = (j + 1) % RAD, a = i * RAD, b = a + RAD; idx.push(a + j, a + k, b + j, a + k, b + k, b + j); }
     }
     // 两头封上
@@ -43,6 +46,7 @@ function Turn({ act }: { act: Act }) {
   useEffect(() => () => { g.dispose(); paint.dispose(); arm.dispose(); }, [g, paint, arm]);
   useFrame((_, dt) => {
     const goal = act === "spring" ? { curl: 1, load: 0 } : GOAL[act], s = now.current = { curl: ease(now.current.curl, goal.curl, dt), load: ease(now.current.load, goal.load, dt) }, w = wire(s, HALF);
+    if (was.current) was.current.visible = s.curl < 0.004;
     const pos = g.attributes.position as THREE.BufferAttribute, nor = g.attributes.normal as THREE.BufferAttribute;
     w.at.forEach((p, i) => { const a = w.inward[i]!, b = w.side[i]!; for (let j = 0; j < RAD; j++) {
       const q = (j / RAD) * Math.PI * 2, c = Math.cos(q), d = Math.sin(q), v = [0, 1, 2].map((k) => a[k]! * c + b[k]! * d) as [number, number, number];
@@ -57,6 +61,7 @@ function Turn({ act }: { act: Act }) {
   return (
     <group visible={act !== "spring"}>
       <mesh geometry={g} material={paint} />{[0, 1].map((k) => <mesh key={k} ref={(o) => { arms.current[k] = o; }} geometry={arm} material={m.steel} />)}
+      <mesh ref={was} geometry={before()} visible={false}><meshBasicMaterial color={C.a} /></mesh>
       {/* 箭头的头是固定大小的，这里凑得近，缩小一些 */}
       <group scale={0.4}>{[0, 1].map((k) => <Push key={k} tip={tips[k]!} up={k === 1} />)}</group>
     </group>
