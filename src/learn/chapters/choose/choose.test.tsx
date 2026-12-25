@@ -191,9 +191,10 @@ describe("先动哪一个：没见过的车", () => {
     expect(by({ "diff.accel": 5 })).toBeGreaterThan(80); expect(by({ "brake.front": 68 })).toBeLessThan(-20);
     const c = saved(light, carOf({ "diff.accel": 5 }, "light"), AWAY).cells; expect(c[0]! + c[1]! + c[2]!).toBeGreaterThan(10); expect(c[6]! + c[7]! + c[8]!).toBeLessThan(-100); expect(cells({ "diff.accel": 5 })[7]!).toBeGreaterThan(cells()[7]! + 2);
   });
-  test("只动一个滑块，从头到尾哪一档都过不了；两三个往对的方向动就过，两种车手都是这个次序", () => {
-    const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i), one: Set[] = [...range(60, 80).map((v) => ({ "brake.front": v })), ...range(1, 6).map((v) => ({ "arb.f": v })), ...range(1, 7).map((v) => ({ "arb.r": v })), ...range(5, 60).filter((v) => v % 5 === 0).map((v) => ({ "diff.accel": v }))];
-    expect(Math.min(...one.map((s) => by(s)))).toBeGreaterThan(-ENOUGH + 15); for (const set of [GOOD, { "brake.front": 68, "arb.f": 2, "arb.r": 6 }, { "brake.front": 66, "arb.r": 7 }, { "arb.f": 1, "arb.r": 7 }] as Set[]) expect(by(set)).toBeLessThan(-ENOUGH);
+  const range = (a: number, b: number, step = 1) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
+  test.each([["brake.front", range(60, 80)], ["arb.f", range(1, 6)], ["arb.r", range(1, 7)], ["diff.accel", range(5, 60, 5)]] as const)("只动一个滑块，从头到尾哪一档都过不了：%s", (key, all) => { expect(Math.min(...all.map((v) => by({ [key]: v })))).toBeGreaterThan(-ENOUGH + 15); });
+  test("两三个往对的方向动就过；尽力给油的车手也是这个次序", () => {
+    for (const set of [GOOD, { "brake.front": 68, "arb.f": 2, "arb.r": 6 }, { "brake.front": 66, "arb.r": 7 }, { "arb.f": 1, "arb.r": 7 }] as Set[]) expect(by(set)).toBeLessThan(-ENOUGH);
     expect(by(GOOD, "limit")).toBeLessThan(by({ "arb.r": 7 }, "limit") - 20);
   });
   test("内侧前轮在弯中已经离地，所以防倾杆几乎只推入弯", () => {
