@@ -7,10 +7,16 @@ export const signed = (balance: number) => {
   const p = points(balance);
   return `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)}%`;
 };
+/**
+ * 不到这么多个百分点，就说几乎不变，不画箭头。
+ * 滑块动一格时，低速弯和中速弯的出弯有时会反着动，扫过的设定里最多 0.46：前面加硬后，后轮加油更狠，差速器多出的那份力几乎把变化抵消。
+ * 这么小的变化说明不了方向
+ */
+export const STEADY = 0.5;
 /** 改后比原始往哪边移了多少个百分点 */
 export function shiftOf(a: number, b: number): { toward: "understeer" | "oversteer" | "none"; by: number } {
   const d = Math.round((points(b) - points(a)) * 10) / 10;
-  return { toward: d > 0 ? "understeer" : d < 0 ? "oversteer" : "none", by: Math.abs(d) };
+  return { toward: Math.abs(d) < STEADY ? "none" : d > 0 ? "understeer" : "oversteer", by: Math.abs(d) };
 }
 /**
  * 总表一格的说法。侧滑就是一般的推头、甩尾，不另说；抱死要说明是哪根轴。
@@ -25,17 +31,24 @@ export function cellWords({ verdict, reason }: Pick<BalanceCell, "verdict" | "re
 /** 对比用的固定横向加速度 g */
 export const REF_G = 1.2;
 
+/** 一句话结论要用到的：侧倾，和这个弯弯中那一格的平衡 */
+export type Outcome = Pick<Assessment, "roll" | "balance" | "verdict">;
+
+/** 平衡的变化怎么说。改后仍偏另一边时，只能说那一边减轻了，不能说“更容易推头” */
+function shiftText(A: Outcome, B: Outcome): string {
+  const { toward, by } = shiftOf(A.balance, B.balance), much = by > 3 ? "明显" : "略微";
+  if (toward === "none") return "前后平衡几乎不变";
+  const away = toward === "understeer" ? "oversteer" : "understeer";
+  return `${toward === "understeer" ? "前" : "后"}轮负担加重，弯中${
+    B.verdict === away ? `${VERDICT[away]}${much}减轻` : B.verdict === "neutral" ? (A.verdict === "neutral" ? "仍接近中性" : `从${VERDICT[A.verdict]}变为中性`) : `${much}更容易${VERDICT[toward]}`}`;
+}
+
 /** 主舞台上方的一句话结论 */
-export function headline(A: Assessment, B: Assessment, same: boolean): string {
+export function headline(A: Outcome, B: Outcome, same: boolean): string {
   if (same) return "两套设定相同，拖动右侧滑块试试";
-  const shift = B.balance - A.balance, roll = B.roll / A.roll - 1;
+  const roll = B.roll / A.roll - 1, balance = shiftText(A, B);
   const rollText = roll < -0.05 ? "侧倾变小" : roll > 0.05 ? "侧倾变大" : "侧倾几乎不变";
-  if (Math.abs(shift) < 0.006)
-    return rollText === "侧倾几乎不变" ? "变化很小，侧倾和平衡都几乎不变" : `${rollText}，前后平衡几乎不变`;
-  const much = Math.abs(shift) > 0.03 ? "明显" : "略微";
-  return shift > 0
-    ? `${rollText}，前轮负担加重，${much}更容易推头`
-    : `${rollText}，后轮负担加重，${much}更容易甩尾`;
+  return rollText === "侧倾几乎不变" && balance === "前后平衡几乎不变" ? "变化很小，侧倾和平衡都几乎不变" : `${rollText}，${balance}`;
 }
 
 const changedIn = (item: ItemId, a: Setup, b: Setup) => ITEMS[item].controls.filter((c) => a[c.key] !== b[c.key]);
@@ -52,7 +65,7 @@ function changedNames(a: Setup, b: Setup, except?: Control): string {
  * 单件试验台上方的结论。台上只有一个零件，车的变化却可能来自别的零件，
  * 所以先说台上这个改了没有，再说整车的变化是谁带来的。
  */
-export function benchHeadline(A: Assessment, B: Assessment, a: Setup, b: Setup, item: ItemId, axle: Axle): string {
+export function benchHeadline(A: Outcome, B: Outcome, a: Setup, b: Setup, item: ItemId, axle: Axle): string {
   const others = (except?: Control) => changedNames(a, b, except);
   const here = ITEMS[item].controls.find((c) => c.axle === axle)!;
   if (!others()) return headline(A, B, true);

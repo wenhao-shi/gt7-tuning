@@ -21,8 +21,21 @@ describe("转向特性总表的说法", () => {
     expect(shiftOf(-0.1614, -0.1346)).toEqual({ toward: "understeer", by: 2.6 });
     expect([signed(-0.1614), signed(-0.1346), signed(0.0004)]).toEqual(["−16.1%", "−13.5%", "0.0%"]);
     expect(shiftOf(0.02, -0.01)).toEqual({ toward: "oversteer", by: 3 });
-    expect(shiftOf(0.0201, 0.0202).toward).toBe("none");
+    expect(shiftOf(-0.339, -0.343).toward).toBe("none"); expect(shiftOf(-0.339, -0.344).toward).toBe("oversteer");
   });
+});
+
+describe("标题不和总表的弯中矛盾", () => {
+  const at = (balance: number, verdict: "understeer" | "neutral" | "oversteer") => ({ roll: 1, balance, verdict });
+  test.each([
+    [at(-0.11, "oversteer"), at(-0.04, "oversteer"), "弯中甩尾明显减轻"],
+    [at(-0.07, "oversteer"), at(0.01, "neutral"), "弯中从甩尾变为中性"],
+    [at(-0.07, "oversteer"), at(0.05, "understeer"), "弯中明显更容易推头"],
+    [at(-0.07, "oversteer"), at(-0.08, "oversteer"), "弯中略微更容易甩尾"],
+    [at(0.07, "understeer"), at(0.05, "understeer"), "弯中推头略微减轻"],
+    [at(-0.01, "neutral"), at(0.01, "neutral"), "弯中仍接近中性"],
+    [at(-0.07, "oversteer"), at(-0.067, "oversteer"), "侧倾和平衡都几乎不变"],
+  ] as const)("%o → %o", (a, b, words) => expect(headline(a, b, false)).toContain(words));
 });
 
 describe("试验台标题说清变化来自哪一项", () => {

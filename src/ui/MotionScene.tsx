@@ -47,8 +47,11 @@ function Road({ path }: { path: TrackPath }) {
   ));
 }
 
-const trace = (run: Run) =>
-  run.frames.filter((_, i) => i % 5 === 0).map((f) => new THREE.Vector3(f.x, 0.04, -f.y));
+/** 两车走的都是这条路线，每米一个点。过弯结果的帧太疏，直接连起来弯道会有棱角 */
+const trace = ({ x, y, step }: TrackPath) => {
+  const pick = [...x.keys()].filter((i) => i % Math.round(1 / step) === 0 || i === x.length - 1);
+  return pick.map((i) => new THREE.Vector3(x[i], 0.04, -y[i]));
+};
 
 function Car({ run, color, arrows, solid, marker }: {
   run: Run; color: string; arrows: boolean; solid: boolean; marker: boolean;
@@ -130,16 +133,16 @@ function Follow({ main }: { main: boolean }) {
 
 export function MotionScene({ main }: { main: boolean }) {
   const { cmp, camera } = useLab();
-  const lines = useMemo(() => ({ a: trace(cmp.a), b: trace(cmp.b) }), [cmp]);
+  const line = useMemo(() => trace(cmp.path), [cmp.path]);
   const chase = main && camera === "chase";
   return (
     <Canvas flat camera={{ fov: 38, near: 0.1, far: 900 }} dpr={[1, main ? 2 : 1.5]}>
       <Studio />
       <directionalLight position={[30, 60, 20]} intensity={1.8} />
       <Road path={cmp.path} />
-      <Line points={lines.a} color={C.a} lineWidth={chase ? 3 : 2} dashed
+      <Line points={line} color={C.a} lineWidth={chase ? 3 : 2} dashed
         dashSize={chase ? 0.9 : 3} gapSize={chase ? 0.6 : 2} renderOrder={-9} />
-      <Line points={lines.b} color={C.b} lineWidth={chase ? 3 : 2} renderOrder={-10} />
+      <Line points={line} color={C.b} lineWidth={chase ? 3 : 2} renderOrder={-10} />
       <Car run={cmp.a} color={C.a} arrows={chase} solid={false} marker={!main} />
       <Car run={cmp.b} color={C.b} arrows={chase} solid marker={!main} />
       <Follow main={main} />

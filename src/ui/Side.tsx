@@ -3,7 +3,7 @@ import { assess, balanceTable, DEG, G, type Axle } from "../engine/index.ts";
 import { DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, sameSetup, VERDICT, type Control, type ItemId } from "../library/index.ts";
 import { settingOf } from "./bench.ts";
 import { BenchPanel } from "./BenchPanel.tsx";
-import { REF_G } from "./explain.ts";
+import { REF_G, shiftOf } from "./explain.ts";
 import { GripChart } from "./GripChart.tsx";
 import { useCorner, useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
@@ -44,7 +44,8 @@ export function Side() {
   const corner = useCorner();
   const A = useMemo(() => assess(cars.a, REF_G, corner.radius), [cars, corner]), B = useMemo(() => assess(cars.b, REF_G, corner.radius), [cars, corner]);
   // 倾向读平衡表的弯中那一格，两处不会说法不同
-  const [midA, midB] = [cars.a, cars.b].map((c) => balanceTable(c, [corner])[0].cells.mid.verdict);
+  const [midA, midB] = [cars.a, cars.b].map((c) => balanceTable(c, [corner])[0].cells.mid);
+  const moved = shiftOf(midA.balance, midB.balance);
   const same = sameSetup(a, b), bench = focus === "bench" && view === "part";
   // 讲解用户改动更大的那根轴
   const changed = (i: ItemId) => ITEMS[i].controls.filter((c) => a[c.key] !== b[c.key]);
@@ -64,7 +65,7 @@ export function Side() {
     ["弯中极限", `${A.limit.toFixed(3)} g`, `${B.limit.toFixed(3)} g`, diff(B.limit - A.limit, 3, " g")],
     ...(derived ? (["f", "r"] as const).map((x): [string, string, string, string] =>
       [`${x === "f" ? "前" : "后"}自然频率`, hz(A[derived][x]), hz(B[derived][x]), diff(B[derived][x] - A[derived][x], 2)]) : []),
-    ["弯中倾向", VERDICT[midA], VERDICT[midB], ""],
+    ["弯中倾向", VERDICT[midA.verdict], VERDICT[midB.verdict], ""],
   ];
   return (
     <aside style={{ gridArea: "side" }} className="overflow-y-auto px-5 py-5" aria-label="设定与原理">
@@ -141,9 +142,11 @@ export function Side() {
               : `${axName}左右轮的载荷差${dTr > 0 ? "拉大" : "缩小"}，这根轴的合计抓地${dCap < 0 ? "减少" : "增加"} ${Math.abs(dCap).toFixed(1)}%。`}
           </li>
           <li>
-            抓地先用完的那根轴决定车的脾气。改后弯中表现为{VERDICT[midB]}
-            {midB === "neutral" ? "，前后轮几乎同时到极限。"
-              : midB === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
+            抓地先用完的那根轴决定车的脾气。弯中后轮除了抓住弯道，还要出力维持车速，本来就更吃紧。
+            {same ? "" : moved.toward === "none" ? "这次改动几乎没有移动弯中的平衡，" : `这次改动让弯中往${VERDICT[moved.toward]}移了 ${moved.by.toFixed(1)} 个百分点，`}
+            {same ? "现在" : "改后"}表现为{VERDICT[midB.verdict]}
+            {midB.verdict === "neutral" ? "，前后轮几乎同时到极限。"
+              : midB.verdict === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
           </li>
         </ol>
         <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} capacity={cars.a.tyre.capacity} /></div>

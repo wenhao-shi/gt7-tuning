@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { assess, PACE } from "../engine/index.ts";
+import { assess, balanceTable, PACE } from "../engine/index.ts";
 import { ITEM_IDS, ITEMS, MENU, sameSetup } from "../library/index.ts";
 import { VIEWS as PART_VIEWS } from "../assembly/view.ts";
 import { benchHeadline, headline, REF_G } from "./explain.ts";
@@ -69,7 +69,7 @@ function StageControls({ view }: { view: View }) {
       <span className="ml-auto rounded bg-ink/80 px-2 py-1.5 text-xs">
         {view === "motion" ? `两车走同一条路线，车速平方都是各自极限的 ${PACE * 100}%`
           : onBench ? (bench.follow ? text.bench.follow : text.bench.manual)
-          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷"}
+          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
       </span>
       {(!onBench || magnified) && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>
         {onBench ? `变形放大 ×${BENCH_SCALE}` : exaggerate ? `侧倾放大 ×${ROLL_SCALE}` : "侧倾真实比例"}
@@ -82,7 +82,8 @@ export function App() {
   const { a, b, cars, view, item, focus, bench: { axle }, set } = useLab(), onBench = view === "part" && focus === "bench";
   const corner = useCorner();
   const title = useMemo(() => {
-    const A = assess(cars.a, REF_G, corner.radius), B = assess(cars.b, REF_G, corner.radius);
+    // 平衡读总表的弯中那一格，标题和表不会说法不同
+    const [A, B] = [cars.a, cars.b].map((c) => ({ ...balanceTable(c, [corner])[0].cells.mid, roll: assess(c, REF_G, corner.radius).roll }));
     return onBench ? benchHeadline(A, B, a, b, item, axle) : headline(A, B, sameSetup(a, b));
   }, [cars, a, b, onBench, item, axle, corner]);
   const minis = VIEWS.filter((v) => v.id !== view);
