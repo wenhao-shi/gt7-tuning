@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { assess, type Axle } from "../engine/index.ts";
-import { DEFAULT_SETUP, sameSetup, type ItemId, type Setup } from "../library/index.ts";
+import { assess, causes, type Axle, type Cause } from "../engine/index.ts";
+import { CORNERS, DEFAULT_SETUP, sameSetup, type ItemId, type Setup } from "../library/index.ts";
 import { buildCar } from "../assembly/index.ts";
-import { benchHeadline, cellWords, headline, REF_G, shiftOf, signed } from "./explain.ts";
+import { benchHeadline, cellWords, EXIT_CAUSES, exitCauses, headline, REF_G, shiftOf, signed } from "./explain.ts";
 
 const say = (change: Partial<Setup>, item: ItemId, axle: Axle) => {
   const b = { ...DEFAULT_SETUP, ...change }, A = assess(buildCar(DEFAULT_SETUP), REF_G, 55), B = assess(buildCar(b), REF_G, 55);
@@ -23,6 +23,22 @@ describe("转向特性总表的说法", () => {
     expect(shiftOf(0.02, -0.01)).toEqual({ toward: "oversteer", by: 3 });
     expect(shiftOf(-0.339, -0.343).toward).toBe("none"); expect(shiftOf(-0.339, -0.344).toward).toBe("oversteer");
   });
+});
+
+describe("出弯的原因和引擎算的一致", () => {
+  const car = buildCar(DEFAULT_SETUP);
+  /** 逐项关掉，把让车偏甩尾的按大小排好：不到 2 个百分点的不提，和前一项差不到 1 个百分点的放在一组 */
+  const order = (corner: (typeof CORNERS)[number]) => {
+    const found = (Object.entries(causes(car, corner, "exit")) as [Cause, number][]).filter(([, x]) => x < -0.02).sort((a, b) => a[1] - b[1]);
+    const groups: Cause[][] = [];
+    found.forEach(([c, x], i) => { if (i && x - found[i - 1][1] < 0.01) groups.at(-1)!.push(c); else groups.push([c]); });
+    return groups;
+  };
+  test.each(CORNERS.map((c) => [c.name, c] as const))("%s：写出来的顺序就是逐项关掉后的顺序", (_, c) => expect(EXIT_CAUSES[c.id]).toEqual(order(c)));
+  test("加速从来不是最大的原因，所以界面写“加油不是主要原因”", () => {
+    for (const c of CORNERS) { const x = causes(car, c, "exit"); expect(x.pedal).toBeGreaterThan(Math.min(x.slipDrag, x.yaw, x.diff) / 2); }
+  });
+  test("写成一行", () => expect(exitCauses("slow")).toBe("车头停转和轮胎拖拽 > 差速器 > 加速"));
 });
 
 describe("标题不和总表的弯中矛盾", () => {

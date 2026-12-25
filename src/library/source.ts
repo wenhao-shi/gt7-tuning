@@ -28,6 +28,14 @@ export const SOURCES = {
     title: "iRacing Ford Mustang GT3 手册 V2",
     url: "https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf",
   },
+  "nhtsa-1999": {
+    title: "Heydinger 等：实测车辆惯量，SAE 1999-01-1336（NHTSA 数据库）",
+    url: "https://www.lfs.net/attachment/44487",
+  },
+  "porsche-gt3r-2012": {
+    title: "保时捷 911 GT3 R 2012 技术手册",
+    url: "https://www.manualslib.com/manual/882094/Porsche-911-Gt3-R-2012.html",
+  },
 } as const;
 export type SourceId = keyof typeof SOURCES;
 

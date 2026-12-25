@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assess, balanceTable, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
+import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, type Setup, type SetupKey } from "../library/index.ts";
 import { buildCar, PARTS } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
@@ -69,9 +69,10 @@ describe("平衡表", () => {
     }
   });
   /*
-   * 例外：带限滑差速器时，慢弯和中速弯的出弯格可能反向动不到 0.5 个百分点。
-   * 在同样的车速和加速度下方向从来不错（engine.test.ts 里单独检查）。但前面加硬，内侧后轮压得更重，极限加速度也更大，
-   * 多出来的油门又把平衡往甩尾推，两者几乎抵消。入弯偶尔也有，不到 0.25 个百分点，出现在前后轴几乎同时用满时
+   * 弯中和出弯不许反向动。以前出弯放宽了 0.5 个百分点：那时车手尽量加油，前面加硬后油门给得更狠，几乎把变化抵消。
+   * 现在油门跟着方向走，两套设定给的一样多，不用放宽。
+   * 入弯放宽 0.4 个百分点，这是切段本身的误差：同一辆车切 80 段和切 2000 段，入弯最多差 0.42，弯中和出弯不到 0.02。
+   * 抽查反向动的那些入弯格，切细十倍后大多变回正确方向，剩下的不到 0.08
    */
   test("前面加硬，每一格都往推头走；后面加硬，每一格都往甩尾走；每动一小格都不会突然跳", () => {
     const others: Partial<Setup>[] = [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }, { "spring.f": 160, "spring.r": 280 }, { "spring.f": 380, "spring.r": 160 }];
@@ -80,9 +81,35 @@ describe("平衡表", () => {
       const rows = list(control, n).map((v) => cellsOf(build({ ...other, [control.key]: v })));
       for (let i = 1; i < rows.length; i++) rows[i].forEach((cell, k) => {
         const moved = (cell.balance - rows[i - 1][k].balance) * sign, phase = PHASES[k % 3];
-        expect(moved).toBeGreaterThan({ entry: -0.0025, mid: 0, exit: -0.005 }[phase]); expect(moved).toBeLessThan(0.06);
+        expect(moved).toBeGreaterThan(phase === "entry" ? -0.004 : 0); expect(moved).toBeLessThan(0.06);
       });
     }
+  });
+  /*
+   * 界面说“按这辆车的数据，不管弹簧和防倾杆怎么调，出弯总是后轮先用完抓地”。这里是依据。
+   * 上一个测试说明前面越硬、后面越软，出弯越往推头走，所以最靠近推头的一端就是前面全硬、后面全软
+   */
+  describe("出弯总是后轮先用完", () => {
+    const all = list(arbF, 6).flatMap((f) => list(arbR, 7).flatMap((r) => list(springF, 3).flatMap((sf) => list(springR, 3).map((sr): Partial<Setup> => ({ "arb.f": f, "arb.r": r, "spring.f": sf, "spring.r": sr })))));
+    const most: Partial<Setup> = { "arb.f": 6, "arb.r": 1, "spring.f": 380, "spring.r": 160 };
+    const exits = (c: typeof car) => balanceTable(c, CORNERS).map((r) => r.cells.exit.balance);
+    test("弹簧和防倾杆的所有组合，每个弯的出弯都是甩尾，最接近 0 的是前面全硬、后面全软", () => {
+      const best = exits(build(most));
+      for (const s of all) exits(build(s)).forEach((x, i) => { expect(x).toBeLessThan(-NEUTRAL); expect(x).toBeLessThanOrEqual(best[i] + 1e-9); });
+    });
+    test("同一刻完全不加速，也没有一格是推头", () => {
+      for (const s of all.concat(most)) { const c = build(s), x = exits(c); CORNERS.forEach((corner, i) => expect(x[i] - causes(c, corner, "exit").pedal).toBeLessThan(0)); }
+    });
+    test("五个假设一起取最有利的一端，默认设定仍然全是甩尾；前面全硬时只有高速弯变成推头，所以界面要写“按这辆车的数据”", () => {
+      const kind = (s: Partial<Setup>) => {
+        const c = build(s), k = 5 / 8;
+        return exits({ ...c, body: { ...c.body, yawInertia: 2100, frontWeight: 0.5 }, drive: { ...c.drive, diff: { preload: 100, power: 0.33, coast: 0.6 } },
+          tyre: { ...c.tyre, slip: (u) => c.tyre.slip(u) * k, grab: (a) => c.tyre.grab(a / k) } });
+      };
+      for (const x of kind({})) expect(x).toBeLessThan(-NEUTRAL);
+      const [slow, medium, fast] = kind(most);
+      expect(slow).toBeLessThan(-NEUTRAL); expect(medium).toBeLessThan(-NEUTRAL); expect(fast).toBeGreaterThan(NEUTRAL);
+    });
   });
   test("制动越靠前，入弯越推头；越靠后，入弯越甩尾。弯中和出弯不受影响", () => {
     const at = (brakeFront: number) => balanceTable({ ...car, body: { ...car.body, brakeFront } }, CORNERS);

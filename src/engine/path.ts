@@ -5,6 +5,8 @@ export interface CornerShape {
   radius: number;
   /** 总转角 deg */
   angle: number;
+  /** 方向从回正打到最急要走多远 m，出弯回正也走这么远。越短，车头转起来和停下来越急。不能超过 半径 × 转角 */
+  ease: number;
 }
 
 /** 三个阶段：方向越打越多、方向不动、方向越回越正 */
@@ -26,6 +28,8 @@ export interface TrackPath {
   /** 平衡表在每个阶段读哪一点，里程 m */
   read: Record<Phase, number>;
   length: number;
+  /** 弯心半径 m */
+  radius: number;
   /** 路面半宽 m（到白线外沿） */
   halfWidth: number;
   /** 白线外的路肩宽 m */
@@ -37,7 +41,8 @@ const HALF_WIDTH = 6, KERB = 0.9;
 
 /**
  * 平衡表的读数点：入弯时弯度打到四分之三、弯心正中、出弯时弯度回掉四分之一。
- * 这时弯还很急，同时还在刹车或已经在加油，两种力叠在一起。
+ * 这时弯还很急，同时还在刹车或已经在加油，两种力叠在一起。再往后弯就缓了，看的是牵引力，不是转弯。
+ * 出弯的数字对这个位置很敏感：读得越晚，后轴越先用满（见 docs/architecture.md）。
  * 位置只由路线决定，所以改设定时读数点不会跳，两套设定比的也是同一个地方
  */
 const READ_BEND = 0.75;
@@ -48,11 +53,10 @@ const smooth = (t: number) => { const x = clamp(t); return x * x * (3 - 2 * x); 
 const unsmooth = (y: number) => 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3);
 const smoothRate = (t: number) => { const x = clamp(t); return 6 * x * (1 - x); };
 
-function build({ radius, angle }: CornerShape): TrackPath {
-  const total = angle * DEG;
-  // 缓和段平均曲率为一半，两段共占 0.45 的转角
-  const ease = total * 0.45 * radius;
-  const arc = total * 0.55 * radius;
+function build({ radius, angle, ease }: CornerShape): TrackPath {
+  // 缓和段平均曲率为一半，所以两段合起来转过的角度等于一段走完整的弯
+  const arc = angle * DEG * radius - ease;
+  if (!(ease > 0 && arc > 0)) throw new Error(`缓和段 ${ease} m 放不进半径 ${radius} m、转 ${angle}° 的弯`);
   const lead = 38 + radius * 0.35;
   const tail = 45 + radius * 0.5;
   const marks = {
@@ -78,7 +82,7 @@ function build({ radius, angle }: CornerShape): TrackPath {
       y[i] = y[i - 1] + Math.sin(h) * step;
     }
   }
-  return { step, x, y, heading, curvature, curvatureRate, marks, read, length, halfWidth: HALF_WIDTH, kerb: KERB };
+  return { step, x, y, heading, curvature, curvatureRate, marks, read, length, radius, halfWidth: HALF_WIDTH, kerb: KERB };
 }
 
 const cache = new WeakMap<CornerShape, TrackPath>();

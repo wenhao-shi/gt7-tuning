@@ -1,4 +1,4 @@
-import type { Assessment, Axle, BalanceCell } from "../engine/index.ts";
+import type { Assessment, Axle, BalanceCell, Cause } from "../engine/index.ts";
 import { ITEM_IDS, ITEMS, REASON, VERDICT, type Control, type ItemId, type Setup } from "../library/index.ts";
 
 /** 平衡换成百分点，留一位小数。先取整再相减，表里的三个数才对得上 */
@@ -9,8 +9,8 @@ export const signed = (balance: number) => {
 };
 /**
  * 不到这么多个百分点，就说几乎不变，不画箭头。
- * 滑块动一格时，低速弯和中速弯的出弯有时会反着动，扫过的设定里最多 0.46：前面加硬后，后轮加油更狠，差速器多出的那份力几乎把变化抵消。
- * 这么小的变化说明不了方向
+ * 计算把弯道切成小段，切得更细，入弯的数会变最多约 0.4；滑块动一格时，入弯偶尔也因此反着动，全部位置里最多 0.44。
+ * 这么小的变化说明不了方向。弯中和出弯没有这个问题
  */
 export const STEADY = 0.5;
 /** 改后比原始往哪边移了多少个百分点 */
@@ -27,6 +27,20 @@ export function cellWords({ verdict, reason }: Pick<BalanceCell, "verdict" | "re
   const how = `${verdict === "understeer" ? "前" : "后"}轮${REASON[reason]}`;
   return reason === "spin" || !full ? how : `${VERDICT[verdict]}，${how}`;
 }
+
+/**
+ * 出弯为什么后轮先用完，默认设定下每个弯的原因从大到小；差不到 1 个百分点的放在一组，不到 2 个百分点的不提。
+ * 顺序是逐项关掉以后算出来的（引擎的 causes），改了车或算法、顺序变了，explain.test.ts 会失败
+ */
+export const EXIT_CAUSES: Record<string, Cause[][]> = {
+  slow: [["yaw", "slipDrag"], ["diff"], ["pedal"]],
+  medium: [["slipDrag"], ["diff"], ["yaw"], ["pedal"], ["airDrag"]],
+  fast: [["slipDrag"], ["diff", "airDrag"], ["yaw", "pedal"]],
+};
+const CAUSE: Record<Cause, string> = {
+  slipDrag: "轮胎拖拽", yaw: "车头停转", diff: "差速器", pedal: "加速", airDrag: "空气阻力", downforce: "下压力",
+};
+export const exitCauses = (corner: string) => EXIT_CAUSES[corner].map((g) => g.map((c) => CAUSE[c]).join("和")).join(" > ");
 
 /** 对比用的固定横向加速度 g */
 export const REF_G = 1.2;

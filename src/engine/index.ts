@@ -9,6 +9,8 @@ export { assess } from "./assess.ts";
 export type { Assessment } from "./assess.ts";
 export { balanceTable } from "./balance.ts";
 export type { BalanceCell, BalanceRow } from "./balance.ts";
+export { causes } from "./causes.ts";
+export type { Cause } from "./causes.ts";
 export { PHASES } from "./path.ts";
 export type { CornerShape, Phase, TrackPath } from "./path.ts";
 export { compare, drive, PACE, partMotion, sample, sampleAt } from "./run.ts";

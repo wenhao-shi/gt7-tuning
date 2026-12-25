@@ -5,7 +5,7 @@ import {
 } from "./index.ts";
 import { lockedShift, type DiffModel } from "./diff.ts";
 import { buildPath } from "./path.ts";
-import { steadyLimit2 } from "./profile.ts";
+import { fullThrottle, steadyLimit2 } from "./profile.ts";
 import { axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
 
 /** 只有几个数字的假车：引擎的测试不需要零件库和资料库 */
@@ -38,7 +38,7 @@ const make = ({
 const still = { downforceArea: 0, dragArea: 0 };
 const A = make(), hardF = make({ barF: 230e3 }), hardR = make({ barR: 160e3 });
 const CARS = [A, hardF, hardR, make(still), make({ brakeFront: 0.6 }), make({ brakeFront: 0.8 }), make({ diff: LSD }), make({ diff: { preload: 1e6, power: 0, coast: 0 } })];
-const slow = { radius: 20, angle: 90 }, medium = { radius: 55, angle: 100 }, fast = { radius: 130, angle: 70 };
+const slow = { radius: 20, angle: 90, ease: 16 }, medium = { radius: 55, angle: 100, ease: 43 }, fast = { radius: 130, angle: 70, ease: 71 };
 const CORNERS = [slow, medium, fast];
 const total = (f: Frame, k: "load" | "fx" | "fy") => f.wheels.reduce((n, w) => n + w[k], 0);
 /** 正好在极限上时，用量会因为计算误差超出 1 这么多：求极限时侧偏拖拽只算到 0.5 N，一个轮胎能出几千 N */
@@ -220,7 +220,13 @@ describe("限滑差速器", () => {
   });
   test("给油越重、锁止越强，内侧轮越不容易空转，能用的加速度越大", () => {
     const spins = (power: number, c: typeof slow) => drive(at({ ...OPEN, power }), c, 1).frames.filter((f) => f.ay > 0.5 && f.margin.r.reason === "spin").length;
-    const pull = (power: number, c: typeof slow) => sampleAt(drive(at({ ...OPEN, power }), c, 1), buildPath(c).read.exit).ax;
+    // 同一处、同一车速，后轴用满之前最多能给多少加速度
+    const pull = (power: number, { radius }: typeof slow) => {
+      const tyres = tyresOf(at({ ...OPEN, power }));
+      let lo = 0, hi = 20;
+      for (let i = 0; i < 30; i++) { const ax = (lo + hi) / 2; if (tyres({ curvature: 0.75 / radius, curvatureRate: 0, v2: 14 * radius, ax }).use("r") < 1) lo = ax; else hi = ax; }
+      return lo;
+    };
     for (const c of CORNERS) {
       expect(spins(0.6, c)).toBeLessThanOrEqual(spins(0, c)); expect(pull(0.3, c)).toBeGreaterThan(pull(0, c));
     }
@@ -246,7 +252,7 @@ describe("限滑差速器", () => {
    * - 要给油时，内侧轮压得轻，出它那一半会先打滑。弯不急时，锁止把力挪给外侧轮，反而帮助转弯，往甩尾走；弯很急时仍然往推头走
    */
   test("弯中：不用给油时，预紧让每个弯都往推头走；要给油时，急弯往推头、快弯往甩尾", () => {
-    const some: DiffModel = { preload: 300, power: 0, coast: 0 }, hairpin = { radius: 9, angle: 120 };
+    const some: DiffModel = { preload: 300, power: 0, coast: 0 }, hairpin = { radius: 9, angle: 120, ease: 8.5 };
     const moved = (spec: Spec, c: typeof slow) => cells(at(some, spec), [c])[0].mid.balance - cells(at(OPEN, spec), [c])[0].mid.balance;
     for (const c of [hairpin, ...CORNERS]) expect(moved(free, c)).toBeGreaterThan(0);
     expect(moved({}, hairpin)).toBeGreaterThan(0); expect(moved({}, fast)).toBeLessThan(0);
@@ -280,14 +286,33 @@ describe("极限车速和回放", () => {
       expect(worst).toBeLessThan(0.12);
     }
   });
-  test("极限车速处处贴着极限：不是抓地用满，就是功率用满", () => {
+  /** 路线上某处，方向回掉了几成 */
+  const unwound = (c: typeof slow, s: number) => { const { curvature, step } = buildPath(c), i = Math.min(Math.floor(s / step), curvature.length - 2); return 1 - (curvature[i] + (curvature[i + 1] - curvature[i]) * (s / step - i)) * c.radius; };
+  test("极限车速处处贴着极限：不是抓地用满，就是功率用满，或者油门已经给到方向回掉的比例", () => {
     for (const car of CARS) for (const c of CORNERS) {
       const { frames } = drive(car, c, 1), limitPower = car.drive.power * car.drive.efficiency;
-      const free = frames.filter((f) => Math.min(f.margin.f.factor, f.margin.r.factor) > 1.005 && total(f, "fx") * f.speed < 0.98 * limitPower);
+      const free = frames.filter((f) => Math.min(f.margin.f.factor, f.margin.r.factor) > 1.005 && total(f, "fx") * f.speed < 0.98 * limitPower
+        && f.ax < 0.97 * unwound(c, f.s) * fullThrottle(car, f.speed ** 2) - 0.02);
       // 允许个别点：开始刹车、刚进和刚出弯心的那一两个点
       expect(free.length).toBeLessThanOrEqual(4);
     }
   });
+  test("出弯时，方向回掉几成，油门就给几成；四个圆和发动机不允许时给得更少。换弹簧和防倾杆不改变这把尺子", () => {
+    for (const car of CARS) for (const c of CORNERS) {
+      const run = drive(car, c, 1), { marks, read } = buildPath(c);
+      for (const f of run.frames.filter((f) => f.s > marks.mid)) expect(f.ax).toBeLessThan(unwound(c, f.s) * fullThrottle(car, f.speed ** 2) * 1.02 + 0.02);
+      const f = sampleAt(run, read.exit);
+      expect(unwound(c, read.exit)).toBeCloseTo(0.25, 3); expect(f.ax / fullThrottle(car, f.speed ** 2)).toBeCloseTo(0.25, 2);
+    }
+    for (const v2 of [200, 800, 2000]) expect(fullThrottle(hardF, v2)).toBe(fullThrottle(A, v2));
+  });
+  test("直道上踩满油门：真的有一个用满，不是后轮就是发动机", () => {
+    for (const car of [A, make({ power: 150e3 }), make(still)]) for (const v2 of [150, 400, 900, 2500]) {
+      const t = tyresOf(car)({ curvature: 0, curvatureRate: 0, v2, ax: fullThrottle(car, v2) });
+      expect(Math.max(t.use("r"), (t.push * Math.sqrt(v2)) / (car.drive.power * car.drive.efficiency))).toBeCloseTo(1, 4);
+    }
+  });
+  test("缓和段放不进弯里就报错，不悄悄改短", () => expect(() => buildPath({ radius: 20, angle: 90, ease: 32 })).toThrow());
   test("驱动功率不超过发动机给得出的", () => {
     for (const power of [150e3, 370e3]) for (const c of CORNERS)
       for (const f of drive(make({ power }), c, 1).frames) expect(total(f, "fx") * f.speed).toBeLessThan(power * 0.9 * (1 + 1e-9));
@@ -296,7 +321,7 @@ describe("极限车速和回放", () => {
     for (const car of CARS) for (const c of CORNERS) {
       const run = drive(car, c), { marks, read } = buildPath(c);
       expect(sampleAt(run, marks.turnIn).ax).toBeLessThan(-8); expect(sampleAt(run, read.entry).ax).toBeLessThan(-1);
-      expect(sampleAt(run, read.exit).ax).toBeGreaterThan(1); expect(read.exit).toBeLessThan(marks.end);
+      expect(sampleAt(run, read.exit).ax).toBeGreaterThan(0.5); expect(read.exit).toBeLessThan(marks.end);
     }
   });
   test("回放车速的平方是极限的固定比例，方向打向弯内，车身向外倾，外侧车轮更重", () => {

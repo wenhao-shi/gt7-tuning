@@ -329,6 +329,8 @@ export const FACTOR_MAX = 100;
 
 /** 往下每隔 0.4% 看一次，一直看到低 6% */
 const EARLIER = Array.from({ length: 15 }, (_, i) => 1 - 0.004 * (i + 1));
+/** 离用满不到 0.5% 的峰，才值得细看 */
+const GRAZE = 0.005;
 /**
  * 已知 f 在 top 处变号，看下面不远处有没有更早的一次；返回最早的那个区间，没有就返回 undefined。
  *
@@ -339,9 +341,18 @@ const EARLIER = Array.from({ length: 15 }, (_, i) => 1 - 0.004 * (i + 1));
  */
 export function earlier(f: (x: number) => number, top: number): { lo: number; hi: number; fLo: number; fHi: number } | undefined {
   let hi = 0, fHi = 0, lo = 0, fLo = -1;
+  const xs = [top], ys = [0];
   for (const share of EARLIER) {
     const x = top * share, y = f(x);
+    xs.push(x); ys.push(y);
     if (y > 0) { hi = x; fHi = y; lo = 0; fLo = -1; } else if (hi && !lo) { lo = x; fLo = y; }
+  }
+  // 用量的峰可能很窄，正好落在两次查看之间。某一处比两边都高、又几乎用满时，在它附近对半细看几次
+  for (let i = ys.length - 2; i > 0 && !hi; i--) {
+    if (ys[i] <= -GRAZE || ys[i] < ys[i + 1] || (i > 1 && ys[i] < ys[i - 1])) continue;
+    let x = xs[i], y = ys[i], step = (xs[0] - xs[1]) / 2;
+    for (let k = 0; k < 6 && y <= 0; k++, step /= 2) for (const at of [x - step, x + step]) { const z = f(at); if (z > y) { x = at; y = z; } }
+    if (y > 0) { hi = x; fHi = y; lo = xs[i + 1]; fLo = ys[i + 1]; }
   }
   return hi ? { lo, hi, fLo, fHi } : undefined;
 }

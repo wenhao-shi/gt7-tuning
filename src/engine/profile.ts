@@ -1,6 +1,6 @@
-import { AIR_DENSITY, type CarModel } from "./model.ts";
+import { AIR_DENSITY, G, type CarModel } from "./model.ts";
 import type { TrackPath } from "./path.ts";
-import { earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
+import { downforce, earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
 
 /** 没有阻力的车会无限加速，封顶 100 m/s（360 km/h）。参考车有阻力，用不到 */
 const V2_CAP = 100 ** 2;
@@ -21,6 +21,20 @@ function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
 export function topSpeed2({ aero, drive }: CarModel): number {
   const drag = 0.5 * AIR_DENSITY * aero.dragArea;
   return Math.min(V2_CAP, ((drive.power * drive.efficiency) / drag) ** (2 / 3));
+}
+
+/**
+ * 这个车速下，在直道上踩满油门的加速度 m/s²：两个后轮都用满，或者发动机功率用满，取较小的。
+ * 直道上左右载荷相同，所以弹簧和防倾杆改变不了它，两套设定用的是同一把尺子
+ */
+export function fullThrottle(car: CarModel, v2: number): number {
+  const { body, drive, aero, tyre } = car, speed = Math.sqrt(v2);
+  const rear = body.mass * (1 - body.frontWeight) * G + downforce(car, speed).r, pitch = (body.mass * body.cgHeight) / body.wheelbase;
+  const engine = (drive.power * drive.efficiency) / speed, air = 0.5 * AIR_DENSITY * aero.dragArea * v2;
+  // 加速把车重往后压，后轮抓地变大，又能加得更快。每代入一次误差缩小到五分之一左右，8 次足够
+  let ax = 0;
+  for (let i = 0; i < 8; i++) ax = Math.max(0, (Math.min(2 * tyre.capacity((rear + pitch * ax) / 2), engine) - air) / body.mass);
+  return ax;
 }
 
 /** 不加速也不减速时，这个曲率下最快的车速平方 */
@@ -84,13 +98,17 @@ function stations({ marks: m, read, length }: TrackPath, points: number): Float6
  *
  * 1. 每一段先问：不加速不减速，最快能开多少。车速不超过它
  * 2. 从终点往回走：为了在下一个端点慢得下来，这里最快能是多少（刹车尽量晚、尽量狠，自然带进弯里）
- * 3. 从起点往前走：四个圆和发动机功率允许时，尽量加速（自然在方向回正之前就开始加油）
+ * 3. 从起点往前走：方向回掉几成，油门就给几成（fullThrottle 的几成），但不超过四个圆和发动机功率允许的
+ *
+ * 第 3 步的油门是对车手的假设，来自驾驶教学（出处见 docs/architecture.md）。不能让车手尽量加油：
+ * 只有后轮驱动，一直加到用满，先用满的必然是后轴，出弯那一格就只反映油门，反映不出设定。
+ * 刹车没有这个问题：四个车轮都刹车，刹到极限时哪根轴先用满都有可能，所以入弯仍然刹到极限
  *
  * 每一段是否超出极限，都用这一段正中的车速、曲率和加速度来量。量在起点的话，加速度会偏晚半段，要多切好几倍才一样准。
  * 第 1 步让弯心成为稳定过弯，这样弯中的平衡只反映设定。边减速边过弯心还能快 0.2%–2%，这里没有用
  */
 export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): LimitProfile {
-  const tyres = tyresOf(car), { body, drive } = car, top = topSpeed2(car);
+  const tyres = tyresOf(car), top = topSpeed2(car);
   const at = stations(path, points), n = at.length - 1;
   const s = new Float64Array(n), ax = new Float64Array(n), v2 = new Float64Array(n);
   for (let i = 0; i < n; i++) s[i] = (at[i] + at[i + 1]) / 2;
@@ -124,8 +142,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
   ends[0] = most[0];
   for (let i = 0; i < n; i++) {
     const now = ends[i], gap = at[i + 1] - at[i];
-    // 不算阻力时功率能给的加速度，只用来缩小搜索范围
-    let next = Math.min(most[i + 1], now + (2 * gap * drive.power * drive.efficiency) / (Math.sqrt(now) * body.mass));
+    let next = Math.min(most[i + 1], now + 2 * gap * Math.max(0, 1 - curvature[i] * path.radius) * fullThrottle(car, now));
     if (next > now) {
       const f = (x: number) => over(i, now, x), fHi = f(next);
       if (fHi > 0) next = lastBelow(f, now, next, Math.min(f(now), 0), fHi);
