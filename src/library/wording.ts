@@ -16,11 +16,11 @@ export const CAUSE: Record<Cause, string> = {
  * 顺序是逐项关掉以后算出来的（引擎的 causes）。改了车或算法、顺序变了，assembly/claims.test.ts 会失败
  */
 export const EXIT_CAUSES: Record<CornerId, Cause[][]> = {
-  slow: [["slipDrag", "yaw"], ["diff", "pedal"], ["airDrag"]],
-  medium: [["slipDrag"], ["yaw", "diff"], ["pedal", "airDrag"]],
-  fast: [["slipDrag"], ["airDrag"], ["diff"], ["yaw", "pedal"]],
+  slow: [["yaw"], ["slipDrag"], ["pedal", "diff"], ["airDrag"]],
+  medium: [["slipDrag"], ["yaw", "diff"], ["pedal"], ["airDrag"]],
+  fast: [["slipDrag"], ["airDrag"], ["diff"], ["yaw"], ["pedal"]],
 };
 export const EXIT_WHY = {
   title: "出弯为什么总是转向过度",
-  text: "按这辆车的数据，不管弹簧和防倾杆怎么调，出弯总是后轮先用完抓地。加油不是主要原因：轮胎斜着滚会拖慢车，车头转起来以后还要停下来，都靠后轮多出力。所以这一列看数字变大还是变小，不看它写着转向过度。",
+  text: "按这辆车的数据，不管弹簧和防倾杆怎么调，出弯总是后轮先用完抓地。不能只怪加油：轮胎斜着滚会拖慢车，车头转起来以后还要停下来，都靠后轮多出力，这两样的影响都比加油大。所以这一列看数字变大还是变小，不看它写着转向过度。",
 };

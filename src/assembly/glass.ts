@@ -19,7 +19,7 @@ export const glassInput = {
 const near = Object.values(AXLE_Z).map((z) => `length(vHere.yz - vec2(${ARCH.y.toFixed(4)}, ${z.toFixed(4)})) < ${ARCH.r}`).join(" || ");
 
 /** thick 是玻璃多厚 m；split 是折射把颜色分开多少；cut 挖掉轮拱；small 是又细又小的零件，整圈边缘都亮一点才看得出形状；simple 不折射，只画反光，给手机用 */
-export function glassMaterial({ thick, split = 0, cut = false, simple = false, small = false, edge = 0.075 }: { thick: number; small?: boolean; edge?: number; split?: number; cut?: boolean; simple?: boolean }) {
+function glassMaterial({ thick, split = 0, cut = false, simple = false, small = false, edge = 0.075 }: { thick: number; small?: boolean; edge?: number; split?: number; cut?: boolean; simple?: boolean }) {
   return new THREE.ShaderMaterial({
     uniforms: glassInput, toneMapped: false,
     ...(simple && { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),

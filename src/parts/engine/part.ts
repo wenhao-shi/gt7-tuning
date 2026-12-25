@@ -4,7 +4,7 @@ import { powerCurve, type EngineSpec } from "./law.ts";
 /** 低于这个转速不看：发动机已经带不动 */
 const IDLE = 1000;
 /** 从多少转起，限制器让功率比不装它时低。一直不碍事就没有 */
-export function chokedFrom(spec: EngineSpec, setting: Setting<"engine">): number | undefined {
+function chokedFrom(spec: EngineSpec, setting: Setting<"engine">): number | undefined {
   const now = powerCurve(spec, setting), free = powerCurve(spec, { ...setting, restrictor: 100 });
   for (let n = IDLE; n <= spec.redline; n += 50) if (now.power(n) < free.power(n) * 0.999) return n;
 }

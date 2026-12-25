@@ -21,4 +21,3 @@ export const VIEWS: { [K in PartId]: PartView<K> } = {
 };
 export { Car, type CarPose } from "./car.tsx";
 export { GLASS_LAYER, glassInput } from "./glass.ts";
-export { AERO_AT, floorLine } from "./body-shape.ts";

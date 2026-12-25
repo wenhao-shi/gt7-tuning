@@ -12,7 +12,7 @@ const RAD = Math.PI / 30;
  * 扭矩从最高点向两边按抛物线往下掉。掉得多快不用另外假设：要让功率的最高点正好等于最大功率，只有一条抛物线合适。
  * 扭矩 = T − b(n − n₀)²。功率最高的转速 N 满足 2T·N² − 3W·N + W·n₀ = 0（W = 最大功率 ÷ RAD），b = T ÷ ((N − n₀)(3N − n₀))
  */
-export function fullTorque({ power, torque, torqueRpm: n0 }: EngineSpec): (rpm: number) => number {
+function fullTorque({ power, torque, torqueRpm: n0 }: EngineSpec): (rpm: number) => number {
   const w = power / RAD, most = (3 * w + Math.sqrt(9 * w * w - 8 * torque * w * n0)) / (4 * torque);
   const b = torque / ((most - n0) * (3 * most - n0));
   return (rpm) => Math.max(torque - b * (rpm - n0) ** 2, 0);

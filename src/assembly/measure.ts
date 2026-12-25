@@ -32,13 +32,13 @@ export const measure = (x: Solved, id: MeasureId) => MEASURE[id](x);
 const grip = (f: Pose, first: 0 | 2) => { const w = (f as Frame).wheels; return Math.max(w[first].use, w[first + 1].use) * 100; };
 /** library/measures.ts 里每条曲线读回放的哪个量 */
 const CHANNEL: Record<ChannelId, (car: CarModel, f: Pose) => number> = {
-  steer: (_, f) => (f.steer / DEG) * GT3.steering.value.ratio, speed: (_, f) => f.speed * KMH, roll: (_, f) => f.roll / DEG,
+  steer: (_, f) => (f.steer / DEG) * GT3.steering.value.ratio, speed: (_, f) => f.speed * KMH,
   gripF: (_, f) => grip(f, 0), gripR: (_, f) => grip(f, 2), loadOuter: (_, f) => kg(f.wheels[1].load),
-  downforce: (_, f) => { const d = (f as Frame).downforce; return kg(d.f + d.r); }, rpm: (car, f) => car.drive.gearAt(f.speed).rpm, gear: (car, f) => car.drive.gearAt(f.speed).gear,
-  contactF: (_, f) => kg(f.wheels[1].load), contactR: (_, f) => kg(f.wheels[3].load), road: (_, f) => (f as BumpFrame).wheels[1].road * 1000,
-  bodyF: (_, f) => f.ride.f * 1000, bodyR: (_, f) => f.ride.r * 1000, pistonF: (car, f) => partMotion(car, f, "f").damper * 1000, stopF: (_, f) => f.wheels[1].stop / 1000,
+  downforce: (_, f) => { const d = (f as Frame).downforce; return kg(d.f + d.r); }, rpm: (car, f) => car.drive.gearAt(f.speed).rpm,
+  contactF: (_, f) => kg(f.wheels[1].load), contactR: (_, f) => kg(f.wheels[3].load),
+  bodyF: (_, f) => f.ride.f * 1000, pistonF: (car, f) => partMotion(car, f, "f").damper * 1000,
 };
-/** 一条曲线在某一刻的值。gripF、gripR 只有过弯时有，road 只有过颠簸时有 */
+/** 一条曲线在某一刻的值。gripF、gripR 只有过弯时有 */
 export const channel = (id: ChannelId, car: CarModel, f: Pose) => CHANNEL[id](car, f);
 
 /** 试验台“跟随回放”时，每个零件主曲线的 x 此刻是多少，单位和它的 Bench 一致。轮胎和悬挂零件读右侧。过颠簸时没有的量返回 undefined */

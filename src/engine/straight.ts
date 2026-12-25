@@ -2,7 +2,7 @@ import type { CarModel } from "./model.ts";
 import { fullThrottle, topSpeed2 } from "./profile.ts";
 
 /** 直道上踩满油门时的一刻 */
-export interface StraightFrame { t: number; s: number; speed: number; ax: number; gear: number; rpm: number }
+interface StraightFrame { t: number; s: number; speed: number; ax: number; gear: number; rpm: number }
 /** 从 50 km/h 起踩满油门，一直加到几乎不再加速。换挡不花时间，所以比真车快一些 */
 export interface Straight {
   /** 最高车速 m/s */

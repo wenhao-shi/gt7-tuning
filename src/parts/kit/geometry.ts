@@ -22,7 +22,7 @@ export function merge(parts: Geo[]): Geo {
 }
 
 /** 把沿 +y 建好的零件摆到 p，并指向 q */
-export function aim(g: Geo, p: P3, q: P3): Geo {
+function aim(g: Geo, p: P3, q: P3): Geo {
   const d = V(q).sub(V(p)).normalize();
   return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d)).translate(...p);
 }

@@ -23,7 +23,7 @@ export const bladeAngle = (s: ArbSpec, step: number) => ((step - 1) / (s.steps -
 const polar = (s: ArbSpec) => (Math.PI / 32) * (s.od ** 4 - (s.od - 2 * s.wall) ** 4);
 
 /** 每端的柔度 m/N：两端受大小相等、方向相反的力 */
-export function arbCompliance(s: ArbSpec, step: number) {
+function arbCompliance(s: ArbSpec, step: number) {
   const q = bladeAngle(s, step);
   // 扭矩 F·arm 使两端相对转过 F·arm·L/GJ，每端分到一半，再乘力臂得到位移
   const tube = (s.arm ** 2 * s.length) / (2 * G_STEEL * polar(s));
@@ -38,7 +38,7 @@ export const arbRate = (s: ArbSpec, step: number) => {
   return 1 / (c.tube + c.blade);
 };
 
-export interface ArbState {
+interface ArbState {
   /** 杆端受力 N */
   force: number;
   /** 总变形里由扭力管贡献的比例，其余是刀片弯曲 */

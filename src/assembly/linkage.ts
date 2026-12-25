@@ -25,8 +25,8 @@ export const UPPER = { out: [0.695, 0.5] as XY, inner: [0.42, 0.47] as XY, sprea
 export const DAMPER = { low: [0.62, 0.212] as XY, top: { f: [0.505, 0.745] as XY, r: [0.495, 0.81] as XY } };
 /** 转向拉杆（后轴为束角拉杆）：inner 在车身侧，outer 在转向节上 */
 export const TIE = { inner: [0.33, 0.235, -0.155] as P3, outer: [0.692, 0.245, -0.14] as P3 };
-export const SHAFT = { inner: [0.158, 0.33, 0] as P3, outer: [0.69, 0.33, 0] as P3 };
-export const BOOT_X = 0.215;
+const SHAFT = { inner: [0.158, 0.33, 0] as P3, outer: [0.69, 0.33, 0] as P3 };
+const BOOT_X = 0.215;
 /** 防倾杆：杆身位置、支座位置、力臂长度、端头到中线的距离 */
 const bar = GT3.arb.f.value;
 export const BAR = { y: 0.37, z: 0.305, mount: bar.mount, arm: bar.arm, reach: bar.length / 2 };
@@ -55,7 +55,7 @@ function root(f: (x: number) => number, step = 0.01) {
 }
 
 /** 车身上的点随侧倾转动后的位置。phi > 0 表示车身向 +x 倒 */
-export function rollPoint(x: number, y: number, phi: number, heave = 0): [number, number] {
+function rollPoint(x: number, y: number, phi: number, heave = 0): [number, number] {
   const c = Math.cos(phi), s = Math.sin(phi), h = y - ROLL_AXIS_Y;
   return [x * c + h * s, ROLL_AXIS_Y - x * s + h * c + heave];
 }
@@ -107,7 +107,7 @@ export function solveBar(phi: number, corner = solveCorner(phi), heave = 0): num
  * body 车身；lower / upper 叉臂，原点在外球头；knuckle 转向节，坐标与静止时的车身坐标一致；
  * 其余是两端相连的杆件，+y 从起点指向终点，结尾为 Mid 的在长度方向归一化。
  */
-export const FRAMES = [
+const FRAMES = [
   "body", "lower", "upper", "knuckle", "damper", "damperTop", "spring",
   "tie", "tieMid", "tieEnd", "rack", "rackBoot", "shaft", "shaftMid", "shaftEnd", "link", "linkMid", "linkEnd",
 ] as const;
@@ -142,7 +142,7 @@ const placeKnuckle = (m: THREE.Matrix4, ball: readonly [number, number], camber:
 
 /** 四轮定位：调外倾角改上叉臂的长度，调束角改拉杆的长度 */
 export interface Alignment { upper: number; tie: number }
-export const STOCK: Alignment = { upper: UPPER_LEN, tie: TIE_LEN };
+const STOCK: Alignment = { upper: UPPER_LEN, tie: TIE_LEN };
 /** 停在平地上、底板比参考车高 height 米时，要外倾 camber、束角 toe（rad，正负同 AxleModel），两根杆各多长 */
 export function align(camber: number, toe: number, height = 0): Alignment {
   const li = rollPoint(...LOWER.inner, 0, height), ui = rollPoint(...UPPER.inner, 0, height), p = outer(camber, li);
@@ -205,7 +205,7 @@ export function springLength(axle: Axle, f: Frames) {
 }
 
 /** 减振器长度，用来求运动比 */
-export function damperLength(axle: Axle, phi: number, heave = 0) {
+function damperLength(axle: Axle, phi: number, heave = 0) {
   const c = solveCorner(phi, heave), cs = Math.cos(c.lower), sn = Math.sin(c.lower);
   const dx = DAMPER.low[0] - LOWER.out[0], dy = DAMPER.low[1] - LOWER.out[1];
   const top = rollPoint(...DAMPER.top[axle], phi, heave);

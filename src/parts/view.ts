@@ -42,12 +42,7 @@ export interface PartView<K extends PartId> {
   /** 画面上不是真实大小或快慢的地方，用一句话说明。变形放大的倍数由试验台自己写，不用在这里重复 */
   caveat?: string;
 }
-/** 台架还没做的零件先用它占位，pending.test.ts 靠这个名字找出它们。全部做完后删掉 */
-export const pendingView = <K extends PartId>(): PartView<K> => ({
-  Rig: () => null, magnified: false,
-  camera: { from: [0.9, 0.8, 1.6], at: [0, 0.3, 0] }, place: { a: [-0.3, 0, 0], b: [0.3, 0, 0] }, tag: { a: [0, 0, 0], b: [0, 0, 0] },
-});
-export { arbView, Bar } from "./arb/view.tsx";
+export { arbView } from "./arb/view.tsx";
 export { springView } from "./spring/view.tsx";
 export { damperView } from "./damper/view.tsx";
 export { diffView } from "./diff/view.tsx";

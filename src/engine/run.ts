@@ -7,7 +7,7 @@ import { stanceOf } from "./stance.ts";
 import { axleMargin, balanceOf, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
 
 /** 过弯时一个车轮的状态 */
-export interface WheelState extends WheelPose {
+interface WheelState extends WheelPose {
   /** 摩擦椭圆的纵向、侧向半轴 N：这个载荷和倾斜下，单独出一种力最多多大 */
   gripX: number;
   gripY: number;
@@ -145,7 +145,7 @@ export function drive(car: CarModel, corner: CornerShape, pace = PACE): Run {
   return run;
 }
 
-export interface Comparison { path: TrackPath; pace: number; a: Run; b: Run }
+interface Comparison { path: TrackPath; pace: number; a: Run; b: Run }
 /** 两辆车走同一条路线，各自用自己极限的同一个比例 */
 export const compare = (a: CarModel, b: CarModel, corner: CornerShape, pace = PACE): Comparison =>
   ({ path: buildPath(corner), pace, a: drive(a, corner, pace), b: drive(b, corner, pace) });
