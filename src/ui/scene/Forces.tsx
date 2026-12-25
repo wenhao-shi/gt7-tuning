@@ -10,7 +10,7 @@ import { flat, INK, paint } from "./paint.ts";
 /** 地面上 1 m 代表多少 N：椭圆和力的箭头用同一把尺子，箭头碰到椭圆就是到了极限 */
 export const N_PER_M = 10700;
 /** 红圈比蓝圈抬高一点，两圈差不多大时也分得清 */
-const LIFT = 0.17;
+export const LIFT = 0.17;
 const HAIR = 0.034;
 
 /** 椭圆圈，线宽不随大小变。顶点只存角度和内外沿，大小在着色器里定 */
@@ -89,6 +89,8 @@ function Grip({ index }: { index: number }) {
 const patch = new THREE.RingGeometry(0.2, 0.235, 48).rotateX(-Math.PI / 2);
 /** 过颠簸：路面往上顶每个车轮的力。车轮离地时箭头消失，脚下的路面亮起琥珀色的圈 */
 const N_PER_M_UP = 9000;
+/** 这对箭头立在离轮心多远的外侧，左右一共占多宽 m。文字要让开它 */
+export const UP = { out: (side: number) => HALF + (side > 0 ? 0.58 : 0.42), half: 0.15 };
 function Contact({ index }: { index: number }) {
   const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), air = useRef<THREE.Mesh>(null), camera = useThree((s) => s.camera), arrows = useMemo(() => [arrow(), arrow()], []);
   useFrame(() => {
@@ -102,7 +104,7 @@ function Contact({ index }: { index: number }) {
   });
   return <>
     <mesh ref={air} geometry={patch} material={paint.warn} position={[side * HALF, 0, AXLE_Z[axle]]} scale-z={1.5} />
-    <group ref={group} position={[side * (HALF + (side > 0 ? 0.58 : 0.42)), 0, AXLE_Z[axle]]}>
+    <group ref={group} position={[side * UP.out(side), 0, AXLE_Z[axle]]}>
       {arrows.map((x, i) => <mesh key={i} geometry={x.g} material={i ? paint.b : paint.a} position-x={i ? 0.08 : -0.08} />)}
     </group>
   </>;

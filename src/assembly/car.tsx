@@ -5,10 +5,10 @@ import type { Axle } from "../engine/index.ts";
 import { GT3, type GlowId, type Setup } from "../library/index.ts";
 import { barShape, box, buildSpring, C, once, splitterReach, wingShape, wingTilt } from "../parts/shape.ts";
 import { PARTS, settingOf } from "./assemble.ts";
-import { AERO_AT, cabin, floorLine, hull, mirrors } from "./body-shape.ts";
+import { AERO_AT, cabin, floorLine, hull, mirrors, sillLines } from "./body-shape.ts";
 import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
 import { linkParts } from "./drop-link.ts";
-import { glow, glowOf, join, lit, plain, type Piece } from "./finish.ts";
+import { glow, glowOf, join, lit, outline, plain, type Piece } from "./finish.ts";
 import { GLASS_LAYER, glasses } from "./glass.ts";
 import { AXLE_Z, BAR, HALF, newFrames, ROLL_AXIS_Y, solveFrames, springLength, WHEEL_R, type FrameId, type Frames } from "./linkage.ts";
 import { alignmentOf, WHEELS, type Stance } from "./stance.ts";
@@ -36,9 +36,10 @@ const wheel = once(() => {
   const back = new THREE.Matrix4().makeTranslation(-HALF, -WHEEL_R, 0);
   return {
     turning: grouped([
-      { geo: W.tire(), mat: "rubber", part: "tyre" }, { geo: W.mark(), mat: "mark" }, { geo: W.rim(), mat: "steel" }, { geo: W.lug(), mat: "zinc" },
+      { geo: W.tire(), mat: "rubber", part: "tyre" }, { geo: W.mark(), mat: "mark" },
       { geo: W.disc(), mat: "disc", part: "brake" }, { geo: W.bell(), mat: "cast" }, { geo: hubAxle(), mat: "steel", at: back },
     ]),
+    rim: join([{ geo: W.rim(), mat: "steel" }, { geo: W.lug(), mat: "zinc" }]), ghost: W.rim(),
     still: grouped([{ geo: W.caliper(), mat: "caliper", part: "brake" }]),
   };
 });
@@ -51,7 +52,7 @@ function Groups({ list, lit: on }: { list: Group[]; lit: (part?: GlowId) => bool
   return list.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glowOf(g.part) : plain()} />);
 }
 
-function Corner({ index, frames, setup, on, read }: { index: number; frames: Frames; setup: Setup; on: (part?: GlowId) => boolean; read: () => CarPose }) {
+function Corner({ index, frames, setup, simple, on, read }: { index: number; frames: Frames; setup: Setup; simple: boolean; on: (part?: GlowId) => boolean; read: () => CarPose }) {
   const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), spin = useRef<THREE.Group>(null);
   const rate = setup[`spring.${axle}`] * 1000, spring = useMemo(() => buildSpring(GT3.spring.value, rate), [rate]);
   useEffect(() => () => spring.g.dispose(), [spring]);
@@ -70,7 +71,11 @@ function Corner({ index, frames, setup, on, read }: { index: number; frames: Fra
       <group ref={share(frames.knuckle)} matrixAutoUpdate={false}>
         <group position={[HALF, WHEEL_R, 0]}>
           <Groups list={w.still} lit={on} />
-          <group ref={spin}><Groups list={w.turning} lit={on} /></group>
+          <group ref={spin}>
+            <Groups list={w.turning} lit={on} />
+            {/* 讲刹车时轮辋换成玻璃，才看得见里面的刹车盘和卡钳 */}
+            {on("brake") ? <mesh key="ghost" geometry={w.ghost} material={glasses()[simple ? "simple" : "full"].pane} ref={simple ? undefined : glass} /> : <mesh key="rim" geometry={w.rim} material={plain()} />}
+          </group>
         </group>
       </group>
     </group>
@@ -117,16 +122,16 @@ function Bar({ axle, step, left, right, bright }: { axle: Axle; step: number; le
 
 /** 前唇和尾翼。讲空力时轮廓发光，隐藏车身也留着 */
 function Aero({ setup, bright, simple }: { setup: Setup; bright: boolean; simple: boolean }) {
-  const pane = glasses()[simple ? "simple" : "full"].pane, { f, r } = { f: setup["aero.f"], r: setup["aero.r"] };
-  const draw = (list: (() => THREE.BufferGeometry)[]) => list.map((g, i) => <mesh key={i} geometry={g()} material={pane} ref={simple ? undefined : glass} />);
+  const { pane, small } = glasses()[simple ? "simple" : "full"], { f, r } = { f: setup["aero.f"], r: setup["aero.r"] }, line = bright ? lit() : outline();
+  const draw = (list: (() => THREE.BufferGeometry)[], m = pane) => list.map((g, i) => <mesh key={i} geometry={g()} material={m} ref={simple ? undefined : glass} />);
   return (
     <>
       <group position={AERO_AT.front}><group position={[0, 0, -splitterReach(f)]}>
-        {draw(wingShape.front.moving)}{bright && <mesh geometry={wingShape.front.edge()} material={lit()} />}
+        {draw(wingShape.front.moving)}<mesh geometry={wingShape.front.edge()} material={line} />
       </group></group>
       <group position={AERO_AT.rear}>
-        {draw(wingShape.rear.fixed)}
-        <group rotation={[wingTilt(r), 0, 0]}>{draw(wingShape.rear.moving)}{bright && <mesh geometry={wingShape.rear.edge()} material={lit()} />}</group>
+        {draw(wingShape.rear.fixed, small)}
+        <group rotation={[wingTilt(r), 0, 0]}>{draw(wingShape.rear.moving)}<mesh geometry={wingShape.rear.edge()} material={line} /></group>
       </group>
     </>
   );
@@ -156,14 +161,15 @@ export function Car({ setup, glows, hidden, simple, read }: Props) {
   const skin = glasses()[simple ? "simple" : "full"], layer = simple ? undefined : glass;
   return (
     <group ref={all}>
-      {WHEELS.map((_, i) => <Corner key={i} index={i} frames={frames[i]} setup={setup} on={on} read={read} />)}
+      {WHEELS.map((_, i) => <Corner key={i} index={i} frames={frames[i]} setup={setup} simple={simple} on={on} read={read} />)}
       <group ref={body} position={[0, ROLL_AXIS_Y, 0]}><group position={[0, -ROLL_AXIS_Y, 0]}>
         <Groups list={sprung()} lit={on} />
         {(["f", "r"] as const).map((a, i) => <Bar key={a} axle={a} step={setup[`arb.${a}`]} left={frames[i * 2]} right={frames[i * 2 + 1]} bright={on("arb")} />)}
         <Ballast setup={setup} bright={on("ballast")} />
         {!hidden && <>
           <mesh geometry={hull()} material={skin.hull} ref={layer} /><mesh geometry={cabin()} material={skin.pane} ref={layer} />
-          {mirrors().map((g, i) => <mesh key={i} geometry={g} material={skin.pane} ref={layer} />)}
+          {mirrors().map((g, i) => <mesh key={i} geometry={g} material={skin.small} ref={layer} />)}
+          {sillLines().map((g, i) => <mesh key={i} geometry={g} material={outline()} ref={layer} />)}
         </>}
         {(!hidden || on("wing")) && <Aero setup={setup} bright={on("wing")} simple={simple} />}
         {on("floor") && <mesh geometry={floorTube()} material={lit()} />}
