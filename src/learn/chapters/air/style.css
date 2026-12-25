@@ -1,0 +1,11 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="air"] {
+  rect.own { fill: #a9b1c1; }
+  rect.air { fill: var(--b); }
+  .key i.own.box { background: #a9b1c1; }
+  /* 数写在条的右边，可能正好落在零线上：给字垫一圈底色 */
+  rect.move ~ text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
+  .line.dotted { stroke-dasharray: 2 5; }
+  /* 这一行最长，手机上缩小一点才放得下 */
+  @media (max-width: 520px) { [data-eq="air/height"] .katex { font-size: 1.02em; } }
+}
