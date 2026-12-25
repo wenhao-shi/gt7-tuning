@@ -34,6 +34,12 @@ describe("试验台和整车用同一份受力规律", () => {
     expect(Math.max(...leans.map(law))).toBeCloseTo(1, 9);
     for (const l of [0, 2, 5]) expect(law(l * DEG) / law(DEG)).toBeCloseTo(tyre.gripY(load, l * DEG) / tyre.gripY(load, DEG), 9);
   });
+  test("动力：限制器只减高转速，输出调整每个转速都减", () => {
+    const curve = (p: Partial<Setup>) => benchOf("engine", at(p), "r").curves[0].law, full = curve({}), choke = curve({ "power.restrictor": 75 }), less = curve({ "power.output": 75 });
+    expect(choke(2000)).toBeCloseTo(full(2000), 6);
+    expect(choke(7000)).toBeLessThan(full(7000) * 0.8);
+    for (const n of [2000, 5000, 7000]) expect(less(n) / full(n)).toBeCloseTo(0.75, 6);
+  });
   test("束角：直着开时，内束和外束的力大小相同、方向相反；正前方没有力", () => {
     const force = (toe: number) => { const b = benchOf("tyre", at({ "toe.f": toe }), "f").byItem!.toe; return b.curves[0].law(b.manual(0)); };
     expect(force(0)).toBe(0);

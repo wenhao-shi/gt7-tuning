@@ -12,7 +12,7 @@ import { pan, PLATE, SCALE, silhouette, slab, wheel } from "./shape.ts";
 /** 秤的托板离台面多高。下面的箭头是秤把车托住的力 */
 const PAN_Y = 0.42;
 /** 箭头长度：每 kg 多少 m */
-const PER_KG = 1 / 2700;
+const PER_KG = 1 / 3000;
 /** 最多几块钢板 */
 const MOST = 10;
 const base = once(() => merge([box([0, 0.0125, 0], [1.02, 0.025, 0.26], 0.008), ...[-0.47, 0.47].map((x) => bolt([x, 0.025, 0.09], [0, 1, 0], 0.008))]));

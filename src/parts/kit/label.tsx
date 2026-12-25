@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { P3 } from "./geometry.ts";
 import { C } from "./palette.ts";
 
-const W = 512, H = 80;
+const W = 680, H = 80;
 /** 台架上的短标签，始终朝向镜头。画在贴图上，字变了才重画；text 每帧调用 */
 export function Label({ text, at, height = 0.06, color = C.text }: { text: () => string; at: P3 | (() => THREE.Vector3); height?: number; color?: string }) {
   const sprite = useRef<THREE.Sprite>(null), last = useRef("");

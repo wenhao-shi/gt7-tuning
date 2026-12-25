@@ -16,7 +16,7 @@ export const VIEWS: { [K in PartId]: PartView<K> } = {
   wing: wingView(GT3.wing.value),
   brake: brakeView(),
   gearbox: gearboxView(GT3.gearbox.value),
-  engine: engineView(),
+  engine: engineView(GT3.engine.value),
   ballast: ballastView(GT3.ballast.value),
 };
 export { AntiRollBar } from "./anti-roll-bar.tsx";
