@@ -2,8 +2,8 @@ import type { BumpId } from "../../../library/index.ts";
 import type { BumpRun } from "../../../engine/index.ts";
 import { num, once, share } from "../../kit/format.ts";
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, leftAt, PIPE, twoLines, withValve } from "./oil.ts";
-import { bothSides, calm, caseOf, ceiling, critical, crossHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, rollDamping, STOCK, unbent, VALVE, type Valve } from "./model.ts";
-import { alone } from "./ride.ts";
+import { bothSides, calm, caseOf, ceiling, critical, crossHz, eaten, endHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, rollDamping, STOCK, unbent, VALVE, type Valve } from "./model.ts";
+import { alone, answer } from "./ride.ts";
 import { solved } from "./checks.ts";
 
 const own = Math.sqrt(FRONT.kw / FRONT.ms), hz = (w: number) => w / (2 * Math.PI), series = (FRONT.kw * FRONT.kt) / (FRONT.kw + FRONT.kt);
@@ -36,12 +36,13 @@ export const numbers = {
   promise: () => num(MEAN / 100, 2), body: () => num(now().body, 2), bodyR: () => num(ratios(REAR, MEAN).body, 2), top: () => num(top().body, 2), twice: () => num(ratios(FRONT, 2 * FOUND).body, 2), once: () => num(ratios(FRONT, FOUND).body, 2), topR: () => num(ceiling(REAR).body, 2),
   lock: () => num(lockHz(FRONT), 2, "Hz"),
   /* 接地力 */
-  cross: () => num(crossHz(FRONT), 1, "Hz"), long: () => num(kmh / crossHz(FRONT), 1, "m"),
+  cross: () => num(crossHz(FRONT), 1, "Hz"), long: () => num(kmh / crossHz(FRONT), 1, "m"), end: () => num(endHz(FRONT), 1, "Hz"), endLong: () => num(kmh / endHz(FRONT), 0, "m"), swayLow: () => num(answer(FRONT, 0.35, 5).body, 1, "倍"), swayHigh: () => num(answer(FRONT, 1.4, 5).body, 1, "倍"),
   humpLab: () => wave("hump"), humpOwn: () => pc(alone(FRONT, "f", "hump", 1)), roughLab: () => wave("rough"), roughOwn: () => pc(alone(FRONT, "f", "rough", 1)), kerbLab: () => wave("kerb"), kerbOwn: () => pc(alone(FRONT, "f", "kerb", 1)), teethLab: () => wave("teeth"), teethOwn: () => pc(alone(FRONT, "f", "teeth", 1)), kerbBoth: () => pc(bothSides().variation[1]),
   /* 压缩和回弹 */
   kerbFlip: () => wave("kerb", FLIP), roughFlip: () => wave("rough", FLIP), joltKerb: () => jolt(lab(VALVE, "kerb")), joltFlip: () => jolt(lab(FLIP, "kerb")), joltHump: () => jolt(lab(VALVE, "hump")), joltHumpFlip: () => jolt(lab(FLIP, "hump")),
   joltTeeth: () => jolt(lab(VALVE, "teeth")), joltTeethFlip: () => jolt(lab(FLIP, "teeth")), joltRough: () => jolt(lab(VALVE, "rough")), joltRoughFlip: () => jolt(lab(FLIP, "rough")),
   kerbMore: () => wave("kerb", REBOUND), roughMore: () => wave("rough", REBOUND), airStock: () => num(lab(VALVE, "hump").airborne[1] * 1000, 0, "ms"), airMore: () => num(lab(REBOUND, "hump").airborne[1] * 1000, 0, "ms"),
+  eatRough: () => num(eaten(VALVE, "rough"), 0, "J"), eatRoughFlip: () => num(eaten(FLIP, "rough"), 0, "J"), eatHump: () => num(eaten(VALVE, "hump"), 0, "J"), eatHumpFlip: () => num(eaten(FLIP, "hump"), 0, "J"),
   sink: () => mm(heightOf(lab({ bump: MEAN, rebound: MEAN }, "rough")) - heightOf(lab(VALVE, "rough"))),
   /* 弯的曲线 */
  kerbSpeed: () => num(Math.max(...pistons("kerb").map(Math.abs)), 1, "m/s"), kerbLeft: () => share(leftAt(1.2)), kerbStraight: () => pc(unbent("kerb").variation[1]),
