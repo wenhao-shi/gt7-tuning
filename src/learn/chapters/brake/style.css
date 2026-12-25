@@ -1,0 +1,13 @@
+/* 只有这一章用的样式 */
+[data-chapter="brake"] {
+  .rigs { height: 330px; }
+  .fillbox { height: 100%; }
+  .rigs[data-tall] { height: 400px; }
+  .car { stroke: #6b7385; stroke-width: 1.5; }
+  .ghost { opacity: 0.45; }
+  .tyre { fill: #6b7385; }
+  .tyre.locked { fill: var(--ink); stroke: var(--warn); stroke-width: 1.5; }
+  .trace { stroke: #596172; stroke-dasharray: 2 4; }
+  .band { fill: #ffffff14; }
+  .moved { stroke: var(--b); stroke-width: 3; }
+}
