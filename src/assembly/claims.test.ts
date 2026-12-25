@@ -69,6 +69,7 @@ const CLAIMS: Claim[] = [
   text("damping", "change", "不改变稳定过弯时的平衡", () => ({ "整张表一格不动": all(PHASES.flatMap((p) => [...shifts({ "bump.f": 150, "bump.r": 10, "rebound.f": 10, "rebound.r": 150 }, p)]), (x) => x === 0) })),
   text("damping", "cost", "太硬，压路肩更冲", () => ({ "冲击": times({ "bump.f": 120, "bump.r": 120, "rebound.f": 150, "rebound.r": 150 }, "jolt") > 1.1 })),
   text("damping", "cost", "车晃得久", () => ({ "晃完": times({ "bump.f": 20, "bump.r": 20, "rebound.f": 40, "rebound.r": 40 }, "settle") > 1.5 })),
+  text("damping", "cost", "弹簧还可能压到底", () => ({ "碰到缓冲块更深": (() => { const hit = (b: B) => Math.max(...car(b).bump(0).frames.flatMap((f) => f.wheels.map((w) => w.stop))); return hit({ "bump.f": 15, "bump.r": 15 }) > 1.2 * hit({}); })() })),
   text("damping", "turn", "加回弹", () => ({ "更快停下": m({ "rebound.f": 40, "rebound.r": 40 }, "settle") > m({}, "settle") })),
   text("damping", "turn", "减压缩", () => ({ "离地更短": m({}, "airborne") < m({ "bump.f": 100, "bump.r": 100 }, "airborne"), "冲击更小": m({}, "jolt") < m({ "bump.f": 100, "bump.r": 100 }, "jolt") })),
   preset("damping", "都太软", "车晃很久才停", (b) => ({ "晃完": times(b, "settle") > 2 })),
@@ -137,12 +138,14 @@ const CLAIMS: Claim[] = [
 
   // 变速箱
   text("gears", "change", "加速更快，但更早到顶", () => ({ "加速": times({ "gear.top": 250 }, "accel") < 1, "到顶": m({ "gear.top": 230 }, "topSpeed") < m({}, "topSpeed") }), "动力"),
+  text("gears", "cost", "加速没劲", () => ({ "加速": m({ "gear.top": 340 }, "accel") > m({}, "accel") }), "动力"),
   text("gears", "turn", "调低", () => ({ "太长时调低，加速变快": m({ "gear.top": 290 }, "accel") < m({ "gear.top": 340 }, "accel") }), "动力"),
   preset("gears", "短齿比", "加速更快", (b) => ({ "加速": times(b, "accel") < 0.98, "最高车速": m(b, "topSpeed") < m({}, "topSpeed") - 20 }), "动力"),
   preset("gears", "长齿比", "加速变慢", (b) => ({ "加速": times(b, "accel") > 1.02 }), "动力"),
 
   // 动力
   text("power", "change", "弯中的抓地和平衡不变", () => { const b = { "power.output": 70 }; return { "弯中": all(shifts(b, "mid"), same), "极限": all(LIMITS.map((l) => times(b, l)), (x) => Math.abs(x - 1) < 0.002), "加速": times(b, "accel") > 1.1, "最高车速": m(b, "topSpeed") < m({}, "topSpeed") }; }),
+  text("power", "cost", "每条直道都更慢", () => ({ "加速": times({ "power.output": 90 }, "accel") > 1.03, "最高车速": m({ "power.output": 90 }, "topSpeed") < m({}, "topSpeed") })),
   text("power", "turn", "先调差速器", () => ({ "差速器对出弯的作用更大": all(IDS.map((c) => shift({ "diff.accel": 5 }, c, "exit") - shift({ "power.output": 70 }, c, "exit")), (x) => x > 1) })),
   preset("power", "功率减到 70%", "加速和最高车速都变低，弯中不变", (b) => ({ "加速": times(b, "accel") > 1.1, "最高车速": m(b, "topSpeed") < m({}, "topSpeed") - 10, "弯中": all(shifts(b, "mid"), same) })),
   preset("power", "两项都减", "叠在一起", (b) => ({ "比只减一项慢": m(b, "accel") > m({ "power.output": 80 }, "accel") * 1.05 && m(b, "accel") > m({ "power.restrictor": 80 }, "accel") * 1.05 })),
@@ -150,6 +153,7 @@ const CLAIMS: Claim[] = [
   // 配重
   text("ballast", "change", "车在弯里和直道都变慢", () => { const b = { "ballast.mass": 100 }; return { "弯": all(LIMITS.map((l) => times(b, l)), (x) => x < 0.99), "直道": times(b, "accel") > 1.03 }; }),
   text("ballast", "change", "放在前面，弯中更容易转向不足；放在后面，更容易转向过度", () => ({ "同样 100 kg，前后相比": all(shifts({ "ballast.mass": 100, "ballast.position": -50 }, "mid", { "ballast.mass": 100, "ballast.position": 50 }), under) })),
+  text("ballast", "cost", "每个弯的极限也越低", () => ({ "极限": all(LIMITS.map((l) => times({ "ballast.mass": 50 }, l)), (x) => x < 0.997), "加速": times({ "ballast.mass": 50 }, "accel") > 1.01 })),
   text("ballast", "turn", "转向不足往后放，转向过度往前放。中速弯和高速弯有一点作用，低速弯几乎不变", () => {
     const mid = { "ballast.mass": 100 }, back = shifts({ ...mid, "ballast.position": 50 }, "mid", mid), front = shifts({ ...mid, "ballast.position": -50 }, "mid", mid);
     return { "往后": back.every((x) => x < 0) && over(back[1]) && over(back[2]), "往前": front.every((x) => x > 0) && under(front[1]) && under(front[2]), "低速弯": same(back[0]) && same(front[0]) };
@@ -180,7 +184,7 @@ describe.each(ITEM_IDS)("%s", (id) => {
     expect(Object.values(item.text)).not.toContain(PENDING);
     expect(Boolean(item.text.bench)).toBe(Boolean(item.part));
     for (const at of ["change", "turn"] as const) expect({ at, has: has(at) }).toEqual({ at, has: true });
-    expect(has("cost") || id in UNMEASURED || ["gears", "power", "ballast"].includes(id)).toBe(true);
+    expect(has("cost") || id in UNMEASURED).toBe(true);
     expect(item.presets.length).toBeGreaterThanOrEqual(2);
     expect(item.presets.filter((p) => !has({ preset: p.name })).map((p) => p.name)).toEqual([]);
     expect(new Set(item.presets.map((p) => p.lesson)).size).toBe(item.presets.length);
