@@ -17,6 +17,14 @@ test("打开每一项，都停在它自己写的那一刻", () => {
     else { const i = CORNERS.findIndex((c) => c.id === start.corner); expect(lab().corner).toBe(i); expect(now.b.s).toBeCloseTo(buildPath(CORNERS[i]).read[start.phase], 6); }
   }
 });
+test("看完颠簸回到过弯，停在这一项变化最明显的地方；阻尼比没有这样的地方，停在弯中", () => {
+  for (const id of ITEM_IDS) {
+    const { start } = ITEMS[id];
+    lab().open(id); lab().showBump(0); lab().showCorner();
+    expect(lab().mode).toBe("corner"); expect(lab().phase).toBe("bump" in start ? "mid" : start.phase);
+    if (!("bump" in start)) expect(CORNERS[lab().corner].id).toBe(start.corner);
+  }
+});
 test("表和回放说的是同一刻：点一格，画面上那一帧的平衡就是格子里的数", () => {
   lab().change({ "spring.f": 200 });
   CORNERS.forEach((_, i) => { for (const p of ["entry", "mid", "exit"] as const) {

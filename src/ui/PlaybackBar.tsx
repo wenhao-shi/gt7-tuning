@@ -7,7 +7,7 @@ import { clock, duration, onFrame, play, seek } from "./playback.ts";
 
 /** 播放、进度条、过弯还是过颠簸。进度直接写进 DOM，不经过 React */
 export function PlaybackBar() {
-  const { mode, corner, bump, show, showBump, set } = useLab(), bar = useRef<HTMLInputElement>(null), [playing, setPlaying] = useState(clock.playing);
+  const { mode, bump, showCorner, showBump, set } = useLab(), bar = useRef<HTMLInputElement>(null), [playing, setPlaying] = useState(clock.playing);
   useEffect(() => onFrame(() => {
     const el = bar.current!, end = duration();
     el.value = String(clock.t / end);
@@ -26,7 +26,7 @@ export function PlaybackBar() {
         <input ref={bar} type="range" className="scrub" aria-label="回放进度" min={0} max={1} step={0.005} defaultValue={0}
           onChange={(e) => { play(false); set({ phase: undefined }); seek(e.target.valueAsNumber * duration()); }} />
         {mode === "bump" && <div className="seg" role="group" aria-label="路面">{BUMPS.map((b, i) => seg(i === bump, b.name, () => showBump(i)))}</div>}
-        <div className="seg" role="group" aria-label="看什么">{seg(mode === "corner", "过弯", () => show(corner, "mid"))}{seg(mode === "bump", "过颠簸", () => showBump(bump))}</div>
+        <div className="seg" role="group" aria-label="看什么">{seg(mode === "corner", "过弯", showCorner)}{seg(mode === "bump", "过颠簸", () => showBump(bump))}</div>
       </div>
       <Charts />
     </Glass>

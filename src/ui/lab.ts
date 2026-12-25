@@ -40,6 +40,8 @@ export interface Lab {
   /** 平衡表的一格 */
   show(corner: number, phase: Phase, picked?: boolean): void;
   showBump(bump: number): void;
+  /** 从颠簸回到过弯，停到这一项变化最明显的地方。打开时看颠簸的项没有这样的地方，就停在弯中 */
+  showCorner(): void;
   set(p: Partial<Pick<Lab, "bench" | "hideBody" | "phase">>): void;
 }
 
@@ -73,6 +75,7 @@ export const useLab = create<Lab>((set, get) => {
     open: (item) => visit({ item, bench: undefined, picked: false, ...startOf(item) }),
     show: (corner, phase, picked = false) => visit({ mode: "corner", corner, phase, picked }),
     showBump: (bump) => visit({ mode: "bump", bump, phase: undefined }),
+    showCorner() { const to = startOf(get().item); visit({ picked: false, ...(to.mode === "corner" ? to : { mode: "corner", phase: "mid" }) }); },
     set,
   };
 });
