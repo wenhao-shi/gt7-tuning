@@ -28,6 +28,11 @@ export const shown = (): Shown => (current ??= look());
 const refresh = () => { current = undefined; dirty = true; };
 /** 跳到某一时刻 s */
 export function seek(t: number) { clock.t = Math.min(Math.max(t, 0), duration()); refresh(); }
+/** 播放或暂停。一开始播放，就不再停在平衡表的那一格上 */
+export function play(on: boolean) {
+  clock.playing = on; dirty = true;
+  if (on) useLab.getState().set({ phase: undefined });
+}
 /** 走过 dt 秒（真实时间），到头从头再来。由 start 每帧调用，测试也直接用它 */
 export function advance(dt: number) {
   if (clock.playing) { const t = clock.t + dt * clock.rate; seek(t > duration() ? 0 : t); }
