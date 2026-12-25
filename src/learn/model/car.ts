@@ -42,6 +42,12 @@ export function plain(car: SimpleCar, share: number): Terms {
   };
 }
 
+/** 横向加速度是 n 个 g 时，四个轮子各压着多少 N。分法和 used 里的一样 */
+export function loads(m: Terms, n: number) {
+  const all = m.moved(n), Wf = m.weight("f", n), Wr = m.weight("r", n), Df = Math.min(Math.max(m.share(n) * all, all - Wr / 2), Wf / 2), Dr = all - Df;
+  return { fi: Wf / 2 - Df, fo: Wf / 2 + Df, ri: Wr / 2 - Dr, ro: Wr / 2 + Dr };
+}
+
 /** 横向加速度是 n 个 g 时，前后轴各用掉了几成抓地。1 就是用满 */
 export function used(m: Terms, n: number) {
   const all = m.moved(n), Wf = m.weight("f", n), Wr = m.weight("r", n);
