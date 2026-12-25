@@ -33,7 +33,7 @@ export const numbers = {
   airF: () => pct(row("air").f), airR: () => pct(row("air").r), diffBy: () => pts(row("diff").by),
   pushKept: () => pts(says("push").kept), airKept: () => pts(says("air").kept), pushSays: () => pts(says("push").says), airSays: () => pts(says("air").says), pushAlong: () => pts(says("push").along), airAlong: () => pts(says("air").along), pushIs: () => pts(says("push").is), airIs: () => pts(says("air").is),
   eOld: () => num(drive().old, 2), eFrom: () => num(drive().from, 2), eTo: () => num(drive().to, 2), eMean: () => num(drive().mean, 2),
-  diffAlone: () => pts(stepAfter("diff", [])), leanCamber: () => pts(stepAfter("lean", ["camber"])), leanAlone: () => pts(stepAfter("lean", [])),
+  diffAlone: () => pts(stepAfter("diff", [])), diffPush: () => pts(stepAfter("diff", ["push"])), leanCamber: () => pts(stepAfter("lean", ["camber"])), leanAlone: () => pts(stepAfter("lean", [])),
   path1: () => num(alone().path, 0, "N"), weight1: () => num(-alone().weight, 0, "N"), path2: () => num(both().path, 0, "N"), weight2: () => num(-both().weight, 0, "N"),
   squashAlone: () => pts(stepAfter("squash", [])), squashAfter: () => pts(stepAfter("squash", ["links"])),
   apartLo: () => num(apart()[0]! * 100, 1), apartHi: () => num(apart().at(-1)! * 100, 1),
