@@ -14,12 +14,14 @@ interface Spec {
   frontShare?: number; brakeFront?: number; power?: number;
   /** 完全滑动时的侧偏角 rad。0 = 没有侧偏角，也就没有侧偏拖拽 */
   slipPeak?: number;
+  /** 轮胎上下压缩的刚度 N/m */
+  tyreRate?: number;
   diff?: DiffModel;
 }
 const EFFICIENCY = 0.9, circle = (n: number) => (n <= 0 ? 0 : 1.5 * (1 - 0.14 * (n / 3433 - 1)) * n);
 const OPEN: DiffModel = { preload: 0, power: 0, coast: 0 }, LSD: DiffModel = { preload: 200, power: 0.4, coast: 0.5 };
 const make = ({
-  barF = 120e3, barR = 80e3, spring = 200e3, downforceArea = 3, dragArea = 1, frontShare = 0.45, brakeFront = 0.7, power = 370e3, slipPeak = 0.14, diff = OPEN,
+  barF = 120e3, barR = 80e3, spring = 200e3, downforceArea = 3, dragArea = 1, frontShare = 0.45, brakeFront = 0.7, power = 370e3, slipPeak = 0.14, tyreRate = 340e3, diff = OPEN,
 }: Spec = {}): CarModel => {
   const axle = (k: number, rollCenter: number): AxleModel =>
     ({ rollCenter, motionRatio: 1.4, barTravel: 0.6, spring: (x) => spring * x, bar: (x) => k * x,
@@ -30,7 +32,7 @@ const make = ({
     drive: { push: (v) => (power * EFFICIENCY) / v, gearAt: () => ({ gear: 1, rpm: 6000 }), wheelRadius: 0.35, engineBrake: 1000, diff },
     axle: { f: axle(barF, 0.05), r: axle(barR, 0.08) },
     tyre: {
-      gripX: circle, gripY: circle, verticalRate: 340e3, verticalDamping: 0,
+      gripX: circle, gripY: circle, verticalRate: tyreRate, verticalDamping: 0,
       slip: (use) => Math.sign(use) * slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1))),
       grab: (angle) => (slipPeak > 0 ? 1 - (1 - Math.min(angle / slipPeak, 1)) ** 3 : 1),
       slipRatio: 0.1,
@@ -53,50 +55,55 @@ const everyFrame = (see: (f: Frame, car: CarModel, pace: number) => void) => {
 /*
  * 手算一个弯中状态：半径 50 m，车速² = 600（88 km/h），不加速不减速。
  *   横向加速度 = 600 ÷ 50 = 12 m/s²
- * 侧倾：
- *   车轮处弹簧刚度 = 200000 ÷ 1.4² = 102041 N/m，换成侧倾刚度 ½ × 102041 × 1.7² = 147449 N·m/rad
+ * 侧倾刚度（N·m/rad）：
+ *   车轮处弹簧刚度 = 200000 ÷ 1.4² = 102041 N/m，换成侧倾刚度 ½ × 102041 × 1.7² = 147449
  *   加上防倾杆 2 × k × 0.6²：前 147449 + 86400 = 233849，后 147449 + 57600 = 205049
- *   重心到侧倾轴 = 0.43 −（0.05 × 0.48 + 0.08 × 0.52）= 0.3644 m
- *   侧倾角 = 1400 × 12 × 0.3644 ÷（438898 − 1400 × 9.81 × 0.3644）= 6121.9 ÷ 433893 = 0.014109 rad
+ *   轮胎 ½ × 340000 × 1.7² = 491300，和悬挂串联：前 233849 × 491300 ÷ 725149 = 158436，后 144670
+ * 侧倾角：
+ *   重心到侧倾轴 = 0.43 −（0.05 × 0.48 + 0.08 × 0.52）= 0.3644 m，离心力的力矩 1400 × 12 × 0.3644 = 6121.9 N·m
+ *   沿摆臂直接传给轮胎的力矩 前 672 × 12 × 0.05 = 403.2，后 728 × 12 × 0.08 = 698.9。它不压弹簧，但也压扁轮胎，
+ *   让车身多倾：158436 × 403.2 ÷ 491300 + 144670 × 698.9 ÷ 491300 = 335.8 N·m
+ *   侧倾角 =（6121.9 + 335.8）÷（303106 − 1400 × 9.81 × 0.3644）= 6457.7 ÷ 298101 = 0.021663 rad
  * 载荷：
- *   转移 前 =（233849 × 0.014109 + 672 × 12 × 0.05）÷ 1.7 = 2178.0 N，后 =（205049 × 0.014109 + 728 × 12 × 0.08）÷ 1.7 = 2112.9 N
+ *   悬挂的力矩 前 158436 ×（0.021663 − 403.2 ÷ 491300）= 3302.2，后 144670 ×（0.021663 − 698.9 ÷ 491300）= 2928.2
+ *   转移 前 =（3302.2 + 403.2）÷ 1.7 = 2179.6 N，后 =（2928.2 + 698.9）÷ 1.7 = 2133.6 N
  *   下压力 = 0.5 × 1.225 × 3 × 600 = 1102.5 N，前 45%
  *   轴荷 前 = 672 × 9.81 + 496.1 = 7088.4 N，后 = 728 × 9.81 + 606.4 = 7748.1 N
- *   四轮 = 1366.2 / 5722.2 / 1761.1 / 5987.0 N
- * 圆的大小 = 1.5 ×（1 − 0.14 ×（载荷 ÷ 3433 − 1））× 载荷 = 2222.0 / 7782.1 / 2821.8 / 8045.1 N
+ *   四轮 = 1364.6 / 5723.8 / 1740.5 / 6007.6 N
+ * 圆的大小 = 1.5 ×（1 − 0.14 ×（载荷 ÷ 3433 − 1））× 载荷 = 2219.6 / 7783.7 / 2790.9 / 8065.2 N
  * 侧向：车身匀速转动，所以前后按重量分，前 1400 × 12 × 0.48 = 8064 N，后 8736 N
- *   前轴用掉 8064 ÷（2222.0 + 7782.1）= 0.80607
- *   前轮侧偏角 = 0.14 ×（1 − ∛(1 − 0.80607)）= 0.058964 rad，拖拽 = 8064 × sin 0.058964 = 475.21 N
+ *   前轴用掉 8064 ÷（2219.6 + 7783.7）= 0.80614
+ *   前轮侧偏角 = 0.14 ×（1 − ∛(1 − 0.80614)）= 0.058974 rad，拖拽 = 8064 × sin 0.058974 = 475.29 N
  * 纵向：后轮要抵消空气阻力 0.5 × 1.225 × 1 × 600 = 367.5 N，加上前后轮的侧偏拖拽。后轮的拖拽又取决于后轮出多少力，反复代入：
- *   先当后轮没有拖拽，左右各（367.5 + 475.21）÷ 2 …… 代到不再变化，后轮拖拽 = 522.52 N，左右各 682.62 N
- *   剩下的侧向能力 √(圆² − 682.62²)：后内 2738.0，后外 8016.1 N
- *   后轴用掉 8736 ÷（2738.0 + 8016.1）= 0.81235，侧偏角 0.059848 rad，8736 × sin 0.059848 = 522.52 N，对上了
+ *   先当后轮没有拖拽，左右各（367.5 + 475.29）÷ 2 …… 代到不再变化，后轮拖拽 = 523.63 N，左右各 683.21 N
+ *   剩下的侧向能力 √(圆² − 683.21²)：后内 2706.0，后外 8036.3 N
+ *   后轴用掉 8736 ÷（2706.0 + 8036.3）= 0.81324，侧偏角 0.059975 rad，8736 × sin 0.059975 = 523.63 N，对上了
  */
 test("和手算的弯中状态一致", () => {
   const t = tyresOf(A)({ curvature: 1 / 50, curvatureRate: 0, v2: 600, ax: 0 });
   const near = (got: number[], want: number[], digits: number) => got.forEach((x, i) => expect(x).toBeCloseTo(want[i], digits));
-  expect(t.ay).toBeCloseTo(12, 9); expect(t.roll).toBeCloseTo(0.014109, 6);
-  near(t.load, [1366.2, 5722.2, 1761.1, 5987.0], 0);
-  near(t.gripX, [2222.0, 7782.1, 2821.8, 8045.1], 0);
+  expect(t.ay).toBeCloseTo(12, 9); expect(t.roll).toBeCloseTo(0.021663, 6);
+  near(t.load, [1364.6, 5723.8, 1740.5, 6007.6], 0);
+  near(t.gripX, [2219.6, 7783.7, 2790.9, 8065.2], 0);
   const { fx, fy, room, slip, drag } = t.now;
-  near(fx, [0, 0, 682.62, 682.62], 2);
+  near(fx, [0, 0, 683.21, 683.21], 2);
   near([fy.f, fy.r], [8064, 8736], 6);
-  near([fy.f / room.f, fy.r / room.r], [0.80607, 0.81235], 5);
-  near([slip.f, slip.r], [0.058964, 0.059848], 6);
-  expect(drag).toBeCloseTo(367.5 + 475.21 + 522.52, 1);
+  near([fy.f / room.f, fy.r / room.r], [0.80614, 0.81324], 5);
+  near([slip.f, slip.r], [0.058974, 0.059975], 6);
+  expect(drag).toBeCloseTo(367.5 + 475.29 + 523.63, 1);
 });
 
 describe("稳定过弯", () => {
   /*
    * 参考值来自改写前的 limit(car, "mid", 0)：每根轴一个圆，没有下压力和阻力。
-   * 关掉侧偏拖拽后没有任何纵向力，两种算法是同一件事，所以应当完全相同。
+   * 关掉侧偏拖拽后没有任何纵向力；旧算法里轮胎压不扁，所以这里把轮胎调到极硬。两种算法是同一件事，应当完全相同。
    */
   test.each([
     ["默认", {}, 1.392465, [816.83, 5775.49, 1165.61, 5976.07], "r"],
     ["前杆硬", { barF: 230e3 }, 1.370355, [569.10, 6023.22, 1498.08, 5643.60], "f"],
     ["后杆硬", { barR: 160e3 }, 1.373723, [1105.64, 5486.68, 948.02, 6193.66], "r"],
   ] as [string, Spec, number, number[], "f" | "r"][])("关掉侧偏拖拽后，和旧算法的弯中极限一致：%s", (_, spec, g, loads, first) => {
-    const car = make({ ...spec, ...still, slipPeak: 0 }), tyres = tyresOf(car), v2 = steadyLimit2(car, tyres, 1 / 40);
+    const car = make({ ...spec, ...still, slipPeak: 0, tyreRate: 1e12 }), tyres = tyresOf(car), v2 = steadyLimit2(car, tyres, 1 / 40);
     const t = tyres({ curvature: 1 / 40, curvatureRate: 0, v2, ax: 0 });
     // 求极限算到车速平方的十万分之一
     expect(Math.abs(t.ay / G / g - 1)).toBeLessThan(1.5e-5);
@@ -295,8 +302,8 @@ describe("极限车速和回放", () => {
       const { frames } = drive(car, c, 1), engine = car.drive.push;
       const free = frames.filter((f) => Math.min(f.margin.f.factor, f.margin.r.factor) > 1.005 && total(f, "fx") < 0.98 * engine(f.speed)
         && f.ax < 0.97 * unwound(c, f.s) * fullThrottle(car, f.speed ** 2) - 0.02);
-      // 允许个别点：开始刹车、刚进和刚出弯心的那一两个点
-      expect(free.length).toBeLessThanOrEqual(4);
+      // 允许个别点：开始刹车、刚进和刚出弯心的那几个点。方向的快慢在这里突然改变，车速要迁就后面那一段
+      expect(free.length).toBeLessThanOrEqual(5);
     }
   });
   test("出弯时，方向回掉几成，油门就给几成；四个圆和发动机不允许时给得更少。换弹簧和防倾杆不改变这把尺子", () => {

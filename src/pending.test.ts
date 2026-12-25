@@ -8,9 +8,6 @@ import { benchOf, measure, solve } from "./assembly/index.ts";
  * 清单空了，这个文件就是验收：每个滑块都有作用，每一项都有文字、预设和试验台。
  */
 const TODO = [
-  // 过弯
-  "滑块没有作用：camber.f", "滑块没有作用：camber.r", "滑块没有作用：toe.f", "滑块没有作用：toe.r",
-
   // 零件：底盘和传动
   "没有试验台：damper", "没有台架：damper",
   "没有试验台：diff", "没有台架：diff",

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assess, bump, dampingSweep, G, PHASES, rates, type BumpCase, type BumpRun, type CarModel } from "../engine/index.ts";
+import { assess, bump, dampingSweep, downforce, G, PHASES, rates, type BumpCase, type BumpRun, type CarModel } from "../engine/index.ts";
 import { BUMPS, DEFAULT_SETUP, GT3, type BumpId, type Setup } from "../library/index.ts";
 import { buildCar, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
@@ -98,6 +98,7 @@ describe("玩家看到的结论", () => {
   test("开始时已经被下压力压低：车速越快压得越低，两种情形都没有碰到地面", () => {
     const [slow, fast] = [KERB, ROUGH].map((b) => bump(CAR, b).frames[0]), high = GT3.body.value.mass * G;
     expect(slow.ride.f).toBeLessThan(0.06); expect(fast.ride.f).toBeLessThan(slow.ride.f); expect(fast.ride.f).toBeGreaterThan(0);
-    for (const f of [slow, fast]) expect(f.wheels.reduce((n, w) => n + w.load, 0)).toBeCloseTo(high + 0.5 * 1.225 * 3.2 * f.speed ** 2, 2);
+    // 两个模型各自停稳，算出的下压力要相同：都取车身被压低以后的高度
+    for (const f of [slow, fast]) { const air = downforce(CAR, f.speed); expect(f.wheels.reduce((n, w) => n + w.load, 0)).toBeCloseTo(high + air.f + air.r, 2); }
   });
 });

@@ -28,7 +28,9 @@ test("过弯和过颠簸的每一帧都满足同一条几何关系", () => {
 test("过弯：车身往外倾时，外侧车轮的外倾角被扳直，内侧车轮往弯内倒得更少；防倾杆和弹簧读到的变形和侧倾一致", () => {
   const f = sampleAt(drive(A, { radius: 55, angle: 90, ease: 39 }), 100), [inner, outer] = f.wheels, still = 3 * DEG;
   expect(f.roll).toBeGreaterThan(0); expect(outer.lean).toBeLessThan(still); expect(inner.lean).toBeLessThan(-still);
-  expect(partMotion(A, f, "f").bar).toBeCloseTo(f.roll * 0.6, 9); expect(partMotion(A, f, "f").spring).toBeGreaterThan(partMotion(A, f, "r").damper);
+  // 防倾杆只读到悬挂的那一份侧倾，轮胎压扁带来的那一份不经过它
+  const squash = (outer.rise - inner.rise) / A.body.track;
+  expect(squash).toBeLessThan(0); expect(partMotion(A, f, "f").bar).toBeCloseTo((f.roll + squash) * 0.6, 9); expect(partMotion(A, f, "f").spring).toBeGreaterThan(partMotion(A, f, "r").damper);
 });
 
 describe("过颠簸", () => {
