@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { BalanceCell } from "../engine/index.ts";
 import { DEFAULT_SETUP, VERDICT } from "../library/index.ts";
-import { bumpLine, cellWords, cornerLine, num, shiftOf, sourceLine } from "./words.ts";
+import { bumpLine, cellWords, cornerLine, figureLine, num, shiftOf, sourceLine } from "./words.ts";
 
 test("空转不说成车尾甩出去，抱死说明是哪根轴，侧滑和中性不另加原因", () => {
   expect(cellWords({ verdict: "oversteer", reason: "spin" })).toBe("后轮空转");
@@ -37,3 +37,9 @@ test("变化来自别的项、来自好几项，都说出来", () => {
   expect(sourceLine("arb", { ...s, "spring.f": 200 })).toBe("防倾杆、自然频率都改了，这是合起来的结果");
 });
 test("负数用减号，不写负零", () => expect([num(-0.2), num(-1.25, 1), num(3), num(Infinity, 1)]).toEqual(["0", "−1.3", "3", "到不了"]));
+test("平衡几乎不变时，标题说变得最多的那个数字", () => {
+  expect(figureLine([{ id: "topSpeed", a: 274.18, b: 230 }, { id: "accel.50", a: 1.5, b: 1.49 }])).toBe("最高车速 274\u00a0→\u00a0230\u00a0km/h");
+  expect(figureLine([{ id: "accel", a: 6.25, b: Infinity }, { id: "topSpeed", a: 274, b: 190 }])).toBe("100–200 km/h 6.25\u00a0→\u00a0到不了");
+  expect(figureLine([{ id: "airborne", a: 0, b: 48.7 }, { id: "settle", a: 0.57, b: 2.6 }])).toBe("压上路肩时，离地 0\u00a0→\u00a049\u00a0ms");
+  expect(figureLine([{ id: "topSpeed", a: 274, b: 275 }])).toBeUndefined(); expect(figureLine([{ id: "airborne", a: 0, b: 0 }])).toBeUndefined(); expect(figureLine([])).toBeUndefined();
+});

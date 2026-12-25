@@ -22,10 +22,11 @@ export const wing = (spec: WingSpec): Part<"wing"> => ({
       tag: { title: `${end}下压力 ${percent}%` },
       load: { label: "车速", unit: "km/h", min: 50, max: 300, step: 5, start: 200 },
       manual: (kmh) => kmh / KMH,
+      hint: { manual: "箭头越长力越大。往下是把车压住的力，往后是拖慢车的力，两种箭头用同一把尺子。", follow: "车速取自回放里的此刻，和回放同步。" },
       curves: [{ name: `${end}轴下压力`, law: down }, { name: "整车阻力", law: drag }],
       chart: {
         title: "车速翻倍，下压力变成四倍", caption: "车速（km/h），纵轴为力（kg）",
-        x: { max: 300, tick: 100, unit: "km/h", scale: KMH }, y: { max: 1200, tick: 300, unit: "kg", scale: 1 / G },
+        x: { max: 300, tick: 100, unit: "km/h", scale: KMH }, y: { name: `${end}轴下压力`, max: 1200, tick: 300, unit: "kg", scale: 1 / G },
       },
       facts: [
         { name: `100 km/h 时${end}轴下压力`, value: kg(down(100 / KMH)) },

@@ -14,7 +14,12 @@ export interface RigProps<K extends PartId> {
   item?: string;
   /** 变形的画面放大倍数。只有 PartView.magnified 为真的零件才需要用它 */
   magnify: number;
+  /** 另一套台架的设定。变速箱靠它知道哪一挡改过 */
+  other?: Setting<K>;
 }
+
+/** 台架上的小字，是网页文字，不画进三维画面。跟着读数走的内容或位置写成函数，每帧调用 */
+export interface RigLabel { text: string | ((now: Reading) => string); /** 相对台架 */ at: P3 | ((now: Reading) => P3) }
 
 /** 一个零件在试验台上的样子 */
 export interface PartView<K extends PartId> {
@@ -27,9 +32,13 @@ export interface PartView<K extends PartId> {
   place: { a: P3; b: P3 };
   /** 上下排的零件（差速器、变速箱）在扁的画面里会很小，那时改成左右排，用这两个位置 */
   beside?: { a: P3; b: P3 };
+  /** 画面的宽是高的几倍以上才改成左右排，默认 1.15。本身就宽的台架写大一些 */
+  flat?: number;
+  /** 箭头最长时会伸到的点（相对台架）。取景时留出来，加载拖到头也不出画面 */
+  room?: P3[];
   tag: { a: P3; b: P3 };
-  /** 台架上固定的小字，两套台架各写一份 */
-  labels?: { text: string; at: P3 }[];
+  /** 台架上的小字，两套台架各写一份。内容和设定有关时写成函数 */
+  labels?: RigLabel[] | ((p: Pick<RigProps<K>, "axle" | "setting" | "item" | "other">) => RigLabel[]);
   /** 画面上不是真实大小或快慢的地方，用一句话说明。变形放大的倍数由试验台自己写，不用在这里重复 */
   caveat?: string;
 }
