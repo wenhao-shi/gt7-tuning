@@ -1,6 +1,6 @@
 import type { Axle, AxleModel, CarModel, Law } from "../engine/index.ts";
 import { GT3, type Setup } from "../library/index.ts";
-import { antiRollBar, ballast, brake, coilSpring, damper, differential, engine, gearbox, tyre, wing, type Bench, type Part, type PartId, type PartTypes, type Setting } from "../parts/index.ts";
+import { antiRollBar, ballast, brake, coilSpring, damper, differential, engine, gearbox, tyre, wing, type Bench, type Load, type Part, type PartId, type PartTypes, type Setting } from "../parts/index.ts";
 import { loaded } from "./ballast.ts";
 import { cgRise, geometryOf } from "./geometry.ts";
 import { MOTION_RATIO } from "./linkage.ts";
@@ -12,6 +12,9 @@ export const PARTS: { [K in PartId]: Part<K> } = {
   gearbox: gearbox(GT3.gearbox.value), engine: engine(GT3.engine.value), ballast: ballast(GT3.ballast.value),
 };
 
+/** 试验台上压着配重的车：参考车，用的就是装车时的 loaded */
+const CARRIER = { mass: GT3.body.value.mass, wheelbase: GT3.body.value.wheelbase, frontShare: (l: Load) => loaded(GT3.body.value, l).frontWeight };
+
 /** 从一整套调校里取出每个零件的设定。唯一知道哪个滑块属于哪个零件的地方 */
 const PICK: { [K in PartId]: (s: Setup, a: Axle) => Setting<K> } = {
   arb: (s, a) => s[`arb.${a}`], spring: (s, a) => s[`spring.${a}`],
@@ -21,7 +24,7 @@ const PICK: { [K in PartId]: (s: Setup, a: Axle) => Setting<K> } = {
   wing: (s) => ({ front: s["aero.f"], rear: s["aero.r"] }), brake: (s) => s["brake.front"],
   gearbox: (s) => ({ top: s["gear.top"], ratios: ([1, 2, 3, 4, 5, 6] as const).map((n) => s[`gear.${n}`]), engine: model("engine", s) }),
   engine: (s) => ({ output: s["power.output"], restrictor: s["power.restrictor"] }),
-  ballast: (s) => ({ mass: s["ballast.mass"], position: s["ballast.position"] }),
+  ballast: (s) => ({ mass: s["ballast.mass"], position: s["ballast.position"], car: CARRIER }),
 };
 export const settingOf = <K extends PartId>(id: K, s: Setup, axle: Axle): Setting<K> => PICK[id](s, axle);
 /** 这套设定下，某个零件放上试验台是什么样 */

@@ -20,13 +20,6 @@ const TODO = [
   "没有试验台：diff", "没有台架：diff",
   "没有试验台：gearbox", "没有台架：gearbox",
 
-  // 零件：其余
-  "没有试验台：tyre", "没有台架：tyre",
-  "没有试验台：wing", "没有台架：wing",
-  "没有试验台：brake", "没有台架：brake",
-  "没有试验台：engine", "没有台架：engine",
-  "没有试验台：ballast", "没有台架：ballast",
-
   // 文字和预设
   ...["ride", "damping", "camber", "toe", "diff", "aero", "brake", "gears", "power", "ballast"].flatMap((i) => [`没有文字：${i}`, `没有预设：${i}`]),
 ];
