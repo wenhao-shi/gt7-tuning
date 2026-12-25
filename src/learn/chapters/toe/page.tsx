@@ -1,3 +1,4 @@
+import { BOOK } from "../../book.ts";
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Sec, Step } from "../../kit/Prose.tsx";
@@ -7,6 +8,9 @@ const { m, d, q, quote, V, Eq, R, P, Figure, Experiment } = kit("toe");
 
 /** 每个实验背后正在跑的代码 */
 const PAIR = codeOf("learn/chapters/toe/pair.ts", "bite", "each", "gain", "rear"), BACK = codeOf("learn/chapters/toe/back.ts", "settled", "back");
+
+/** 讲过渡过程的那一章。书里有它就给链接，还没有就只说名字 */
+const later = BOOK.pages.find((p) => String(p.id) === "transient"), Moving = () => (later ? <a className="ref" href={`#${later.id}`}>讲过渡过程的那一章</a> : <>讲过渡过程的那一章</>);
 
 export default function Toe() {
   return (
@@ -103,8 +107,9 @@ export default function Toe() {
           <tr><th scope="row">载荷还没搬</th><td><V id="tOut" /></td><td><V id="t0" /></td><td><V id="tIn" /></td></tr>
           <tr><th scope="row">载荷搬完</th><td><V id="tOutLate" /></td><td><V id="t0Late" /></td><td><V id="tInLate" /></td></tr>
         </tbody></table>
-        <p>第一行，内束外束一样，都亏一点点，这就是 <R eq="gain" /> 的第二项。第二行，外束让压得重的外侧前轮少斜，力反而更小。<strong>在这个模型里，前轮外束从头到尾都没有让车头更灵。</strong>在<R fig="back" /> 里拖前束角也看得到：前轮外束，回正的力矩变大，车更稳；前轮内束，力矩几乎没了，车更敏感。</p>
-        <p>这和流行的说法相反，实验室里讲束角的文字也是照流行的说法写的。我们不能就此说它错了。算的时候有三件事没有放进去：弯很急时，内侧前轮走的圆更小，本来就该多转一点，外束正好补上；转向的杆件会让，左右让得不一样；车手的手感来自方向盘上的力，不是来自侧向力。能说的是：<strong>“轮胎早就绷着”这个理由不成立，要相信外束更灵，得靠别的理由，或者自己试。</strong></p>
+        <p>第一行，内束外束一样，都亏一点点，这就是 <R eq="gain" /> 的第二项。第二行，外束让压得重的外侧前轮少斜，力反而更小。<strong>方向打得一样多，前轮外束不会让车头更灵，还略钝一点。</strong>在<R fig="back" /> 里拖前束角也看得到：前轮外束，回正的力矩变大，车更稳；前轮内束，力矩几乎没了，车更敏感。</p>
+        <p>可是流行的说法是“前轮外束，入弯更灵”。它问的是另一件事：<strong>过同一个弯。</strong>外束让前轴变软了一点，车手要多打一点方向才拐得过去。载荷还没搬的时候，外束几乎不亏，多打的这一点方向就让前轮第一下的力更大，<strong>车头早一点点到位</strong>。两句话都对，前一句比的是同样的方向，后一句比的是同样的弯。早多少，要按时间一步一步算，那是<Moving />的事；答案是很少，半度也只早百分之几秒。</p>
+        <p>所以常听到的理由“轮胎早就绷着”不成立，外束早到位靠的是方向多打了一点。还有三件事这里没有算：弯很急时，内侧前轮走的圆更小，本来就该多转一点，外束正好补上；转向的杆件会让，左右让得不一样；车手的手感来自方向盘上的力，不是来自侧向力。</p>
       </Sec>
 
       <Sec title="实验室为什么永远看不见">
@@ -123,7 +128,7 @@ export default function Toe() {
         </tbody></table>
         <ul>
           <li><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意随时救车尾。</li>
-          <li><strong>前轮从零开始</strong>。我们的估算说外束更稳、内束更敏感，流行的说法正相反。两边各试 0.2°，相信你试出来的。</li>
+          <li><strong>前轮从零开始</strong>。方向打得一样多，外束略钝、更稳，内束更敏感；过同一个弯，外束要多打一点方向，车头早一点点到位。两样都很小，两边各试 0.2°，相信你试出来的。</li>
           <li><strong>弯中推头或者甩尾，不要找它</strong>。到了极限它就没有了，去调防倾杆、弹簧和空力。</li>
           <li><strong>一次动 0.1°，不要动 0.01°</strong>。最管用的时候，0.01° 也只换来 <V id="hairN" />。</li>
         </ul>
@@ -133,7 +138,7 @@ export default function Toe() {
 
       <Sec title="还欠什么">
         <ul>
-          <li>这一页只算了两个时刻：还没搬，和搬完。中间要多久，车头转起来以后又怎样，要等讲过渡过程的一章。</li>
+          <li>这一页只算了两个时刻：还没搬，和搬完。中间要多久，车头转起来以后又怎样，留给<Moving />。</li>
           <li>杆件和衬套会让。如果左右让得一样，它和束角一样会抵消；刹车和加油时让得不一样，后轮就自己转了方向。实验室没有算。</li>
         </ul>
         <p>留给以后查问题用的一句话：<strong>没到极限就不稳，找束角；到了极限才先滑一头，找别处。</strong></p>
