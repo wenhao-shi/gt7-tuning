@@ -14,7 +14,7 @@ checkChapter("arb", {
   said: {
     kwF: "164 N/mm", kwR: "90 N/mm", KsF: "237", KsR: "130", springOnly: "0.646", fourth: "46%", upright: "11.3", tubeOnly: "263 N/mm", bladeFlat: "152 N/mm",
     soft: "96 N/mm", hard: "228 N/mm", times: "2.37", solid: "30.7 mm", heavier: "2.1", shear: "43 MPa", e: "0.62 m", half: "0.85 m", endF: "120 N/mm", squared: "0.53",
-    atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%",
+    atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%", lamSoft: "0.63", lamHard: "0.64", stiffer: "31%",
   },
   given: ["GT7", "90°", "0°", "D1", "D3", "D4", "D6", "1 弧度"],
   done: { whole: { lam: 0.51 }, arb: { step: 6, bars: SWING } },
