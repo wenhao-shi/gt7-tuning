@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import { balanceTable, buildPath, drive, PHASES, straight, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
 import { mark } from "../../kit/Experiment.tsx";
@@ -10,6 +11,8 @@ import { abrupt, habit, throttle } from "./driver.ts";
 import { AWAY, cornerOf, hook, lap, road, sprint, strain, TRACK, type Foot } from "./lap.ts";
 import { axles, BETTER, carOf, carry, cellsOf, change, column, corner as only, ends, FAST_IN, FAST_MID, LIGHT, lapOf, lost, MOVES, pair, predict, RECIPE, saved, SLOW_IN, solution, trial, WAYS, worth, type Set } from "./model.ts";
 import { GOOD, mainStraight } from "./numbers.ts";
+import { fresh, useLearn } from "../../state.ts";
+import { AERO, BAR, reach, sections, square, Where, widths } from "./figures.tsx";
 import { start } from "./start.ts";
 
 checkChapter("choose", {
@@ -22,7 +25,7 @@ checkChapter("choose", {
     brake0: "+1.7", brake1: "+2.2", brake2: "+2.1", rear0: "−1.5", rear1: "−0.9", rear2: "−0.7", gas0: "−2.5", gas1: "−2.1", gas2: "−2.0", rush0: "+4.4", rush1: "+2.7", rush2: "+2.4", bar0: "+0.8", bar1: "+0.7", bar2: "+0.7", mid0: "+0.1", mid1: "+0.7", mid2: "+0.8",
     lightB0: "+24.9%", lightB3: "+26.4%", lightB6: "+41.1%", lightB7: "+4.5%", looseB7: "+7.5%", goodB7: "+4.1%", recipeHome: "快 133 毫秒", recipeAway: "慢 80 毫秒", looseAway: "慢 107 毫秒", backAway: "快 27 毫秒", goodT: "快 172 毫秒", goodLeast: "快 76 毫秒", tightDiff: "快 90 毫秒",
   },
-  given: ["90°", "150 m", "180 m", "800 m", "0.1 秒", "10 毫秒", "1%", "1 km/h", "0.1 g", "+10%", "+1 档", "−2%", "70% → 68%", "从 70% 退到 63%", "前轴制动力 68%", "36 → 5", "加速灵敏度 5", "0.15 秒", "减到 66%", "D2", "D6", "从 36 减到 30", "减到 5", "前轴制动力 60%", "65% 上下", "1.5°", "10%", "GT7"],
+  given: ["中速 2", "高速 2", "90°", "150 m", "180 m", "800 m", "0.1 秒", "10 毫秒", "1%", "1 km/h", "0.1 g", "+10%", "+1 档", "−2%", "70% → 68%", "从 70% 退到 63%", "前轴制动力 68%", "36 → 5", "加速灵敏度 5", "0.15 秒", "减到 66%", "D2", "D6", "从 36 减到 30", "减到 5", "前轴制动力 60%", "65% 上下", "1.5°", "10%", "GT7"],
   done: { choose: { aero: 130, bar: 6, tries: [GOOD], set: GOOD, bet: 32 } },
 });
 
@@ -232,4 +235,30 @@ describe("先动哪一个：假设的数错了会怎样", () => {
   });
   test("加速灵敏度减到 5，尽力给油的车手在十九种假设下也都快", () => { for (const { by } of each) expect(lostIf(by, { "diff.accel": 5 }, "ref", TRACK, "limit")).toBeLessThan(-60); });
   test("原始设定就是默认设定", () => { for (const [k, v] of Object.entries(start.set)) expect(v).toBe(DEFAULT_SETUP[k as keyof typeof DEFAULT_SETUP]); });
+});
+
+describe("先动哪一个：图", () => {
+  const ms = (what: keyof typeof BETTER) => worth(ref, what).parts.map((p) => p.corner + p.straight);
+  test("赛道图：一段接一段，正好一圈；最宽的带子就是写着的毫秒最多的那一段，宽窄按比例，三个按钮都是", () => {
+    for (const track of [TRACK, AWAY]) { const all = sections(track); expect(all[0]!.from).toBe(0); all.slice(1).forEach((p, i) => expect(p.from).toBe(all[i]!.to)); expect(all.at(-1)!.to).toBe(road(track).at.length); expect(new Set(all.map((p) => p.name)).size).toBe(track.length); }
+    for (const [what, most] of [["grip", "高速 2"], ["power", "中速 2"], ["drag", "中速 2"]] as const) { const by = ms(what), wide = widths(by, 10); expect(sections(TRACK)[wide.indexOf(Math.max(...wide))]!.name).toBe(most); expect(Math.max(...wide)).toBe(10); by.forEach((x, i) => expect(wide[i]! / 10).toBeCloseTo(x / Math.max(...by), 9)); }
+    expect(ms("grip")[0]! + ms("grip")[2]!).toBeLessThan(ms("grip")[4]!);
+  });
+  test("赛道图：没猜之前只有路和弯的名字，没有带子，也不念出毫秒", () => {
+    const now = useLearn.getInitialState(), before = { ...now }, map = (guess: Record<string, number>) => { Object.assign(now, fresh(), { guess }); try { return renderToStaticMarkup(<Where />).split("</svg>")[0]!; } finally { Object.assign(now, before); } }, shut = map({}), open = map({ "choose/where": 0 });
+    for (const word of ["毫秒", "band"]) expect(shut.includes(word)).toBe(false);
+    for (const name of ["高速 2", "中速 2", "低速 1", "低速 2", "800 m"]) expect(shut.includes(name)).toBe(true);
+    for (const word of ["高速 2 省 49 毫秒", "band"]) expect(open.includes(word)).toBe(true);
+  });
+  test("每一列都画在平面里，两根轴一格一样长", () => {
+    for (const w of [350, 720, 928]) { const { one, x } = square(w); expect((2 * x) * one).toBeCloseTo(w - 60, 6); expect(x).toBeGreaterThanOrEqual(2.6 - 1e-9); for (const { id } of MOVES) { const c = column(id); expect(Math.abs(c[SLOW_IN]!)).toBeLessThan(x - 0.2); expect(Math.abs(c[FAST_MID]!)).toBeLessThan(2.4); } }
+  });
+  test("两个滑块拖到任何一档，照列加的和完整计算的点都在标了数的格子里", () => {
+    const { x, y } = reach(), b = cellsOf(ref), air = column("aero.r"), rod = column("arb.r"), inside = (a: number, r: number, [u, v]: readonly [number, number]) => { expect([a, r, u > x.min && u < x.max && v > y.min && v < y.max]).toEqual([a, r, true]); };
+    expect([x.ticks[0], x.ticks.at(-1), y.ticks[0], y.ticks.at(-1)]).toEqual([x.min, x.max, y.min, y.max]);
+    for (let a = AERO.min; a <= AERO.max; a += AERO.step) for (let r = BAR.min; r <= BAR.max; r += BAR.step) {
+      const n = (a - 100) / 10, k = r - DEFAULT_SETUP["arb.r"], now = cellsOf(carOf({ "aero.r": a, "arb.r": r }));
+      inside(a, r, [b[SLOW_IN]! + n * air[SLOW_IN]! + k * rod[SLOW_IN]!, b[FAST_MID]! + n * air[FAST_MID]! + k * rod[FAST_MID]!]); inside(a, r, [b[SLOW_IN]! + n * air[SLOW_IN]!, b[FAST_MID]! + n * air[FAST_MID]!]); inside(a, r, [now[SLOW_IN]!, now[FAST_MID]!]);
+    }
+  });
 });

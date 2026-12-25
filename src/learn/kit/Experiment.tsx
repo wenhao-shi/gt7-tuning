@@ -50,7 +50,7 @@ function Try({ id, reach }: { id: string; reach: Reach }) {
  * 一个实验：先猜，再动手，过一个要想一想的检查，最后解释为什么。
  * 没猜之前图照样看得清，只是滑块和读数收着，原来的位置写明怎么打开；检查没过之前不给解释。
  */
-export function Experiment({ id, ask, options, right, given, task, children, why, code }: {
+export function Experiment({ id, ask, options, right, given, task, gate = "猜一个，滑块和读数就出来。", children, why, code }: {
   id: string;
   /** 先猜什么 */
   ask: ReactNode; options: string[]; right: number;
@@ -58,6 +58,8 @@ export function Experiment({ id, ask, options, right, given, task, children, why
   given?: ReactNode;
   /** 要做到什么 */
   task: ReactNode;
+  /** 没猜之前写在门上的一句。没有滑块的实验要说清楚出来的是什么 */
+  gate?: string;
   children: ReactNode;
   /** 过了检查以后的解释 */
   why: ReactNode;
@@ -74,7 +76,7 @@ export function Experiment({ id, ask, options, right, given, task, children, why
         <div>{options.map((o, i) => <button key={i} type="button" aria-pressed={guess === i} disabled={guessed && guess !== i} data-right={(passed && i === right) || undefined} onClick={() => choose(id, i)}>{o}</button>)}</div>
       </fieldset>
       <div className="play" inert={!open}>{children}</div>
-      {!open && <p className="gate">猜一个，滑块和读数就出来。<button type="button" onClick={() => choose(id, SKIP)}>不猜，直接打开</button></p>}
+      {!open && <p className="gate">{gate}<button type="button" onClick={() => choose(id, SKIP)}>不猜，直接打开</button></p>}
       {open && <div className="task"><i>{passed ? "做到了" : "动手"}</i><div>{task}</div></div>}
       {open && !passed && (typeof check === "function" ? <Try id={id} reach={check as Reach} /> : <Fill id={id} sum={check as Sum} />)}
       {passed && <div className="why" role="status"><i>为什么</i><div><p>{guess === right ? "你猜对了。" : guessed ? <>你猜的是“{options[guess]}”，实际是“{options[right]}”。</> : <>先猜的那一题，答案是“{options[right]}”。</>}</p>{why}</div></div>}

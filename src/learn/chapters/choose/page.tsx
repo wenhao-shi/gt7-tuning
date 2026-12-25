@@ -28,9 +28,9 @@ export default function Choose() {
           <li>式子里没有直道的长度，只有 {m`\vvp`}。直道长一倍，{m`\vvp`} 只高一些，省下的时间远不到两倍。</li>
         </Checks>
         <p>拿一条小赛道来算。它是虚构的：三种弯各两个，都转 90°，直道从 150 m 到 800 m。入弯和弯中一直开在极限上，出弯时方向回掉几成就给几成油，跑一圈 <V id="lap" />。路是一米一步算的。切得再细，总时间会差不到 0.1 秒，后面拿来比较的差，动不到 10 毫秒。</p>
-        <Experiment id="where" code={WHERE} ask="整辆车的抓地多 1%，省下的时间落在哪里最多？弯和它后面的直道一起算。" options={["800 m 直道前面的中速弯", "第二个高速弯", "两个低速弯"]} right={1}
-          task={<>先算一个数。最后一个中速弯后面是 800 m 的直道：出弯时车速 <V id="v0" />，那一刻能加 <V id="a" />，刹车前最快 <V id="peak" />。出弯多快 1 km/h，这条直道省几毫秒？</>}
-          why={<><p>手算 <V id="hand" />，完整计算 <V id="full" />。</p><p>图上最多的是第二个高速弯，连同后面的直道 <V id="fast5" />，因为高速弯跑得久。不过这张图只说时间省在哪里。车在哪里更快，时间就在哪里省下，那份车速却常常是前面赚到的。</p><p>常听说“长直道前面的弯最要紧”。800 m 的直道在图上省了 <V id="after6" />，可是只让它前面那个弯的抓地多 1%，别处都不变，再跑一圈，直道上只省 <V id="exit6" />。其余的来自直道尽头：刹得更晚，进弯更快。</p><p>一个弯一个弯地这样重跑，第二个高速弯仍然最值钱，一圈省 <V id="only5" />。800 m 前面的中速弯省 <V id="only6" />，同样的中速弯后面只有 180 m 时省 <V id="only2" />，低速弯只有 <V id="only1" />。所以<strong>先看哪个弯跑得久；差不多久的，再看后面的直道长不长。</strong></p><p>换一样东西再看：功率多 1%，一圈省 <V id="powerAll" />；阻力少 1%，省 <V id="dragAll" />；抓地多 1%，省 <V id="gripAll" />。<strong>这辆车在这条赛道上，瓶颈是抓地。</strong>直道更长，或者车更没力气，次序会变，所以每条赛道都要重新问。</p></>}>
+        <Experiment id="where" code={WHERE} ask="整辆车的抓地多 1%，省下的时间落在哪里最多？弯和它后面的直道一起算。" options={["中速 2，后面是 800 m 直道", "高速 2", "低速 1 加低速 2"]} right={1} gate="猜一个，图上的毫秒就出来。"
+          task={<>先算一个数。中速 2 后面是 800 m 的直道：出弯时车速 <V id="v0" />，那一刻能加 <V id="a" />，刹车前最快 <V id="peak" />。出弯多快 1 km/h，这条直道省几毫秒？</>}
+          why={<><p>手算 <V id="hand" />，完整计算 <V id="full" />。</p><p>图上最多的是高速 2，连同后面的直道 <V id="fast5" />，因为高速弯跑得久。不过这张图只说时间省在哪里。车在哪里更快，时间就在哪里省下，那份车速却常常是前面赚到的。</p><p>常听说“长直道前面的弯最要紧”。800 m 的直道在图上省了 <V id="after6" />，可是只让它前面那个弯的抓地多 1%，别处都不变，再跑一圈，直道上只省 <V id="exit6" />。其余的来自直道尽头：刹得更晚，进弯更快。</p><p>一个弯一个弯地这样重跑，第二个高速弯仍然最值钱，一圈省 <V id="only5" />。800 m 前面的中速弯省 <V id="only6" />，同样的中速弯后面只有 180 m 时省 <V id="only2" />，低速弯只有 <V id="only1" />。所以<strong>先看哪个弯跑得久；差不多久的，再看后面的直道长不长。</strong></p><p>换一样东西再看：功率多 1%，一圈省 <V id="powerAll" />；阻力少 1%，省 <V id="dragAll" />；抓地多 1%，省 <V id="gripAll" />。<strong>这辆车在这条赛道上，瓶颈是抓地。</strong>直道更长，或者车更没力气，次序会变，所以每条赛道都要重新问。</p></>}>
           <Where />
         </Experiment>
       </Sec>
@@ -68,7 +68,7 @@ export default function Choose() {
         <p>完整计算里，平衡每治好一点，三种办法让极限高百分之 <V id="helpPer" />、<V id="shiftPer" /> 和 <V id="weakenPer" />，和式子差得不多。“挪”不到一半，因为这辆车的前轴本来就搬得多：{m`\vlam`} 从 <V id="lam0" /> 走到 <V id="lam1" />，前轴赔的一路都比后轴省的多。</p>
         <p>放到一圈里，却有一件怪事。后下压力加两成，<V id="helpT" />。防倾杆拧到头，高速弯也治到了 <V id="shiftB" />，一圈却几乎没变，<V id="shiftT" />。<strong>因为防倾杆不挑阶段，把九格一起往推头那边推：高速弯赚到的，低速弯和中速弯入弯又还了回去。</strong>只硬一档还赚一点，再往下拧，{m`\vD^2`} 让前轴亏得一档比一档多。</p>
         <p>那么能买到时间的，就是只推该推的格子的滑块。各自单独动一次：</p>
-        <table className="values">
+        <table className="values pushes">
           <thead><tr><th scope="col">只动这一样</th><th scope="col">它推哪几格</th><th scope="col">一圈</th></tr></thead>
           <tbody>
             <tr><th scope="row">前防倾杆硬一档</th><td>九格都往正</td><td><V id="barT" /></td></tr>
@@ -164,16 +164,16 @@ export default function Choose() {
           <li><strong>一次只动一个，动全程的一成</strong>（<R fig="trust" />）。跑一圈，看治好没有，也看另外几格和最高车速付了多少。</li>
           <li><strong>没有反应，不等于没有用。</strong>朝同一个方向再动一成，先别换滑块。加速灵敏度从 36 减到 30，只<V id="diffStep" />：离合片在高速弯里锁死了（<R eq="diff/hold" />），减到它打滑，后面每一成才看得见。前面说的减到 5，就是这样一成一成走到的。</li>
         </ol>
-        <table className="values">
+        <table className="values words">
           <thead><tr><th scope="col">毛病</th><th scope="col">先动</th><th scope="col">代价</th><th scope="col">讲它的</th></tr></thead>
           <tbody>
-            <tr><th scope="row">只在<wbr />带着刹车时</th><td>前轴制动力，<wbr />减速灵敏度</td><td>错在后面<wbr />会掉头</td><td><P id="brake" /><br /><P id="diff" /></td></tr>
-            <tr><th scope="row">越快越明显</th><td>下压力，<wbr />再看车高</td><td>直道慢</td><td><P id="air" /><br /><P id="height" /></td></tr>
-            <tr><th scope="row">每种弯都有</th><td>防倾杆，弹簧</td><td>另一头变差</td><td><P id="arb" /><br /><P id="spring" /></td></tr>
+            <tr><th scope="row">只在<wbr />带着刹车时</th><td>前轴制动力，<wbr />减速灵敏度</td><td>错在后面<wbr />会掉头</td><td><P id="brake" />、<wbr /><P id="diff" /></td></tr>
+            <tr><th scope="row">越快越明显</th><td>下压力，<wbr />再看车高</td><td>直道慢</td><td><P id="air" />、<wbr /><P id="height" /></td></tr>
+            <tr><th scope="row">每种弯都有</th><td>防倾杆，弹簧</td><td>另一头变差</td><td><P id="arb" />、<wbr /><P id="spring" /></td></tr>
             <tr><th scope="row">一给油就有</th><td>晚一点给，<wbr />再动加速灵敏度</td><td>内侧轮空转，<wbr />弯中也会变</td><td><P id="diff" /></td></tr>
             <tr><th scope="row">没到极限<wbr />就不稳</th><td>后轮束角</td><td>直道拖拽</td><td><P id="toe" /></td></tr>
             <tr><th scope="row">只在颠簸<wbr />和路肩上</th><td>减振器</td><td>慢晃和快敲，<wbr />难两全</td><td><P id="damper" /></td></tr>
-            <tr><th scope="row">弯里没事，<wbr />直道慢</th><td>先看转速表，<wbr />再看下压力</td><td>弯里慢</td><td><P id="gearbox" /><br /><P id="air" /></td></tr>
+            <tr><th scope="row">弯里没事，<wbr />直道慢</th><td>先看转速表，<wbr />再看下压力</td><td>弯里慢</td><td><P id="gearbox" />、<wbr /><P id="air" /></td></tr>
           </tbody>
         </table>
       </Sec>
