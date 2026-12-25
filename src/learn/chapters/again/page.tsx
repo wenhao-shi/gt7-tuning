@@ -4,7 +4,7 @@ import { Checks, Code, Sec, Step } from "../../kit/Prose.tsx";
 import { CAUSE } from "../../model/gap.ts";
 import { hands } from "../../state.ts";
 import { nameOf } from "../arb/index.ts";
-import { Cars, Doubts, Eight, Gap, LabLink, Order, Pairs, Retry, Stranger, Swing } from "./figures.tsx";
+import { Cars, Doubts, Eight, Gap, Groups, LabLink, Order, Pairs, Retry, Stranger, Swing } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("again"), arb = hands("arb");
 
@@ -35,7 +35,7 @@ export default function Again() {
           <li>都是几成除以几成，没有单位。</li>
           <li>两根轴的 {m`c`}、{m`d`}、{m`e`} 都一样：平衡不动。要动平衡，必须对两根轴不公平。</li>
           <li>{m`c = d`}：要出的和能出的一起多，极限不变。前后重量不等，车头却不一定先滑，就是这个道理。</li>
-          <li>最早的小模型里，{m`\vef`} 是 <V id="fadeF" />，{m`\ver`} 是 <V id="fadeR" />。{m`1+e`} 总是正的，它只改大小，不改方向。</li>
+          <li>最早的小模型里，{m`\vef`} 是 <V id="fadeF" />，{m`\ver`} 是 <V id="fadeR" />。以后换进来的事，凡是随 {m`\vn`} 变的都要算进 {m`e`}：弯过得慢一点，要推的就少一点；过得快一点，空气就压得重一点。{m`1+e`} 总是正的，它只改大小，不改方向。</li>
         </Checks>
         <p>小模型的五项也就各有了位置。<strong>要出多少</strong>，进 {m`d`}。<strong>压着多少、一共搬多少、前轴分几成</strong>，决定每个轮子压多重，进 {m`c`}。<strong>一个轮子能出多少</strong>，也进 {m`c`}。八件事再不一样，也只能从这里进来。</p>
       </Sec>
@@ -53,7 +53,15 @@ export default function Again() {
         <p>接着把八步连起来走一遍：</p>
         <Figure id="gap" note="从小模型到完整计算。每一格是多算一件事以后平衡变了几个百分点。下面的表是小模型自己算的，和完整计算对照。"><Gap /></Figure>
         <p>起点对得上：八件全关掉，完整计算给出 <V id="off" />，最早的小模型是 <V id="Bfine" />。终点也对得上。两份代码各写各的，中间每一步都差不到零点几个点，所以差别确实都在这八件事里，没有别的。</p>
-        <p><R eq="tilt" />只管小的变化。拿它估算每一步，正负全对，大多数差不到两成。推车和下压力这两步太大，它就估不准了：推车它说 <V id="pushSays" />，实际 <V id="pushBy" />；下压力它说 <V id="airSays" />，实际 <V id="airBy" />。用它定方向，大小交给模型。</p>
+        <p><R eq="tilt" />只管小的变化。拿它估算每一步，正负全对，大多数差不到两成。推车和下压力差得多，因为 {m`e`} 自己也在变：</p>
+        <table className="values"><thead><tr><th scope="col">{m`e`} 怎么取</th><th scope="col">推车</th><th scope="col">下压力</th></tr></thead><tbody>
+          <tr><th scope="row">还用换进来以前的</th><td><V id="pushKept" /></td><td><V id="airKept" /></td></tr>
+          <tr><th scope="row">换进来以后，在起点算</th><td><V id="pushSays" /></td><td><V id="airSays" /></td></tr>
+          <tr><th scope="row">沿着走过的路取平均</th><td><V id="pushAlong" /></td><td><V id="airAlong" /></td></tr>
+          <tr><th scope="row">小模型实际</th><td><V id="pushIs" /></td><td><V id="airIs" /></td></tr>
+        </tbody></table>
+        <p>先看推车。要推的力随 {m`\vn`} 变，{m`\ver`} 就从 <V id="eOld" /> 变成 <V id="eFrom" />，估算近了一大步。剩下的差在半路上：后轴的极限往下走，正好穿过前轴快用满的那一段。那里前轮的侧偏角涨得飞快（<R eq="whole/brush" />），拖住车的力跟着涨，后轮要推的也跟着涨（<R eq="tyre/push" />）。所以 {m`\ver`} 两头是 <V id="eFrom" /> 和 <V id="eTo" />，沿路平均却有 <V id="eMean" />。</p>
+        <p>下压力反过来，是前轴的极限往上走，穿过后轴快用满的那一段。后轮越斜，差速器让内侧多推的那份越小（<R eq="diff/apart" />），前轴要出的力就涨得慢，{m`\vef`} 在起点是负的，过了这一段又几乎是零。沿路的平均要先知道终点，只能用来找原因。所以用<R eq="tilt" />定方向，大小交给模型。</p>
       </Sec>
 
       <Sec title="先算谁，不一样">
@@ -64,9 +72,9 @@ export default function Again() {
           why={<><p>第一项是两轮的路不一样长，让内侧多推。第二项是压得不一样重，让外侧多推，里面是推力乘上左右的差。没有推力，第二项几乎没有；只有推力，还差一口气。前轴快用满时，两项是：</p>
             <table className="values"><thead><tr><th scope="col">先打开</th><th scope="col">路不一样长</th><th scope="col">压得不一样重</th></tr></thead><tbody>
               <tr><th scope="row">只有推车</th><td><V id="path1" /></td><td><V id="weight1" /></td></tr>
-              <tr><th scope="row">再加上轮胎和摆臂</th><td><V id="path2" /></td><td><V id="weight2" /></td></tr>
+              <tr><th scope="row">再加上轮胎</th><td><V id="path2" /></td><td><V id="weight2" /></td></tr>
             </tbody></table>
-            <p>轮胎和摆臂把载荷转移往后轴挪，内侧后轮更轻，左右差得更多。第二项变大，第一项反而变小，这才翻过来。推车加上其中任何一件就够。</p></>}>
+            <p>轮胎一压扁，载荷转移往后轴挪，内侧后轮更轻，左右差得更多。第二项变大，第一项反而变小，这才翻过来。把轮胎换成摆臂也一样，推车加上其中任何一件就够。</p></>}>
           <Order />
         </Experiment>
         <p>那么别的事呢？八件事有四万多种排法，但一步动多少，只看它前面打开了哪些，不看那些事自己的先后。所以每件事只要算一百二十八种情况，就全在里面了。</p>
@@ -112,7 +120,9 @@ export default function Again() {
         <p>读一读右边：<strong>越重、重心越高、越窄的车，防倾杆越管用</strong>，而且高和窄是平方。</p>
         <Experiment id="stranger" code={MODEL} given={<Cars />} ask={<>一辆重一点、高一点、窄一点的轿跑，和参考车一样，前杆调到最软，后杆调到最硬。和参考车比，平衡会……</>} options={["往同一边走，走得更远", "往同一边走，走得更近", "往另一边走"]} right={0}
           task={<>设 {m`\vlam`} 变得一样多，用<R eq="worth" />算出轿跑的平衡变化是参考车的几倍（保留一位小数）。</>}
-          why={<><p><R eq="worth" />说 <V id="worthTimes" /> 倍，最早的小模型算出来 <V id="swingTimesS" /> 倍，完整计算是 <V id="swingTimes" /> 倍。方向对，“更大”也对，大小又多估了。多估的原因和<R fig="retry" />里一样，是没有算进去的牵连。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p></>}>
+          why={<><p><R eq="worth" />说 <V id="worthTimes" /> 倍，最早的小模型算出来 <V id="swingTimesS" /> 倍，完整计算是 <V id="swingTimes" /> 倍。方向对，“更大”也对，大小又多估了。把八件事分三组，在两辆车上各打开一遍：</p>
+            <Groups />
+            <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。倍数变小，主要是因为推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p></>}>
           <Stranger />
         </Experiment>
       </Sec>

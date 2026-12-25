@@ -6,11 +6,13 @@ import { at, engine, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF, TYRE } from "../../model/reference.ts";
 import { EVERY, nameOf, shareOf, simple, STEPS, STOCK, SWING, type Bars } from "../arb/index.ts";
-import { COUPE, fades, full, grown, HARD, ledger, LOADS, rough, stepAfter, TALL, TERMS, tug } from "./model.ts";
+import { COUPE, fades, full, grown, HARD, ledger, LOADS, rough, stepAfter, TALL, TERMS, tug, mean } from "./model.ts";
 
 const real = once(() => full(STOCK)), book = once(() => ledger()), row = (id: CauseId) => book().find((s) => s.id === id)!;
 const guess = once(() => rough()), says = (id: CauseId) => guess().find((r) => r.covers.includes(id))!;
 const start = once(() => { const m = grow(TERMS.slice(0, 1), at()); return { m, n: limits(m) }; });
+/** 推车换进来以后，后轴的极限从 from 走到 to，e 在两头和沿路各是多少 */
+const drive = once(() => { const m = grow(TERMS.slice(0, 5), at()), from = limits(grow(TERMS.slice(0, 4), at())).r, to = limits(m).r; return { from: fades(m, "r", from), to: fades(m, "r", to), mean: mean(m, "r", from, to), old: fades(grow(TERMS.slice(0, 4), at()), "r", from) }; });
 const b = (TYRE.mu0 * TYRE.s) / TYRE.N0;
 /** 完整模型里极限最高的那一对档位 */
 const best = once(() => EVERY.reduce((x, y) => (full(y).limit > full(x).limit ? y : x)));
@@ -22,14 +24,15 @@ const swing = (f: typeof simple | typeof full, car: SimpleCar) => f(SWING, car).
 const worth = (car: SimpleCar) => 8 * b * 1.4 * car.mass * G * (car.cgHeight / car.track) ** 2;
 const frontOnly = (car: SimpleCar) => full({ f: STEPS.f, r: STOCK.r }, car).balance - full({ f: 1, r: STOCK.r }, car).balance;
 const exit = (s: Bars) => pct(solve({ ...DEFAULT_SETUP, "arb.f": s.f, "arb.r": s.r }).table[1].cells.exit.balance);
-const alone = once(() => tug([])), both = once(() => tug([LOADS.squash, LOADS.links]));
+const alone = once(() => tug([])), both = once(() => tug([LOADS.squash]));
 
 export const numbers = {
   realB: () => pct(real().balance), smallB: () => pct(grown(STOCK)), gap: () => num((simple(STOCK).balance - real().balance) * 100, 1),
   off: () => pct(engine(at(), []).balance, 2), Bfine: () => pct(simple(STOCK).balance, 2),
   fadeF: () => num(fades(start().m, "f", start().n.f), 2), fadeR: () => num(fades(start().m, "r", start().n.r), 2), realShare: () => num(real().share, 3),
-  airF: () => pct(row("air").f), airR: () => pct(row("air").r), pushBy: () => pts(row("push").by), diffBy: () => pts(row("diff").by), airBy: () => pts(row("air").by),
-  pushSays: () => pts(says("push").says), airSays: () => pts(says("air").says),
+  airF: () => pct(row("air").f), airR: () => pct(row("air").r), diffBy: () => pts(row("diff").by),
+  pushKept: () => pts(says("push").kept), airKept: () => pts(says("air").kept), pushSays: () => pts(says("push").says), airSays: () => pts(says("air").says), pushAlong: () => pts(says("push").along), airAlong: () => pts(says("air").along), pushIs: () => pts(says("push").is), airIs: () => pts(says("air").is),
+  eOld: () => num(drive().old, 2), eFrom: () => num(drive().from, 2), eTo: () => num(drive().to, 2), eMean: () => num(drive().mean, 2),
   diffAlone: () => pts(stepAfter("diff", [])), leanCamber: () => pts(stepAfter("lean", ["camber"])), leanAlone: () => pts(stepAfter("lean", [])),
   path1: () => num(alone().path, 0, "N"), weight1: () => num(-alone().weight, 0, "N"), path2: () => num(both().path, 0, "N"), weight2: () => num(-both().weight, 0, "N"),
   squashAlone: () => pts(stepAfter("squash", [])), squashAfter: () => pts(stepAfter("squash", ["links"])),

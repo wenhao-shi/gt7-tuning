@@ -6,7 +6,7 @@ import { at, carOf, CAUSES, engine, ladder, type Answer, type At, type CauseId }
 import { grow } from "../../model/grow.ts";
 import { RADIUS, REF } from "../../model/reference.ts";
 import air from "../air/index.ts";
-import arb, { STEPS, withBars, type Bars } from "../arb/index.ts";
+import arb, { STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
 import camber from "../camber/index.ts";
 import diff, { halves, rearAxle } from "../diff/index.ts";
 import links from "../links/index.ts";
@@ -39,20 +39,24 @@ export function ledger(where: At = at()) {
 export const TERMS = [arb.model!, spring.model!, links.model!, camber.model!, push.model!, diff.model!, air.model!, toe.model!];
 export const grown = (b: Bars, car = REF) => balance(limits(grow(TERMS, withBars(b, car))));
 
+type E = (a: "f" | "r", n: number) => number;
 /** 一根轴此刻最多能出多少侧向力 */
 const most = (m: Terms, a: "f" | "r", n: number) => m.demand(a, n) / used(m, n)[a];
-/** [again/tilt] 里的 e：n 每多一成，这根轴能出的力掉几成，要出的力多涨几成 */
+/** [again/tilt] 里的 e：n 每多一成，这根轴能出的力掉几成，要出的力多涨几成。凡是随 n 变的都算在内：左右不均、要推多少、空气压多少 */
 export function fades(m: Terms, a: "f" | "r", n: number) {
   const h = 1e-3, rate = (f: (n: number) => number) => (f(n * (1 + h)) - f(n * (1 - h))) / (2 * h * f(n));
   return rate((x) => m.demand(a, x)) - 1 - rate((x) => most(m, a, x));
 }
-/** 一章一章换进来：每一步由 [again/tilt] 估出来的变化，和小模型真的变化 */
+/** 从 n 走到 to，e 平均是多少。1+e 是“用掉几成”随 n 涨得多快，所以量两头就够了 */
+export const mean = (m: Terms, a: "f" | "r", n: number, to: number) => Math.abs(to / n - 1) < 1e-6 ? fades(m, a, n) : Math.log(used(m, to)[a] / used(m, n)[a]) / Math.log(to / n) - 1;
+/** 一章一章换进来：每一步由 [again/tilt] 估出来的变化，和小模型真的变化（is）。
+ *  e 有三种取法。kept：还用换进来以前的；says：换进来以后，在原来的极限上算；along：沿着极限真正走过的那一段取平均 */
 export function rough(where: At = at()) {
   let m = grow(TERMS.slice(0, 1), where), at0 = limits(m);
   return TERMS.slice(1).map((t, i) => {
     const next = grow(TERMS.slice(0, i + 2), where), now = limits(next);
-    const x = (a: "f" | "r") => { const n = at0[a], c = most(next, a, n) / most(m, a, n) - 1, d = next.demand(a, n) / m.demand(a, n) - 1; return (c - d) / (1 + fades(next, a, n)); };
-    const row = { covers: t.covers, says: x("r") - x("f"), is: balance(now) - balance(at0) };
+    const x = (a: "f" | "r", e: E) => { const n = at0[a], c = most(next, a, n) / most(m, a, n) - 1, d = next.demand(a, n) / m.demand(a, n) - 1; return (c - d) / (1 + e(a, n)); };
+    const by = (e: E) => x("r", e) - x("f", e), row = { covers: t.covers, kept: by((a, n) => fades(m, a, n)), says: by((a, n) => fades(next, a, n)), along: by((a, n) => mean(next, a, n, now[a])), is: balance(now) - balance(at0) };
     m = next; at0 = now; return row;
   });
 }
@@ -77,6 +81,15 @@ export function tug(before: (typeof TERMS)[number][]) {
   return halves(rearAxle(base, where)(n, "f"), RADIUS);
 }
 export const LOADS = { squash: spring.model!, links: links.model! };
+
+/** 八件事分成三组。同一个改动（从 STOCK 到 SWING），每组让平衡多动或者少动多少 */
+export const GROUPS: { name: string; ids: CauseId[] }[] = [{ name: "分载荷和外倾的四件", ids: ["links", "squash", "lean", "camber"] }, { name: "推车和差速器", ids: ["push", "diff"] }, { name: "下压力和束角", ids: ["air", "toe"] }];
+export function grouped(car = REF, order = GROUPS) {
+  const move = (on: readonly CauseId[]) => engine(withBars(SWING, car), on).balance - engine(withBars(STOCK, car), on).balance, on: CauseId[] = [], from = move([]);
+  let last = from;
+  const by = order.map(({ name, ids }) => { on.push(...ids); const now = move(on), row = { name, by: now - last }; last = now; return row; });
+  return { from, by, to: last };
+}
 
 /* ---------- 假设换一换 ---------- */
 const stock = carOf(at()), DEG = Math.PI / 180;

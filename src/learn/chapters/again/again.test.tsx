@@ -4,17 +4,22 @@ import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { BOOK } from "../../book.ts";
 import { mark } from "../../kit/Experiment.tsx";
+import { limits, type Terms } from "../../model/car.ts";
+import { grow } from "../../model/grow.ts";
 import { at, carOf, CAUSES, engine, ladder, type CauseId } from "../../model/gap.ts";
 import { G, RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { checkChapter, reader, render } from "../../testing.tsx";
 import { EVERY, shareOf, simple, STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
+import { rearAxle } from "../diff/index.ts";
+import { pushNeeded, sideLeft, wider } from "../tyre/index.ts";
 import { checks } from "./checks.ts";
-import { COUPE, DOUBTS, ends, extra, fades, full, grown, HARD, ledger, LOADS, pull, rough, SETS, span, stepAfter, TALL, TERMS, tug } from "./model.ts";
+import { COUPE, DOUBTS, ends, extra, fades, full, grouped, GROUPS, grown, HARD, ledger, LOADS, mean, pull, rough, SETS, span, stepAfter, TALL, TERMS, tug } from "./model.ts";
 import { start } from "./start.ts";
 
+type G3 = (typeof GROUPS)[number];
 checkChapter("again", {
   said: {
-    realB: "−2.5%", smallB: "−2.4%", gap: "8.7", off: "+6.19%", Bfine: "+6.20%", fadeF: "0.24", fadeR: "0.08", realShare: "0.558", airF: "+6.7%", airR: "+9.6%", pushBy: "−4.6", diffBy: "−1.7", airBy: "+2.6", pushSays: "−5.6", airSays: "+1.5", diffAlone: "+3.3", leanCamber: "−0.5", leanAlone: "+0.1", path1: "1650 N", weight1: "1346 N", path2: "1388 N", weight2: "1650 N", squashAlone: "−2.3", squashAfter: "−1.5", apartLo: "8.1", apartHi: "9.2", need: "+2.5", needS: "+3.0", slope: "0.83", swingG: "4.9", swingR: "4.9", combos: "42", best: "D6 / D3", bestLimit: "1.47", bestB: "−0.05%", worth: "0.60", worthModel: "0.54", worthTimes: "1.7", swingTimes: "1.4", swingTimesS: "1.6", frontCoupe: "3.2", frontTall: "0.4", tall: "0.62 m", exit: "−19.0%", exitLow: "−21.3%", exitHigh: "−15.9%", slowB: "+2.8%", fastB: "−6.8%",
+    realB: "−2.5%", smallB: "−2.4%", gap: "8.7", off: "+6.19%", Bfine: "+6.20%", fadeF: "0.24", fadeR: "0.08", realShare: "0.558", airF: "+6.7%", airR: "+9.6%", diffBy: "−1.7", pushKept: "−7.6", airKept: "+2.9", pushSays: "−5.6", airSays: "+1.5", pushAlong: "−4.5", airAlong: "+2.8", pushIs: "−4.7", airIs: "+2.6", eOld: "0.10", eFrom: "0.48", eTo: "0.43", eMean: "0.84", diffAlone: "+3.3", leanCamber: "−0.5", leanAlone: "+0.1", path1: "1650 N", weight1: "1346 N", path2: "1485 N", weight2: "1538 N", squashAlone: "−2.3", squashAfter: "−1.5", apartLo: "8.1", apartHi: "9.2", need: "+2.5", needS: "+3.0", slope: "0.83", swingG: "4.9", swingR: "4.9", combos: "42", best: "D6 / D3", bestLimit: "1.47", bestB: "−0.05%", worth: "0.60", worthModel: "0.54", worthTimes: "1.7", swingTimes: "1.4", swingTimesS: "1.6", frontCoupe: "3.2", frontTall: "0.4", tall: "0.62 m", exit: "−19.0%", exitLow: "−21.3%", exitHigh: "−15.9%", slowB: "+2.8%", fastB: "−6.8%",
   },
   given: ["GT7", "±0.25%"],
   done: { arb: { bars: { f: 6, r: 3 } }, again: { on: ["squash", "push"], tries: [{ f: 6, r: 3 }] } },
@@ -37,6 +42,24 @@ describe("回到整体：一本账", () => {
     for (const r of rough()) { expect(Math.sign(r.says)).toBe(Math.sign(r.is)); if (!r.covers.includes("push") && !r.covers.includes("air")) expect(Math.abs(r.says - r.is)).toBeLessThan(0.002); }
     expect(TERMS).toEqual(BOOK.terms.map(({ id: _id, ...t }) => t));
   });
+  test("推车和下压力估不准，是因为 e 在路上变：沿路取平均，差就只剩零点二个点；把前轮的侧偏角定住，推车那一步的 e 就几乎不变了", () => {
+    const of = (id: CauseId) => rough().find((r) => r.covers.includes(id))!, base = grow(TERMS.slice(0, 4), where), next = grow(TERMS.slice(0, 5), where), from = limits(base).r, to = limits(next).r;
+    for (const id of ["push", "air"] as const) { const r = of(id); expect(Math.abs(r.says - r.is)).toBeGreaterThan(0.009); expect(Math.abs(r.along - r.is)).toBeLessThan(0.002); }
+    // 量两头得到的平均，和沿路一点一点取的一样
+    const N = 200, sampled = (m: Terms) => Array.from({ length: N }, (_, i) => fades(m, "r", from + ((to - from) * (i + 0.5)) / N)).reduce((s, v) => s + v, 0) / N;
+    expect(Math.abs(sampled(next) - mean(next, "r", from, to))).toBeLessThan(0.03);
+    // 后轴的极限真的穿过前轴的；前轮的侧偏角一定住，沿路的平均就回到两头那么大
+    const front = limits(base).f; expect(from).toBeGreaterThan(front); expect(to).toBeLessThan(front);
+    const need = pushNeeded(base, where), still = (n: number) => { const p = need(n); return (p.air + p.rear + base.demand("f", n) * Math.sin(TYRE.full)) / 2; };
+    const fixed: Terms = { ...base, grip: (a, side, N, n) => { const most = base.grip(a, side, N, n); return a === "f" ? most : sideLeft(most, still(n) * wider(most, base.along?.(a, side, N, n))); } };
+    expect(sampled(fixed)).toBeLessThan(0.5); expect(sampled(next)).toBeGreaterThan(0.75);
+  });
+  test("下压力那一步：前轴的极限穿过后轴快用满的一段，那里内侧多推的一份掉得快，e 是负的；过了以后几乎是零", () => {
+    const next = grow(TERMS.slice(0, 7), where), from = limits(grow(TERMS.slice(0, 6), where)).f, to = limits(next).f, rear = limits(next).r;
+    expect(from).toBeLessThan(rear); expect(to).toBeGreaterThan(rear);
+    expect(fades(next, "f", from)).toBeLessThan(-0.3); expect(Math.abs(fades(next, "f", to))).toBeLessThan(0.1);
+    const x = rearAxle(grow([...TERMS.slice(0, 4), TERMS[6]!], where), where); expect(x(1.43, "f").al).toBeGreaterThan(x(from, "f").al); expect(x(1.43, "f").Pd).toBeLessThan(0.6 * x(from, "f").Pd);
+  });
   test("四种办法的说法：谁动了，谁没动", () => {
     for (const id of ["links", "squash", "camber"] as const) { expect(stepOf(id).f).toBeGreaterThan(0.005); expect(stepOf(id).r).toBeLessThan(-0.005); }
     expect(Math.abs(stepOf("push").f)).toBeLessThan(0.0005); expect(stepOf("push").r).toBeLessThan(-0.04);
@@ -56,6 +79,7 @@ describe("回到整体：先后", () => {
     const [none, squash, links] = [tug([]), tug([LOADS.squash]), tug([LOADS.squash, LOADS.links])];
     expect(none.path + none.weight).toBeGreaterThan(0);
     for (const x of [squash, links]) { expect(x.path).toBeLessThan(none.path); expect(x.weight).toBeLessThan(none.weight); expect(x.path + x.weight).toBeLessThan(0); }
+    expect(tug([LOADS.links]).path + tug([LOADS.links]).weight).toBeLessThan(0);
   });
   test("全部先后：六件事从不变号，变号的只有差速器和重心歪出去；慢弯里差速器从不变号", () => {
     const sign = (id: CauseId, R = RADIUS) => { const { lo, hi } = span(id, at({}, REF, R)); return hi < 0 ? -1 : lo > -1e-6 ? 1 : 0; };
@@ -78,6 +102,13 @@ describe("回到整体：先后", () => {
 });
 
 describe("回到整体：方向和大小", () => {
+  test("轿跑：四件事按比例抵得差不多，都过半；推车和差速器添得比按比例的少，先后怎么排都一样", () => {
+    const [a, b] = [grouped(REF), grouped(COUPE)], times = b.from / a.from, part = (x: typeof a) => -x.by[0]!.by / x.from;
+    for (const x of [a, b]) { expect(part(x)).toBeGreaterThan(0.5); expect(part(x)).toBeLessThan(0.65); } expect(Math.abs(part(a) - part(b))).toBeLessThan(0.06);
+    expect(a.to).toBeCloseTo(full(SWING).balance - full(STOCK).balance, 8); expect(b.to).toBeCloseTo(full(SWING, COUPE).balance - full(STOCK, COUPE).balance, 8);
+    const [x, y, z] = GROUPS as [G3, G3, G3];
+    for (const order of [[x, y, z], [x, z, y], [y, x, z], [y, z, x], [z, x, y], [z, y, x]]) { const at = (car: typeof REF) => grouped(car, order).by.find((r) => r.name === y.name)!.by; expect(at(REF)).toBeLessThan(0); expect(at(COUPE)).toBeLessThan(0); expect(Math.abs(at(COUPE))).toBeLessThan(0.65 * times * Math.abs(at(REF))); }
+  });
   test("前杆越硬，外倾帮前轴越多；后杆越软，差速器越不往甩尾推", () => {
     const row = (b: Bars, id: CauseId) => ledger(withBars(b)).find((r) => r.id === id)!;
     expect(row(HARD, "camber").f).toBeGreaterThan(row(SWING, "camber").f + 0.003); expect(row(HARD, "diff").by).toBeGreaterThan(row(SWING, "diff").by + 0.015);

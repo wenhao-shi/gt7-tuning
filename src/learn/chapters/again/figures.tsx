@@ -11,7 +11,7 @@ import { REF } from "../../model/reference.ts";
 import { hands, usePassed } from "../../state.ts";
 import { EVERY, nameOf, sameBars, simple, STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
 import { Sliders } from "../arb/view.tsx";
-import { COUPE, doubted, DOUBTS, full, grown, HARD, ledger, pull, SETS, span } from "./model.ts";
+import { COUPE, doubted, DOUBTS, full, grouped, grown, HARD, ledger, pull, SETS, span } from "./model.ts";
 import "./style.css";
 
 const { m, pageName } = kit("again"), { use, put } = hands("again"), arb = hands("arb");
@@ -135,6 +135,11 @@ export function Swing() {
     return [{ name: "小模型", say: num((hard.from.balance - soft.from.balance) * 100, 1) }, ...big.map((c) => ({ name: CAUSE[c], say: pts(by(c)) })), { name: "另外五件，加起来", say: pts(rest.reduce((s, c) => s + by(c), 0)) }, { name: "完整计算", say: num((hard.steps.at(-1)!.balance - soft.steps.at(-1)!.balance) * 100, 1) }];
   }, []);
   return <table className="values"><caption>两根杆从 <data value="bars">{nameOf(SWING)}</data> 调到 <data value="bars">{nameOf(HARD)}</data>，平衡动几点</caption><thead><tr><th scope="col">算到哪里</th><th scope="col">动几点</th></tr></thead><tbody>{rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td><data value="swing">{r.say}</data></td></tr>)}</tbody></table>;
+}
+/** 同一个改动放到两辆车上：小模型说多少，八件事分三组各改掉多少，最后剩多少 */
+export function Groups() {
+  const [a, b] = useMemo(() => [grouped(REF), grouped(COUPE)], []), rows = [{ name: "小模型", x: a.from, y: b.from }, ...a.by.map((r, i) => ({ name: r.name, x: r.by, y: b.by[i]!.by })), { name: "完整计算", x: a.to, y: b.to }];
+  return <table className="values"><caption>前杆调到最软，后杆调到最硬，平衡动几点</caption><thead><tr><th scope="col">算到哪里</th><th scope="col">参考车</th><th scope="col">轿跑</th></tr></thead><tbody>{rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td><data value="groups">{pts(r.x)}</data></td><td><data value="groups">{pts(r.y)}</data></td></tr>)}</tbody></table>;
 }
 /** 没有实测的几个数换到合理范围的一头，两个结论各变成什么样 */
 export function Doubts() {
