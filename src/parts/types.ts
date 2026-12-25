@@ -24,8 +24,8 @@ export interface PartTypes {
   tyre: { setting: { camber: number; toe: number }; model: TyreModel };
   /** GT7 的级数 */
   diff: { setting: { initial: number; accel: number; brake: number }; model: DiffModel };
-  /** 前唇、尾翼的下压力，% */
-  wing: { setting: { front: number; rear: number }; model: AeroModel };
+  /** 前唇、尾翼的下压力，%。settled 只有试验台要用：装着它的车直线开到 v m/s、车身被压低以后，前、后底板离地多高 m */
+  wing: { setting: { front: number; rear: number; settled?: (v: number) => Record<Axle, number> }; model: AeroModel };
   /** 前轴占多少 %；交给引擎的是 0–1 */
   brake: { setting: number; model: number };
   /** 最高车速 km/h（决定终传比）、六个挡的齿比、装着的发动机 */
@@ -39,7 +39,10 @@ export interface PartTypes {
 export type PartId = keyof PartTypes;
 export type Setting<K extends PartId> = PartTypes[K]["setting"];
 
-/** 试验台的一个读数。x 是主曲线的自变量，force 是主曲线在这里的值，单位都和 Bench 的曲线一致 */
+/**
+ * 试验台的一个读数。x 是主曲线的自变量，force 是主曲线在这里的值，单位都和 Bench 的曲线一致。
+ * 只有空力在跟随回放时例外：刹车、加速、侧倾也会改变车身高度，force 取那一刻真实的下压力，可以不在曲线上
+ */
 export interface Reading {
   x: number; force: number;
   /** x 是速度的零件（减振器）：此刻离中间位置多远 m，压缩为正。只用来摆画面，受力和它无关 */
@@ -67,7 +70,7 @@ export interface Bench {
    * 弹簧、防倾杆、减振器画的就是交给引擎的 Law，必须过原点、单调不减；功率、推力这类曲线不必
    */
   curves: { name?: string; law: (x: number) => number }[];
-  chart: { title: string; caption: string; x: ChartAxis; y: ChartAxis; /** x 有正有负时，负的一边和正的一边各叫什么 */ sides?: [string, string] };
+  chart: { title: string; caption: string; x: ChartAxis; y: ChartAxis; /** x 有正有负时，负的一边和正的一边各叫什么 */ sides?: [string, string]; /** 图上一条竖线，标出值得找的位置。at 用 SI */ mark?: { at: number; text: string } };
   /** 跟随回放时会远远超出手动加载范围的零件，那时换用这两根轴 */
   wide?: { x: ChartAxis; y: ChartAxis };
   /** 对比表的各行。同一个零件不论什么设定，行数和名称都相同 */

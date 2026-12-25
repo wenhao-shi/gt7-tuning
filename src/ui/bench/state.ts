@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
-import { benchOf, follow, place } from "../../assembly/index.ts";
+import { actual, benchOf, follow, place } from "../../assembly/index.ts";
 import type { Axle } from "../../engine/index.ts";
 import { ITEMS, type Setup, type TuningItem } from "../../library/index.ts";
 import type { Bench, PartId, Reading } from "../../parts/index.ts";
@@ -42,7 +42,7 @@ export function readNow(which: Which, part: PartId, axle: Axle): Reading {
   const lab = useLab.getState(), { following, load } = useBench.getState(), bench = benchFor(which, part, axle), main = bench.curves[0].law;
   if (following) {
     const { car } = which === "a" ? lab.base : lab.now, pose = shown()[which], x = follow(part, car, pose, axle, lab.item);
-    if (x !== undefined) return { x, force: main(x), place: place(part, car, pose, axle) };
+    if (x !== undefined) return { x, force: actual(part, pose, axle) ?? main(x), place: place(part, car, pose, axle) };
   }
   // 减少动态效果时，来回运动的台架停在第一个行程的中间
   const l = load[lab.item] ?? bench.load.start, t = calm() ? 0.6 : performance.now() / 1000, x = bench.manual(l, t);

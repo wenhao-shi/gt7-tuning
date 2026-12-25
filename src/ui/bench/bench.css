@@ -76,6 +76,7 @@
 .bench-chart text { font-size: 11px; fill: rgb(255 255 255 / 0.74); }
 .bench-chart line { stroke: rgb(255 255 255 / 0.13); }
 .bench-chart line[data-zero] { stroke: rgb(255 255 255 / 0.4); }
+.bench-chart line[data-mark] { stroke: rgb(255 255 255 / 0.65); stroke-dasharray: 2 3; }
 .bench-chart path { fill: none; stroke: #ff5a72; stroke-width: 1.1; stroke-linejoin: round; opacity: 0.75; }
 .bench-chart path[data-which="a"] { stroke: #3d97ff; stroke-dasharray: 5 3; }
 .bench-chart path[data-main] { stroke-width: 2.4; opacity: 1; filter: drop-shadow(0 0 3px var(--color-b)); }

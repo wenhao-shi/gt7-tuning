@@ -136,7 +136,7 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
 
-**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。
+**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。空力的下压力还跟着刹车和侧倾变，不能只按车速从曲线上读，由 `actual` 直接取那一刻的真实值。
 
 **界面状态 `useLab`**（`src/ui/lab.ts`）：设定、当前调校项、看哪个弯或哪种颠簸。**播放 `playback.ts`**：时钟在 React 之外，时间按改后的车走，原始的车取同一里程，所以两辆车永远在路上的同一处比。三维场景 `ui/scene/Stage.tsx` 和试验台 `ui/bench/BenchView.tsx` 都不收参数，从这两处读。
 

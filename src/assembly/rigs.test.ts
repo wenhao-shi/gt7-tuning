@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { DEG, drive, G } from "../engine/index.ts";
+import { DEG, downforce, drive, G, rates } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../library/index.ts";
-import { benchOf, buildCar, follow, solve } from "./index.ts";
+import { actual, benchOf, buildCar, follow, measure, solve } from "./index.ts";
 import { wheelParts } from "./wheel-geometry.ts";
 import { WHEEL_R } from "./linkage.ts";
 
@@ -9,13 +9,20 @@ const at = (p: Partial<Setup>) => ({ ...DEFAULT_SETUP, ...p });
 
 /* 试验台没有自己的公式：每条曲线都要和整车用的受力规律对得上 */
 describe("试验台和整车用同一份受力规律", () => {
-  test("空力：曲线就是整车的空力在静止车高下的数。真开起来车身会被压低，数字会再变", () => {
-    const s = at({ "aero.f": 120, "aero.r": 80 }), car = buildCar(s), areas = car.aero.areas(car.axle.f.rideHeight, car.axle.r.rideHeight);
-    for (const v of [20, 55, 80]) for (const a of ["f", "r"] as const) {
-      const [down, drag] = benchOf("wing", s, a).curves;
-      expect(down.law(v) / (0.5 * 1.225 * areas[a] * v * v)).toBeCloseTo(1, 6);
-      expect(drag.law(v) / (0.5 * 1.225 * areas.drag * v * v)).toBeCloseTo(1, 6);
+  test("空力：曲线用开到那个车速、车身被压低以后的高度，和主面板是同一个数", () => {
+    for (const p of [{}, { "aero.f": 120, "aero.r": 80 }, { "ride.f": 45, "ride.r": 80, "spring.f": 200 }, { "aero.r": 130 }] as Partial<Setup>[]) {
+      const x = solve(at(p));
+      for (const a of ["f", "r"] as const) {
+        const [down, drag] = benchOf("wing", x.setup, a).curves;
+        for (const v of [20, 55, 80]) expect(down.law(v) / downforce(x.car, v)[a]).toBeCloseTo(1, 6);
+        expect(down.law(200 / 3.6) / G).toBeCloseTo(measure(x, `down.${a}`), 6);
+        expect(drag.law(200 / 3.6) / G).toBeCloseTo(measure(x, "drag"), 6);
+      }
     }
+  });
+  test("空力：下压力加大，阻力跟着变大", () => {
+    const drag = (p: Partial<Setup>) => benchOf("wing", at(p), "r").curves[1].law(55), was = drag({});
+    expect(drag({ "aero.r": 130 })).toBeGreaterThan(was * 1.1); expect(drag({ "aero.f": 130 })).toBeGreaterThan(was); expect(drag({ "aero.r": 70 })).toBeLessThan(was * 0.9);
   });
   test("制动：前轴那一份和整车的分配相同，前后合计等于踩出来的力", () => {
     const s = at({ "brake.front": 62 }), [f, r] = benchOf("brake", s, "f").curves;
@@ -57,6 +64,27 @@ test("跟随回放：过弯时外侧车轮的倾斜和制动力有数，过颠�
   expect(follow("tyre", car, frames[0], "f", "toe")).toBeUndefined();
   expect(follow("tyre", car, bumpFrame, "f")).toBeUndefined();
   expect(follow("brake", car, bumpFrame, "f")).toBeUndefined();
+});
+
+test("跟随回放：防倾杆的力加上弹簧和连杆的，正好是这根轴左右载荷之差", () => {
+  for (const p of [{}, { "arb.f": 6, "arb.r": 1 }] as Partial<Setup>[]) {
+    const x = solve(at(p)), { car } = x, { mass, staticCompression } = rates(car), w = car.body.track;
+    for (const corner of [0, 1, 2]) for (const frame of x.run(corner).frames) for (const [a, i] of [["f", 0], ["r", 2]] as const) {
+      const { spring, bumpStop, motionRatio, barTravel, rollCenter } = car.axle[a], [l, r] = [frame.wheels[i], frame.wheels[i + 1]];
+      if (l.load <= 0) continue;
+      const push = (t: number) => (spring(Math.max(staticCompression[a] + t / motionRatio, 0)) + bumpStop(t / motionRatio)) / motionRatio;
+      const bar = (2 * benchOf("arb", x.setup, a).curves[0].law(follow("arb", car, frame, a)!) * barTravel) / w;
+      expect(Math.abs((r.load - l.load) / 2 - ((push(r.travel) - push(l.travel)) / 2 + bar + (mass[a] * rollCenter * frame.ay) / w))).toBeLessThan(1);
+    }
+  }
+});
+
+test("跟随回放：空力读那一刻真实的下压力。直线匀速时在线上，刹车时前面更大", () => {
+  const car = buildCar(DEFAULT_SETUP), { frames } = drive(car, CORNERS[2]), stop = frames.reduce((a, b) => (b.ax < a.ax ? b : a));
+  for (const f of frames) expect(actual("wing", f, "f")).toBe(f.downforce.f);
+  expect(actual("wing", stop, "f")!).toBeGreaterThan(benchOf("wing", DEFAULT_SETUP, "f").curves[0].law(stop.speed) * 1.05);
+  expect(actual("wing", solve(DEFAULT_SETUP).bump(0).frames[0], "f")).toBeUndefined();
+  expect(actual("arb", stop, "f")).toBeUndefined();
 });
 
 test("轮胎零件的半径和悬挂几何用的相同", () => {
