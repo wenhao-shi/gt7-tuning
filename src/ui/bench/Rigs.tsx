@@ -26,12 +26,18 @@ function useHome() {
   return useMemo(() => ({ current: canvas.parentElement! }), [canvas]);
 }
 
+/** 画面比这更扁时，上下排的台架改成左右排 */
+const FLAT = 1.15;
+/** 两套台架现在各放在哪里 */
+const placeOf = ({ place, beside }: AnyView, { width, height }: { width: number; height: number }) => (width / height > FLAT && beside) || place;
+
 function Stand({ which, part, axle }: { which: Which; part: PartId; axle: Axle }) {
+  const size = useThree((s) => s.size);
   const setup = useLab((s) => (which === "a" ? s.base : s.now).setup), real = useBench((s) => s.real), view = viewOf(part), home = useHome();
   const setting = useMemo(() => settingOf(part, setup, axle), [part, setup, axle]), read = useMemo(() => () => readNow(which, part, axle), [which, part, axle]);
   const { title, detail } = benchFor(which, part, axle).tag;
   return (
-    <group position={view.place[which]}>
+    <group position={placeOf(view, size)[which]}>
       <view.Rig axle={axle} setting={setting} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
       <Html portal={home} position={view.tag[which]} center zIndexRange={[5, 0]} className="bench-tag" style={{ pointerEvents: "none" }}>
         <p data-which={which}><b>{NAME[which]}</b> {title}{detail && <span>{detail}</span>}</p>
@@ -45,8 +51,10 @@ function Stand({ which, part, axle }: { which: Which; part: PartId; axle: Axle }
 function Post() {
   const { gl, scene, camera, size, viewport: { dpr } } = useThree();
   const composer = useMemo(() => {
-    const c = new EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0, 0.45), full = bloom.setSize.bind(bloom);
+    const c = new EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0, 0.45), full = bloom.setSize.bind(bloom);
     bloom.setSize = (w, h) => full(w / 2, h / 2);
+    // 只留贴着零件的三层小光晕。大的两层会把整块黑底染上颜色
+    bloom.compositeMaterial.uniforms.bloomFactors.value = [1, 0.8, 0.45, 0, 0];
     // 按颜色有多鲜艳来挑，不按亮度：灯照在金属上的高光再亮也不晕开，只有正在讲的零件发光
     bloom.materialHighPassFilter.fragmentShader = "uniform sampler2D tDiffuse; uniform float luminosityThreshold, smoothWidth; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); float k = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); gl_FragColor = vec4(min(c.rgb, 1.5), 1.0) * smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, k); }";
     c.addPass(new RenderPass(scene, camera)); c.addPass(bloom); c.addPass(new OutputPass());
@@ -66,7 +74,7 @@ function Shot({ part, axle, stands, turn }: { part: PartId; axle: Axle; stands: 
   useFrame(() => {
     // 等台架第一次摆好位置再量
     if (!wait.current || --wait.current || !controls.current || !stands.current) return;
-    const { camera: shot, place, tag } = viewOf(part), box = new THREE.Box3().setFromObject(stands.current);
+    const { camera: shot, tag } = viewOf(part), place = placeOf(viewOf(part), size), box = new THREE.Box3().setFromObject(stands.current);
     for (const w of SIDES) box.expandByPoint(V().set(...place[w]).add(V().set(...tag[w])));
     const dir = V().set(...shot.from).sub(V().set(...shot.at)).normalize(), right = V().crossVectors(V().set(0, 1, 0), dir).normalize(), up = V().crossVectors(dir, right);
     const tanY = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360), tanX = (tanY * size.width) / size.height, middle = box.getCenter(V());

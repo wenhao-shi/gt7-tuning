@@ -19,7 +19,7 @@ export const differential = (spec: DiffSpec): Part<"diff"> => ({
         manual: "两个后轮转得不一样快，离合片把扭矩从快的一侧搬到慢的一侧。拖到负数是松油门，拖到 0 只剩预紧。",
         follow: "按回放里此刻传到后轴的扭矩，看离合片这时最多能让左右差多少。",
       },
-      note(x) { const { slow, fast } = split(x, law(x)); return `慢轮 ${Math.round(slow)}，快轮 ${Math.round(fast)} N·m`; },
+      note(x) { const { slow, fast } = split(x, law(x)); return `慢轮 ${Math.round(slow)}　快轮 ${Math.round(fast)}`; },
       curves: [{ law }],
       chart: {
         title: "线越高，左右后轮最多差得越多", caption: "输入扭矩（N·m），纵轴为左右扭矩差（N·m）", sides: ["松油门", "给油"],

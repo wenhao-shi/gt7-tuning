@@ -33,9 +33,9 @@ export const damper = (spec: DamperSpec): Part<"damper"> => ({
       facts: [
         { name: "慢速压缩", value: rate(law(slow) / slow) },
         { name: "慢速回弹", value: rate(-law(-slow) / slow) },
-        { name: "150 mm/s 压缩", value: kN(law(0.15)) },
-        { name: "150 mm/s 回弹", value: kN(law(-0.15)) },
-        { name: "多快时阀门打开", value: `${(spec.knee * 1000).toFixed(0)} mm/s` },
+        { name: "150 时压缩力", value: kN(law(0.15)) },
+        { name: "150 时回弹力", value: kN(law(-0.15)) },
+        { name: "阀门打开", value: `${(spec.knee * 1000).toFixed(0)} mm/s` },
       ],
     };
   },

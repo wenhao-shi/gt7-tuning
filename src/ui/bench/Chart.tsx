@@ -1,15 +1,22 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Axle } from "../../engine/index.ts";
 import type { Bench, PartId } from "../../parts/index.ts";
 import { benchFor, NAME, readNow, useTick, type Which } from "./state.ts";
 
-const W = 320, H = 210, L = 34, R = 10, T = 14, B = 36, N = 180;
+const L = 38, R = 10, T = 14, B = 36, N = 180;
 const SIDES: Which[] = ["a", "b"];
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const ticks = (lo: number, hi: number, d: number) => { const out: number[] = []; for (let v = Math.ceil(lo / d - 1e-9) * d; v <= hi + 1e-9; v += d) out.push(Number(v.toFixed(6))); return out; };
 
 /** 受力规律图：所有曲线，加上两个跟着台架走的圆点。蓝色虚线是原始，红色实线是改后 */
 export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a: Bench; b: Bench; wide: boolean }) {
+  // 按实际宽度画，字才不会跟着图一起缩放
+  const box = useRef<HTMLElement>(null), [W, setW] = useState(300), H = Math.round(clamp(W * 0.66, 190, 260));
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(() => setW(Math.max(200, Math.round(box.current!.clientWidth))));
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
   const { chart } = b, { x: X, y: Y } = (wide && b.wide) || chart, x0 = X.min ?? 0, y0 = Y.min ?? 0, dots = useRef<Partial<Record<Which, SVGCircleElement | null>>>({});
   const x = (v: number) => L + ((v - x0) / (X.max - x0)) * (W - L - R), y = (v: number) => H - B - ((v - y0) / (Y.max - y0)) * (H - T - B);
   // 只有单向的图：防倾杆往哪边扭都一样，圆点取大小
@@ -34,7 +41,7 @@ export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a:
     for (let i = N; i >= 0; i--) { const vx = x0 + (i / N) * (X.max - x0), vy = law(vx / X.scale) * Y.scale; if (vy >= y0 && vy <= Y.max) return { x: x(vx), y: y(vy) }; }
   };
   return (
-    <figure className="bench-chart">
+    <figure className="bench-chart" ref={box}>
       <figcaption>{chart.title}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${chart.caption}。${NAME.a} ${a.tag.title}，${NAME.b} ${b.tag.title}`}>
         <clipPath id="bench-frame"><rect x={L} y={T - 2} width={W - L - R} height={H - T - B + 4} /></clipPath>

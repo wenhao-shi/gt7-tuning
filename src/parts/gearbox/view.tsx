@@ -84,6 +84,7 @@ export function gearboxView(spec: GearboxSpec): PartView<"gearbox"> {
     Rig, magnified: false,
     camera: { from: [2.2, 1.2, 0.35], at: [0, 0.5, 0.1] },
     place: { a: [-0.1, 0.5, 0], b: [0.1, 0, 0] },
+    beside: { a: [0, 0, 0.56], b: [0, 0, -0.56] },
     tag: { a: [0, 0.5, 0.25], b: [0, 0.5, 0.25] },
     caveat: `齿轮转动放慢 ${SLOW} 倍`,
   };

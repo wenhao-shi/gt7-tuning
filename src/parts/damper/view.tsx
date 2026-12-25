@@ -12,22 +12,22 @@ import { damperShape, type DamperSeats } from "./shape.ts";
 /** 台面到下销的高度 m */
 const LOW = 0.07;
 /** 两侧导柱离中线多远，以及横梁移动的上下限 m */
-const POST = 0.105, REACH = 0.055;
+const POST = 0.078, REACH = 0.055;
 /** 1 N 画多长 m，箭头最长多少 */
-const PER_N = 1 / 26000, LONGEST = 0.24;
+const PER_N = 1 / 26000, LONGEST = 0.2;
 
 /** 台架：底座、夹住下销的两块耳板、两根导柱 */
 const stand = (len: number) => once(() => merge([
-  box([0, 0.012, 0], [0.27, 0.024, 0.15], 0.006),
+  box([0, 0.012, 0], [0.2, 0.024, 0.13], 0.006),
   ...[-1, 1].flatMap((s) => [
     box([0, 0.055, s * 0.043], [0.05, 0.07, 0.008], 0.003),
-    rod([s * POST, 0.02, 0], [s * POST, LOW + len + 0.1, 0], 0.007),
+    rod([s * POST, 0.02, 0], [s * POST, LOW + len + 0.08, 0], 0.006),
   ]),
 ]));
 /** 横梁：抓住活塞杆的上端，沿导柱上下 */
 const head = once(() => merge([
-  box([0, 0.014, 0], [2 * POST + 0.05, 0.026, 0.05], 0.006),
-  ...[-1, 1].map((s) => rod([s * POST, -0.012, 0], [s * POST, 0.04, 0], 0.015)),
+  box([0, 0.014, 0], [2 * POST + 0.036, 0.026, 0.05], 0.006),
+  ...[-1, 1].map((s) => rod([s * POST, -0.012, 0], [s * POST, 0.04, 0], 0.012)),
 ]));
 
 /* 油怎么过活塞：压缩走外圈的孔，回弹走里圈的孔 */
@@ -90,6 +90,8 @@ export function damperView(seats: DamperSeats, length: Record<Axle, number>): Pa
           <mesh geometry={shape.nut()} material={m.zinc} />
           <mesh geometry={head()} material={m.forged} />
         </group>
+        {/* 看不见：给最长的箭头留出位置，取景时会算进去 */}
+        <mesh position={[0, LOW + len + 0.24, 0]} visible={false}><boxGeometry args={[0.01, 0.01, 0.01]} /></mesh>
         {/* 压缩时往下压，回弹时往上拉。都从横梁的外侧施力 */}
         <ForceArrow color={color} length={() => -THREE.MathUtils.clamp(read().force * PER_N, 0, LONGEST)} tip={() => tip.set(0, top() + 0.034, 0)} />
         <Pull color={color} read={read} top={top} />
@@ -99,7 +101,7 @@ export function damperView(seats: DamperSeats, length: Record<Axle, number>): Pa
   return {
     Rig, magnified: false,
     camera: { from: [0.35, 0.72, 1.75], at: [0, 0.42, 0] },
-    place: { a: [-0.19, 0, 0], b: [0.19, 0, 0] },
+    place: { a: [-0.13, 0, 0], b: [0.13, 0, 0] },
     tag: { a: [0, -0.06, 0.08], b: [0, -0.06, 0.08] },
     caveat: `手动加载时动作放慢 ${SLOW} 倍。活塞上的孔只表示谁大谁小，不是真实尺寸`,
   };

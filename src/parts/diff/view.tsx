@@ -89,9 +89,10 @@ export function diffView(spec: DiffSpec): PartView<"diff"> {
     Rig, magnified: false,
     camera: { from: [0.35, 1.25, 2.1], at: [0, 0.62, 0] },
     place: { a: [0, 0.62, -0.12], b: [0, 0, 0.12] },
+    beside: { a: [-0.5, 0, 0], b: [0.5, 0, 0] },
     tag: { a: [0, Y + 0.17, 0], b: [0, Y + 0.17, 0] },
-    labels: [{ text: "转得慢的后轮", at: [-DRUM + 0.03, Y - 0.13, 0.05] }, { text: "转得快的后轮", at: [DRUM - 0.03, Y - 0.13, 0.05] }],
-    caveat: "箭头往上是往前推，往下是往后拖，一格 1000 N·m。离合片的间隙和两轮的转速是示意",
+    labels: [{ text: "慢轮", at: [-DRUM, Y - 0.13, 0.05] }, { text: "快轮", at: [DRUM, Y - 0.13, 0.05] }],
+    caveat: "箭头是每个后轮分到的扭矩：往上是往前推，往下是往后拖，一格 1000 N·m。离合片的间隙和两轮的转速是示意",
   };
 }
 
