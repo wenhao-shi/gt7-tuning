@@ -1,11 +1,21 @@
 import { AIR_DENSITY, type CarModel } from "./model.ts";
 import type { TrackPath } from "./path.ts";
-import { axleUse, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
+import { lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
 
 /** 没有阻力的车会无限加速，封顶 100 m/s（360 km/h）。参考车有阻力，用不到 */
 const V2_CAP = 100 ** 2;
 
-export const overLimit = (t: Tyres) => Math.max(axleUse(t, "f"), axleUse(t, "r")) - 1;
+/** 超出极限多少：四个摩擦圆和发动机功率，取最紧张的一个。不大于 0 就是做得到。按上限排除不可能最紧张的，省下反复代入 */
+function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
+  const { slide, wheel, push } = t.most, first = slide.f > slide.r ? "f" : "r", second = first === "f" ? "r" : "f";
+  const limit = drive.power * drive.efficiency, speed = Math.sqrt(v2);
+  let use = t.slide(first);
+  if (slide[second] > use) use = Math.max(use, t.slide(second));
+  if (wheel.f > use) use = Math.max(use, t.wheel("f"));
+  if (wheel.r > use) use = Math.max(use, t.wheel("r"));
+  if ((push * speed) / limit > use) { const { fx } = t.now; use = Math.max(use, ((fx[0] + fx[1] + fx[2] + fx[3]) * speed) / limit); }
+  return use - 1;
+}
 
 /** 功率刚好抵消阻力时的车速平方 */
 export function topSpeed2({ aero, drive }: CarModel): number {
@@ -15,7 +25,7 @@ export function topSpeed2({ aero, drive }: CarModel): number {
 
 /** 不加速也不减速时，这个曲率下最快的车速平方 */
 export function steadyLimit2(car: CarModel, tyres: (m: Moment) => Tyres, curvature: number, curvatureRate = 0, guess = 0): number {
-  const top = topSpeed2(car), over = (v2: number) => overLimit(tyres({ curvature, curvatureRate, v2, ax: 0 }));
+  const top = topSpeed2(car), over = (v2: number) => overLimit(car, tyres({ curvature, curvatureRate, v2, ax: 0 }), v2);
   if (curvature === 0) return top;
   let lo = 0, fLo = -1, hi = Math.min(top, guess || (15 / curvature)), fHi = over(hi);
   while (fHi <= 0) {
@@ -64,8 +74,7 @@ const POINTS = 400;
  * 第 1 步让弯心成为稳定过弯，这样弯中的平衡只反映设定。边减速边过弯心还能快 0.2%–2%，这里没有用
  */
 export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): LimitProfile {
-  const tyres = tyresOf(car), { body, aero, drive } = car, top = topSpeed2(car);
-  const drag = 0.5 * AIR_DENSITY * aero.dragArea, power = drive.power * drive.efficiency;
+  const tyres = tyresOf(car), { body, drive } = car, top = topSpeed2(car);
   const s = stations(path, points), n = s.length;
   const curvature = s.map((x) => along(path, path.curvature, x)), curvatureRate = s.map((x) => along(path, path.curvatureRate, x));
   const steady = new Float64Array(n), most = new Float64Array(n), v2 = new Float64Array(n), ax = new Float64Array(n);
@@ -76,7 +85,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
 
   /** 在第 i 点车速平方是 v2，到下一点变成 next，超出极限多少 */
   const over = (i: number, v2: number, next: number) =>
-    overLimit(tyres({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2, ax: (next - v2) / (2 * (s[i + 1] - s[i])) }));
+    overLimit(car, tyres({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2, ax: (next - v2) / (2 * (s[i + 1] - s[i])) }), v2);
 
   most[n - 1] = steady[n - 1];
   for (let i = n - 2; i >= 0; i--) {
@@ -91,8 +100,9 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
 
   v2[0] = most[0];
   for (let i = 0; i < n - 1; i++) {
-    const now = v2[i], gap = s[i + 1] - s[i], pull = (power / Math.sqrt(now) - drag * now) / body.mass;
-    let next = Math.min(most[i + 1], now + 2 * gap * Math.max(pull, 0));
+    const now = v2[i], gap = s[i + 1] - s[i];
+    // 不算阻力时功率能给的加速度，只用来缩小搜索范围
+    let next = Math.min(most[i + 1], now + (2 * gap * drive.power * drive.efficiency) / (Math.sqrt(now) * body.mass));
     if (next > now) {
       const f = (x: number) => over(i, now, x), fHi = f(next);
       if (fHi > 0) next = lastBelow(f, now, next, Math.min(f(now), 0), fHi);

@@ -35,6 +35,8 @@ export interface Frame {
   ay: number;
   /** 车身转动的加减速 rad/s² */
   yawAccel: number;
+  /** 空气阻力加侧偏拖拽 N */
+  drag: number;
   /** 左前、右前、左后、右后。都是左弯，左边是内侧 */
   wheels: [WheelState, WheelState, WheelState, WheelState];
   /** 前后轴各还能加多少 */
@@ -48,7 +50,7 @@ export interface Run { frames: Frame[] }
 /** 回放车速的平方是极限的多少。所有弯、所有设定都相同 */
 export const PACE = 0.85;
 
-function wheelsOf({ load, grip, fx, fy, room }: Tyres): Frame["wheels"] {
+function wheelsOf({ load, grip, now: { fx, fy, room } }: Tyres): Frame["wheels"] {
   const used = (a: Axle) => (room[a] > 0 ? fy[a] / room[a] : 0), f = used("f"), r = used("r");
   const one = (i: number, share: number): WheelState => {
     // 同一根轴的两个车轮侧偏角相同，各自按剩下的能力出侧向力
@@ -59,21 +61,23 @@ function wheelsOf({ load, grip, fx, fy, room }: Tyres): Frame["wheels"] {
 }
 
 function build(car: CarModel, path: TrackPath, pace: number): Run {
-  const p = limitProfile(car, path), tyres = tyresOf(car), { cgTo } = rates(car), { slip } = car.tyre;
+  const p = limitProfile(car, path), tyres = tyresOf(car), { cgTo } = rates(car);
   const frames: Frame[] = [];
   for (let i = 0, t = 0, speed = 0; i < p.s.length; i++) {
     const m: Moment = { curvature: p.curvature[i], curvatureRate: p.curvatureRate[i], v2: p.v2[i] * pace, ax: p.ax[i] * pace };
-    const now = tyres(m), before = speed;
+    const state = tyres(m), { slip, drag } = state.now, before = speed;
     speed = Math.sqrt(m.v2);
     if (i > 0) t += (2 * (p.s[i] - p.s[i - 1])) / (before + speed);
-    const margin = { f: axleMargin(tyres, m, now, "f"), r: axleMargin(tyres, m, now, "r") };
-    const slipOf = (a: Axle) => (now.room[a] > 0 ? slip(now.fy[a] / now.room[a]) : 0), rear = slipOf("r");
+    let margin: Frame["margin"] | undefined;
     frames.push({
       t, s: p.s[i], x: along(path, path.x, p.s[i]), y: along(path, path.y, p.s[i]),
-      heading: along(path, path.heading, p.s[i]) + rear - cgTo.r * m.curvature,
-      roll: now.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slipOf("f") - rear,
-      speed, ax: m.ax, ay: now.ay, yawAccel: now.yawAccel,
-      wheels: wheelsOf(now), margin, balance: balanceOf(margin),
+      heading: along(path, path.heading, p.s[i]) + slip.r - cgTo.r * m.curvature,
+      roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
+      speed, ax: m.ax, ay: state.ay, yawAccel: state.yawAccel, drag,
+      wheels: wheelsOf(state),
+      // 倍数要反复试算，比这一帧的其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
+      get margin() { return (margin ??= { f: axleMargin(tyres, m, state, "f"), r: axleMargin(tyres, m, state, "r") }); },
+      get balance() { return balanceOf(this.margin); },
     });
   }
   return { frames };
@@ -101,7 +105,7 @@ export const compare = (a: CarModel, b: CarModel, corner: CornerShape, pace = PA
   ({ path: buildPath(corner), pace, a: drive(a, corner, pace), b: drive(b, corner, pace) });
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const NUMBERS = ["t", "s", "x", "y", "heading", "roll", "steer", "speed", "ax", "ay", "yawAccel"] as const;
+const NUMBERS = ["t", "s", "x", "y", "heading", "roll", "steer", "speed", "ax", "ay", "yawAccel", "drag"] as const;
 const WHEEL = ["load", "grip", "fx", "fy", "use"] as const;
 
 /** 按时间或里程查，在相邻两帧之间插值；超出范围时停在首尾 */
