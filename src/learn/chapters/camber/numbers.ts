@@ -31,7 +31,7 @@ export const numbers = {
   sMid: () => lose("mid", SET.f, SET.r), sLow: () => lose("low", SET.f, SET.r), sHigh: () => lose("high", SET.f, SET.r), sFlat: () => lose("flat", SET.f, SET.r), sSteep: () => lose("steep", SET.f, SET.r), sWorst: () => lose("worst", SET.f, SET.r),
   // 设计
   xO: () => num(centreAt().tilt ** -1, 1, "m"), xHalf: () => num(1 / half, 1, "m"), xNone: () => num(1 / none(), 2, "m"),
-  l0: () => deg(design(0).lost), lNow: () => deg(design(tiltAt()).lost), lHalf: () => deg(design(half).lost), lNone: () => deg(Math.abs(design(none()).lost)), s0: () => deg(design(0).set), sNow: () => deg(design(tiltAt()).set), sHalf: () => deg(design(half).set), sNone: () => deg(design(none()).set),
+  l0: () => deg(design(0).lost), lNow: () => deg(design(tiltAt()).lost), lHalf: () => deg(design(half).lost), lNone: () => deg(Math.abs(design(none()).lost)),
   j0: () => deg(design(0).bump), jNow: () => deg(design(tiltAt()).bump), jHalf: () => deg(design(half).bump), jNone: () => deg(design(none()).bump), h0: () => num(0, 0, "mm"), hNow: () => num(centreAt().push * HALF * 1000, 0, "mm"), hHalf: () => num(2 * centreAt().push * HALF * 1000, 0, "mm"), hNone: () => num((none() / tiltAt()) * centreAt().push * HALF * 1000, 0, "mm"),
   // 坐进 GT7
   ...Object.fromEntries((["a", "b", "c", "d", "e"] as const).flatMap((k) => [[`${k}1`, () => pct(rows[k]().entry)], [`${k}2`, () => pct(rows[k]().mid)], [`${k}3`, () => pct(rows[k]().exit)]])) as Record<`${"a" | "b" | "c" | "d" | "e"}${1 | 2 | 3}`, () => string>,

@@ -27,7 +27,6 @@ export default function Camber() {
         <Eq id="lost" />
         <Checks>
           <li>两根摆臂平行又等长，{m`\vxO\to\infty`}：什么也不扳回来，{m`\vcl = \vph`}。</li>
-          <li>车身不歪：{m`\vcl = 0`}，外侧朝里 {m`\vcs`}，内侧朝外 {m`\vcs`}。</li>
           <li>这辆车 {m`\vT/2\vxO = ${q("giving")}`}，车身歪掉的角度，扳回来的只有一成半。</li>
         </Checks>
         <Experiment id="lean" code={LEAN} ask="车身每歪 1°，外侧前轮少朝弯心倒多少？" options={["1°，全都带走", `${quote("per")} 左右`, "一半左右"]} right={1}
@@ -45,10 +44,9 @@ export default function Camber() {
         {d`\frac{\sin\vc}{2\vr}\left[\frac{\vell^2}{4}-\vell^2\left(\vu-\tfrac12\right)^2\right] = \frac{\vell^2\sin\vc}{2\vr}\,\vu(1-\vu)`}
         <Eq id="arc" />
         <Figure id="arc" note="弯曲画得比真的大得多。左：灰线是一根根歪了的刷毛。右：刷毛出的力，和地面最多给得出的力，形状一样。"><Arc /></Figure>
-        <p>毛尖把毛根往倒的那边拉。所以<strong>倾斜的轮子不用侧偏角，自己就有一点侧向力，朝着它倒的方向</strong>。自行车往哪边歪就往哪边拐，也有它的一份。</p>
+        <p>毛尖把毛根往倒的那边拉。所以<strong>倾斜的轮子不用侧偏角，自己就有一点侧向力，朝着它倒的方向</strong>。</p>
         <Step kind="derive">加起来是 {m`\int_0^1\vq\,\vell\,\mathrm d\vu = \vk\vell^3\sin\vc/12\vr`}。侧偏角很小时的侧向力是 {m`\tfrac12\vk\vell^2\tan\val`}（<R eq="whole/brush" />的第一条检查）。两者相比，倾斜 1° 只顶得上侧偏角 {m`\vell/6\vr`} 度。接地面按 15 cm 算，是 <V id="thrust" />，很小。</Step>
         <p>更要紧的是：<strong>最大的侧向力一点也没有多。</strong>轮子斜到整块都在滑时，每一处出的力都是 {m`\vmu\vp`}，加起来还是 {m`\vmu\vN`}，和刷毛先前怎么歪没有关系。刷毛能说明倾斜让力来得早一点，说明不了极限为什么会变高。</p>
-        <p>要继续往下走，得看看刷毛模型一直没看的方向。</p>
       </Sec>
 
       <Sec title="多出来的抓地，从宽度上来">
@@ -86,7 +84,7 @@ export default function Camber() {
         </Checks>
         <Experiment id="axle" code={AXLE} ask={<>外侧前轮调到了正好 <V id="best" />，外倾是 <V id="outer" />。整根前轴的抓地也最大了吗？</>} options={["是，它压得重，它说了算", "没有，还要再多倒", "没有，应当少倒一点"]} right={2}
           task={<>用图下的三个读数，算出让整根前轴抓地最大的外倾。</>}
-          why={<><p>应当退到 <V id="bestF" />。外侧轮在山顶上，退一点几乎不亏；内侧轮在陡坡上，退一点就赚。外侧轮能出的力是内侧的八倍，所以只退这么一点。</p><p>山顶很平：从最好的地方偏 1°，前轴只少 <V id="within1" />。所以没有必要一格一格地找。</p><p>现在多了两个滑块，可以把假设改掉。改“最好的倾斜”，整个山头跟着搬；改“多出几成”，山变高变矮，山顶几乎不动。</p></>}>
+          why={<><p>应当退到 <V id="bestF" />。外侧轮在山顶上，退一点几乎不亏；内侧轮在陡坡上，退一点就赚。外侧轮能出的力是内侧的八倍，所以只退这么一点。</p><p>山顶很平：从最好的地方偏 1°，前轴只少 <V id="within1" />。所以没有必要一格一格地找。</p><p>现在多了两个滑块，可以把假设改掉。改“最好的倾斜”，整个山头跟着搬；改“多出几成”，山变高变矮，山顶只挪半度左右。</p></>}>
           <Axles />
         </Experiment>
         <p>后轴用同一个式子得 <V id="bestR" />，比前轴少一度。侧倾带走的几乎一样，差在折扣：前轴分走的载荷转移多，内侧前轮快要离地；内侧后轮还压着不少，有它的一票。<strong>哪根轴的内侧轮更轻，哪根轴就该多装。</strong></p>
@@ -106,10 +104,9 @@ export default function Camber() {
         </tbody></table>
         <p>后两列是最多能到的横向加速度，比那一行最好的设定少几成。</p>
         <ul>
-          <li><strong>站得住的：</strong>前轮总要比后轮多装；三度上下的外倾，不管假设怎么取，都离最好的不远；完全不装，可能亏得很多。</li>
+          <li><strong>站得住的：</strong>这个弯里，前轮每一行都比后轮多装；三度上下的外倾，不管假设怎么取，都离最好的不远；完全不装，可能亏得很多。</li>
           <li><strong>站不住的：</strong>到底几度最好。它几乎完全跟着假设走。平衡也会跟着变几个点，所以外倾那一格的百分数只能看方向。</li>
         </ul>
-        <p>式子和完整计算找到的差不到半度，除了多出 10% 的那几行：山越高，离山顶远的地方越不像平方，内侧轮的一票就越轻。</p>
         <p>另一个线索来自真车：倍耐力给 GT3 的手册，允许的外倾最多是前 3.5°、后 3.0°。上限是为了不让胎肩过热，不等于最快，但也是前面比后面多。</p>
       </Sec>
 
@@ -117,7 +114,6 @@ export default function Camber() {
         <p>装歪是有代价的：内侧轮朝错的方向倒，直线上四个轮子都斜着。让摆臂在过弯时自己扳回来，两样毛病都没有，两个轮子还同时得好处。由 <R eq="lost" />，这要 {m`1/\vxO`} 大，也就是上摆臂比下摆臂更短、更斜。那为什么不做到车身歪多少就扳回多少？</p>
         <table className="values"><thead><tr><th scope="col">瞬心离接地点多远</th><th scope="col">无穷远</th><th scope="col"><V id="xO" />，这辆车</th><th scope="col"><V id="xHalf" /></th><th scope="col"><V id="xNone" /></th></tr></thead><tbody>
           <tr><th scope="row">开到极限，侧倾带走</th><td><V id="l0" /></td><td><V id="lNow" /></td><td><V id="lHalf" /></td><td><V id="lNone" /></td></tr>
-          <tr><th scope="row">只顾外侧前轮，要装</th><td><V id="s0" /></td><td><V id="sNow" /></td><td><V id="sHalf" /></td><td><V id="sNone" /></td></tr>
           <tr><th scope="row">车轮跳 30 mm，倾斜变</th><td><V id="j0" /></td><td><V id="jNow" /></td><td><V id="jHalf" /></td><td><V id="jNone" /></td></tr>
           <tr><th scope="row">侧倾中心（下摆臂保持水平）</th><td><V id="h0" /></td><td><V id="hNow" /></td><td><V id="hHalf" /></td><td><V id="hNone" /></td></tr>
         </tbody></table>
@@ -143,7 +139,7 @@ export default function Camber() {
           <li><strong>每次动半度，只动一头，看弯里能不能更快。</strong>不再变快就停，再加就下坡了。更小的一格，在平的山顶上感觉不出来。</li>
           <li><strong>一刹车转弯就推头，前轮减一点。</strong>轮子倒得多，刹车的抓地就少，刹车和拐弯又抢同一块接地面。表里前轮加到 5°，弯中几乎没坏，入弯先坏了。</li>
           <li><strong>出弯甩尾，看看后轮是不是装多了。</strong>后轮要推车，倒得太多两头都亏。5° 时三个阶段全往甩尾走。</li>
-          <li><strong>别拿它调平衡。</strong>前轮从零往上加，先是少推头，过了最好的角度又开始推头；后轮也一样会掉头。要改平衡，用防倾杆，它不会半路换方向。</li>
+          <li><strong>别拿它调平衡。</strong>前轮从零往上加，弯中先是少推头，过了最好的角度又开始推头；后轮也一样会掉头。要改平衡，用防倾杆，它不会半路换方向。</li>
         </ul>
         <p>换一辆没见过的车，问三句：车身歪得多不多？多，就多装。过弯时哪根轴的内侧轮快离地？那根轴多装。它的时间是丢在弯里，还是丢在刹车和加速？丢在直的地方，就少装。</p>
         <p>GT7 没有公布它的轮胎倒几度最好，它给不同轮胎的数也可能不同，我们没有在游戏里核对。能带走的是方向和找法，不是这里的度数。</p>

@@ -14,10 +14,10 @@ import spring from "../spring/index.ts";
 import { checks } from "./checks.ts";
 import { times, timesLong, type Lean } from "./lean.ts";
 import { axleMost, bestOf, cancel, DEG, design, EDGE, lab, leanAt, limitOf, most, outerOnly, perDegree, phases, rollOf, search, SET, simple, STOCK, term, termWith } from "./model.ts";
-import { ACTS, points, strokes, VIEW } from "./upright.ts";
+import { ACTS, LINE, points, strokes, VIEW } from "./upright.ts";
 
-checkChapter("camber", { said: { setF: "3°", setR: "2.5°", perDeg: "6 mm", giving: "0.267", edge: "1.37", roll: "1.29°", lost: "1.09°", per: "0.85°", outF: "1.9°", inF: "4.1°", outR: "1.4°", inR: "3.6°", outer: "4.1°", best: "3°", thrust: "0.08°", more: "3%", third: "4.7%", skew: "0.8", sixLong: "11%", stockLong: "3%", bestF: "3.2°", bestR: "2.2°", within1: "0.5%", was: "+2.6%", B: "+1.2%", by: "−1.4", gainF: "+1.0%", gainR: "−0.6%", pMid: "3.3° / 2.1°", pLow: "2.2° / 1.4°", pHigh: "4.9° / 3.2°", pFlat: "3.1° / 1.9°", pSteep: "3.7° / 2.7°", pWorst: "2.4° / 1.9°", zMid: "1.4%", zLow: "2.3%", zHigh: "1.2%", zFlat: "0.0%", zSteep: "5.7%", zWorst: "9.3%", sMid: "0.0%", sLow: "1.2%", sHigh: "0.1%", sFlat: "0.0%", sSteep: "0.1%", sWorst: "1.4%", xO: "3.2 m", xHalf: "1.6 m", xNone: "0.49 m", l0: "1.3°", lNow: "1.1°", lHalf: "0.9°", lNone: "0.0°", s0: "4.3°", sNow: "4.1°", sHalf: "3.9°", sNone: "3.0°", j0: "0.0°", jNow: "0.5°", jHalf: "1.1°", jNone: "3.5°", h0: "0 mm", hNow: "45 mm", hHalf: "91 mm", hNone: "297 mm", a1: "+4.6%", a2: "−2.5%", a3: "−19.0%", b1: "+4.4%", b2: "+0.4%", b3: "−15.6%", c1: "+7.5%", c2: "−1.8%", c3: "−19.0%", d1: "+3.3%", d2: "−3.1%", d3: "−18.6%", e1: "+3.5%", e2: "−4.9%", e3: "−22.5%", aL: "1.460", bL: "1.447", cL: "1.458", dL: "1.446", eL: "1.431" }, given: [
-  "GT7", "GT3", "1°", "1 米", "15 cm", "6°", "10%", "3.5°", "3.0°", "30 mm", "前 3°", "后 2°", "5°",
+checkChapter("camber", { said: { setF: "3°", setR: "2.5°", perDeg: "6 mm", giving: "0.267", edge: "1.37", roll: "1.29°", lost: "1.09°", per: "0.85°", outF: "1.9°", inF: "4.1°", outR: "1.4°", inR: "3.6°", outer: "4.1°", best: "3°", thrust: "0.08°", more: "3%", third: "4.7%", skew: "0.8", sixLong: "11%", stockLong: "3%", bestF: "3.2°", bestR: "2.2°", within1: "0.5%", was: "+2.6%", B: "+1.2%", by: "−1.4", gainF: "+1.0%", gainR: "−0.6%", pMid: "3.3° / 2.1°", pLow: "2.2° / 1.4°", pHigh: "4.9° / 3.2°", pFlat: "3.1° / 1.9°", pSteep: "3.7° / 2.7°", pWorst: "2.4° / 1.9°", zMid: "1.4%", zLow: "2.3%", zHigh: "1.2%", zFlat: "0.0%", zSteep: "5.7%", zWorst: "9.3%", sMid: "0.0%", sLow: "1.2%", sHigh: "0.1%", sFlat: "0.0%", sSteep: "0.1%", sWorst: "1.4%", xO: "3.2 m", xHalf: "1.6 m", xNone: "0.49 m", l0: "1.3°", lNow: "1.1°", lHalf: "0.9°", lNone: "0.0°", j0: "0.0°", jNow: "0.5°", jHalf: "1.1°", jNone: "3.5°", h0: "0 mm", hNow: "45 mm", hHalf: "91 mm", hNone: "297 mm", a1: "+4.6%", a2: "−2.5%", a3: "−19.0%", b1: "+4.4%", b2: "+0.4%", b3: "−15.6%", c1: "+7.5%", c2: "−1.8%", c3: "−19.0%", d1: "+3.3%", d2: "−3.1%", d3: "−18.6%", e1: "+3.5%", e2: "−4.9%", e3: "−22.5%", aL: "1.460", bL: "1.447", cL: "1.458", dL: "1.446", eL: "1.431" }, given: [
+  "GT7", "GT3", "1°", "1 米", "15 cm", "6°", "3.5°", "3.0°", "30 mm", "前 3°", "后 2°", "5°", "0°",
 ], done: { camber: { n: 1.37, front: 3.2 } } });
 
 const mine: CauseId[] = [...term.needs ?? [], ...term.covers], HEAVY = { ...REF, mass: 1600, cgHeight: 0.5 }, SETS = [0, 1.5, 3, 4.5, 6], AXLES = ["f", "r"] as const;
@@ -47,7 +47,7 @@ describe("外倾角：轮胎", () => {
     expect(total / (0.5 * l * l) / chi).toBeCloseTo(l / (6 * r), 3);
   });
   test("里外压得不匀，亏的就是 bN²ω²/3；里边刚好离地，亏 s/3", () => {
-    const N = TYRE.Nz, b = (TYRE.mu * TYRE.s) / N, at1 = (w: number) => integral((x) => { const p = N * (1 + w * x); return (grip(TYRE, p)) / 2; }, -1, 1);
+    const N = TYRE.N0, b = (TYRE.mu0 * TYRE.s) / N, at1 = (w: number) => integral((x) => { const p = N * (1 + w * x); return (grip(TYRE, p)) / 2; }, -1, 1);
     for (const w of [0.3, 0.8, 1]) expect((at1(0) - at1(w)) / ((b * N * N * w * w) / 3)).toBeCloseTo(1, 4);
     expect((at1(0) - at1(1)) / at1(0)).toBeCloseTo(TYRE.s / 3, 4);
   });
@@ -59,14 +59,15 @@ describe("外倾角：轮胎", () => {
 
 describe("外倾角：装多少", () => {
   test("式子和一格一格试出来的差不到 0.4°，偏 1° 几乎不亏", () => {
+    const topOf = (more: number) => { let best = 0; for (let s = 0; s <= 6; s += 0.02) if (axleMost("f", s, law(3, more)) > axleMost("f", best, law(3, more))) best = s; return best; }; expect(topOf(0.1) - topOf(0.001)).toBeGreaterThan(0.3); expect(topOf(0.1) - topOf(0.001)).toBeLessThan(0.8);
     for (const a of AXLES) { let best = 0; for (let s = 0; s <= 6; s += 0.02) if (axleMost(a, s) > axleMost(a, best)) best = s; expect(Math.abs(best - bestOf(a))).toBeLessThan(0.4); }
     const F = most("f"); expect(F.out / F.in).toBeCloseTo(8, 0); expect(bestOf("r")).toBeLessThan(bestOf("f") - 0.8); expect(outerOnly()).toBeGreaterThan(bestOf("f"));
   });
-  test("假设取到范围两头：前轮总要比后轮多；原始设定和前 3° 后 2° 都离最好的不远，不装可能亏很多", () => {
+  test("假设取到范围两头：中速弯里前轮都比后轮多；原始设定和前 3° 后 2° 都离最好的不远，不装可能亏很多", () => {
     let zero = 0;
     for (const l of LAWS) for (const R of [20, 55, 130]) {
       const top = search(l, R), short = (f: number, r: number) => 1 - limitOf(f, r, l, R) / top.limit;
-      expect(top.f).toBeGreaterThan(top.r); expect(short(SET.f, SET.r)).toBeLessThan(0.03); expect(short(3, 2)).toBeLessThan(0.03); if (R === 55) zero = Math.max(zero, short(0, 0));
+      expect(short(SET.f, SET.r)).toBeLessThan(0.03); expect(short(3, 2)).toBeLessThan(0.03); if (R !== 55) continue; expect(top.f).toBeGreaterThan(top.r); zero = Math.max(zero, short(0, 0));
     }
     expect(zero).toBeGreaterThan(0.08);
   }, 60000);
@@ -110,5 +111,7 @@ describe("外倾角：放回整车", () => {
 test("外倾角：线条图都在画面以内；装歪朝里倒，车身歪了倒得少，抬起倒得多", () => {
   const see = project(VIEW), wide = VIEW.half[0] / VIEW.half[1], [set, roll, rise] = ACTS.map((a) => points(a).lean);
   for (const { id } of ACTS) for (const { at: line } of strokes(id).filter((s) => s.as)) for (const p of line) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(wide); }
+  // 图注说灰线竖直，画出来就得竖直
+  const [low, high] = [see([1, 0, LINE.z]), see([1, LINE.top, LINE.z])]; expect(high[0]).toBeCloseTo(low[0], 9);
   expect(roll!).toBeLessThan(set!); expect(rise!).toBeGreaterThan(set!);
 });

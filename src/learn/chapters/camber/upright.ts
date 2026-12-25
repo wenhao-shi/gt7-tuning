@@ -15,7 +15,8 @@ export const ACTS: { id: Act; name: string; label: string; set: number; roll: nu
 ];
 export const actOf = (act: Act) => ACTS.find((a) => a.id === act)!;
 export interface Pose { set: number; roll: number; up: number }
-export const VIEW: View = { from: [-0.42, 0.3, 1.35], at: [0.62, 0.385, 0], half: [0.56, 0.43] };
+/** from 是方向，不是位置。高低取 0，也就是平着看，竖直的线在画面里才是竖直的 */
+export const VIEW: View = { from: [-0.42, 0, 1.35], at: [0.62, 0.385, 0], half: [0.56, 0.43] };
 /** 灰线和白线画在车轮后面，不会被轮胎挡住 */
 export const LINE = { z: 0.36, top: 0.76 };
 
