@@ -1,0 +1,11 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="transient"] {
+  .rodline { stroke: #6b7385; stroke-width: 7; stroke-linecap: round; }
+  .key i.soft { border-top-color: #8791a5; }
+  .wheel { fill: #3c4352; stroke: #6b7385; }
+  .vals { margin: 0.7em 0 1.4em; }
+  .vals :is(th, td) { padding: 5px 0 5px 28px; text-align: right; border-top: 1px solid #1b1f28; }
+  .vals :is(th, td):first-child { padding-left: 0; text-align: left; }
+  .vals thead th { border-top: 0; vertical-align: bottom; }
+  @media (width < 720px) { .vals { width: 100%; font-size: 14px; line-height: 1.6; } .vals :is(th, td) { padding-left: 10px; } }
+}
