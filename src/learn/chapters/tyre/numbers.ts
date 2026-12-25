@@ -8,7 +8,7 @@ import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
 import { both, shortcut } from "./bristle.ts";
 import { coastEdge, coasting, edge, spare, wheels } from "./drive.ts";
-import { atExit, medium, why } from "./exit.ts";
+import { atExit, atSteady, exitMoment, medium, rearNow, why } from "./exit.ts";
 import { honest } from "./honest.ts";
 import { dragArea, pushNeeded, sideLeft, term, termFor, total } from "./model.ts";
 
@@ -54,7 +54,9 @@ export const numbers = {
   fwd: () => pct(balance(small(termFor(TYRE.full, "f")))), softB: () => pts(balance(small(term, mu(1.6))) - balance(after())),
   gain: () => num(spare(EASED()), 2, "g"), naive: () => num(top() - EASED(), 2, "g"), gain2: () => num(spare(0.9 * top()) - spare(EASED()), 2, "g"),
   coastB: () => pct(coastEdge("r") / coastEdge("f") - 1),
-  exitShare: () => share(atExit().speedUp / atExit().total), exitTimes: () => num(atExit().total / full().P, 1), exitLoss: () => num((atExit().total / full().P) ** 2, 1),
+  exitShare: () => share(atExit().speedUp / atExit().total), exitTimes: () => num(atExit().total / atSteady().total, 1), exitLoss: () => num(atExit().lost / atSteady().lost, 1),
+  exitSaved: () => share(1 - rearNow({ ...exitMoment().at(atExit().v2), ax: 0 }).lost / atExit().lost),
+  exitOuter: () => share((atExit().push.out - atSteady().push.out) / (atExit().total - atSteady().total)),
   mid: () => part({}, "exit"),
   stockIn: () => part({}, "entry"), stockMid: () => part({}, "mid"), bestIn: () => part(best, "entry"), bestMid: () => part(best, "mid"), bestOut: () => part(best, "exit"),
   lockIn: () => part(lock, "entry"), lockMid: () => part(lock, "mid"), lockOut: () => part(lock, "exit"), wingIn: () => part(wing, "entry"), wingMid: () => part(wing, "mid"), wingOut: () => part(wing, "exit"),
