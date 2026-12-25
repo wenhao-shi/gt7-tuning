@@ -107,7 +107,7 @@ describe("摆臂：放回整车", () => {
     for (const R of RADII) { const none = full(both(0), {}, R).balance; expect(Math.abs(full(EVEN, {}, R).balance - none)).toBeLessThan(0.003); expect(full(STOCK, {}, R).balance).toBeLessThan(none - 0.004); }
     for (const R of RADII) expect(full(STOCK, {}, R).balance).toBeCloseTo(engine(at({}, REF, R)).balance, 9);
   });
-  test("摆臂那一份该用这根轴真正出的侧向力：换进引擎里重新算，弯中几乎不变，入弯和出弯差半个点上下，没有一格变号", () => {
+  test("摆臂那一份该用这根轴真正出的侧向力：换进引擎里重新算，弯中几乎不变，入弯和出弯差零点几个点，没有一格变号", () => {
     const car = carOf(at()), { mass, frontWeight, track } = car.body, part = { f: mass * frontWeight, r: mass * (1 - frontWeight) }, tyres = tyresOf(car);
     // 引擎按重量给每根轴的侧向力。把侧倾中心按“真正的力是它的几倍”放大，摆臂传走的就是真正的那一份
     const fed = (F: Record<"f" | "r", number>, ay: number) => { const axle = (a: "f" | "r") => ({ ...car.axle[a], rollCenter: (car.axle[a].rollCenter * F[a]) / (part[a] * ay) }); return tyresOf({ ...car, axle: { f: axle("f"), r: axle("r") } }); };
