@@ -1,6 +1,6 @@
 # 怎么写一章
 
-给写“原理”和“零件”正文的人。先把现有的三页从头读一遍（`bun run dev`，打开 `/learn.html`），再照着这里做。
+给写“原理”和“零件”正文的人。先把 `whole`、`arb`、`again` 三页从头读一遍（`bun run dev`，打开 `/learn.html`），再照着这里做。
 
 一章的全部东西都在自己的文件夹 `src/learn/chapters/<名字>/` 里。除了在 `chapters.ts` 里加一行，不改别人的文件，所以很多章可以同时写。
 
@@ -147,7 +147,7 @@ bun run build
 
 ## 小样章
 
-讲空气怎么把车压在地上。内容只有骨架，写法是全的，照抄就能运行：放进 `src/learn/chapters/air/`，在 `chapters.ts` 里加上
+讲空气怎么把车压在地上。内容只有骨架，写法是全的，照抄就能运行。正式的空力一章后来用了 `air` 这个名字，要试就换一个：把下面的 `air` 都改成新名字，放进 `src/learn/chapters/<新名字>/`，在 `chapters.ts` 里加上
 
 ```ts
 export { default as air } from "./chapters/air/index.ts";

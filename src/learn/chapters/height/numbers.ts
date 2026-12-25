@@ -3,7 +3,7 @@ import { CORNERS as TRACK } from "../../../library/index.ts";
 import { num, pct, pts, share } from "../../kit/format.ts";
 import { REF, WHEELBASE } from "../../model/reference.ts";
 import { hertzOf, RATIO, TYRE_RATE, wheelRateOf } from "../spring/index.ts";
-import { heightsOf, shareOf, splitOf } from "../links/index.ts";
+import { heightsOf, shareOf, splitOf, tiltAt } from "../links/index.ts";
 import { nearness } from "../air/index.ts";
 import { AT, atLimit, BEST, BOTH, carAt, change, dive, FAST, FOUND, full, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import type { Way } from "./swap.ts";
@@ -52,5 +52,7 @@ export const numbers = {
   // 太低
   diveV: () => num(dive(STOCK).kmh, 0, "km/h"), dive: () => mm(dive(STOCK).height), diveLow: () => mm(dive(BOTH).height), hit: () => num(dive(BOTH).stop, 0, "N"),
   edge: () => mm(HALF_FLOOR * DEG * 1000), kerb: () => kerb(STOCK), kerbLow: () => kerb(BOTH),
+  // 沉 10 毫米，车轮自己多倒多少
+  sunk: () => `${num((0.01 * tiltAt()) / DEG, 1)}°`,
   level: () => num(((STOCK.r - STOCK.f) / 1000 / WHEELBASE) / DEG, 1),
 };

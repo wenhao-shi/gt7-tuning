@@ -25,7 +25,7 @@ checkChapter("height", { said: {
     keptMid: "+1.2%", keptSlow: "+0.4%", stopFast: "0.7%", noseSlow: "+1.6%", noseMid: "−0.5%", noseFast: "−1.8%", tailSlow: "0.0%", tailMid: "+0.8%", tailFast: "+1.2%",
     e0: "−4.3%", m0: "−6.8%", x0: "−15.7%", eBoth: "−5.0%", mBoth: "−9.7%", xBoth: "−20.7%", eNose: "−8.4%", mNose: "−12.2%", xNose: "−22.2%",
     xKept: "−19.9%", eTail: "−0.2%", mTail: "−4.2%", xTail: "−14.3%", diveV: "249 km/h", dive: "14 mm", diveLow: "6 mm", hit: "1462 N", edge: "16 mm", kerb: "2.9 g",
-    kerbLow: "3.4 g", level: "0.7",
+    kerbLow: "3.4 g", level: "0.7", sunk: "0.2°",
   }, given: ["GT7", "20 m", "55 m", "130 m", "15 mm", "200 km/h", "100 km/h", "250 km/h", "1 米", "1000 N", "10 mm", "1°", "前 40 到 90", "后 60 到 120"], done: { height: { park: FOUND, speed: AT, ride: KEPT } } });
 
 const steps = (a: readonly [number, number], by: number) => Array.from({ length: Math.floor((a[1] - a[0]) / by) + 1 }, (_, i) => a[0] + by * i);
