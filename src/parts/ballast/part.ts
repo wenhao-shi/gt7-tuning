@@ -14,10 +14,11 @@ export const ballast = ({ reach }: BallastSpec): Part<"ballast"> => {
         tag: { title: `${mass} kg　${place}` },
         load: { label: "把配重放上去多少", unit: "%", min: 0, max: 100, step: 5, start: 100 },
         manual: (percent) => (mass * percent) / 100,
+        hint: { manual: "钢板每块 20 kg。箭头是前后两个秤各托住多重。" },
         curves: [{ law: share }],
         chart: {
           title: "配重越重、越靠前，前轴分到的越多", caption: "放上去的配重（kg），纵轴为前轴承重占全车的 %",
-          x: { max: 200, tick: 50, unit: "kg", scale: 1 }, y: { min: 40, max: 56, tick: 4, unit: "%", scale: 100 },
+          x: { name: "配重", max: 200, tick: 50, unit: "kg", scale: 1 }, y: { name: "前轴占比", min: 40, max: 56, tick: 4, unit: "%", scale: 100 },
         },
         facts: [
           { name: "前轴承重", value: `${front.toFixed(0)} kg` }, { name: "后轴承重", value: `${(total - front).toFixed(0)} kg` },

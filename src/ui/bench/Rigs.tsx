@@ -11,15 +11,17 @@ import { settingOf } from "../../assembly/index.ts";
 import { VIEWS } from "../../assembly/view.ts";
 import type { PartId } from "../../parts/index.ts";
 import { C } from "../../parts/shape.ts";
-import type { PartView, RigProps } from "../../parts/view.ts";
+import type { PartView, RigLabel, RigProps } from "../../parts/view.ts";
 import { useLab } from "../lab.ts";
 import { MAGNIFY, NAME, readNow, useBench, type Which } from "./state.ts";
 
 /** 每个零件的设定类型都不同，这里只负责转交，不认识具体零件 */
-type AnyView = Omit<PartView<PartId>, "Rig"> & { Rig: ComponentType<Omit<RigProps<PartId>, "setting"> & { setting: unknown }> };
+type AnyProps = Omit<RigProps<PartId>, "setting" | "other"> & { setting: unknown; other: unknown };
+type AnyView = Omit<PartView<PartId>, "Rig" | "labels"> & { Rig: ComponentType<AnyProps>; labels?: RigLabel[] | ((p: Pick<AnyProps, "axle" | "setting" | "item" | "other">) => RigLabel[]) };
 const viewOf = (part: PartId) => VIEWS[part] as unknown as AnyView;
 
 const SIDES: Which[] = ["a", "b"];
+const V = () => new THREE.Vector3();
 /** 字固定挂在画布的父元素上：不指定时它跟着事件目标走，场景首次建好后会变一次，标签会丢 */
 function useHome() {
   const canvas = useThree((s) => s.gl.domElement);
@@ -29,20 +31,44 @@ function useHome() {
 /** 画面比这更扁时，上下排的台架改成左右排 */
 const FLAT = 1.15;
 /** 两套台架现在各放在哪里 */
-const placeOf = ({ place, beside }: AnyView, { width, height }: { width: number; height: number }) => (width / height > FLAT && beside) || place;
+const placeOf = ({ place, beside, flat = FLAT }: AnyView, { width, height }: { width: number; height: number }) => (width / height > flat && beside) || place;
+
+/** 台架上的一处小字。会变的内容和位置每帧直接写，不经过 React */
+function Mark({ label: { text, at }, read, home }: { label: RigLabel; read: RigProps<PartId>["read"]; home: React.RefObject<HTMLElement> }) {
+  const g = useRef<THREE.Group>(null), out = useRef<HTMLSpanElement>(null), half = useRef(0), spot = useMemo(V, []);
+  useFrame(() => {
+    const now = read();
+    if (typeof at === "function") g.current?.position.set(...at(now));
+    const el = out.current, t = typeof text === "function" ? text(now) : text;
+    if (el && (el.textContent !== t || !half.current)) { el.textContent = t; half.current = el.offsetWidth / 2; }
+  });
+  /** 字快出画面时往里挪，不让它被切掉 */
+  const inside = (o: THREE.Object3D, camera: THREE.Camera, { width, height }: { width: number; height: number }) => {
+    spot.setFromMatrixPosition(o.matrixWorld).project(camera);
+    const edge = half.current + 6;
+    return [THREE.MathUtils.clamp(((spot.x + 1) / 2) * width, edge, Math.max(edge, width - edge)), THREE.MathUtils.clamp(((1 - spot.y) / 2) * height, 12, height - 12)];
+  };
+  return (
+    <group ref={g} position={typeof at === "function" ? undefined : at}>
+      <Html portal={home} center calculatePosition={inside} zIndexRange={[4, 0]} className="bench-label" style={{ pointerEvents: "none" }}><span ref={out} /></Html>
+    </group>
+  );
+}
 
 function Stand({ which, part, axle }: { which: Which; part: PartId; axle: Axle }) {
   const size = useThree((s) => s.size);
   const item = useLab((s) => s.item), setup = useLab((s) => (which === "a" ? s.base : s.now).setup), real = useBench((s) => s.real), view = viewOf(part), home = useHome();
+  const rival = useLab((s) => (which === "a" ? s.now : s.base).setup), other = useMemo(() => settingOf(part, rival, axle), [part, rival, axle]);
   const setting = useMemo(() => settingOf(part, setup, axle), [part, setup, axle]), read = useMemo(() => () => readNow(which, part, axle), [which, part, axle]);
+  const labels = useMemo(() => (typeof view.labels === "function" ? view.labels({ axle, setting, item, other }) : view.labels), [view, axle, setting, item, other]);
   return (
     <group position={placeOf(view, size)[which]}>
-      <view.Rig item={item} axle={axle} setting={setting} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
+      <view.Rig item={item} axle={axle} setting={setting} other={other} color={C[which]} read={read} magnify={view.magnified && !real ? MAGNIFY : 1} />
       {/* 这里只写是哪一边。设定值写在画面下方的两栏里，台架挨得再近也不会叠字 */}
       <Html portal={home} position={view.tag[which]} center zIndexRange={[5, 0]} className="bench-tag" style={{ pointerEvents: "none" }}>
         <b data-which={which}>{NAME[which]}</b>
       </Html>
-      {view.labels?.map((l) => <Html key={l.text} portal={home} position={l.at} center zIndexRange={[4, 0]} className="bench-label" style={{ pointerEvents: "none" }}>{l.text}</Html>)}
+      {labels?.map((l, i) => <Mark key={i} label={l} read={read} home={home} />)}
     </group>
   );
 }
@@ -66,7 +92,18 @@ function Post() {
   return null;
 }
 
-const V = () => new THREE.Vector3();
+/** 台架表面的点，取景用。每个零件最多取两千个：比包围盒贴得紧，斜着看时画面才放得满 */
+function surface(root: THREE.Object3D): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  root.updateWorldMatrix(true, true);
+  root.traverseVisible((o) => {
+    // 成批画的小东西（油滴、钢板）都在台架里面，不用量
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+    const p = o.geometry.attributes.position as THREE.BufferAttribute, step = Math.ceil(p.count / 2000);
+    for (let i = 0; i < p.count; i += step) out.push(V().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+  });
+  return out;
+}
 /** 镜头的方向由零件给出，远近由这里定：两套台架和标签在任何窗口形状下都正好装得下 */
 function Shot({ part, axle, stands, turn }: { part: PartId; axle: Axle; stands: React.RefObject<THREE.Group | null>; turn: React.RefObject<(x: number, y: number) => void> }) {
   const { camera, size } = useThree(), controls = useRef<ComponentRef<typeof OrbitControls>>(null), wait = useRef(0);
@@ -74,18 +111,19 @@ function Shot({ part, axle, stands, turn }: { part: PartId; axle: Axle; stands: 
   useFrame(() => {
     // 等台架第一次摆好位置再量
     if (!wait.current || --wait.current || !controls.current || !stands.current) return;
-    const { camera: shot, tag } = viewOf(part), place = placeOf(viewOf(part), size), box = new THREE.Box3().setFromObject(stands.current);
-    for (const w of SIDES) box.expandByPoint(V().set(...place[w]).add(V().set(...tag[w])));
+    const { camera: shot, tag, room = [] } = viewOf(part), place = placeOf(viewOf(part), size), corners = surface(stands.current);
+    for (const w of SIDES) for (const p of [tag[w], ...room]) corners.push(V().set(...place[w]).add(V().set(...p)));
     const dir = V().set(...shot.from).sub(V().set(...shot.at)).normalize(), right = V().crossVectors(V().set(0, 1, 0), dir).normalize(), up = V().crossVectors(dir, right);
-    const tanY = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360), tanX = (tanY * size.width) / size.height, middle = box.getCenter(V());
-    const corners = Array.from({ length: 8 }, (_, i) => V().set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+    const tanY = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360), tanX = (tanY * size.width) / size.height, middle = new THREE.Box3().setFromPoints(corners).getCenter(V()), p = V();
     let far = 0;
-    // 试两遍：先按包围盒中心摆，再把画面里的上下、左右余量调匀
-    for (let k = 0; k < 2; k++) {
-      far = Math.max(...corners.map((c) => { const p = c.clone().sub(middle); return p.dot(dir) + Math.max(Math.abs(p.dot(right)) / (tanX * 0.94), Math.abs(p.dot(up)) / (tanY * 0.9)); }));
-      const at = corners.map((c) => { const p = c.clone().sub(middle), z = far - p.dot(dir); return [p.dot(right) / z, p.dot(up) / z]; });
-      const mid = (j: 0 | 1) => ((Math.max(...at.map((p) => p[j])) + Math.min(...at.map((p) => p[j]))) / 2) * far;
-      middle.addScaledVector(right, mid(0)).addScaledVector(up, mid(1));
+    // 试四遍：先按中心摆，再把画面里的上下、左右余量调匀
+    for (let k = 0; k < 4; k++) {
+      far = 0;
+      for (const c of corners) { p.copy(c).sub(middle); far = Math.max(far, p.dot(dir) + Math.max(Math.abs(p.dot(right)) / (tanX * 0.94), Math.abs(p.dot(up)) / (tanY * 0.9))); }
+      if (k === 3) break;
+      let l = Infinity, r = -Infinity, b = Infinity, t = -Infinity;
+      for (const c of corners) { p.copy(c).sub(middle); const z = far - p.dot(dir), x = p.dot(right) / z, y = p.dot(up) / z; l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, y); t = Math.max(t, y); }
+      middle.addScaledVector(right, ((l + r) / 2) * far).addScaledVector(up, ((b + t) / 2) * far);
     }
     controls.current.target.copy(middle);
     camera.position.copy(middle).addScaledVector(dir, far);

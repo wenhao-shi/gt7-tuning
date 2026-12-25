@@ -127,7 +127,7 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 **零件 `Part`**（`src/parts/types.ts`）：`model(轴, 设定)` 交给引擎，`bench(轴, 设定)` 返回这个设定下试验台要画的一切（标签、滑块、曲线、对比表），界面不认识具体零件。每个零件的设定和交给引擎的东西是什么类型，都列在 `PartTypes`。
 轮胎由外倾角和束角共用，但两项要看的不是同一件事，所以它的 `bench` 多带一张 `byItem.toe`：界面先取 `bench.byItem?.[调校项] ?? bench`，再把同一个调校项传给台架的 `item` 和 `follow` 的最后一个参数。
-**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。
+**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。 台架上的小字写在 `labels`，是网页文字，跟着读数走的写成函数；不要把字画进三维画面，会又小又糊。
 **调校项 `TuningItem`**（`src/library/items/types.ts`）：名称、GT7 的叫法、滑块、预设、讲它时哪些零件发光（`glow`）、打开时停在哪一刻（`start`）、讲解文字。
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
