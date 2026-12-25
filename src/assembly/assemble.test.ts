@@ -22,7 +22,9 @@ test("默认设定就是参考车：级数和百分比换算回资料里的数�
   expect([diff.preload, diff.power, diff.coast, engineBrake].map((x) => Number(x.toFixed(9)))).toEqual([200, 0.45, 0.65, 1000]);
   expect(car.body).toEqual({ ...GT3.body.value, brakeFront: 0.7 });
   expect([a.f + a.r, a.f / (a.f + a.r), a.drag].map((x) => Number(x.toFixed(9)))).toEqual([3.2, 0.44, 1.15]);
-  expect(push(50) * 50).toBeCloseTo(373e3 * 0.9, 6);
+  // 推力最多就是最大功率除以车速；每个挡只有一个车速正好用满
+  const used = Array.from({ length: 600 }, (_, i) => { const v = 20 + i / 10; return (push(v) * v) / (373e3 * 0.9); });
+  expect(Math.max(...used)).toBeLessThan(1 + 1e-9); expect(Math.max(...used)).toBeGreaterThan(0.999);
 });
 test("每个代表弯都过得完：时间和里程一直增加，没有轮胎超出摩擦圆", () => {
   for (const c of CORNERS) {

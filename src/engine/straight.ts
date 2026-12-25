@@ -3,7 +3,7 @@ import { fullThrottle, topSpeed2 } from "./profile.ts";
 
 /** 直道上踩满油门时的一刻 */
 export interface StraightFrame { t: number; s: number; speed: number; ax: number; gear: number; rpm: number }
-/** 从 50 km/h 起踩满油门，一直加到几乎不再加速 */
+/** 从 50 km/h 起踩满油门，一直加到几乎不再加速。换挡不花时间，所以比真车快一些 */
 export interface Straight {
   /** 最高车速 m/s */
   readonly topSpeed: number;
@@ -20,10 +20,13 @@ export function straight(car: CarModel): Straight {
   if (known) return known;
   const topSpeed = Math.sqrt(topSpeed2(car)), frames: StraightFrame[] = [];
   let t = 0, s = 0;
-  for (let speed = START; speed < topSpeed * ENOUGH; speed += DV) {
-    frames.push({ t, s, speed, ax: fullThrottle(car, speed ** 2), ...car.drive.gearAt(speed) });
-    const mid = speed + DV / 2, dt = DV / fullThrottle(car, mid ** 2);
-    t += dt; s += mid * dt;
+  const add = (speed: number) => frames.push({ t, s, speed, ax: fullThrottle(car, speed ** 2), ...car.drive.gearAt(speed) });
+  const end = topSpeed * ENOUGH;
+  add(START);
+  for (let speed = START; speed < end;) {
+    const next = Math.min(speed + DV, end), mid = (speed + next) / 2, dt = (next - speed) / fullThrottle(car, mid ** 2);
+    t += dt; s += mid * dt; speed = next;
+    add(speed);
   }
   const when = (v: number) => {
     const i = frames.findIndex((f) => f.speed >= v);
