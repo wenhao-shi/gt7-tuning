@@ -117,7 +117,7 @@ export function Settings() {
         <details className="explain advice" data-asked={asked || undefined} open={open} onToggle={(e) => toggle(e.currentTarget.open)}>
           <summary>怎么调、为什么</summary>
           <dl>
-            {([["怎么调", text.turn], ["会怎样", text.change], ["为什么", text.why], ["代价", text.cost], ["和 GT7 不同", text.game]] as const).map(([name, what]) => what && <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}
+            {([["怎么调", text.turn], ["会怎样", text.change], ["为什么", text.why], ["代价", text.cost], ["和 GT7 不同", text.game]] as const).map(([name, what]) => what && <div key={name}><dt>{name}</dt><dd>{what}{item === "arb" && what === text.why && <> <a className="deeper" href="./learn.html#arb">从钢的变形推一遍</a></>}</dd></div>)}
           </dl>
         </details>
       </Glass>
