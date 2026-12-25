@@ -24,11 +24,11 @@ export const numbers = {
   path: () => num(weld().path, 0, "N"), weight: () => num(-weld().weight, 0, "N"), need: () => num(weld().Pd, 0, "N"),
   lever: () => num(T2L, 2), saved: () => num(steady().saved, 0, "N"), owed: () => num(steady().owed, 0, "N"), savedHard: () => num(hard().saved, 0, "N"), owedHard: () => num(hard().owed, 0, "N"),
   rub: () => num(RUB, 1), coastSlope: () => `${degree(Math.atan(SLOPE.coast)).toFixed(0)}°`, perStep: () => num(PER_STEP, 4), beta: () => num(carOf(at()).drive.diff.power, 2),
-  steps: () => num(Math.ceil(need()), 0, "级"), over: () => num(turnsOver(), 0, "m"), small55: () => pct(small(RADIUS)), by20: () => pts(effect(20)), by130: () => pts(effect(130)),
+  held: () => num(STOCK(0), 0, "N"), steps: () => num(Math.ceil(need()), 0, "级"), over: () => num(turnsOver(), 0, "m"), small55: () => pct(small(RADIUS)), by20: () => pts(effect(20)), by130: () => pts(effect(130)),
   ...table("entryOpen", () => lab().entry.open), ...table("entryNow", () => lab().entry.now), ...table("midOpen", () => lab().mid.open), ...table("midNow", () => lab().mid.now), ...table("exitOpen", () => lab().exit.open), ...table("exitNow", () => lab().exit.now),
   f0: () => num(edges("f", 0)[0], 2), f0s: () => num(edges("f", 0)[1], 2), r0: () => num(edges("r", 0)[0], 2), r0s: () => num(edges("r", 0)[1], 2),
   f5: () => num(edges("f", 0.5)[0], 2), f5s: () => num(edges("f", 0.5)[1], 2), r5: () => num(edges("r", 0.5)[0], 2), r5s: () => num(edges("r", 0.5)[1], 2),
   brakeLow: () => pct(cells("entry", { "diff.brake": 5 })[0]!), brakeNow: () => pct(cells("entry")[0]!), brakeHigh: () => pct(cells("entry", { "diff.brake": 60 })[0]!),
-  accelLow: () => pct(cells("exit", low)[1]!), accelMidLow: () => pct(cells("mid", low)[0]!),
+  accelLow: () => pct(cells("exit", low)[1]!), accelEntryLow: () => pct(cells("entry", low)[0]!), accelMidLow: () => pct(cells("mid", low)[0]!),
   initLow: () => pct(cells("entry", { "diff.initial": 5 })[0]!), initHigh: () => pct(cells("entry", { "diff.initial": 60 })[0]!),
 };

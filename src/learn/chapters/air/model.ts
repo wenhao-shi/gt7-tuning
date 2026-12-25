@@ -23,6 +23,13 @@ export const pressed = (w: Wings, kmh: number) => downforce(carOf(withWings(w)),
 /** [air/even] 后轴相对自己的重量多压的，是前轴的几倍 */
 export const relative = (w: Wings, kmh = 200) => { const Z = pressed(w, kmh); return Z.r / WEIGHT.r / (Z.f / WEIGHT.f); };
 
+/** 空气压得和车一样重时的车速 km/h。车越快压得越低，下压力面积跟着变，所以要一点点找 */
+export function ceiling(w: Wings = STOCK) {
+  let lo = 200, hi = 400;
+  for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2, Z = pressed(w, v); if (Z.f + Z.r < WEIGHT.f + WEIGHT.r) lo = v; else hi = v; }
+  return lo;
+}
+
 /** 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项。车速由几个 g 和弯的半径决定 */
 export const term: Term = {
   covers: ["air"], within: 0.0055,

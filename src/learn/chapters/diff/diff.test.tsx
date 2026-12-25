@@ -23,7 +23,7 @@ checkChapter("diff", {
     by130: "−3.4", entryOpen20: "−2.0%", entryOpen55: "−6.3%", entryOpen130: "−13.8%", entryNow20: "+10.2%", entryNow55: "+4.6%", entryNow130: "−4.3%", midOpen20: "−1.8%", midOpen55: "−1.5%", midOpen130: "−1.7%",
     midNow20: "+2.8%", midNow55: "−2.5%", midNow130: "−6.8%", exitOpen20: "−17.6%", exitOpen55: "−11.4%", exitOpen130: "−7.3%", exitNow20: "−25.3%", exitNow55: "−19.0%", exitNow130: "−15.7%", f0: "1.35",
     f0s: "1.33", r0: "1.35", r0s: "1.36", f5: "1.16", f5s: "1.29", r5: "0.98", r5s: "1.03", brakeLow: "+3.4%", brakeNow: "+10.2%", brakeHigh: "+11.0%",
-    accelLow: "−13.7%", accelMidLow: "−0.1%", initLow: "+8.3%", initHigh: "+13.5%",
+    accelLow: "−13.7%", accelMidLow: "−0.1%", accelEntryLow: "+9.7%", held: "571 N", initLow: "+8.3%", initHigh: "+13.5%",
   },
   given: ["GT7", "GT3", "1 m", "20 m", "55 m", "130 m", "40 m", "90 m", "1.2 g", "0.5 g", "tan 8°", "45°", "52°", "30°", "911", "296", "8 个", "4 个", "10 N·m", "45%", "65%", "1 N", "T/2L"],
   done: { diff: { n: 1.2, R: 55, accel: 54, initial: 20, at: 1.2 } },
@@ -81,6 +81,16 @@ describe("差速器：坡道和离合片", () => {
     expect(beta(FACES, SLOPE.ramp)).toBeCloseTo(diff.power, 10); expect(beta(FACES, SLOPE.coast)).toBeCloseTo(diff.coast, 10); expect(RUB).toBeGreaterThan(0.07); expect(RUB).toBeLessThan(0.13);
     expect(beta(8, 1) / beta(4, 1)).toBeCloseTo(2, 10); const deg = (d: number) => Math.tan((d * Math.PI) / 180); expect(beta(FACES, deg(30))).toBeGreaterThan(beta(FACES, deg(52)));
   });
+  test("没有人推时，预紧还让两个后轮差那么多，把车头往弯外拧；预紧和坡道都是零才是开放式；有扭矩送进来，坡道无限硬才是焊死", () => {
+    const { drive: { diff, wheelRadius } } = carOf(at()), car = carWith(at(), ["diff"]), still = (d: typeof diff) => tyresOf({ ...car, drive: { ...car.drive, diff: d } })({ curvature: 1 / RADIUS, curvatureRate: 0, v2: 1.2 * G * RADIUS, ax: 0 }).now;
+    // 只打开差速器：没有拖拽，匀速时一点都不用推
+    const held = still({ ...diff, power: 0, coast: 0 }), open = still({ preload: 0, power: 0, coast: 0 }); expect(held.fx[2] + held.fx[3]).toBeCloseTo(0, 6); expect(held.fx[2] - held.fx[3]).toBeCloseTo(diff.preload / wheelRadius, 6); expect(STOCK(0)).toBeCloseTo(diff.preload / wheelRadius, 9);
+    expect(open.fx[2] - open.fx[3]).toBeCloseTo(0, 9); expect(((held.fy.f - open.fy.f) * WHEELBASE)).toBeCloseTo(((diff.preload / wheelRadius) * T) / 2, 0);
+    expect(engine(at(), ["diff"]).balance).toBeGreaterThan(engine(at(), []).balance + 0.03);
+    // 坡道再硬，没有扭矩就只剩预紧，比焊死差得远；有扭矩就锁住
+    const stiff = still({ ...diff, power: 1e9, coast: 1e9 }), weld = still({ ...diff, preload: 1e9 }); expect(stiff.fx[2] - stiff.fx[3]).toBeLessThan(0.5 * (weld.fx[2] - weld.fx[3]));
+    const hard: Hold = (P) => STOCK(0) + 1e9 * Math.abs(P), s = state({ n: 1.2, R: RADIUS }, hard); expect(s.Pd).toBeCloseTo(state({ n: 1.2, R: RADIUS }, WELDED).Pd, 3);
+  });
   test("画面里十字轴一直贴着坡道：离斜面正好一个半径，不会穿进去", () => {
     for (const act of ["ramp", "coast"] as const) {
       const { pin, squeeze } = GOAL[act], s0 = pin * PIN_AT, x = ringShift(squeeze); let near = Infinity;
@@ -129,6 +139,14 @@ describe("差速器：GT7 里怎么用", () => {
   test("加速灵敏度：慢弯弯中越大越推，出弯越大越往转向过度；中速弯和快弯出弯，三十级以后不再变", () => {
     const mid = sweep("diff.accel", "mid"), exit = sweep("diff.accel", "exit"); climbs(mid.map((r) => [r[0]!]), 1); climbs(exit, -1);
     for (const v of [30, 40, 60]) for (const i of [1, 2]) expect(Math.abs(cells("exit", { "diff.accel": v })[i]! - cells("exit")[i]!)).toBeLessThan(2e-3);
+  });
+  test("刹着车时，加速灵敏度一点不起作用；入弯那一格动的那一点，是弯中能开得快了，同一处的车速变了", () => {
+    const stock = carOf(at()), low = carOf(at({ "diff.accel": 5 })), entry = solve(DEFAULT_SETUP).table;
+    CORNERS.forEach((c, i) => {
+      const when = entry[i]!.cells.entry.at, a = sampleAt(drive(stock, c), when), b = sampleAt(drive(low, c), when), v2 = a.speed ** 2, curvature = a.ay / v2;
+      for (const k of [1, 1.1, 1.2]) { const fx = (car: typeof stock) => tyresOf(car)({ curvature, curvatureRate: (a.yawAccel - a.ax * curvature) / v2, v2: v2 * k, ax: a.ax * k }).now.fx, y = fx(low); fx(stock).forEach((f, j) => { expect(f).toBeLessThan(0); expect(y[j]!).toBeCloseTo(f, 6); }); }
+      const by = Math.abs(cells("entry", { "diff.accel": 5 })[i]! - cells("entry")[i]!); expect(by).toBeLessThan(0.006); if (i !== 1) { expect(b.speed).toBeGreaterThan(a.speed); expect(by).toBeGreaterThan(0.001); }
+    });
   });
   test("加速灵敏度减到最小：三个弯出弯都是前轴少了余量，后轴几乎没多", () => { for (const i of [0, 1, 2]) { const now = room({}, i), low = room({ "diff.accel": 5 }, i); expect(low.f).toBeLessThan(now.f * 0.96); expect(low.r).toBeLessThan(now.r * 1.015); } });
   test("初始扭矩：入弯越大越推；慢弯动得最多", () => { const e = sweep("diff.initial", "entry"); climbs(e, 1); const by = [0, 1, 2].map((i) => e[7]![i]! - e[0]![i]!); expect(by[0]!).toBeGreaterThan(2.5 * Math.max(by[1]!, by[2]!)); });

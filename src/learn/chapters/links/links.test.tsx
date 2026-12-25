@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { buildCar, camberGainAt, solveCorner } from "../../../assembly/index.ts";
-import { rates, stanceOf } from "../../../engine/index.ts";
-import { DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
+import { buildCar, camberGainAt, solve, solveCorner } from "../../../assembly/index.ts";
+import { drive, rates, sampleAt, stanceOf, tyresOf } from "../../../engine/index.ts";
+import { CORNERS, DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
 import { mark } from "../../kit/Experiment.tsx";
 import { at, atLimit, carOf, engine, type CauseId } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
@@ -106,6 +106,26 @@ describe("摆臂：放回整车", () => {
     expect((1 - l) * Q("f", evenFront())).toBeCloseTo(l * Q("r", GOAL), 9); expect(evenFront() / GOAL).toBeGreaterThan(1.7); const e = rates(carOf(at())); expect((e.roll.f / weight("f")) / (e.roll.r / weight("r"))).toBeCloseTo(evenFront() / GOAL, 6);
     for (const R of RADII) { const none = full(both(0), {}, R).balance; expect(Math.abs(full(EVEN, {}, R).balance - none)).toBeLessThan(0.003); expect(full(STOCK, {}, R).balance).toBeLessThan(none - 0.004); }
     for (const R of RADII) expect(full(STOCK, {}, R).balance).toBeCloseTo(engine(at({}, REF, R)).balance, 9);
+  });
+  test("摆臂那一份该用这根轴真正出的侧向力：换进引擎里重新算，弯中几乎不变，入弯和出弯差半个点上下，没有一格变号", () => {
+    const car = carOf(at()), { mass, frontWeight, track } = car.body, part = { f: mass * frontWeight, r: mass * (1 - frontWeight) }, tyres = tyresOf(car);
+    // 引擎按重量给每根轴的侧向力。把侧倾中心按“真正的力是它的几倍”放大，摆臂传走的就是真正的那一份
+    const fed = (F: Record<"f" | "r", number>, ay: number) => { const axle = (a: "f" | "r") => ({ ...car.axle[a], rollCenter: (car.axle[a].rollCenter * F[a]) / (part[a] * ay) }); return tyresOf({ ...car, axle: { f: axle("f"), r: axle("r") } }); };
+    const move = { entry: [] as number[], mid: [] as number[], exit: [] as number[] };
+    solve(DEFAULT_SETUP).table.forEach((row, i) => { for (const phase of ["entry", "mid", "exit"] as const) {
+      const f = sampleAt(drive(car, CORNERS[i]!), row.cells[phase].at), v2 = f.speed ** 2, curvature = f.ay / v2, moment = (k: number) => ({ curvature, curvatureRate: (f.yawAccel - f.ax * curvature) / v2, v2: v2 * k, ax: f.ax * k });
+      const edge = (a: "f" | "r", real: boolean) => { let lo = 0.6, hi = 2.2; for (let j = 0; j < 30; j++) { const k = (lo + hi) / 2, m = moment(k); let t = tyres(m); if (real) for (let q = 0; q < 4; q++) t = fed(t.now.fy, f.ay * k)(m); if (t.slide(a) < 1) lo = k; else hi = k; } return lo; };
+      const was = edge("r", false) / edge("f", false) - 1, now = edge("r", true) / edge("f", true) - 1; move[phase].push(now - was); expect(Math.sign(now)).toBe(Math.sign(was));
+      // 直接差的那一份载荷转移：入弯最多几十牛，弯中二十几牛
+      const { fy } = tyres(moment(1)).now, direct = AXLES.map((a) => Math.abs(((fy[a] - part[a] * f.ay) * car.axle[a].rollCenter) / track)); for (const d of direct) expect(d).toBeLessThan(phase === "entry" ? 65 : 30);
+    } });
+    // 引擎真的没有跟着改：差速器换了，两根轴的侧向力变了，四个轮子压着的一点没变
+    const slow = { curvature: 1 / 20, curvatureRate: 0, v2: 1.2 * G * 20, ax: 0 }, a = tyres(slow), b = tyresOf({ ...car, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } })(slow); expect(a.now.fy.f - b.now.fy.f).toBeGreaterThan(200); expect(a.load).toEqual(b.load);
+    for (const x of move.mid) expect(Math.abs(x)).toBeLessThan(0.002);
+    for (const x of move.entry) { expect(x).toBeGreaterThan(0.004); expect(x).toBeLessThan(0.009); } for (const x of move.exit) { expect(x).toBeLessThan(0); expect(x).toBeGreaterThan(-0.006); } expect(Math.min(...move.exit)).toBeLessThan(-0.004);
+  });
+  test("前面比后面高，不等于前轴多分；抬高前面，前轴才比原来多分", () => {
+    const none = splitOf(both(0)).share; expect(splitOf({ f: 0.1, r: GOAL }).share).toBeLessThan(none); expect(splitOf({ f: 0.1, r: GOAL }).share).toBeGreaterThan(splitOf(STOCK).share);
   });
   test("最后几条建议：降车身几乎不减侧倾；只降一头的方向；降 10 mm 抵不上前杆从默认挪一格", () => {
     // 车身高度也会改重心高，这里用装配算的重心

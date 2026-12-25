@@ -11,11 +11,12 @@ import { clutch, gap, STIFFER, welded } from "./axle.ts";
 
 /** 离合片最多能扛住左右差多少 N（在轮子处），P 是发动机一共推多少，往回拖是负的 */
 export type Hold = (P: number) => number;
-/** [diff/hold] 除以轮子的半径，扭矩就换成轮子处的力 */
+/** [diff/hold] 除以轮子的半径，扭矩就换成轮子处的力。没有人推时，坡道那一份是零，预紧那一份还在 */
 export function holdOf(where: At): Hold {
   const { wheelRadius: r, engineBrake, diff } = carOf(where).drive;
   return (P) => diff.preload / r + (P > 0 ? diff.power * P : diff.coast * Math.min(-P, engineBrake / r));
 }
+/** OPEN：预紧和坡道都没有，才是开放式 */
 export const WELDED: Hold = () => Infinity, OPEN: Hold = () => 0;
 
 /** 问的是哪件事。now：此刻真的是什么样。f、r：前轴、后轴撑不撑得住，问哪根轴，就当它已经整块在滑 */
