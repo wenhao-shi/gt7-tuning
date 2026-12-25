@@ -131,7 +131,7 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 **零件 `Part`**（`src/parts/types.ts`）：`model(轴, 设定)` 交给引擎，`bench(轴, 设定)` 返回这个设定下试验台要画的一切（标签、滑块、曲线、对比表），界面不认识具体零件。每个零件的设定和交给引擎的东西是什么类型，都列在 `PartTypes`。
 轮胎由外倾角和束角共用，但两项要看的不是同一件事，所以它的 `bench` 多带一张 `byItem.toe`：界面先取 `bench.byItem?.[调校项] ?? bench`，再把同一个调校项传给台架的 `item` 和 `follow` 的最后一个参数。
-**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。 台架上的小字写在 `labels`，是网页文字，跟着读数走的写成函数；不要把字画进三维画面，会又小又糊。
+**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。台架上的小字写在 `labels`，是网页文字，跟着读数走的写成函数；不要把字画进三维画面，会又小又糊。
 **调校项 `TuningItem`**（`src/library/items/types.ts`）：名称、GT7 的叫法、滑块、预设、讲它时哪些零件发光（`glow`）、打开时停在哪一刻（`start`）、讲解文字。
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
@@ -142,6 +142,16 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 **主画面**（`src/ui/scene/`）：引擎的姿态先经过 `assembly/stance.ts` 变成画出来的姿态。侧倾画成 4 倍，颠簸的起伏画成 2 倍，外倾角或车高很极端时自动少放大一点；讲车高时按真实比例摆，不然底板的边会画到路面下面。倍数写在画面左下角。零件画到哪里都不超过 `stance.ts` 的 `LIMIT` 和 `droopLimit`，`assembly.test.ts` 查的就是这个范围。`Render.tsx` 先画零件，再让玻璃车身折射这张图，最后加光晕；手机和窄屏直接画，没有折射和光晕。画面只在有东西变化时才重画。播放太慢时 `Stage.tsx` 的 `Pace` 会降低清晰度，停下来就恢复。
 
+### 后台线程
+
+开过一段颠簸、把阻尼扫一遍都比较费时，放在后台线程里算，拖动滑块才不卡：
+
+- `ui/job.ts`：要算什么。只传设定和结果，不传 `CarModel`，因为它含函数，两边各装各的车
+- `ui/solver.ts`：后台线程的入口，单独打包成 `solver.js`。`bun run build` 由 `build.ts` 打包，开发时由 `src/server.ts` 现打包
+- `ui/background.ts`：同时只算一件，排队的只留最新一件
+
+**发布时 `solver.js` 必须和 `index.html` 放在同一个目录**，页面按 `./solver.js` 去找。找不到时改在主线程算，结果一样，但拖动会卡，控制台会有一条报错。
+
 ## 新增一个零件和调校项
 
 1. `parts/types.ts` 的 `PartTypes` 加一行；`parts/<名字>/`：`law.ts` 公式，`part.ts` 实现 `Part`，`shape.ts` 形状，`view.tsx` 实现 `PartView`；在 `parts/index.ts`、`parts/view.ts` 和 `assembly/view.ts` 登记
@@ -149,7 +159,6 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 3. `library/setup.ts` 加默认值，`library/items/` 加说明并登记
 4. `assembly/assemble.ts`：在 `PICK` 写清哪个滑块属于它，在 `buildCar` 接到 `CarModel`
 5. 装在车上的网格标明属于哪个零件（`chassis-parts.ts` 的 `part`），讲到它时才发光；试验台能跟随回放的，在 `measure.ts` 的 `follow` 加一行
-
 6. `assembly/claims.test.ts`：讲解文字里的每个说法、每个预设的看点，都写一条和计算结果核对的检查。文字和计算对不上时先弄清是哪一边错，不要放宽门槛
 
 验收：`assembly/assemble.test.ts` 自动检查每个登记的调校项；`claims.test.ts` 检查文字没有说错，漏写核对也会失败；`pending.test.ts` 检查每个滑块都有作用、每项都有文字、预设和试验台；`assembly/assembly.test.ts` 检查零件不干涉、不悬空。
@@ -157,7 +166,7 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 ## 现在用的简化算法
 
-接口已经定下，下面这些的内部还会换。没做完的滑块、文字和试验台列在 `src/pending.test.ts`，做完一项删一行：
+接口已经定下，下面这些的内部还会换。`src/pending.test.ts` 的清单已经空了；以后加了没做完的滑块、文字或试验台，要在那里登记，做完再删：
 
 - **过弯时的姿态**：每一刻都当作已经停稳，侧倾、点头建立得多快没有算，所以减振器不影响过弯。没有抗点头、抗抬头的几何；重心高和侧倾中心高取静止时的值，不随车身下沉再变
 - **车高和下压力**：总下压力有一个最佳车高，越偏越小；前后分配随车高直线变化。阻力不随车高变（一份仿真里变化在 5% 以内）。底板碰地只算撑住多少，不算磨损和拖慢
@@ -175,12 +184,8 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 **引擎：TypeScript，不用 Python。** 拖动滑块要立刻看到结果，放到 Python 后端会多出网络往返和一套部署。
 实测（开发机，Bun）：改一次设定，九格平衡表、一个弯的回放和 `assess` 合计中位数 8.2 ms，95% 的情况在 12 ms 以内（暂定：测的时候电脑还忙着别的，同一时刻改之前的算法是 4.8 ms，空闲时是 4.0 ms）。前轮束角不是 0 时最慢，约 11.5 ms。
 其中大部分是三个弯的极限车速：每一点都要先找到车身停在哪，再把侧偏拖拽和差速器一起解出来。
-以前没有这套计算时，改一次设定约 0.6 ms，另外每给一条赛道打分约 2 ms。
 同一辆车过同一个弯只算一次，平衡表、回放和右侧说明共用；原始车不变时不重算。
 
-变慢时按这个顺序处理：
-
-1. 把 `engine`、`parts`、`assembly` 的计算部分一起放进 Web Worker。只传设定和结果，不传 `CarModel`，因为它含函数
-2. 仍然不够，再把引擎的热点改写成 WebAssembly
+过弯的计算在主线程，过颠簸的在后台线程，见“后台线程”。还嫌慢，先把过弯也搬过去；仍然不够，再把引擎的热点改写成 WebAssembly。
 
 Python 适合做离线工具，例如拟合轮胎数据、和现成的车辆动力学库互相核对。产出数据文件给资料库用，不进入运行时。
