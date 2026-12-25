@@ -42,6 +42,7 @@ export interface PartView<K extends PartId> {
   /** 画面上不是真实大小或快慢的地方，用一句话说明。变形放大的倍数由试验台自己写，不用在这里重复 */
   caveat?: string;
 }
+export { ForceArrow } from "./kit/force.tsx";
 export { arbView } from "./arb/view.tsx";
 export { springView } from "./spring/view.tsx";
 export { damperView } from "./damper/view.tsx";
