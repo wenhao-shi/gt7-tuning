@@ -60,16 +60,23 @@ export const GT3: CarSheet = {
   }, {
     downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
   }),
-  // 6.2 升发动机收油后每转的阻力约 120 N·m，乘以二三挡的总速比约 8.5。真车随挡位和转速变，这里当作不变
+  // 6.2 升发动机收油后每转的阻力约 120 N·m（没有出处），乘以一二挡的总速比（约 10 和 7.5）。
+  // 真车挡位越低、转速越高拖得越重。没找到能用的实测，所以这里当作不变
   engineBrake: sourced({ torque: 1000 }, { torque: "assumed" }),
-  // 手册：500 bhp、373 kW。最高转速是假设
-  engine: sourced<EngineSpec>({ power: 373e3, redline: 7500 }, { power: "iracing-amg-gt3", redline: "assumed" }),
+  // 手册第 4 页：500 bhp（373 kW）、625 N·m、最高 7800 转。最大扭矩在 4800 转，取自一支车队公布的同款真车。
+  // 曲线的形状由这几个数推出来，见 parts/engine/law.ts 和 docs/reference-car.md
+  engine: sourced<EngineSpec>({ power: 373e3, torque: 625, torqueRpm: 4800, redline: 7800 },
+    { power: "iracing-amg-gt3", torque: "iracing-amg-gt3", torqueRpm: "hrt-amg-gt3", redline: "iracing-amg-gt3" }),
   gearbox: sourced<GearboxSpec>({
     // 常见的估计
     efficiency: 0.9,
     // 后胎 325/705-18，外径 705 mm，受载后略小
     wheelRadius: 0.35,
-  }, { efficiency: "assumed", wheelRadius: "inferred:pirelli-igtc-2018" }),
+    // 和 setup.ts 里 6 挡的默认值相同
+    topRatio: 1.1,
+    // 只在约 27 km/h 以下有用，三个弯和直道加速都用不到
+    launch: 2000,
+  }, { efficiency: "assumed", wheelRadius: "inferred:pirelli-igtc-2018", topRatio: "porsche-gt3r-991", launch: "assumed" }),
   // 默认 20、36、52 级，合 200 N·m、0.45、0.65。
   // 锁止比例取自保时捷 911 GT3 R 手册的 45% / 65%：真的 GT3，但发动机在后面，手册也没写比例怎么定义，这里当作左右扭矩差 ÷ 输入扭矩。
   // 预紧是假设：保时捷 Cup 赛车新件约 100 N·m，通常的量法只量到左右扭矩差的一半，所以乘以 2。见 docs/reference-car.md
