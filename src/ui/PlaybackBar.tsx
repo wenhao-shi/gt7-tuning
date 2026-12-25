@@ -23,7 +23,7 @@ export function PlaybackBar() {
         <button className="play" aria-label={playing ? "暂停" : "播放"} onClick={() => play(!clock.playing)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={playing ? "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" : "M8 5l11 7-11 7z"} /></svg>
         </button>
-        <input ref={bar} type="range" className="scrub" aria-label="回放进度" min={0} max={1} step={0.001} defaultValue={0}
+        <input ref={bar} type="range" className="scrub" aria-label="回放进度" min={0} max={1} step={0.005} defaultValue={0}
           onChange={(e) => { play(false); set({ phase: undefined }); seek(e.target.valueAsNumber * duration()); }} />
         {mode === "bump" && <div className="seg" role="group" aria-label="路面">{BUMPS.map((b, i) => seg(i === bump, b.name, () => showBump(i)))}</div>}
         <div className="seg" role="group" aria-label="看什么">{seg(mode === "corner", "过弯", () => show(corner, "mid"))}{seg(mode === "bump", "过颠簸", () => showBump(bump))}</div>

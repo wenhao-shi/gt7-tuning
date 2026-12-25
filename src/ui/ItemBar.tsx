@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ABSENT, ITEM_IDS, ITEMS, type ItemId } from "../library/index.ts";
 import { Glass } from "./Glass.tsx";
 import { useLab } from "./lab.ts";
@@ -10,6 +11,11 @@ const MAIN = ITEM_IDS.filter((i) => ITEMS[i].group === "main"), MORE = ITEM_IDS.
 /** 设定栏：八项常用的，其余和这辆车没有的收在“更多”里 */
 export function ItemBar() {
   const item = useLab((s) => s.item), open = useLab((s) => s.open), setup = useLab((s) => s.setup), touched = changedItems(setup);
+  // 窄屏时这一排放不下，正在看的那项要露全
+  useEffect(() => {
+    const on = document.querySelector<HTMLElement>(".items [aria-current]"), row = on?.parentElement;
+    if (on && row) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [item]);
   return (
     <>
       <Glass as="nav" className="items" aria-label="调校项">
