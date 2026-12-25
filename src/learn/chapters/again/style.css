@@ -1,7 +1,13 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="again"] {
   .goal { fill: #ffffff1c; }
-  circle.all { fill: #8791a5; }
+  circle.all { fill: #6b7385; }
+  circle.grown { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  .key i.dot.all { background: #6b7385; border-color: #6b7385; }
+  .key i.dot.grown { border-color: var(--text); border-width: 1.5px; }
+  .eight th small { display: block; font-size: 12px; font-weight: 400; }
+  .eight tbody td { vertical-align: top; }
+  .turn button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
   .cars td, .cars thead th { text-align: right; padding: 4px 0 4px 40px; }
   .cars tr + tr > *, .cars tbody tr > * { border-top: 1px solid #1b1f28; }
   .cars th[scope="row"] { padding: 4px 0; }
