@@ -1,0 +1,7 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="height"] {
+  path.best { stroke: var(--text); stroke-width: 3; }
+  circle.was { fill: none; stroke: var(--a); stroke-width: 2; }
+  circle.good { fill: #8791a5; }
+  .key i.good.dot { background: #8791a5; border-color: #8791a5; }
+}

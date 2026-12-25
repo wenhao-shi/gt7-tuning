@@ -11,4 +11,5 @@ export { default as tyre } from "./chapters/tyre/index.ts";
 export { default as diff } from "./chapters/diff/index.ts";
 export { default as air } from "./chapters/air/index.ts";
 export { default as toe } from "./chapters/toe/index.ts";
+export { default as height } from "./chapters/height/index.ts";
 export { default as again } from "./chapters/again/index.ts";
