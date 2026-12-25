@@ -4,8 +4,8 @@ import { carry, column, FAST_MID, lost, SLOW_IN, solution, wanted, type Set } fr
 import { mainStraight } from "./numbers.ts";
 import type { Hands } from "./start.ts";
 
-/** 轿跑一圈至少要快几毫秒 */
-export const ENOUGH = 100;
+/** 小跑车一圈至少要快几毫秒 */
+export const ENOUGH = 150;
 const KMH = 1 / 3.6, ms = 1e3;
 // 答案要先跑过赛道才知道，所以用到才算：读别的章时不必等
 const where: Sum = {
@@ -37,11 +37,12 @@ const pair: Sum = {
 function stranger({ tries }: Hands): string {
   const last: Set | undefined = tries.at(-1);
   if (!last) return "先摆好滑块，让完整计算跑一圈。";
-  const by = lost(last, "coupe", AWAY);
+  const by = lost(last, "light", AWAY);
   if (by <= -ENOUGH) return "";
-  if (last["brake.front"]! < 70) return "看入弯那一列：三个弯里有两个是后轴先用满。制动往后挪，是在给最忙的那根轴加活。";
-  if (last["brake.front"]! > 77) return "入弯已经三格都是前轴先用满了，制动再往前挪，只会让直线刹车也变差。";
-  if (last["arb.f"]! < 3 || last["arb.r"]! > 4) return "弯中三格都是后轴先用满，防倾杆却在往后轴上加载荷。";
-  return by > 0 ? "这一套比原来还慢。看看是哪一格亏的，那里先用满的是哪根轴。" : "方向对了，还不够快。看哪一格还没有动，或者哪一格已经推过了零。";
+  if (last["diff.accel"]! < 20) return "看高速弯弯中：现在是哪根轴先用满？再看松开加速灵敏度以后，那一格往哪边走。";
+  if (last["brake.front"]! > 70) return "看入弯那一列：三格都是前轴先用满。制动往前挪，是在给最忙的那根轴加活。";
+  if (last["arb.f"]! > 3 || last["arb.r"]! < 4) return "入弯三格都要前轴，防倾杆却在往前轴上加载荷。";
+  if (last["brake.front"]! < 62) return "制动往后挪过头了：直线刹车时，后轴先用满，入弯省的又赔了回去。";
+  return "方向对了，还不够快。看哪个滑块还没有动，它推的是哪几格。";
 }
 export const checks = { where, pair, stranger };

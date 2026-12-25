@@ -1,13 +1,13 @@
 import { assess, balanceTable, PHASES, type CarModel } from "../../../engine/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
 import { CORNERS, DEFAULT_SETUP, ITEMS, type CornerId, type Setup } from "../../../library/index.ts";
-import { cornerOf, lap, TRACK, type Lap, type Piece } from "./lap.ts";
+import { cornerOf, lap, TRACK, type Foot, type Lap, type Piece } from "./lap.ts";
 
 /** 动了哪几个滑块。没写的都在原来的位置 */
 export type Set = { -readonly [K in keyof Setup]?: number };
-/** 没见过的那辆车：头重一点、高一点、窄一点的轿跑，没有能调的翼。下压力是参考车的四成，阻力是七成。都是假设的 */
-export const COUPE = { mass: 1600, frontWeight: 0.54, cgHeight: 0.5, track: 1.6, down: 0.4, drag: 0.7 };
-export type Who = "ref" | "coupe";
+/** 没见过的那辆车：轻，小，车尾一片固定的大翼，车头几乎没有下压力。power 是引擎的力，down 是前后下压力，都是参考车的几成。全是假设的 */
+export const LIGHT = { mass: 1150, frontWeight: 0.46, cgHeight: 0.47, track: 1.55, wheelbase: 2.45, yawInertia: 1650, power: 0.65, down: { f: 0.2, r: 1 } };
+export type Who = "ref" | "light";
 
 const cars = new Map<string, CarModel>();
 /** 一辆装好的车。算过的记住 */
@@ -16,9 +16,9 @@ export function carOf(set: Set = {}, who: Who = "ref"): CarModel {
   let car = cars.get(key);
   if (!car) {
     car = buildCar({ ...DEFAULT_SETUP, ...set });
-    if (who === "coupe") {
-      const { down, drag, ...body } = COUPE, { areas } = car.aero;
-      car = { ...car, body: { ...car.body, ...body }, aero: { ...car.aero, areas: (f, r) => { const a = areas(f, r); return { f: down * a.f, r: down * a.r, drag: drag * a.drag }; } } };
+    if (who === "light") {
+      const { down, power, ...body } = LIGHT, { areas } = car.aero, { push } = car.drive;
+      car = { ...car, body: { ...car.body, ...body }, drive: { ...car.drive, push: (v) => power * push(v) }, aero: { ...car.aero, areas: (f, r) => { const a = areas(f, r); return { ...a, f: down.f * a.f, r: down.r * a.r }; } } };
     }
     cars.set(key, car);
   }
@@ -26,10 +26,10 @@ export function carOf(set: Set = {}, who: Who = "ref"): CarModel {
 }
 
 type Track = readonly Piece[];
-const laps = new WeakMap<Track, WeakMap<CarModel, Lap>>(), tables = new WeakMap<CarModel, number[]>();
-export function lapOf(car: CarModel, track: Track = TRACK): Lap {
-  let here = laps.get(track); if (!here) laps.set(track, (here = new WeakMap()));
-  let l = here.get(car); if (!l) here.set(car, (l = lap(car, track)));
+const laps = { share: new WeakMap<Track, WeakMap<CarModel, Lap>>(), limit: new WeakMap<Track, WeakMap<CarModel, Lap>>() }, tables = new WeakMap<CarModel, number[]>();
+export function lapOf(car: CarModel, track: Track = TRACK, foot: Foot = "share"): Lap {
+  let here = laps[foot].get(track); if (!here) laps[foot].set(track, (here = new WeakMap()));
+  let l = here.get(car); if (!l) here.set(car, (l = lap(car, track, foot)));
   return l;
 }
 /** 实验室的“转向特性”表，九格连着写：低速弯入弯、弯中、出弯，中速弯……。单位是百分点 */
@@ -39,7 +39,7 @@ export function cellsOf(car: CarModel): number[] {
   return t;
 }
 /** 一圈比原来慢几毫秒，负的是快了 */
-export const lost = (set: Set, who: Who = "ref", track: Track = TRACK) => (lapOf(carOf(set, who), track).time - lapOf(carOf({}, who), track).time) * 1e3;
+export const lost = (set: Set, who: Who = "ref", track: Track = TRACK, foot: Foot = "share") => (lapOf(carOf(set, who), track, foot).time - lapOf(carOf({}, who), track, foot).time) * 1e3;
 
 /** 三样东西各变好 1% */
 export const BETTER = {

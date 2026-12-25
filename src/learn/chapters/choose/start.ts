@@ -10,7 +10,7 @@ export interface Hands {
   aero: number; bar: number;
   /** 随手调的时候，每个滑块最多动全程的几成（trust） */
   size: number;
-  /** 轿跑上现在摆着的四个滑块，和已经算过的每一套（stranger） */
+  /** 小跑车上现在摆着的四个滑块，和已经算过的每一套（stranger） */
   set: Set; tries: Set[];
   /** 跑之前自己加出来的：高速弯入弯会是百分之几。只记最近一次跑的，没有填就是空的 */
   bet: number | null;

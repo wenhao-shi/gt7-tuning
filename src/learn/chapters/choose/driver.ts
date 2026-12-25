@@ -1,6 +1,6 @@
-import { balanceTable, buildPath, drive, G, PACE, tyresOf, type CarModel, type Phase } from "../../../engine/index.ts";
+import { balanceTable, buildPath, drive, G, PACE, straight, tyresOf, type CarModel, type Phase } from "../../../engine/index.ts";
 import { CORNERS, type CornerId } from "../../../library/index.ts";
-import { cornerOf } from "./lap.ts";
+import { cornerOf, hook } from "./lap.ts";
 import { carOf } from "./model.ts";
 
 /** 车手在某一格的那一刻做的事。more 是比原来多加速几个 g（负的是多刹车），按开到极限时算 */
@@ -22,4 +22,10 @@ export function abrupt(times: number, car: CarModel = carOf()): number[] {
   const cells = (ease: number) => balanceTable(car, CORNERS.map((c) => ({ ...c, ease: c.ease * ease }))).flatMap((r) => [r.cells.entry, r.cells.mid, r.cells.exit].map((c) => c.balance * 100));
   const was = cells(1);
   return cells(times).map((b, i) => b - was[i]!);
+}
+/** 出弯时方向回到 done 成的那一刻：实验室的车手想加多快，轮胎、差速器和发动机最多接得住多快，m/s² */
+export function throttle(corner: CornerId, done: number, car: CarModel = carOf()) {
+  const shape = cornerOf(corner), { marks, curvature, curvatureRate, step } = buildPath(shape), s = marks.exit + done * (marks.end - marks.exit), i = Math.round(s / step), v = drive(car, shape, 1).find("s", s).speed;
+  const { frames } = straight(car), full = frames.find((f) => f.speed >= v)!.ax;
+  return { asks: (1 - curvature[i]! * shape.radius) * full, most: hook(car, { curvature: curvature[i]!, curvatureRate: curvatureRate[i]!, v2: v * v }) };
 }
