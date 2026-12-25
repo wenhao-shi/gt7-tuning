@@ -27,6 +27,6 @@ test("手动加载到最大也不会压并弹簧", () => {
   }
 });
 test("轮胎负荷敏感：两侧载荷越不均，合计抓地越小", () => {
-  const { gripX, gripY } = tyre({ mu0: 1.5, fz0: 3500, sensitivity: 0.14, slipRatio: 0.1, slipPeak: 0.14, verticalRate: 340e3, verticalDamping: 0 }).model("f", { camber: 0, toe: 0 });
+  const { gripX, gripY } = tyre({ mu0: 1.5, fz0: 3500, sensitivity: 0.14, slipRatio: 0.1, slipPeak: 0.14, camberBest: 0.05, camberGain: 0.03, verticalRate: 340e3, verticalDamping: 0 }).model("f", { camber: 0, toe: 0 });
   for (const g of [gripX, gripY]) expect(g(2000, 0) + g(5000, 0)).toBeLessThan(2 * g(3500, 0));
 });

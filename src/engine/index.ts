@@ -19,11 +19,15 @@ export { assess } from "./assess.ts";
 export type { Assessment } from "./assess.ts";
 export { causes } from "./causes.ts";
 export type { Cause } from "./causes.ts";
-export { downforce, NEUTRAL } from "./wheels.ts";
+export { downforce, NEUTRAL, straightDrag } from "./wheels.ts";
 export type { AxleLoad, AxleMargin, LimitReason, Verdict } from "./wheels.ts";
 /* 过颠簸 */
 export { bump, dampingSweep, roadHeight } from "./bump.ts";
 export type { BumpCase, BumpFrame, BumpRun, BumpWheel, DampingPoint, RoadShape, Side } from "./bump.ts";
+/* 一个时刻的内部状态：车身停在哪、四个轮胎各剩多少、按时间算到停稳。只给整车的测试核对用，界面读上面的结果 */
+export { stanceOf } from "./stance.ts";
+export { tyresOf } from "./wheels.ts";
+export { simulate } from "./bump.ts";
 /* 直道 */
 export { straight } from "./straight.ts";
 export type { Straight, StraightFrame } from "./straight.ts";

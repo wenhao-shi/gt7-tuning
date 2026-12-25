@@ -101,7 +101,8 @@ const DT = 1 / 2000, FRAME = 1 / 500;
 /** 车身离最终高度多近算停稳 m。要保持 CALM 秒，比半个车身周期长，免得把晃到一半当成停稳。最多算 PATIENCE 秒 */
 const SETTLED = 1e-3, CALM = 0.5, PATIENCE = 30;
 /** 底板触地：每根轴当作一处很硬的弹簧加阻尼，N/m 和 N·s/m。都是假设，只求底板陷下去不超过几毫米、碰一下不会弹得很高 */
-const FLOOR_RATE = 2e6, FLOOR_DAMPING = 2e4;
+export const FLOOR_RATE = 2e6;
+const FLOOR_DAMPING = 2e4;
 
 /** 每一步，四个车轮底下的路面高 m、升高的快慢 m/s */
 interface Ground { height: Float64Array; rate: Float64Array }

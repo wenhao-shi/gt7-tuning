@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
+import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, stanceOf, type Phase } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type Setup, type SetupKey, type TuningItem } from "../library/index.ts";
 import { benchOf, buildCar, measure, PARTS, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
@@ -11,8 +11,11 @@ const car = buildCar(DEFAULT_SETUP);
 
 test("默认设定落在资料给出的 GT3 范围里", () => {
   const { roll, rideFrequency, frontRollShare } = assess(car, 1, 55);
-  // optimumg-2：高下压力赛车 0.2–0.7°/g；GT7 手册：赛车约 3–5 Hz，setup-genius：2.0–3.5 Hz
-  expect(roll / DEG).toBeGreaterThan(0.2); expect(roll / DEG).toBeLessThan(0.7);
+  // optimumg-2：高下压力赛车 0.2–0.7°/g，说的是弹簧和防倾杆。轮胎压扁再添约 0.3°，所以整车一共是 0.94°/g
+  const { travel: t } = stanceOf(car)(0, 0, G), suspension = (t[1] - t[0] + t[3] - t[2]) / 2 / car.body.track;
+  expect(suspension / DEG).toBeGreaterThan(0.2); expect(suspension / DEG).toBeLessThan(0.7);
+  expect(roll).toBeGreaterThan(suspension); expect(roll / DEG).toBeLessThan(1.1);
+  // GT7 手册：赛车约 3–5 Hz，setup-genius：2.0–3.5 Hz
   for (const x of ["f", "r"] as const) {
     expect(rideFrequency[x]).toBeGreaterThan(2); expect(rideFrequency[x]).toBeLessThan(5);
     expect(car.axle[x].spring(1) / MOTION_RATIO[x] ** 2).toBeGreaterThan(80e3);
@@ -21,10 +24,13 @@ test("默认设定落在资料给出的 GT3 范围里", () => {
   expect(frontRollShare).toBeGreaterThan(0.53); expect(frontRollShare).toBeLessThan(0.65);
 });
 test("默认设定就是参考车：级数和百分比换算回资料里的数值", () => {
-  const { diff, push, engineBrake } = car.drive, a = car.aero.areas(0.06, 0.09);
+  const { diff, push, engineBrake } = car.drive, { downforceArea, measuredAt, frontShare, shareAt, dragArea } = GT3.wing.value;
+  // 资料里的下压力和前后分配是在各自的车高下量的
+  const a = car.aero.areas(measuredAt.f, measuredAt.r), b = car.aero.areas(shareAt.f, shareAt.r);
   expect([diff.preload, diff.power, diff.coast, engineBrake].map((x) => Number(x.toFixed(9)))).toEqual([200, 0.45, 0.65, 1000]);
   expect(car.body).toEqual({ ...GT3.body.value, brakeFront: 0.7 });
-  expect([a.f + a.r, a.f / (a.f + a.r), a.drag].map((x) => Number(x.toFixed(9)))).toEqual([3.2, 0.44, 1.15]);
+  expect([a.f + a.r, b.f / (b.f + b.r), a.drag].map((x) => Number(x.toFixed(9)))).toEqual([downforceArea, frontShare, dragArea]);
+  expect([downforceArea, frontShare, dragArea]).toEqual([3.2, 0.44, 1.15]);
   // 推力最多就是最大功率除以车速；每个挡只有一个车速正好用满
   const used = Array.from({ length: 600 }, (_, i) => { const v = 20 + i / 10; return (push(v) * v) / (373e3 * 0.9); });
   expect(Math.max(...used)).toBeLessThan(1 + 1e-9); expect(Math.max(...used)).toBeGreaterThan(0.999);
@@ -52,12 +58,14 @@ describe("平衡表", () => {
   const springs = list(springF, 5).flatMap((f) => list(springR, 4).map((r): Partial<Setup> => ({ "spring.f": f, "spring.r": r })));
   const extremes = [{ "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }].flatMap((b) => springs.map((s) => ({ ...b, ...s })));
   const SETUPS = [...bars, ...springs, ...extremes];
+  /** 每个滑块从头到尾取五处，其余保持默认。配重的位置要先放上配重才有意义 */
+  const SLIDERS = ITEM_IDS.flatMap((i) => (ITEMS[i] as TuningItem).controls).flatMap((c) => list(c, 5).map((v): Partial<Setup> => ({ ...(c.key === "ballast.position" ? { "ballast.mass": 100 } : {}), [c.key]: v })));
   const cellsOf = (c: typeof car) => balanceTable(c, CORNERS).flatMap(({ cells }) => PHASES.map((p) => cells[p]));
 
   test("防倾杆 42 种组合都在内", () => expect(bars.length).toBe(42));
 
-  test("每一格都和回放一致：在那个里程，把车速平方乘上倍数，先用满的正是表里说的那根轴", () => {
-    for (const s of SETUPS) {
+  test("每一格都和回放一致：在那个里程，把车速平方乘上倍数，先用满的正是表里说的那根轴。所有滑块都扫一遍", () => {
+    for (const s of [...SETUPS, ...SLIDERS]) {
       const c = build(s);
       for (const { corner, cells } of balanceTable(c, CORNERS)) for (const p of PHASES) {
         const { balance, verdict, at } = cells[p], f = sampleAt(drive(c, corner), at);
@@ -84,7 +92,9 @@ describe("平衡表", () => {
    * 弯中和出弯不许反向动。以前出弯放宽了 0.5 个百分点：那时车手尽量加油，前面加硬后油门给得更狠，几乎把变化抵消。
    * 现在油门跟着方向走，两套设定给的一样多，不用放宽。
    * 入弯放宽 0.4 个百分点，这是切段本身的误差：同一辆车切 80 段和切 2000 段，入弯最多差 0.42，弯中和出弯不到 0.02。
-   * 抽查反向动的那些入弯格，切细十倍后大多变回正确方向，剩下的不到 0.08
+   * 抽查反向动的那些入弯格，切细十倍后大多变回正确方向，剩下的不到 0.08。
+   * 慢弯弯中放宽 0.02 个百分点（实际最多反着动 0.009）：前轴用满时后轮的差速器正好锁住，前面加硬、侧倾变小，
+   * 外侧前轮立得更正，多出来的抓地和载荷转移损失的几乎一样多。这一点点是模型里真有的，不是误差
    */
   test("前面加硬，每一格都往推头走；后面加硬，每一格都往甩尾走；每动一小格都不会突然跳", () => {
     const others: Partial<Setup>[] = [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }, { "spring.f": 160, "spring.r": 280 }, { "spring.f": 380, "spring.r": 160 }];
@@ -93,7 +103,7 @@ describe("平衡表", () => {
       const rows = list(control, n).map((v) => cellsOf(build({ ...other, [control.key]: v })));
       for (let i = 1; i < rows.length; i++) rows[i].forEach((cell, k) => {
         const moved = (cell.balance - rows[i - 1][k].balance) * sign, phase = PHASES[k % 3];
-        expect(moved).toBeGreaterThan(phase === "entry" ? -0.004 : 0); expect(moved).toBeLessThan(0.06);
+        expect(moved).toBeGreaterThan(phase === "entry" ? -0.004 : phase === "mid" ? -2e-4 : 0); expect(moved).toBeLessThan(0.06);
       });
     }
   });
@@ -112,7 +122,7 @@ describe("平衡表", () => {
     test("同一刻完全不加速，也没有一格是推头", () => {
       for (const s of all.concat(most)) { const c = build(s), x = exits(c); CORNERS.forEach((corner, i) => expect(x[i] - causes(c, corner, "exit").pedal).toBeLessThan(0)); }
     });
-    test("五个假设一起取最有利的一端，默认设定仍然全是甩尾；前面全硬时只有高速弯变成推头，所以界面要写“按这辆车的数据”", () => {
+    test("五个假设一起取最有利的一端，默认设定仍然全是甩尾；前面全硬、后面全软时高速弯差一点就是中性，所以界面要写“按这辆车的数据”", () => {
       const kind = (s: Partial<Setup>) => {
         const c = build(s), k = 5 / 8;
         return exits({ ...c, body: { ...c.body, yawInertia: 2100, frontWeight: 0.5 }, drive: { ...c.drive, diff: { preload: 100, power: 0.33, coast: 0.6 } },
@@ -120,7 +130,7 @@ describe("平衡表", () => {
       };
       for (const x of kind({})) expect(x).toBeLessThan(-NEUTRAL);
       const [slow, medium, fast] = kind(most);
-      expect(slow).toBeLessThan(-NEUTRAL); expect(medium).toBeLessThan(-NEUTRAL); expect(fast).toBeGreaterThan(NEUTRAL);
+      expect(slow).toBeLessThan(-NEUTRAL); expect(medium).toBeLessThan(-NEUTRAL); expect(fast).toBeLessThan(0); expect(fast).toBeGreaterThan(-0.03);
     });
   });
   test("制动越靠前，入弯越推头；越靠后，入弯越甩尾。弯中和出弯不受影响", () => {
@@ -139,10 +149,13 @@ describe("平衡表", () => {
     });
   });
   test("最大侧倾和转向在装配测试检查过的范围里", () => {
-    // assembly.test.ts 检查到 LIMIT.roll 的侧倾和 10.4° 的转向
+    // assembly.test.ts 检查到 LIMIT.roll 的侧倾和 10.4° 的转向。连杆只看车轮相对车身动了多少，轮胎压扁的那份侧倾不经过它们。
+    // 画面画的是整车侧倾：默认设定放大后还在范围里；弹簧和防倾杆都最软时有 1.56°，放大后超出，会被 stance.ts 截住
+    const of = (s: Partial<Setup>) => CORNERS.flatMap((c) => drive(build(s), c).frames), by = magnify(DEFAULT_SETUP).roll;
     const deg = SETUPS.concat({ "arb.f": 1, "arb.r": 1, "spring.f": 160, "spring.r": 160 }).flatMap((s) =>
-      CORNERS.map((c) => drive(build(s), c).frames.map((f) => [f.roll / DEG, Math.abs(f.steer) / DEG])).flat());
-    expect(Math.max(...deg.map((x) => x[0])) * magnify(DEFAULT_SETUP).roll).toBeLessThan(LIMIT.roll / DEG);
+      of(s).map(({ steer, wheels: [a, b, c, d] }) => [Math.max(b.travel - a.travel, d.travel - c.travel) / car.body.track / DEG, Math.abs(steer) / DEG]));
+    expect(Math.max(...of({}).map((f) => f.roll)) * by).toBeLessThan(LIMIT.roll);
+    expect(Math.max(...deg.map((x) => x[0])) * by).toBeLessThan(LIMIT.roll / DEG);
     expect(Math.max(...deg.map((x) => x[1]))).toBeLessThan(10.4);
   });
 });

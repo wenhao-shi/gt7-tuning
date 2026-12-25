@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEG, downforce, drive, G } from "../engine/index.ts";
+import { DEG, drive, G } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../library/index.ts";
 import { benchOf, buildCar, follow, solve } from "./index.ts";
 import { wheelParts } from "./wheel-geometry.ts";
@@ -9,12 +9,12 @@ const at = (p: Partial<Setup>) => ({ ...DEFAULT_SETUP, ...p });
 
 /* 试验台没有自己的公式：每条曲线都要和整车用的受力规律对得上 */
 describe("试验台和整车用同一份受力规律", () => {
-  test("空力：默认车高时，曲线就是引擎算的下压力和阻力", () => {
-    const s = at({ "aero.f": 120, "aero.r": 80 }), car = buildCar(s);
+  test("空力：曲线就是整车的空力在静止车高下的数。真开起来车身会被压低，数字会再变", () => {
+    const s = at({ "aero.f": 120, "aero.r": 80 }), car = buildCar(s), areas = car.aero.areas(car.axle.f.rideHeight, car.axle.r.rideHeight);
     for (const v of [20, 55, 80]) for (const a of ["f", "r"] as const) {
       const [down, drag] = benchOf("wing", s, a).curves;
-      expect(down.law(v) / downforce(car, v)[a]).toBeCloseTo(1, 6);
-      expect(drag.law(v) / (0.5 * 1.225 * car.aero.areas(car.axle.f.rideHeight, car.axle.r.rideHeight).drag * v * v)).toBeCloseTo(1, 6);
+      expect(down.law(v) / (0.5 * 1.225 * areas[a] * v * v)).toBeCloseTo(1, 6);
+      expect(drag.law(v) / (0.5 * 1.225 * areas.drag * v * v)).toBeCloseTo(1, 6);
     }
   });
   test("制动：前轴那一份和整车的分配相同，前后合计等于踩出来的力", () => {
@@ -50,7 +50,9 @@ describe("试验台和整车用同一份受力规律", () => {
 
 test("跟随回放：过弯时外侧车轮的倾斜和制动力有数，过颠簸和束角没有", () => {
   const car = buildCar(DEFAULT_SETUP), { frames } = drive(car, CORNERS[1]), bumpFrame = solve(DEFAULT_SETUP).bump(0).frames[0];
-  expect(follow("tyre", car, frames[0], "f", "camber")! / DEG).toBeCloseTo(DEFAULT_SETUP["camber.f"], 1);
+  // 还在直道上，但车身已经被下压力压低，车轮收进去就多倒一点
+  const lean = follow("tyre", car, frames[0], "f", "camber")! / DEG;
+  expect(lean).toBeGreaterThan(DEFAULT_SETUP["camber.f"]); expect(lean).toBeLessThan(DEFAULT_SETUP["camber.f"] + 1);
   expect(Math.max(...frames.map((f) => follow("brake", car, f, "f")!))).toBeGreaterThan(1e4);
   expect(follow("tyre", car, frames[0], "f", "toe")).toBeUndefined();
   expect(follow("tyre", car, bumpFrame, "f")).toBeUndefined();

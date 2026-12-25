@@ -7,11 +7,7 @@ import { benchOf, measure, solve } from "./assembly/index.ts";
  * 还没做完的东西。由程序找出来，和这份清单逐条比对：做完一项就删掉它那一行，多了少了都会失败。
  * 清单空了，这个文件就是验收：每个滑块都有作用，每一项都有文字、预设和试验台。
  */
-const TODO = [
-  // 过弯
-  "滑块没有作用：camber.f", "滑块没有作用：camber.r", "滑块没有作用：toe.f", "滑块没有作用：toe.r",
-
-];
+const TODO: string[] = [];
 
 /** 玩家看得见的结果：平衡表、每个弯的极限、直道、压路肩。滑块推到两头，这里总该有数字变 */
 const outcome = (s: Setup) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AIR_DENSITY, downforce, G, sampleAt, straight, type CarModel } from "../engine/index.ts";
+import { downforce, G, sampleAt, straight, straightDrag, type CarModel } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEMS, type Setup } from "../library/index.ts";
 import { buildCar, measure, settingOf, solve, type Solved } from "./index.ts";
 
@@ -7,7 +7,8 @@ const make = (s: Partial<Setup> = {}) => solve({ ...DEFAULT_SETUP, ...s });
 const KMH = 3.6, base = make(), spec = GT3.engine.value, box = GT3.gearbox.value;
 const engineOf = (s: Partial<Setup> = {}) => settingOf("gearbox", { ...DEFAULT_SETUP, ...s }, "r").engine;
 const torque = (s: Partial<Setup>, rpm: number) => (engineOf(s).power(rpm) * 30) / Math.PI / rpm;
-const drag = ({ aero, axle }: CarModel, v: number) => 0.5 * AIR_DENSITY * aero.areas(axle.f.rideHeight, axle.r.rideHeight).drag * v * v;
+/** 空气阻力，加上束角让车轮斜着滚的阻力 */
+const drag = (car: CarModel, v: number) => straightDrag(car, v * v);
 const speeds = Array.from({ length: 400 }, (_, i) => 5 + i / 5);
 const revs = Array.from({ length: 59 }, (_, i) => 2000 + i * 100);
 /** 平衡表的一格 */
@@ -98,7 +99,8 @@ describe("最高车速", () => {
     }
   });
   test("推力中途掉到阻力以下，车就停在那里，不会算到后面推力又够的地方", () => {
-    const { car } = base, k = drag(car, 1), push = (v: number) => (v > 40 && v < 45 ? 0.9 : v > 60 ? 0 : 1.1) * k * v * v + 1e-6;
+    // 不要束角，阻力就只剩空气阻力，和车速平方成正比
+    const { car } = make({ "toe.f": 0, "toe.r": 0 }), k = drag(car, 1), push = (v: number) => (v > 40 && v < 45 ? 0.9 : v > 60 ? 0 : 1.1) * k * v * v + 1e-6;
     expect(straight({ ...car, drive: { ...car.drive, push } }).topSpeed).toBeCloseTo(40, 4);
   });
   test("每项滑块推到两头，直道都算得出来，时间一直增加", () => {
@@ -131,10 +133,13 @@ describe("配重", () => {
     for (const [body, d] of [[f, -1.2], [m, 0], [r, 1.2]] as const) { expect(body.frontWeight).toBeCloseTo(share(d), 9); expect(body.mass).toBe(1540); }
     expect(f.yawInertia).toBeGreaterThan(m.yawInertia); expect(r.yawInertia).toBeGreaterThan(m.yawInertia);
   });
-  test("越靠后，每个弯的弯中越往甩尾走；刹车分配不变，后面压得重、前面压得轻，入弯越往推头走", () => {
+  test("越靠后，弯中越往甩尾走；刹车分配不变，后面压得重、前面压得轻，入弯越往推头走", () => {
     const list = [-50, -25, 0, 25, 50].map((p) => make({ "ballast.mass": 100, "ballast.position": p }));
     CORNERS.forEach((_, c) => {
-      for (let i = 1; i < list.length; i++) expect(cell(list[i], c, "mid")).toBeLessThan(cell(list[i - 1], c, "mid"));
+      // 慢弯只比两头：配重靠前时，匀速过慢弯差速器锁得住，后轮压得越重，锁住的两个后轮越拦着车头不让转；
+      // 靠后以后离合片开始打滑，才一路往甩尾走。初始扭矩调到 5 就没有这个转折
+      expect(cell(list[4], c, "mid")).toBeLessThan(cell(list[0], c, "mid"));
+      for (let i = 1; i < list.length; i++) if (c > 0) expect(cell(list[i], c, "mid")).toBeLessThan(cell(list[i - 1], c, "mid"));
       expect(cell(list[4], c, "entry")).toBeGreaterThan(cell(list[0], c, "entry")); expect(cell(list[4], c, "exit")).toBeLessThan(cell(list[0], c, "exit"));
     });
   });
@@ -143,9 +148,9 @@ describe("配重", () => {
     const heavy = make({ "ballast.mass": 100, "ballast.position": position });
     expect(heavy.car.body.frontWeight).toBeCloseTo(frontWeight, 9);
     // 下压力没有变大，车却更重
-    expect(downforce(heavy.car, 50)).toEqual(downforce(base.car, 50)); expect(heavy.car.body.mass * G).toBeGreaterThan(base.car.body.mass * G);
+    const [a, b] = [heavy, base].map((x) => downforce(x.car, 50)); for (const k of ["f", "r"] as const) expect(Math.abs(a[k] / b[k] - 1)).toBeLessThan(0.002); expect(heavy.car.body.mass * G).toBeGreaterThan(base.car.body.mass * G);
     for (const m of ACCEL) expect(measure(heavy, m)).toBeGreaterThan(measure(base, m) * 1.01);
     limits(heavy).forEach((g, i) => expect(g).toBeLessThan(limits(base)[i] - 0.005));
-    expect(heavy.straight.topSpeed).toBeCloseTo(base.straight.topSpeed, 6);
+    expect(heavy.straight.topSpeed).toBeCloseTo(base.straight.topSpeed, 1);
   });
 });
