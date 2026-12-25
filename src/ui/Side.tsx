@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { assess, balanceTable, DEG, G, type Axle } from "../engine/index.ts";
-import { DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, sameSetup, VERDICT, type Control, type ItemId } from "../library/index.ts";
+import { DEFAULT_SETUP, GT3, ITEMS, sameSetup, VERDICT, type Control } from "../library/index.ts";
+import { OLD, OLD_IDS, type OldId as ItemId } from "./old.ts";
 import { settingOf } from "./bench.ts";
 import { BenchPanel } from "./BenchPanel.tsx";
 import { REF_G, shiftOf } from "./explain.ts";
@@ -40,7 +41,7 @@ const diff = (d: number, digits: number, unit = "") => {
 };
 
 export function Side() {
-  const { a, b, cars, item, focus, view, setBoth, setItem, adoptB } = useLab(), { controls, presets, derived, text } = ITEMS[item];
+  const { a, b, cars, item, focus, view, setBoth, setItem, adoptB } = useLab(), { controls, presets, text } = ITEMS[item], { derived } = OLD[item];
   const corner = useCorner();
   const A = useMemo(() => assess(cars.a, REF_G, corner.radius), [cars, corner]), B = useMemo(() => assess(cars.b, REF_G, corner.radius), [cars, corner]);
   // 倾向读平衡表的弯中那一格，两处不会说法不同
@@ -49,10 +50,10 @@ export function Side() {
   const same = sameSetup(a, b), bench = focus === "bench" && view === "part";
   // 讲解用户改动更大的那根轴
   const changed = (i: ItemId) => ITEMS[i].controls.filter((c) => a[c.key] !== b[c.key]);
-  const others = ITEM_IDS.filter((i) => i !== item && changed(i).length > 0), own = changed(item).length > 0;
+  const others = OLD_IDS.filter((i) => i !== item && changed(i).length > 0), own = changed(item).length > 0;
   // 本项没有改动时，变化来自别的项，解释也跟着换
   const lead = others.length && !own ? others[0] : item;
-  const partName = (i: ItemId) => ITEMS[i].partName;
+  const partName = (i: ItemId) => OLD[i].partName;
   const move = (x: Axle) => Math.abs(settingOf(b, lead, x) / settingOf(a, lead, x) - 1);
   // 讲解改动更大的那根轴
   const ax: Axle = move("f") >= move("r") ? "f" : "r", axName = ax === "f" ? "前轴" : "后轴";
@@ -72,12 +73,12 @@ export function Side() {
       <section>
         {/* 窄屏没有左侧导航，在这里切换调校项 */}
         <div className="mb-4 grid grid-cols-2 gap-1.5 min-[1080px]:hidden" role="group" aria-label="调校项目">
-          {ITEM_IDS.map((i) => (
+          {OLD_IDS.map((i) => (
             <button key={i} aria-pressed={i === item} onClick={() => setItem(i)}
               className={`rounded py-2 text-sm ${i === item ? "bg-text text-ink" : "bg-raised hover:bg-line"}`}>{ITEMS[i].name}</button>
           ))}
         </div>
-        {controls.map((c) => <Slider key={c.key} c={c} hz={derived && B[derived][c.axle]} />)}
+        {controls.map((c) => <Slider key={c.key} c={c} hz={derived && B[derived][c.axle!]} />)}
         <div className="mt-2 grid grid-cols-4 gap-1.5">
           {presets.map((p) => (
             <button key={p.name} onClick={() => setBoth({ ...b, ...p.b })}
@@ -129,11 +130,11 @@ export function Side() {
         <h2 className="text-sm font-semibold">为什么</h2>
         <ol className="mt-2 list-decimal space-y-2.5 pl-4 text-sm leading-relaxed marker:text-dim">
           <li>
-            {ITEMS[lead].text.why}
+            {OLD[lead].why}
             {deg(A.roll)} → {deg(B.roll)}。
           </li>
           <li>
-            {lead === item ? text.together : "前后弹簧和防倾杆"}共同抵抗侧倾，哪根轴更硬，哪根轴分担更多。前轴分担的比例：
+            {lead === item ? OLD[item].together : "前后弹簧和防倾杆"}共同抵抗侧倾，哪根轴更硬，哪根轴分担更多。前轴分担的比例：
             {(A.frontRollShare * 100).toFixed(0)}% → {(B.frontRollShare * 100).toFixed(0)}%。
           </li>
           <li>
@@ -149,7 +150,7 @@ export function Side() {
               : midB.verdict === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
           </li>
         </ol>
-        <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} capacity={cars.a.tyre.capacity} /></div>
+        <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} capacity={(n) => cars.a.tyre.gripY(n, 0)} /></div>
       </section>
 
       </>}

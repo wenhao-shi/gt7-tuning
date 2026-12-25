@@ -1,71 +1,66 @@
-import type { Axle, CarModel } from "./model.ts";
+import type { Axle, CarModel, Four } from "./model.ts";
 import { buildPath, type CornerShape, type TrackPath } from "./path.ts";
+import type { Pose, Replay, WheelPose } from "./pose.ts";
 import { along, limitProfile } from "./profile.ts";
 import { rates } from "./rates.ts";
-import { axleMargin, balanceOf, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
+import { axleMargin, balanceOf, downforce, left, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
 
-/** 一个车轮此刻的状态 */
-export interface WheelState {
-  /** 垂直载荷 N */
-  load: number;
-  /** 摩擦圆半径 N：这个载荷下，纵向和侧向的合力最多多大 */
-  grip: number;
+/** 过弯时一个车轮的状态 */
+export interface WheelState extends WheelPose {
+  /** 摩擦椭圆的纵向、侧向半轴 N：这个载荷和倾斜下，单独出一种力最多多大 */
+  gripX: number;
+  gripY: number;
+  /** 车轮相对路面的倾斜 rad，顶部朝弯内倒为正 */
+  lean: number;
   /** 纵向力 N，驱动为正，刹车为负 */
   fx: number;
   /** 侧向力 N，指向弯内为正 */
   fy: number;
-  /** 合力 ÷ 摩擦圆半径，0–1 */
+  /** 合力用到椭圆边的几成，0–1 */
   use: number;
 }
 
-/** 某一刻的整车状态 */
-export interface Frame {
-  t: number;
-  /** 里程 m */
-  s: number;
+/** 过弯时某一刻的整车状态 */
+export interface Frame extends Pose<WheelState> {
   x: number;
   y: number;
   /** 车头朝向。和路线方向差一个小角度，因为后轮也有侧偏角 */
   heading: number;
-  roll: number;
-  /** 前轮转向角 rad，向左为正 */
-  steer: number;
-  speed: number;
   ax: number;
   ay: number;
   /** 车身转动的加减速 rad/s² */
   yawAccel: number;
   /** 空气阻力加侧偏拖拽 N */
   drag: number;
-  /** 左前、右前、左后、右后。都是左弯，左边是内侧 */
-  wheels: [WheelState, WheelState, WheelState, WheelState];
-  /** 前后轴各还能加多少 */
+  /** 前后轴各被空气往下压多少 N */
+  downforce: Record<Axle, number>;
+  gear: number;
+  /** 发动机转速，转/分 */
+  rpm: number;
+  /** 前后轴各还能加多少。要反复试算，读到哪帧才算哪帧 */
   margin: Record<Axle, AxleMargin>;
   /** 后轴倍数 ÷ 前轴倍数 − 1。正 = 推头，负 = 甩尾 */
   balance: number;
 }
-/** 过一个弯的全过程 */
-export interface Run {
-  /** 计算时停下来看的那些时刻，相隔 0.1 秒左右。要连续播放，用 sample */
-  readonly frames: Frame[];
-  /**
-   * 任意时刻或里程的状态，超出范围时停在首尾。里程和时间都一直增加，所以按哪个都能查。
-   * 不在两帧之间取平均：帧太疏，位置取平均的话，车会每帧变一次速度，和显示的车速对不上
-   */
-  find(by: "t" | "s", at: number): Frame;
-}
+/** 过一个弯的全过程。帧相隔 0.1 秒左右；不在两帧之间取平均，否则位置和显示的车速对不上 */
+export type Run = Replay<Frame>;
 /** 离某一帧这么近（s 或 m），就是那一帧 */
 const SAME = 1e-9;
 
 /** 回放车速的平方是极限的多少。所有弯、所有设定都相同 */
 export const PACE = 0.85;
 
-function wheelsOf({ load, grip, now: { fx, fy, room } }: Tyres): Frame["wheels"] {
-  const used = (a: Axle) => (room[a] > 0 ? fy[a] / room[a] : 0), f = used("f"), r = used("r");
+function wheelsOf(car: CarModel, { load, lean, roll, gripX, gripY, now: { fx, fy, room } }: Tyres): Four<WheelState> {
+  const used = (a: Axle) => (room[a] > 0 ? fy[a] / room[a] : 0), f = used("f"), r = used("r"), swing = (roll * car.body.track) / 2;
   const one = (i: number, share: number): WheelState => {
     // 同一根轴的两个车轮侧偏角相同，各自按剩下的能力出侧向力
-    const side = share * Math.sqrt(Math.max(grip[i] ** 2 - fx[i] ** 2, 0));
-    return { load: load[i], grip: grip[i], fx: fx[i], fy: side, use: grip[i] > 0 ? Math.hypot(fx[i], side) / grip[i] : 0 };
+    const side = share * left(gripX[i], gripY[i], fx[i]);
+    return {
+      load: load[i], gripX: gripX[i], gripY: gripY[i], lean: lean[i], fx: fx[i], fy: side,
+      use: gripX[i] > 0 && gripY[i] > 0 ? Math.hypot(fx[i] / gripX[i], side / gripY[i]) : 0,
+      // 现在只有侧倾：没有升沉、点头和轮胎压缩，也不管侧倾建立得多快
+      rise: 0, travel: i % 2 ? swing : -swing, piston: 0, stop: 0,
+    };
   };
   return [one(0, f), one(1, f), one(2, r), one(3, r)];
 }
@@ -75,14 +70,14 @@ function build(car: CarModel, path: TrackPath, pace: number): Run {
   /** 车在里程 s、以这个车速和加速度经过时的整车状态。计算时和查询时都用它，所以查到的每一刻自己都对得上 */
   const at = (t: number, s: number, v2: number, ax: number): Frame => {
     const m: Moment = { curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2, ax };
-    const state = tyres(m), { slip, drag } = state.now;
+    const state = tyres(m), { slip, drag } = state.now, speed = Math.sqrt(v2);
     let margin: Frame["margin"] | undefined;
     return {
       t, s, x: along(path, path.x, s), y: along(path, path.y, s),
       heading: along(path, path.heading, s) + slip.r - cgTo.r * m.curvature,
       roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
-      speed: Math.sqrt(v2), ax, ay: state.ay, yawAccel: state.yawAccel, drag,
-      wheels: wheelsOf(state),
+      speed, ax, ay: state.ay, yawAccel: state.yawAccel, drag, downforce: downforce(car, speed), ...car.drive.gearAt(speed),
+      ride: { f: car.axle.f.rideHeight, r: car.axle.r.rideHeight }, wheels: wheelsOf(car, state),
       // 倍数要反复试算，比其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
       get margin() { return (margin ??= { f: axleMargin(tyres, m, state, "f"), r: axleMargin(tyres, m, state, "r") }); },
       get balance() { return balanceOf(this.margin); },
@@ -142,23 +137,3 @@ export interface Comparison { path: TrackPath; pace: number; a: Run; b: Run }
 /** 两辆车走同一条路线，各自用自己极限的同一个比例 */
 export const compare = (a: CarModel, b: CarModel, corner: CornerShape, pace = PACE): Comparison =>
   ({ path: buildPath(corner), pace, a: drive(a, corner, pace), b: drive(b, corner, pace) });
-
-/** 时刻 t（s）的状态 */
-export const sample = (run: Run, t: number) => run.find("t", t);
-/** 里程 s（m）处的状态 */
-export const sampleAt = (run: Run, s: number) => run.find("s", s);
-
-/** 某一时刻各类零件的变形，也就是引擎喂给受力规律的 x */
-export interface PartMotion {
-  /** 防倾杆每端的位移 m，正负表示方向 */
-  bar: number;
-  /** 弯道外侧弹簧的压缩量 m，含静止时已有的压缩 */
-  spring: number;
-}
-export function partMotion(car: CarModel, frame: Frame, a: Axle): PartMotion {
-  const { barTravel, motionRatio } = car.axle[a];
-  return {
-    bar: frame.roll * barTravel,
-    spring: Math.max(0, rates(car).staticCompression[a] + (frame.roll * car.body.track) / 2 / motionRatio),
-  };
-}

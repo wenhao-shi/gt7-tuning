@@ -73,9 +73,9 @@ const stand = (mount: number) => once(() => merge([
   ]),
 ]));
 
-export function arbView(spec: Record<Axle, ArbSpec>): PartView {
+export function arbView(spec: Record<Axle, ArbSpec>): PartView<"arb"> {
   const base = stand(spec.f.mount);
-  function Rig({ axle, setting, color, read, magnify }: RigProps) {
+  function Rig({ axle, setting, color, read, magnify }: RigProps<"arb">) {
     const s = spec[axle], m = M();
     /** 端头转角按画面倍数放大，限制在不翻转的范围内 */
     const angle = () => Math.asin(THREE.MathUtils.clamp((read().x * magnify) / s.arm, -0.8, 0.8));

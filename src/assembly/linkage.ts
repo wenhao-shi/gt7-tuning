@@ -195,3 +195,5 @@ export const MOTION_RATIO = Object.fromEntries((["f", "r"] as const).map((x) =>
   [x, (2 * H) / (damperLength(x, 0, H) - damperLength(x, 0, -H))])) as Record<Axle, number>;
 /** 车身每侧倾 1 rad，防倾杆端头相对杆轴移动多少米 */
 export const ARB_TRAVEL = (BAR.arm * (solveBar(H) - solveBar(-H))) / (2 * H);
+/** 车轮每向上收 1 m，外倾角增加多少 rad（顶部朝车身中线倒为正）。车身下沉和车轮上收是一回事 */
+export const CAMBER_GAIN = (solveCorner(0, -H).camber - solveCorner(0, H).camber) / (2 * H);

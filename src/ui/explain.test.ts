@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { assess, causes, type Axle, type Cause } from "../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, sameSetup, type ItemId, type Setup } from "../library/index.ts";
+import { CORNERS, DEFAULT_SETUP, sameSetup, type Setup } from "../library/index.ts";
 import { buildCar } from "../assembly/index.ts";
+import type { OldId as ItemId } from "./old.ts";
 import { benchHeadline, cellWords, EXIT_CAUSES, exitCauses, headline, REF_G, shiftOf, signed } from "./explain.ts";
 
 const say = (change: Partial<Setup>, item: ItemId, axle: Axle) => {
@@ -35,10 +36,10 @@ describe("出弯的原因和引擎算的一致", () => {
     return groups;
   };
   test.each(CORNERS.map((c) => [c.name, c] as const))("%s：写出来的顺序就是逐项关掉后的顺序", (_, c) => expect(EXIT_CAUSES[c.id]).toEqual(order(c)));
-  test("加速从来不是最大的原因，所以界面写“加油不是主要原因”", () => {
-    for (const c of CORNERS) { const x = causes(car, c, "exit"); expect(x.pedal).toBeGreaterThan(Math.min(x.slipDrag, x.yaw, x.diff) / 2); }
+  test("每个弯里，加速的影响都比拖拽、车头停转、差速器小，所以界面写“加油不是主要原因”", () => {
+    for (const c of CORNERS) { const x = causes(car, c, "exit"); expect(x.pedal).toBeGreaterThan(Math.max(x.slipDrag, x.yaw, x.diff)); }
   });
-  test("写成一行", () => expect(exitCauses("slow")).toBe("车头停转和轮胎拖拽 > 差速器 > 加速"));
+  test("写成一行", () => expect(exitCauses("slow")).toBe("轮胎拖拽和车头停转 > 差速器和加速 > 空气阻力"));
 });
 
 describe("标题不和总表的弯中矛盾", () => {
@@ -69,7 +70,7 @@ describe("试验台标题说清变化来自哪一项", () => {
   });
   test("改的就是台上这个", () => {
     expect(say({ "arb.f": 6 }, "arb", "f").bench).toStartWith("前防倾杆 D3 → D6：侧倾变小");
-    expect(say({ "spring.r": 240 }, "spring", "r").bench).toStartWith("后弹簧 190 → 240 N/mm：");
+    expect(say({ "spring.r": 240 }, "spring", "r").bench).toStartWith("后弹簧 170 → 240 N/mm：");
   });
   test("改的是前轴，正在看后轴", () => {
     expect(say({ "arb.f": 6 }, "arb", "r").bench).toStartWith("后防倾杆没有改动，改的是前防倾杆：");
@@ -77,7 +78,7 @@ describe("试验台标题说清变化来自哪一项", () => {
   });
   test("两项都改", () => {
     const change = { "arb.f": 6, "spring.f": 280 };
-    expect(say(change, "spring", "f").bench).toStartWith("前弹簧 210 → 280 N/mm，前防倾杆也改了。合起来：");
+    expect(say(change, "spring", "f").bench).toStartWith("前弹簧 310 → 280 N/mm，前防倾杆也改了。合起来：");
     expect(say(change, "arb", "f").bench).toStartWith("前防倾杆 D3 → D6，前弹簧也改了。合起来：");
     expect(say(change, "arb", "r").bench).toStartWith("后防倾杆没有改动，改的是前防倾杆、前弹簧：");
   });

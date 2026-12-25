@@ -1,6 +1,7 @@
 import type { CarModel } from "./model.ts";
 import { buildPath, PHASES, type CornerShape, type Phase } from "./path.ts";
-import { drive, PACE, sampleAt } from "./run.ts";
+import { sampleAt } from "./pose.ts";
+import { drive, PACE } from "./run.ts";
 import { verdictOf, type LimitReason, type Verdict } from "./wheels.ts";
 
 /** 平衡表的一格 */

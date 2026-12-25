@@ -16,19 +16,21 @@ interface Spec {
   slipPeak?: number;
   diff?: DiffModel;
 }
+const EFFICIENCY = 0.9, circle = (n: number) => (n <= 0 ? 0 : 1.5 * (1 - 0.14 * (n / 3433 - 1)) * n);
 const OPEN: DiffModel = { preload: 0, power: 0, coast: 0 }, LSD: DiffModel = { preload: 200, power: 0.4, coast: 0.5 };
 const make = ({
   barF = 120e3, barR = 80e3, spring = 200e3, downforceArea = 3, dragArea = 1, frontShare = 0.45, brakeFront = 0.7, power = 370e3, slipPeak = 0.14, diff = OPEN,
 }: Spec = {}): CarModel => {
   const axle = (k: number, rollCenter: number): AxleModel =>
-    ({ rollCenter, motionRatio: 1.4, barTravel: 0.6, spring: (x) => spring * x, bar: (x) => k * x });
+    ({ rollCenter, motionRatio: 1.4, barTravel: 0.6, spring: (x) => spring * x, bar: (x) => k * x,
+      damper: (v) => 6000 * v, bumpStop: (x) => 4e5 * Math.max(x - 0.03, 0), rideHeight: 0.07, camber: 0, camberGain: 0, toe: 0 });
   return {
-    body: { mass: 1400, wheelbase: 2.6, track: 1.7, frontWeight: 0.48, cgHeight: 0.43, unsprung: 45, yawInertia: 2000, brakeFront },
-    aero: { downforceArea, dragArea, frontShare },
-    drive: { power, efficiency: 0.9, wheelRadius: 0.35, engineBrake: 1000, diff },
+    body: { mass: 1400, wheelbase: 2.6, track: 1.7, frontWeight: 0.48, cgHeight: 0.43, unsprung: 45, yawInertia: 2000, pitchInertia: 1700, rollInertia: 480, brakeFront },
+    aero: { areas: () => ({ f: downforceArea * frontShare, r: downforceArea * (1 - frontShare), drag: dragArea }) },
+    drive: { push: (v) => (power * EFFICIENCY) / v, gearAt: () => ({ gear: 1, rpm: 6000 }), wheelRadius: 0.35, engineBrake: 1000, diff },
     axle: { f: axle(barF, 0.05), r: axle(barR, 0.08) },
     tyre: {
-      capacity: (n) => (n <= 0 ? 0 : 1.5 * (1 - 0.14 * (n / 3433 - 1)) * n),
+      gripX: circle, gripY: circle, verticalRate: 340e3, verticalDamping: 0,
       slip: (use) => Math.sign(use) * slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1))),
       grab: (angle) => (slipPeak > 0 ? 1 - (1 - Math.min(angle / slipPeak, 1)) ** 3 : 1),
       slipRatio: 0.1,
@@ -41,7 +43,7 @@ const CARS = [A, hardF, hardR, make(still), make({ brakeFront: 0.6 }), make({ br
 const slow = { radius: 20, angle: 90, ease: 16 }, medium = { radius: 55, angle: 100, ease: 43 }, fast = { radius: 130, angle: 70, ease: 71 };
 const CORNERS = [slow, medium, fast];
 const total = (f: Frame, k: "load" | "fx" | "fy") => f.wheels.reduce((n, w) => n + w[k], 0);
-/** 正好在极限上时，用量会因为计算误差超出 1 这么多：求极限时侧偏拖拽只算到 0.5 N，一个轮胎能出几千 N */
+/** 正好在极限上时，用量会因为计算误差超出 1 这么多：求极限时侧偏拖拽和车速都只算到一定精度 */
 const FULL = 2e-4;
 /** 每辆车、每个弯、每种回放比例的全部帧 */
 const everyFrame = (see: (f: Frame, car: CarModel, pace: number) => void) => {
@@ -75,7 +77,7 @@ test("和手算的弯中状态一致", () => {
   const near = (got: number[], want: number[], digits: number) => got.forEach((x, i) => expect(x).toBeCloseTo(want[i], digits));
   expect(t.ay).toBeCloseTo(12, 9); expect(t.roll).toBeCloseTo(0.014109, 6);
   near(t.load, [1366.2, 5722.2, 1761.1, 5987.0], 0);
-  near(t.grip, [2222.0, 7782.1, 2821.8, 8045.1], 0);
+  near(t.gripX, [2222.0, 7782.1, 2821.8, 8045.1], 0);
   const { fx, fy, room, slip, drag } = t.now;
   near(fx, [0, 0, 682.62, 682.62], 2);
   near([fy.f, fy.r], [8064, 8736], 6);
@@ -138,7 +140,7 @@ describe("稳定过弯", () => {
     expect(at(0.35)).toBeGreaterThan(at(0.45)); expect(at(0.45)).toBeGreaterThan(at(0.55));
   });
   test("摩擦系数不变、下压力和车重前后分配相同、没有任何阻力时，极限 = 摩擦系数 ×（1 + 下压力 ÷ 车重）", () => {
-    const car = make({ downforceArea: 6, dragArea: 0, frontShare: 0.48, slipPeak: 0 }), c = { ...car, tyre: { ...car.tyre, capacity: (n: number) => 1.5 * n } };
+    const car = make({ downforceArea: 6, dragArea: 0, frontShare: 0.48, slipPeak: 0 }), c = { ...car, tyre: { ...car.tyre, gripX: (n: number) => 1.5 * n, gripY: (n: number) => 1.5 * n } };
     for (const r of [20, 60, 120]) {
       const { limit } = assess(c, 1, r), v2 = limit * G * r;
       expect(limit).toBeCloseTo(1.5 * (1 + (0.5 * AIR_DENSITY * 6 * v2) / (1400 * G)), 4);
@@ -175,10 +177,10 @@ describe("每个车轮的力", () => {
   });
   test("阻力 = 空气阻力 + 每根轴的侧向力 × 侧偏角的正弦，不论刹车、滑行还是给油", () => {
     everyFrame((f, car, pace) => {
-      let want = 0.5 * AIR_DENSITY * car.aero.dragArea * f.speed ** 2;
+      let want = 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * f.speed ** 2;
       for (const i of [0, 2]) {
         const [a, b] = [f.wheels[i], f.wheels[i + 1]], fy = Math.abs(a.fy + b.fy);
-        const left = (w: typeof a) => Math.sqrt(Math.max(w.grip ** 2 - w.fx ** 2, 0)), room = left(a) + left(b);
+        const left = (w: typeof a) => Math.sqrt(Math.max(w.gripX ** 2 - w.fx ** 2, 0)), room = left(a) + left(b);
         want += fy * Math.sin(0.14 * (1 - Math.cbrt(1 - Math.min(fy / room, 1))));
       }
       // 正好在极限上时，用量差十万分之一，侧偏角就差 2%，所以放宽
@@ -290,8 +292,8 @@ describe("极限车速和回放", () => {
   const unwound = (c: typeof slow, s: number) => { const { curvature, step } = buildPath(c), i = Math.min(Math.floor(s / step), curvature.length - 2); return 1 - (curvature[i] + (curvature[i + 1] - curvature[i]) * (s / step - i)) * c.radius; };
   test("极限车速处处贴着极限：不是抓地用满，就是功率用满，或者油门已经给到方向回掉的比例", () => {
     for (const car of CARS) for (const c of CORNERS) {
-      const { frames } = drive(car, c, 1), limitPower = car.drive.power * car.drive.efficiency;
-      const free = frames.filter((f) => Math.min(f.margin.f.factor, f.margin.r.factor) > 1.005 && total(f, "fx") * f.speed < 0.98 * limitPower
+      const { frames } = drive(car, c, 1), engine = car.drive.push;
+      const free = frames.filter((f) => Math.min(f.margin.f.factor, f.margin.r.factor) > 1.005 && total(f, "fx") < 0.98 * engine(f.speed)
         && f.ax < 0.97 * unwound(c, f.s) * fullThrottle(car, f.speed ** 2) - 0.02);
       // 允许个别点：开始刹车、刚进和刚出弯心的那一两个点
       expect(free.length).toBeLessThanOrEqual(4);
@@ -309,7 +311,7 @@ describe("极限车速和回放", () => {
   test("直道上踩满油门：真的有一个用满，不是后轮就是发动机", () => {
     for (const car of [A, make({ power: 150e3 }), make(still)]) for (const v2 of [150, 400, 900, 2500]) {
       const t = tyresOf(car)({ curvature: 0, curvatureRate: 0, v2, ax: fullThrottle(car, v2) });
-      expect(Math.max(t.use("r"), (t.push * Math.sqrt(v2)) / (car.drive.power * car.drive.efficiency))).toBeCloseTo(1, 4);
+      expect(Math.max(t.use("r"), t.push / car.drive.push(Math.sqrt(v2)))).toBeCloseTo(1, 4);
     }
   });
   test("缓和段放不进弯里就报错，不悄悄改短", () => expect(() => buildPath({ radius: 20, angle: 90, ease: 32 })).toThrow());
@@ -383,7 +385,7 @@ describe("平衡", () => {
           const { factor, reason, wheel } = f.margin[a];
           const t = tyres({ curvature: at(curvature), curvatureRate: at(curvatureRate), v2: f.speed ** 2 * factor, ax: f.ax * factor });
           // 找倍数时，用到 99.9% 就算用满
-          expect(reason === "slide" ? t.slide(a) : Math.abs(t.now.fx[wheel]) / t.grip[wheel]).toBeCloseTo(0.999, 4);
+          expect(reason === "slide" ? t.slide(a) : Math.abs(t.now.fx[wheel]) / t.gripX[wheel]).toBeCloseTo(0.999, 4);
         }
       }
     }

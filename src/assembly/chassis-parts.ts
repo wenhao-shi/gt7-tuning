@@ -4,6 +4,7 @@ import {
   type MaterialId,
 } from "../parts/shape.ts";
 import type { Axle } from "../engine/index.ts";
+import type { PartId } from "../parts/index.ts";
 import {
   AXLE_Z, BAR, DAMPER, LINK_LOW, LOWER, LOWER_LEN, PERCH, TIE, TOP_SEAT, UPPER, UPPER_LEN,
   type FrameId,
@@ -14,7 +15,11 @@ import {
  * 固定连接有支座和螺栓。assembly.test.ts 会检查它们既连得上又不穿插。
  */
 type Geo = THREE.BufferGeometry;
-export interface Part { name: string; geo: () => Geo; mat: MaterialId }
+export interface Part {
+  name: string; geo: () => Geo; mat: MaterialId;
+  /** 属于哪个有试验台的零件。讲它时发光；没写的一律不发光 */
+  part?: PartId;
+}
 export interface CornerPart extends Part { frame: FrameId }
 
 const both = <T,>(f: (s: 1 | -1) => T[]): T[] => [...f(1), ...f(-1)];
@@ -195,14 +200,14 @@ export const cornerParts = (axle: Axle): CornerPart[] => [
   { name: "下球头防尘套", frame: "lower", geo: lowerBoot, mat: "rubber" },
   { name: "上球头", frame: "upper", geo: upperBall, mat: "zinc" },
   { name: "上球头防尘套", frame: "upper", geo: upperBoot, mat: "rubber" },
-  { name: "减振器筒", frame: "damper", geo: damper[axle].body, mat: "painted" },
+  { name: "减振器筒", frame: "damper", geo: damper[axle].body, mat: "painted", part: "damper" },
   { name: "弹簧下座", frame: "damper", geo: damper[axle].collars, mat: "forged" },
   { name: "减振器下销", frame: "damper", geo: damperPin[axle], mat: "zinc" },
   ...(axle === "f"
     ? [{ name: "减振器衬套", frame: "damper", geo: damperBush, mat: "rubber" } as const]
-    : [{ name: "减振器叉", frame: "damper", geo: damperFork, mat: "forged" } as const]),
-  { name: "减振器活塞杆", frame: "damperTop", geo: damperRod[axle], mat: "steel" },
-  { name: "缓冲块", frame: "damperTop", geo: bumpStop, mat: "rubber" },
+    : [{ name: "减振器叉", frame: "damper", geo: damperFork, mat: "forged", part: "damper" } as const]),
+  { name: "减振器活塞杆", frame: "damperTop", geo: damperRod[axle], mat: "steel", part: "damper" },
+  { name: "缓冲块", frame: "damperTop", geo: bumpStop, mat: "rubber", part: "damper" },
   { name: "弹簧上座", frame: "damperTop", geo: springSeat, mat: "cast" },
   { name: "活塞杆螺母", frame: "damperTop", geo: topNut, mat: "zinc" },
   { name: "转向节", frame: "knuckle", geo: upright, mat: "cast" },
@@ -391,17 +396,17 @@ export const bodyParts: (Part & { z: number })[] = [
   ]),
   { name: "转向机", z: AXLE_Z.f, geo: rack, mat: "cast" },
   { name: "转向机螺栓", z: AXLE_Z.f, geo: rackBolts, mat: "zinc" },
-  { name: "差速器", z: AXLE_Z.r, geo: diff, mat: "cast" },
+  { name: "差速器", z: AXLE_Z.r, geo: diff, mat: "cast", part: "diff" },
   { name: "差速器胶垫", z: AXLE_Z.r, geo: diffRubber, mat: "rubber" },
   { name: "差速器螺栓", z: AXLE_Z.r, geo: diffBolts, mat: "zinc" },
   { name: "纵梁", z: 0, geo: rails, mat: "painted" },
   { name: "传动轴", z: 0, geo: propshaft, mat: "steel" },
-  { name: "变速箱", z: 0, geo: gearbox, mat: "cast" },
+  { name: "变速箱", z: 0, geo: gearbox, mat: "cast", part: "gearbox" },
   { name: "变速箱胶垫", z: 0, geo: gearboxRubber, mat: "rubber" },
   { name: "发动机胶垫", z: 0, geo: engineRubber, mat: "rubber" },
-  { name: "发动机", z: 0, geo: engine, mat: "cast" },
-  { name: "气门室盖", z: 0, geo: cover, mat: "painted" },
-  { name: "皮带轮", z: 0, geo: pulleys, mat: "forged" },
+  { name: "发动机", z: 0, geo: engine, mat: "cast", part: "engine" },
+  { name: "气门室盖", z: 0, geo: cover, mat: "painted", part: "engine" },
+  { name: "皮带轮", z: 0, geo: pulleys, mat: "forged", part: "engine" },
 ];
 /** 特写时可以不画的动力总成 */
 export const DRIVETRAIN = new Set(["发动机", "发动机胶垫", "气门室盖", "皮带轮"]);

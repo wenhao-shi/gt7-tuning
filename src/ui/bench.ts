@@ -1,11 +1,11 @@
 import { partMotion, sample, type Axle } from "../engine/index.ts";
-import { ITEMS, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
+import type { Setup } from "../library/index.ts";
 import type { Reading } from "../parts/index.ts";
-import { PARTS } from "../assembly/index.ts";
+import { benchOf } from "../assembly/index.ts";
+import type { OldId } from "./old.ts";
 import { clock, useLab } from "./store.ts";
 
-export const partOf = (item: ItemId) => PARTS[ITEMS[item].part];
-export const settingOf = (s: Setup, item: ItemId, axle: Axle) => s[`${item}.${axle}` as SetupKey];
+export const settingOf = (s: Setup, item: OldId, axle: Axle) => s[`${item}.${axle}`];
 
 /**
  * 试验台此刻的读数。手动时两个零件受同样的位移或载荷；
@@ -13,9 +13,9 @@ export const settingOf = (s: Setup, item: ItemId, axle: Axle) => s[`${item}.${ax
  */
 export function readBench(which: "a" | "b"): Reading {
   const lab = useLab.getState(), { item, bench: { axle, follow, load } } = lab;
-  const part = partOf(item), setting = settingOf(lab[which], item, axle);
+  const bench = benchOf(item, lab[which], axle);
   const x = follow
-    ? partMotion(lab.cars[which], sample(lab.cmp[which], clock.t), axle)[part.bench.channel]
-    : part.bench.manual(axle, setting, load[item]);
-  return { x, force: part.law(axle, setting)(x) };
+    ? partMotion(lab.cars[which], sample(lab.cmp[which], clock.t), axle)[item === "arb" ? "bar" : "spring"]
+    : bench.manual(load[item]);
+  return { x, force: bench.curves[0].law(x) };
 }

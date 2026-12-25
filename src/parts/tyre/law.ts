@@ -11,16 +11,22 @@ export interface TyreSpec {
   slipPeak: number;
   /** 完全打滑时的滑移率：车轮比路面快或慢的比例 */
   slipRatio: number;
+  /** 上下压缩的刚度 N/m 和阻尼 N·s/m */
+  verticalRate: number;
+  verticalDamping: number;
 }
-/** 目前只有受力规律，三维外形和试验台待做 */
-export const tyre = (t: TyreSpec): TyreModel => ({
+export function tyreModel(t: TyreSpec): TyreModel {
   // 载荷翻倍，抓地力不到翻倍
-  capacity: (fz) => (fz <= 0 ? 0 : Math.max(t.mu0 * (1 - t.sensitivity * (fz / t.fz0 - 1)), 0.4) * fz),
-  // 刷子模型反过来写：用量 = 1 −（1 − 侧偏角 ÷ 完全滑动时的侧偏角）³
-  slip: (use) => {
-    const angle = t.slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1)));
-    return use < 0 ? -angle : angle;
-  },
-  grab: (angle) => 1 - (1 - Math.min(angle / t.slipPeak, 1)) ** 3,
-  slipRatio: t.slipRatio,
-});
+  const grip = (fz: number) => (fz <= 0 ? 0 : Math.max(t.mu0 * (1 - t.sensitivity * (fz / t.fz0 - 1)), 0.4) * fz);
+  return {
+    // 目前纵向和侧向相同，也不管车轮倾斜多少
+    gripX: grip, gripY: grip,
+    // 刷子模型反过来写：用量 = 1 −（1 − 侧偏角 ÷ 完全滑动时的侧偏角）³
+    slip: (use) => {
+      const angle = t.slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1)));
+      return use < 0 ? -angle : angle;
+    },
+    grab: (angle) => 1 - (1 - Math.min(angle / t.slipPeak, 1)) ** 3,
+    slipRatio: t.slipRatio, verticalRate: t.verticalRate, verticalDamping: t.verticalDamping,
+  };
+}

@@ -1,0 +1,54 @@
+import { assess, DEG, downforce, G, AIR_DENSITY, partMotion, type Frame, type BumpFrame, type Axle, type CarModel, type Pose } from "../engine/index.ts";
+import { GT3, type ChannelId, type MeasureId } from "../library/index.ts";
+import type { PartId } from "../parts/index.ts";
+import { settingOf } from "./assemble.ts";
+import type { Solved } from "./solve.ts";
+
+const KMH = 3.6, AT = 200 / KMH, kg = (n: number) => n / G;
+const damping = (k: "bump" | "rebound", a: "f" | "r") => ({ setup }: Solved) => { const d = settingOf("damper", setup, a); return (d.critical * d[k]) / 1e5; };
+const limit = (corner: 0 | 1 | 2) => ({ car, corners }: Solved) => assess(car, 1, corners[corner].radius).limit;
+/** 过颠簸的数字都来自默认情形，取被压到的那一侧（右侧）更糟的车轮 */
+const right = (four: readonly number[]) => Math.max(four[1], four[3]);
+
+/** library/measures.ts 里每个数字怎么算，单位和那边写的一致 */
+const MEASURE: Record<MeasureId, (x: Solved) => number> = {
+  "hz.f": ({ rates }) => rates.rideFrequency.f, "hz.r": ({ rates }) => rates.rideFrequency.r,
+  "bar.f": ({ car }) => car.axle.f.bar(1) / 1000, "bar.r": ({ car }) => car.axle.r.bar(1) / 1000,
+  "bump.f": damping("bump", "f"), "bump.r": damping("bump", "r"), "rebound.f": damping("rebound", "f"), "rebound.r": damping("rebound", "r"),
+  "roll": ({ car }) => assess(car, 1, 55).roll / DEG, "rollShare": ({ rates }) => rates.frontRollShare * 100,
+  "cg": ({ car }) => car.body.cgHeight * 1000, "mass": ({ car }) => car.body.mass, "frontWeight": ({ car }) => car.body.frontWeight * 100,
+  "down.f": ({ car }) => kg(downforce(car, AT).f), "down.r": ({ car }) => kg(downforce(car, AT).r),
+  "drag": ({ car: { aero, axle } }) => kg(0.5 * AIR_DENSITY * aero.areas(axle.f.rideHeight, axle.r.rideHeight).drag * AT ** 2),
+  "diff.initial": ({ car }) => car.drive.diff.preload, "diff.accel": ({ car }) => car.drive.diff.power * 100, "diff.brake": ({ car }) => car.drive.diff.coast * 100,
+  "power": ({ setup }) => { const { engine } = settingOf("gearbox", setup, "r"); let most = 0; for (let n = 1000; n <= engine.redline; n += 100) most = Math.max(most, engine.power(n)); return most / 1000; },
+  "topSpeed": ({ straight }) => straight.topSpeed * KMH, "accel": ({ straight }) => straight.time(100 / KMH, 200 / KMH),
+  "limit.slow": limit(0), "limit.medium": limit(1), "limit.fast": limit(2),
+  "variation": (x) => right(x.bump(0).variation) * 100, "airborne": (x) => right(x.bump(0).airborne) * 1000,
+  "settle": (x) => x.bump(0).settle ?? 0, "jolt": (x) => x.bump(0).jolt / G,
+};
+export const measure = (x: Solved, id: MeasureId) => MEASURE[id](x);
+
+const grip = (f: Pose, first: 0 | 2) => { const w = (f as Frame).wheels; return Math.max(w[first].use, w[first + 1].use) * 100; };
+/** library/measures.ts 里每条曲线读回放的哪个量 */
+const CHANNEL: Record<ChannelId, (car: CarModel, f: Pose) => number> = {
+  steer: (_, f) => (f.steer / DEG) * GT3.steering.value.ratio, speed: (_, f) => f.speed * KMH, roll: (_, f) => f.roll / DEG,
+  gripF: (_, f) => grip(f, 0), gripR: (_, f) => grip(f, 2), loadOuter: (_, f) => kg(f.wheels[1].load),
+  downforce: (car, f) => { const d = downforce(car, f.speed); return kg(d.f + d.r); }, rpm: (car, f) => car.drive.gearAt(f.speed).rpm, gear: (car, f) => car.drive.gearAt(f.speed).gear,
+  contactF: (_, f) => kg(f.wheels[1].load), contactR: (_, f) => kg(f.wheels[3].load), road: (_, f) => (f as BumpFrame).wheels[1].road * 1000,
+  bodyF: (_, f) => f.ride.f * 1000, bodyR: (_, f) => f.ride.r * 1000, pistonF: (car, f) => partMotion(car, f, "f").damper * 1000, stopF: (_, f) => f.wheels[1].stop / 1000,
+};
+/** 一条曲线在某一刻的值。gripF、gripR 只有过弯时有，road 只有过颠簸时有 */
+export const channel = (id: ChannelId, car: CarModel, f: Pose) => CHANNEL[id](car, f);
+
+/** 试验台“跟随回放”时，每个零件主曲线的 x 此刻是多少，单位和它的 Bench 一致。轮胎和悬挂零件读右侧 */
+const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number } = {
+  arb: (car, f, a) => partMotion(car, f, a).bar,
+  spring: (car, f, a) => partMotion(car, f, a).spring,
+  damper: (car, f, a) => partMotion(car, f, a).damper,
+  tyre: (_, f, a) => f.wheels[a === "f" ? 1 : 3].load,
+  wing: (_, f) => f.speed,
+  gearbox: (_, f) => f.speed,
+  engine: (car, f) => car.drive.gearAt(f.speed).rpm,
+};
+/** 没有意义的零件返回 undefined，试验台就只留手动加载 */
+export const follow = (id: PartId, car: CarModel, f: Pose, a: Axle) => FOLLOW[id]?.(car, f, a);

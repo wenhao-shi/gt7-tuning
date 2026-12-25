@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { compare, sampleAt, type Axle, type CarModel, type Comparison } from "../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
-import { buildCar, PARTS } from "../assembly/index.ts";
+import { CORNERS, DEFAULT_SETUP, type Setup, type SetupKey } from "../library/index.ts";
+import { benchOf, buildCar } from "../assembly/index.ts";
+import { OLD_IDS, type OldId as ItemId } from "./old.ts";
 
 export type View = "part" | "motion" | "track";
 export type Focus = "front" | "rear" | "corner" | "car" | "bench";
@@ -32,7 +33,7 @@ interface State {
 }
 
 const START_CORNER = 1;
-const START_LOAD = Object.fromEntries(ITEM_IDS.map((i) => [i, PARTS[ITEMS[i].part].bench.load.start])) as Record<ItemId, number>;
+const START_LOAD = Object.fromEntries(OLD_IDS.map((i) => [i, benchOf(i, DEFAULT_SETUP, "f").load.start])) as Record<ItemId, number>;
 
 export const useLab = create<State>((set, get) => {
   const rerun = (p: Partial<State>) => {

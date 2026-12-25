@@ -1,39 +1,46 @@
 import { AIR_DENSITY, G, type CarModel } from "./model.ts";
 import type { TrackPath } from "./path.ts";
-import { downforce, earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
+import { areasOf, downforce, earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
 
 /** 没有阻力的车会无限加速，封顶 100 m/s（360 km/h）。参考车有阻力，用不到 */
 const V2_CAP = 100 ** 2;
 
 /** 一根轴用量不到 90%，就不可能因为另一根轴滑得多一点或少一点而用满。所有测试设定里，这种影响最多两三个百分点 */
 const NEAR = 0.9;
-/** 超出极限多少：四个摩擦圆和发动机功率，取最紧张的一个。不大于 0 就是做得到。不可能最紧张的就不细算 */
+/** 超出极限多少：四个摩擦椭圆和发动机，取最紧张的一个。不大于 0 就是做得到。不可能最紧张的就不细算 */
 function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
   const { slide, push } = t.most, first = slide.f > slide.r ? "f" : "r", second = first === "f" ? "r" : "f";
   let use = t.use(first);
   if (use < 1 && (t.last(second) > NEAR || t.most.wheel[second] > use)) use = Math.max(use, t.use(second));
-  const limit = drive.power * drive.efficiency, speed = Math.sqrt(v2);
-  if (use < 1 && push * speed > use * limit && t.mostPush * speed > use * limit) use = Math.max(use, (t.push * speed) / limit);
+  const limit = drive.push(Math.sqrt(v2));
+  if (use < 1 && push > use * limit && t.mostPush > use * limit) use = Math.max(use, t.push / Math.max(limit, 1e-9));
   return use - 1;
 }
 
-/** 功率刚好抵消阻力时的车速平方 */
-export function topSpeed2({ aero, drive }: CarModel): number {
-  const drag = 0.5 * AIR_DENSITY * aero.dragArea;
-  return Math.min(V2_CAP, ((drive.power * drive.efficiency) / drag) ** (2 / 3));
+const tops = new WeakMap<CarModel, number>();
+/** 发动机的推力刚好抵消空气阻力时的车速平方。推力随车速只减不增、阻力只增，所以只有一个交点 */
+export function topSpeed2(car: CarModel): number {
+  const known = tops.get(car);
+  if (known !== undefined) return known;
+  const drag = 0.5 * AIR_DENSITY * areasOf(car).drag;
+  let lo = 0, hi = V2_CAP;
+  if (car.drive.push(Math.sqrt(hi)) >= drag * hi) lo = hi;
+  while (hi - lo > 1e-9 * hi) { const m = (lo + hi) / 2; if (car.drive.push(Math.sqrt(m)) >= drag * m) lo = m; else hi = m; }
+  tops.set(car, lo);
+  return lo;
 }
 
 /**
- * 这个车速下，在直道上踩满油门的加速度 m/s²：两个后轮都用满，或者发动机功率用满，取较小的。
+ * 这个车速下，在直道上踩满油门的加速度 m/s²：两个后轮都用满，或者发动机用满，取较小的。
  * 直道上左右载荷相同，所以弹簧和防倾杆改变不了它，两套设定用的是同一把尺子
  */
 export function fullThrottle(car: CarModel, v2: number): number {
-  const { body, drive, aero, tyre } = car, speed = Math.sqrt(v2);
+  const { body, drive, axle, tyre } = car, speed = Math.sqrt(v2);
   const rear = body.mass * (1 - body.frontWeight) * G + downforce(car, speed).r, pitch = (body.mass * body.cgHeight) / body.wheelbase;
-  const engine = (drive.power * drive.efficiency) / speed, air = 0.5 * AIR_DENSITY * aero.dragArea * v2;
+  const engine = drive.push(speed), air = 0.5 * AIR_DENSITY * areasOf(car).drag * v2;
   // 加速把车重往后压，后轮抓地变大，又能加得更快。每代入一次误差缩小到五分之一左右，8 次足够
   let ax = 0;
-  for (let i = 0; i < 8; i++) ax = Math.max(0, (Math.min(2 * tyre.capacity((rear + pitch * ax) / 2), engine) - air) / body.mass);
+  for (let i = 0; i < 8; i++) ax = Math.max(0, (Math.min(2 * tyre.gripX((rear + pitch * ax) / 2, axle.r.camber), engine) - air) / body.mass);
   return ax;
 }
 
@@ -94,11 +101,11 @@ function stations({ marks: m, read, length }: TrackPath, points: number): Float6
 }
 
 /**
- * 沿固定路线，四个摩擦圆允许的极限车速。
+ * 沿固定路线，四个摩擦椭圆允许的极限车速。
  *
  * 1. 每一段先问：不加速不减速，最快能开多少。车速不超过它
  * 2. 从终点往回走：为了在下一个端点慢得下来，这里最快能是多少（刹车尽量晚、尽量狠，自然带进弯里）
- * 3. 从起点往前走：方向回掉几成，油门就给几成（fullThrottle 的几成），但不超过四个圆和发动机功率允许的
+ * 3. 从起点往前走：方向回掉几成，油门就给几成（fullThrottle 的几成），但不超过四个椭圆和发动机允许的
  *
  * 第 3 步的油门是对车手的假设，来自驾驶教学（出处见 docs/architecture.md）。不能让车手尽量加油：
  * 只有后轮驱动，一直加到用满，先用满的必然是后轴，出弯那一格就只反映油门，反映不出设定。

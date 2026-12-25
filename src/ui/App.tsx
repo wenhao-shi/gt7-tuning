@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { assess, balanceTable, PACE } from "../engine/index.ts";
-import { ITEM_IDS, ITEMS, MENU, sameSetup } from "../library/index.ts";
+import { ITEMS, sameSetup } from "../library/index.ts";
 import { VIEWS as PART_VIEWS } from "../assembly/view.ts";
 import { benchHeadline, headline, REF_G } from "./explain.ts";
 import { MotionScene } from "./MotionScene.tsx";
+import { OLD, OLD_IDS } from "./old.ts";
 import { PartScene } from "./PartScene.tsx";
 import { BENCH_SCALE, ROLL_SCALE, useCorner, useLab, type View } from "./store.ts";
 import { Side } from "./Side.tsx";
@@ -13,36 +14,17 @@ import { TrackPane } from "./TrackPane.tsx";
 const VIEWS: { id: View; name: string }[] = [
   { id: "part", name: "零件" }, { id: "motion", name: "动态" }, { id: "track", name: "转向特性总表" },
 ];
-/** 已经做好的调校项，按名称查 */
-const READY = Object.fromEntries(ITEM_IDS.map((i) => [ITEMS[i].name, i]));
-
 function Nav() {
   const { item, setItem } = useLab();
   return (
     <nav className="nav overflow-y-auto px-4 py-5 text-sm" style={{ gridArea: "nav" }} aria-label="调校项目">
       <p className="mb-6 leading-snug font-semibold">GT7<br />调校实验室</p>
-      <ul className="space-y-3">
-        {MENU.map((g) => (
-          <li key={g.name}>
-            <span className={g.items ? "" : "text-dim"}>{g.name}</span>
-            {g.items && (
-              <ul className="mt-1.5 space-y-1">
-                {g.items.map((i) => (
-                  <li key={i}>
-                    {READY[i] ? (
-                      <button aria-current={READY[i] === item ? "page" : undefined} onClick={() => setItem(READY[i])}
-                        className={`-mx-2 w-[calc(100%+1rem)] rounded px-2 py-1 text-left ${READY[i] === item ? "bg-raised font-semibold" : "hover:bg-raised"}`}>
-                        {i}
-                      </button>
-                    ) : <span className="block py-1 text-dim">{i}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-6 text-xs leading-relaxed text-dim">亮色的项目可以点开，其余陆续加入。</p>
+      {OLD_IDS.map((i) => (
+        <button key={i} aria-current={i === item ? "page" : undefined} onClick={() => setItem(i)}
+          className={`-mx-2 w-[calc(100%+1rem)] rounded px-2 py-1 text-left ${i === item ? "bg-raised font-semibold" : "hover:bg-raised"}`}>
+          {ITEMS[i].name}
+        </button>
+      ))}
     </nav>
   );
 }
@@ -56,7 +38,7 @@ const Chip = ({ on, children, ...p }: React.ComponentProps<"button"> & { on: boo
 
 function StageControls({ view }: { view: View }) {
   const { focus, item, bench, camera, exaggerate, set } = useLab();
-  const onBench = view === "part" && focus === "bench", { text, part } = ITEMS[item], { magnified } = PART_VIEWS[part];
+  const onBench = view === "part" && focus === "bench", text = OLD[item], { magnified } = PART_VIEWS[item];
   if (view === "track") return null;
   return (
     <div className="absolute inset-x-6 bottom-4 flex flex-wrap items-center gap-1.5">
@@ -68,7 +50,7 @@ function StageControls({ view }: { view: View }) {
       ))}
       <span className="ml-auto rounded bg-ink/80 px-2 py-1.5 text-xs">
         {view === "motion" ? `两车走同一条路线，车速平方都是各自极限的 ${PACE * 100}%`
-          : onBench ? (bench.follow ? text.bench.follow : text.bench.manual)
+          : onBench ? (bench.follow ? text.follow : text.manual)
           : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
       </span>
       {(!onBench || magnified) && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>

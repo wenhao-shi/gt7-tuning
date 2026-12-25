@@ -1,10 +1,10 @@
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { ITEMS } from "../library/index.ts";
 import { C } from "../parts/shape.ts";
+import { benchOf } from "../assembly/index.ts";
 import { VIEWS } from "../assembly/view.ts";
-import { partOf, readBench, settingOf } from "./bench.ts";
+import { readBench, settingOf } from "./bench.ts";
 import { BENCH_SCALE, useLab } from "./store.ts";
 
 const NAME = { a: "原始", b: "改后" };
@@ -12,8 +12,7 @@ const NAME = { a: "原始", b: "改后" };
 /** 跟着零件走的读数，直接写 DOM */
 function Tag({ which, at }: { which: "a" | "b"; at: [number, number, number] }) {
   const item = useLab((s) => s.item), axle = useLab((s) => s.bench.axle), setup = useLab((s) => s[which]);
-  const out = useRef<HTMLSpanElement>(null), { chart, tag } = partOf(item).bench;
-  const { title, detail } = tag(axle, settingOf(setup, item, axle));
+  const out = useRef<HTMLSpanElement>(null), { chart, tag: { title, detail } } = benchOf(item, setup, axle);
   // 固定挂在画布的父元素上。不指定时 Html 跟着 R3F 的事件目标走，而它在场景首次建好后会变一次：
   // 如果那时试验台已经打开，标签会在 React 提交途中卸载重挂，丢掉一个，下次切换时报错
   const canvas = useThree((s) => s.gl.domElement), home = useMemo(() => ({ current: canvas.parentElement! }), [canvas]);
@@ -35,7 +34,7 @@ function Tag({ which, at }: { which: "a" | "b"; at: [number, number, number] }) 
 
 function Stand({ which }: { which: "a" | "b" }) {
   const item = useLab((s) => s.item), axle = useLab((s) => s.bench.axle), setup = useLab((s) => s[which]);
-  const view = VIEWS[ITEMS[item].part], read = useMemo(() => () => readBench(which), [which]);
+  const view = VIEWS[item], read = useMemo(() => () => readBench(which), [which]);
   return (
     <group position={view.place[which]}>
       <view.Rig axle={axle} setting={settingOf(setup, item, axle)} color={C[which]} read={read} magnify={view.magnified ? BENCH_SCALE : 1} />

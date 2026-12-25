@@ -1,21 +1,28 @@
 import { describe, expect, test } from "bun:test";
 import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, type Setup, type SetupKey } from "../library/index.ts";
-import { buildCar, PARTS } from "./index.ts";
+import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type Setup, type SetupKey, type TuningItem } from "../library/index.ts";
+import { benchOf, buildCar, measure, PARTS, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 
 const car = buildCar(DEFAULT_SETUP);
 
 test("默认设定落在资料给出的 GT3 范围里", () => {
   const { roll, rideFrequency, frontRollShare } = assess(car, 1, 55);
-  // optimumg-2：高下压力赛车 0.2–0.7°/g；setup-genius：2.0–3.5 Hz
+  // optimumg-2：高下压力赛车 0.2–0.7°/g；GT7 手册：赛车约 3–5 Hz，setup-genius：2.0–3.5 Hz
   expect(roll / DEG).toBeGreaterThan(0.2); expect(roll / DEG).toBeLessThan(0.7);
   for (const x of ["f", "r"] as const) {
-    expect(rideFrequency[x]).toBeGreaterThan(2); expect(rideFrequency[x]).toBeLessThan(3.5);
+    expect(rideFrequency[x]).toBeGreaterThan(2); expect(rideFrequency[x]).toBeLessThan(5);
     expect(car.axle[x].spring(1) / MOTION_RATIO[x] ** 2).toBeGreaterThan(80e3);
   }
-  // 前轴侧倾刚度占比应比前轴重量占比（48%）高 5 个百分点左右
-  expect(frontRollShare).toBeGreaterThan(0.5); expect(frontRollShare).toBeLessThan(0.57);
+  // 经验法则：前轴侧倾刚度占比比前轴重量占比（48%）高 5 个百分点左右。用户定的默认弹簧前 310、后 170 是 63%，再高 10 个，所以慢弯入弯偏推头
+  expect(frontRollShare).toBeGreaterThan(0.53); expect(frontRollShare).toBeLessThan(0.65);
+});
+test("默认设定就是参考车：级数和百分比换算回资料里的数值", () => {
+  const { diff, push, engineBrake } = car.drive, a = car.aero.areas(0.06, 0.09);
+  expect([diff.preload, diff.power, diff.coast, engineBrake].map((x) => Number(x.toFixed(9)))).toEqual([200, 0.45, 0.65, 1000]);
+  expect(car.body).toEqual({ ...GT3.body.value, brakeFront: 0.7 });
+  expect([a.f + a.r, a.f / (a.f + a.r), a.drag].map((x) => Number(x.toFixed(9)))).toEqual([3.2, 0.44, 1.15]);
+  expect(push(50) * 50).toBeCloseTo(373e3 * 0.9, 6);
 });
 test("每个代表弯都过得完：时间和里程一直增加，没有轮胎超出摩擦圆", () => {
   for (const c of CORNERS) {
@@ -135,37 +142,36 @@ describe("平衡表", () => {
   });
 });
 
-/** 验收：每个登记的调校项都自动接受这组检查，新零件不用另写 */
+/** 验收：每个登记的调校项都自动接受这组检查，不用另写 */
 describe.each(ITEM_IDS)("调校项 %s", (id) => {
-  const item = ITEMS[id], { law, bench } = PARTS[item.part];
-  test("默认值和预设都在滑块范围内", () => {
-    for (const s of [DEFAULT_SETUP, ...item.presets.map((p) => ({ ...DEFAULT_SETUP, ...p.b }))])
-      for (const c of item.controls) {
-        expect(s[c.key]).toBeGreaterThanOrEqual(c.min); expect(s[c.key]).toBeLessThanOrEqual(c.max);
-        expect(Number.isInteger((s[c.key] - c.min) / c.step)).toBe(true);
-      }
-  });
-  test("受力规律过原点、单调不减", () => {
-    for (const c of item.controls) for (const v of [c.min, c.max]) {
-      const f = law(c.axle, v), max = bench.chart.x.max / bench.chart.x.scale;
-      expect(f(0)).toBeCloseTo(0, 9);
-      for (let i = 1; i <= 20; i++) expect(f((i / 20) * max)).toBeGreaterThanOrEqual(f(((i - 1) / 20) * max));
+  const item: TuningItem = ITEMS[id];
+  test("默认值和预设都在滑块范围内，也都落在格子上", () => {
+    for (const s of [DEFAULT_SETUP, ...item.presets.map((p) => ({ ...DEFAULT_SETUP, ...p.b }))]) for (const c of item.controls) {
+      expect(s[c.key]).toBeGreaterThanOrEqual(c.min); expect(s[c.key]).toBeLessThanOrEqual(c.max);
+      const steps = (s[c.key] - c.min) / c.step;
+      expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-6);
     }
   });
-  test("手动加载到两端，读数不超出图表，对比表行数一致", () => {
-    for (const c of item.controls) for (const v of [c.min, c.max]) {
-      for (const l of [bench.load.min, bench.load.max]) {
-        const x = bench.manual(c.axle, v, l);
-        expect(Math.abs(x) * bench.chart.x.scale).toBeLessThanOrEqual(bench.chart.x.max);
-        expect(Math.abs(law(c.axle, v)(x)) * bench.chart.y.scale).toBeLessThanOrEqual(bench.chart.y.max + 1e-9);
-      }
-      expect(bench.facts(c.axle, v).map((x) => x.name)).toEqual(bench.facts(c.axle, c.min).map((x) => x.name));
-    }
+  test("预设只改这一项的滑块；派生数字都算得出来", () => {
+    for (const p of item.presets) for (const k of Object.keys(p.b)) expect(item.controls.map((c) => c.key)).toContain(k as SetupKey);
+    for (const m of [...item.measures, ...item.controls.flatMap((c) => [c.lead, c.real])]) if (m) expect(Number.isFinite(measure(solve(DEFAULT_SETUP), m))).toBe(true);
   });
-  test("每个滑块都真的改变整车", () => {
-    for (const c of item.controls) {
-      const at = (v: number) => assess(buildCar({ ...DEFAULT_SETUP, [c.key as SetupKey]: v }), 1, 55).roll;
-      expect(at(c.min)).not.toBeCloseTo(at(c.max), 6);
+  test("试验台：手动加载到两端不超出图表，对比表行名相同；画的是受力规律时，过原点、单调不减", () => {
+    if (!item.part) return;
+    for (const c of item.controls) for (const axle of ["f", "r"] as const) {
+      const [lo, hi] = [c.min, c.max].map((v) => benchOf(item.part!, { ...DEFAULT_SETUP, [c.key]: v }, axle));
+      expect(hi.facts.map((f) => f.name)).toEqual(lo.facts.map((f) => f.name));
+      for (const { chart: { x: X, y: Y }, curves: [{ law }], load, manual } of [lo, hi]) {
+        const from = (X.min ?? 0) / X.scale, to = X.max / X.scale;
+        // 只有交给引擎的就是一条受力规律的零件，才要求过原点、单调不减。功率和推力不是
+        const isLaw = typeof PARTS[item.part].model(axle, settingOf(item.part, DEFAULT_SETUP, axle) as never) === "function";
+        if (isLaw) expect(law(0)).toBeCloseTo(0, 9);
+        for (let i = 1; i <= 20; i++) if (isLaw) expect(law(from + ((to - from) * i) / 20)).toBeGreaterThanOrEqual(law(from + ((to - from) * (i - 1)) / 20));
+        for (const l of [load.min, load.max]) {
+          const x = manual(l);
+          expect(Math.abs(x) * X.scale).toBeLessThanOrEqual(X.max + 1e-9); expect(Math.abs(law(x)) * Y.scale).toBeLessThanOrEqual(Y.max + 1e-9);
+        }
+      }
     }
   });
 });

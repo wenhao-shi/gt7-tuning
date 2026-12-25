@@ -3,7 +3,6 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { sample, type Frame } from "../engine/index.ts";
-import { ITEMS } from "../library/index.ts";
 import { C } from "../parts/shape.ts";
 import { AXLE_Z } from "../assembly/index.ts";
 import { AntiRollBar, Chassis, LoadArrows, Shell, Sprung, VIEWS } from "../assembly/view.ts";
@@ -33,7 +32,7 @@ function Rig({ main }: { main: boolean }) {
   }, -1);
   const close = main && focus === "corner";
   // 正在讲解的零件上色，其余保持中性
-  const lit = ITEMS[item].part;
+  const lit = item;
   return (
     <group>
       {/* 看特写时撤掉车身线条，不挡零件 */}
@@ -58,7 +57,7 @@ function Shot({ main }: { main: boolean }) {
   const { camera, size } = useThree();
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const moving = useRef(true);
-  const shot = !main ? SHOTS.car : focus === "bench" ? VIEWS[ITEMS[item].part].camera : SHOTS[focus];
+  const shot = !main ? SHOTS.car : focus === "bench" ? VIEWS[item].camera : SHOTS[focus];
   useEffect(() => { moving.current = true; }, [focus, item, main, size.width, size.height]);
   const from = useRef(new THREE.Vector3()), at = useRef(new THREE.Vector3());
   useFrame((_, dt) => {

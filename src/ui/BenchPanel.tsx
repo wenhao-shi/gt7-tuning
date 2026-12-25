@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
+import { benchOf } from "../assembly/index.ts";
 import { ITEMS } from "../library/index.ts";
-import { partOf, readBench, settingOf } from "./bench.ts";
+import { readBench } from "./bench.ts";
+import { OLD } from "./old.ts";
 import { useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
 
@@ -9,7 +11,7 @@ const W = 306, H = 190, L = 34, R = 10, T = 10, B = 36;
 /** 受力规律图。横轴是变形，纵轴是力，圆点是试验台此刻的状态 */
 function ForceChart() {
   const { a, b, item, bench } = useLab();
-  const part = partOf(item), { chart, tag } = part.bench, { x: X, y: Y } = chart, dots = useRef<Record<string, SVGCircleElement | null>>({});
+  const specs = { a: benchOf(item, a, bench.axle), b: benchOf(item, b, bench.axle) }, { chart } = specs.a, { x: X, y: Y } = chart, dots = useRef<Record<string, SVGCircleElement | null>>({});
   const x = (v: number) => L + (v / X.max) * (W - L - R), y = (v: number) => H - B - (v / Y.max) * (H - T - B);
   useEffect(() => {
     let id = 0;
@@ -24,9 +26,8 @@ function ForceChart() {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [item]);
-  const setting = { a: settingOf(a, item, bench.axle), b: settingOf(b, item, bench.axle) };
   const line = (k: "a" | "b") => {
-    const law = part.law(bench.axle, setting[k]);
+    const { law } = specs[k].curves[0];
     let d = "", px = 0, py = 0;
     for (let i = 0; i <= 60; i++) {
       const vx = (i / 60) * X.max, vy = law(vx / X.scale) * Y.scale;
@@ -44,7 +45,7 @@ function ForceChart() {
         <span className="flex gap-3 text-dim"><Key which="a" /><Key which="b" /></span>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img"
-        aria-label={`${chart.caption}。原始 ${tag(bench.axle, setting.a).title}，改后 ${tag(bench.axle, setting.b).title}`}>
+        aria-label={`${chart.caption}。原始 ${specs.a.tag.title}，改后 ${specs.b.tag.title}`}>
         <g fontSize="10" fill="var(--color-dim)" fontFamily="var(--font-num)">
           {ticks(Y.max, Y.tick).map((v) => (
             <g key={v}>
@@ -69,15 +70,14 @@ function ForceChart() {
 
 /** 有固定档位的零件：每一档的数值 */
 function Steps() {
-  const { a, b, item, bench } = useLab(), steps = partOf(item).bench.steps;
+  const { a, b, item, bench } = useLab(), steps = benchOf(item, b, bench.axle).steps;
   if (!steps) return null;
-  const list = steps.list(bench.axle), max = Math.max(...list.map((s) => s.value));
-  const sa = settingOf(a, item, bench.axle), sb = settingOf(b, item, bench.axle);
+  const { list, at: sb } = steps, max = Math.max(...list.map((s) => s.value)), sa = benchOf(item, a, bench.axle).steps!.at;
   return (
     <div className="mt-5">
       <h3 className="text-xs">{steps.title}</h3>
       <ol className="mt-2 flex h-28 items-end gap-1.5">
-        {list.map(({ setting, name, value }) => {
+        {list.map(({ name, value }, setting) => {
           const on = setting === sb ? "b" : setting === sa ? "a" : null;
           return (
             <li key={name} className="flex h-full flex-1 flex-col items-center justify-end gap-1 text-[11px]"
@@ -94,8 +94,8 @@ function Steps() {
 }
 
 export function BenchPanel() {
-  const { a, b, item, bench, setBench } = useLab(), { controls, text } = ITEMS[item], spec = partOf(item).bench, man = spec.load;
-  const fa = spec.facts(bench.axle, settingOf(a, item, bench.axle)), fb = spec.facts(bench.axle, settingOf(b, item, bench.axle));
+  const { a, b, item, bench, setBench } = useLab(), { controls, text } = ITEMS[item];
+  const { facts: fa, load: man } = benchOf(item, a, bench.axle), { facts: fb } = benchOf(item, b, bench.axle);
   const seg = (on: boolean) => `flex-1 rounded px-2 py-1.5 text-xs ${on ? "bg-text text-ink" : "bg-raised hover:bg-line"}`;
   return (
     <section className="mt-5 border-t border-line pt-4">
@@ -113,7 +113,7 @@ export function BenchPanel() {
       </div>
       {bench.follow ? (
         <p className="mt-3 text-xs leading-relaxed text-dim">
-          {text.bench.followDetail}
+          {OLD[item].followDetail}
         </p>
       ) : (
         <div className="mt-3">
@@ -143,7 +143,7 @@ export function BenchPanel() {
       </table>
       <Steps />
       <p className="mt-4 text-sm leading-relaxed">
-        {text.bench.note}
+        {text.bench}
       </p>
     </section>
   );

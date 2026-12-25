@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { balanceTable, DEG, drive, NEUTRAL, PACE, PHASES, sampleAt, type BalanceCell, type Phase } from "../engine/index.ts";
-import { CORNERS, GT3, PHASE } from "../library/index.ts";
+import { balanceTable, drive, NEUTRAL, PACE, PHASES, sampleAt, type BalanceCell, type Phase } from "../engine/index.ts";
+import { ASSUMPTIONS, CORNERS, PHASE } from "../library/index.ts";
 import { cellWords, exitCauses, points, shiftOf, signed, STEADY } from "./explain.ts";
 import { clock, timeAt, useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
@@ -20,20 +20,8 @@ const Line = ({ which, cell }: { which: "a" | "b"; cell: BalanceCell }) => (
 );
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const { body: { value: body }, tyre: { value: tyre }, diff: { value: diff }, drive: { value: { engineBrake } } } = GT3;
-/** 数字靠什么得出，以及表里看不出什么。数值直接取自资料库 */
-const BASIS: [string, string][] = [
-  ["制动分配", `前轮 ${pct(body.brakeFront)}，假设。入弯一列受它影响很大`],
-  ["出弯的油门", "方向回掉几成，油门就给几成，来自驾驶教学，是对车手的假设。油门给得更狠，出弯一列会更偏甩尾"],
-  ["差速器", `锁止比例加油 ${diff.power}、松油门 ${diff.coast}，取自保时捷 911 GT3 R 的手册，那辆车的发动机在后面。预紧 ${diff.preload} N·m 是假设。入弯和出弯两列都受差速器影响很大`],
-  ["发动机制动", `松油门时把后轮往回拖 ${engineBrake} N·m，假设。它和差速器一起，决定入弯是推头还是甩尾`],
-  ["下压力和阻力", "由另一辆车的一次仿真推断，可信度低。高速弯受它影响最大"],
-  ["弯道", `半径 ${CORNERS.map((c) => c.radius).join("、")} 米，都转 ${CORNERS[0].angle}°，假设。方向从回正打到最急要走 ${CORNERS.map((c) => c.ease).join("、")} 米，参照老赛车的实测，高速弯没有实测。走得越短，入弯越推头、出弯越甩尾，低速弯最明显`],
-  ["车身", `前轴承担车重的 ${pct(body.frontWeight)}、重心高 ${body.cgHeight} 米，都是假设。车头转动的惯性由几辆量过的普通车换算`],
-  ["轮胎", `摩擦系数 ${tyre.mu0}，以及压得越重、抓地效率越低的程度，都是假设`],
-  ["轮胎斜着滚", `侧偏 ${Math.round(tyre.slipPeak / DEG)}° 时抓地最大，假设。轮胎斜着滚会拖慢车，后轮要多出力抵消。这个角度换一个，三列都会移动几个百分点，低速弯弯中连结论都可能变`],
-  ["中性的范围", `正负 ${pct(NEUTRAL)} 以内，假设`],
-];
+/** 数字靠什么得出，以及表里看不出什么 */
+const BASIS: [string, string][] = [...ASSUMPTIONS.map(({ name, text }): [string, string] => [name, text]), ["中性的范围", `正负 ${pct(NEUTRAL)} 以内，假设`]];
 const LIMITS = [
   `变化不到 ${STEADY} 个百分点写“几乎不变”。入弯的计算误差就有这么大，这么小的变化说明不了方向。`,
   "每格只是一个阶段里的一个点。同一个阶段里，前一刻和后一刻可能差很多。",

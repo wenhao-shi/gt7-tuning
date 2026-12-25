@@ -1,7 +1,8 @@
 import type { CarModel } from "./model.ts";
 import { buildPath, type CornerShape, type Phase } from "./path.ts";
+import { sampleAt } from "./pose.ts";
 import { along } from "./profile.ts";
-import { drive, sampleAt } from "./run.ts";
+import { drive } from "./run.ts";
 import { axleMargin, balanceOf, tyresOf, type Moment } from "./wheels.ts";
 
 /**
@@ -13,8 +14,8 @@ const OFF: Record<Exclude<Cause, "pedal">, (car: CarModel) => CarModel> = {
   slipDrag: (c) => ({ ...c, tyre: { ...c.tyre, slip: () => 0, grab: () => 1 } }),
   yaw: (c) => ({ ...c, body: { ...c.body, yawInertia: 0 } }),
   diff: (c) => ({ ...c, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } } }),
-  airDrag: (c) => ({ ...c, aero: { ...c.aero, dragArea: 0 } }),
-  downforce: (c) => ({ ...c, aero: { ...c.aero, downforceArea: 0 } }),
+  airDrag: (c) => ({ ...c, aero: { ...c.aero, areas: (f, r) => ({ ...c.aero.areas(f, r), drag: 0 }) } }),
+  downforce: (c) => ({ ...c, aero: { ...c.aero, areas: (f, r) => ({ ...c.aero.areas(f, r), f: 0, r: 0 }) } }),
 };
 
 /**

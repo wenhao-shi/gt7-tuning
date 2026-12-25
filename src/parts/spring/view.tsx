@@ -23,8 +23,8 @@ const springPlate = once(() => merge([
 ]));
 const SEAT = 0.032;
 
-export function springView(spec: SpringSpec): PartView {
-  function Rig({ setting, color, read }: RigProps) {
+export function springView(spec: SpringSpec): PartView<"spring"> {
+  function Rig({ setting, color, read }: RigProps<"spring">) {
     const spring = useMemo(() => buildSpring(spec, setting * 1000), [setting]);
     useEffect(() => () => spring.g.dispose(), [spring]);
     const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.15 }), [color]);

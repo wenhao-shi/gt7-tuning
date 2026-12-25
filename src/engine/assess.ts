@@ -13,7 +13,7 @@ export interface Assessment {
   frontRollShare: number;
   /** 从内侧轮转移到外侧轮的载荷 N */
   transfer: Record<Axle, number>;
-  /** 一根轴两个轮子的合计抓地 N */
+  /** 一根轴两个轮子的合计侧向抓地 N */
   capacity: Record<Axle, number>;
   load: Record<Axle, AxleLoad>;
   /** 这个弯最多能承受多少横向加速度 g */
@@ -31,7 +31,7 @@ export interface Assessment {
 export function assess(car: CarModel, lateralG: number, radius: number): Assessment {
   const tyres = tyresOf(car), r = rates(car);
   const steady = (v2: number): Moment => ({ curvature: 1 / radius, curvatureRate: 0, v2, ax: 0 });
-  const v2 = lateralG * G * radius, { roll, load: [fi, fo, ri, ro], grip } = tyres(steady(v2));
+  const v2 = lateralG * G * radius, { roll, load: [fi, fo, ri, ro], gripY: grip } = tyres(steady(v2));
   const most = steady(steadyLimit2(car, tyres, 1 / radius)), at = tyres(most);
   const balance = balanceOf({ f: axleMargin(tyres, most, at, "f"), r: axleMargin(tyres, most, at, "r") });
   return {

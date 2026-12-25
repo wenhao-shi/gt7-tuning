@@ -1,5 +1,6 @@
 import type { Assessment, Axle, BalanceCell, Cause } from "../engine/index.ts";
-import { ITEM_IDS, ITEMS, REASON, VERDICT, type Control, type ItemId, type Setup } from "../library/index.ts";
+import { ITEMS, REASON, VERDICT, type Control, type Setup } from "../library/index.ts";
+import { OLD, OLD_IDS, type OldId as ItemId } from "./old.ts";
 
 /** 平衡换成百分点，留一位小数。先取整再相减，表里的三个数才对得上 */
 export const points = (balance: number) => Math.round(balance * 1000) / 10;
@@ -33,9 +34,9 @@ export function cellWords({ verdict, reason }: Pick<BalanceCell, "verdict" | "re
  * 顺序是逐项关掉以后算出来的（引擎的 causes），改了车或算法、顺序变了，explain.test.ts 会失败
  */
 export const EXIT_CAUSES: Record<string, Cause[][]> = {
-  slow: [["yaw", "slipDrag"], ["diff"], ["pedal"]],
-  medium: [["slipDrag"], ["diff"], ["yaw"], ["pedal"], ["airDrag"]],
-  fast: [["slipDrag"], ["diff", "airDrag"], ["yaw", "pedal"]],
+  slow: [["slipDrag", "yaw"], ["diff", "pedal"], ["airDrag"]],
+  medium: [["slipDrag"], ["yaw", "diff"], ["pedal"], ["airDrag"]],
+  fast: [["slipDrag"], ["airDrag"], ["diff"], ["yaw", "pedal"]],
 };
 const CAUSE: Record<Cause, string> = {
   slipDrag: "轮胎拖拽", yaw: "车头停转", diff: "差速器", pedal: "加速", airDrag: "空气阻力", downforce: "下压力",
@@ -69,9 +70,9 @@ const changedIn = (item: ItemId, a: Setup, b: Setup) => ITEMS[item].controls.fil
 const range = (c: Control, a: Setup, b: Setup) => `${c.format(a[c.key])} → ${c.format(b[c.key])}${c.unit && ` ${c.unit}`}`;
 /** 改过哪些零件。一项的滑块全改了就只说零件名，否则说到前后 */
 function changedNames(a: Setup, b: Setup, except?: Control): string {
-  return ITEM_IDS.flatMap((i) => {
+  return OLD_IDS.flatMap((i) => {
     const all = changedIn(i, a, b), rest = all.filter((c) => c !== except);
-    return rest.length && rest.length === ITEMS[i].controls.length ? [ITEMS[i].partName] : rest.map((c) => c.name);
+    return rest.length && rest.length === ITEMS[i].controls.length ? [OLD[i].partName] : rest.map((c) => c.name);
   }).join("、");
 }
 

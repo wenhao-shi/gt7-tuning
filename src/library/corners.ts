@@ -1,6 +1,7 @@
 import type { CornerShape } from "../engine/index.ts";
 
-export interface Corner extends CornerShape { id: string; name: string }
+export type CornerId = "slow" | "medium" | "fast";
+export interface Corner extends CornerShape { id: CornerId; name: string }
 
 /**
  * 三个代表弯：转角相同，只有半径不同，所以三行的差别只来自弯的快慢。

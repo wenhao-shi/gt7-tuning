@@ -15,7 +15,7 @@ const ALLOWED: Record<string, Record<string, "any" | "type">> = {
 };
 const ENTRY = /^(index|shape|view)\.ts$/;
 /** 计算部分不得引入画面依赖 */
-const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part)\.ts|assembly\/(index|assemble)\.ts)/;
+const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part)\.ts|assembly\/(index|assemble|geometry|ballast|solve|measure)\.ts)/;
 
 test("模块之间只走约定的入口和方向", async () => {
   const bad: string[] = [], root = import.meta.dir;

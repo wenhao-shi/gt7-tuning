@@ -2,11 +2,11 @@
 import type { ComponentType } from "react";
 import type { Axle } from "../engine/index.ts";
 import type { P3 } from "./kit/geometry.ts";
-import type { Reading } from "./types.ts";
+import type { PartId, Reading, Setting } from "./types.ts";
 
-export interface RigProps {
+export interface RigProps<K extends PartId> {
   axle: Axle;
-  setting: number;
+  setting: Setting<K>;
   color: string;
   /** 每帧调用，返回此刻的变形和受力 */
   read: () => Reading;
@@ -15,9 +15,9 @@ export interface RigProps {
 }
 
 /** 一个零件在试验台上的样子 */
-export interface PartView {
+export interface PartView<K extends PartId> {
   /** 台架和装在上面的零件，原点在台面中心 */
-  Rig: ComponentType<RigProps>;
+  Rig: ComponentType<RigProps<K>>;
   /** 真实变形太小、需要放大才看得见 */
   magnified: boolean;
   camera: { from: P3; at: P3 };
@@ -25,5 +25,10 @@ export interface PartView {
   place: { a: P3; b: P3 };
   tag: { a: P3; b: P3 };
 }
+/** 台架还没做的零件先用它占位，pending.test.ts 靠这个名字找出它们。全部做完后删掉 */
+export const pendingView = <K extends PartId>(): PartView<K> => ({
+  Rig: () => null, magnified: false,
+  camera: { from: [0.9, 0.8, 1.6], at: [0, 0.3, 0] }, place: { a: [-0.3, 0, 0], b: [0.3, 0, 0] }, tag: { a: [0, 0, 0], b: [0, 0, 0] },
+});
 export { arbView, Bar } from "./arb/view.tsx";
 export { springView } from "./spring/view.tsx";

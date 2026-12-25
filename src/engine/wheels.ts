@@ -1,4 +1,4 @@
-import { AIR_DENSITY, G, type Axle, type CarModel } from "./model.ts";
+import { AIR_DENSITY, G, type Axle, type CarModel, type Four } from "./model.ts";
 import { lockedShift } from "./diff.ts";
 import { rates } from "./rates.ts";
 
@@ -19,10 +19,12 @@ export function distributeTransfer(
 }
 
 /** 这个车速下，空气把每根轴往下压多少 N。车速单位 m/s */
-export function downforce({ aero }: CarModel, speed: number): Record<Axle, number> {
-  const total = 0.5 * AIR_DENSITY * aero.downforceArea * speed ** 2;
-  return { f: total * aero.frontShare, r: total * (1 - aero.frontShare) };
+export function downforce(car: CarModel, speed: number): Record<Axle, number> {
+  const { f, r } = areasOf(car), q = 0.5 * AIR_DENSITY * speed ** 2;
+  return { f: q * f, r: q * r };
 }
+/** 静止高度下的三个气动面积 */
+export const areasOf = ({ aero, axle }: CarModel) => aero.areas(axle.f.rideHeight, axle.r.rideHeight);
 
 /** 车在路线上的一刻。四个量定了，每个车轮要出多少力就定了 */
 export interface Moment {
@@ -36,23 +38,26 @@ export interface Moment {
   ax: number;
 }
 
-/** 四个车轮的顺序：左前、右前、左后、右后。路线都是左弯，左边是内侧 */
-export type Four = [number, number, number, number];
-/** 纵向力占用之后，一个车轮还能出多少侧向力 */
-const left = (grip: number, fx: number) => Math.sqrt(Math.max(grip * grip - fx * fx, 0));
+/** 纵向力占用之后，一个车轮还能出多少侧向力。x、y 是摩擦椭圆的两个半轴 */
+export const left = (x: number, y: number, fx: number) => (x > 0 ? (y / x) * Math.sqrt(Math.max(x * x - fx * fx, 0)) : 0);
 const ratio = (need: number, have: number) => (need === 0 ? 0 : Math.abs(need) / Math.max(have, 1e-9));
-/** 侧偏拖拽算到多准 N。各轮真正出的力要算得更准：快抱死时，拖拽差一点，剩下的侧向能力就差很多 */
-const DRAG_EPS = 0.5, DRAG_EPS_NOW = 1e-4;
+/**
+ * 侧偏拖拽算到多准 N，求极限时粗一些。快抱死时，拖拽差一点，剩下的侧向能力就差很多：
+ * 原来求极限只算到 0.5 N，前弹簧 310、后弹簧 170 时，慢弯入弯的极限因此高估了千分之一
+ */
+const DRAG_EPS = 0.01, DRAG_EPS_NOW = 1e-4;
 
 /** 一辆车里不随时刻变化的量，先算好 */
 function constants(car: CarModel) {
-  const { body, aero, axle, tyre, drive: { wheelRadius, engineBrake, diff } } = car, { roll: k, mass, arm, cgTo } = rates(car);
+  const { body, axle, tyre, drive: { wheelRadius, engineBrake, diff } } = car, { roll: k, mass, arm, cgTo } = rates(car), air = areasOf(car), q = 0.5 * AIR_DENSITY;
   const rollPer = (body.mass * arm) / (k.f + k.r - body.mass * G * arm);
   /** 每 1 m/s² 横向加速度，一根轴从内侧转移到外侧多少 N */
   const moved = (a: Axle) => (k[a] * rollPer + mass[a] * axle[a].rollCenter) / body.track;
   return {
-    body, tyre, mass, cgTo, rollPer, moved: { f: moved("f"), r: moved("r") }, frontShare: aero.frontShare,
-    lift: 0.5 * AIR_DENSITY * aero.downforceArea, air: 0.5 * AIR_DENSITY * aero.dragArea,
+    body, tyre, mass, cgTo, rollPer, moved: { f: moved("f"), r: moved("r") }, lift: { f: q * air.f, r: q * air.r }, air: q * air.drag,
+    camber: { f: axle.f.camber, r: axle.r.camber },
+    // 车身往外倾，车轮跟着往外倒；外侧车轮收进去，外倾角变大，又扳回来一些
+    leanPer: { f: axle.f.camberGain * body.track / 2 - 1, r: axle.r.camberGain * body.track / 2 - 1 },
     pitch: (body.mass * body.cgHeight) / body.wheelbase, slipPeak: tyre.slip(1), sinPeak: Math.sin(tyre.slip(1)),
     preload: diff.preload / wheelRadius, power: diff.power, coast: diff.coast, engineBrake: engineBrake / wheelRadius,
   };
@@ -76,7 +81,7 @@ export interface Forces {
  * 某一刻四个轮胎的状态。
  *
  * 1. 由路线和车速得到横向加速度、车身转动的加减速
- * 2. 载荷 = 车重 + 下压力 + 纵向转移 + 横向转移
+ * 2. 载荷 = 车重 + 下压力 + 纵向转移 + 横向转移；载荷和车轮的倾斜决定摩擦椭圆多大
  * 3. 纵向：刹车左右相同、前后按制动比例；发动机只作用在后轮，左右由差速器决定。合力还要抵消空气阻力和侧偏拖拽
  * 4. 侧向：两根轴的合力让车拐弯，力矩差让车头转起来或停下来（左右驱动力不等也会产生力矩）
  *
@@ -88,8 +93,11 @@ export interface Forces {
  */
 export class Tyres {
   readonly load: Four;
-  /** 摩擦圆半径 N */
-  readonly grip: Four;
+  /** 车轮相对路面的倾斜 rad，顶部朝弯内倒为正 */
+  readonly lean: Four;
+  /** 摩擦椭圆的纵向、侧向半轴 N */
+  readonly gripX: Four;
+  readonly gripY: Four;
   readonly ay: number;
   readonly yawAccel: number;
   readonly roll: number;
@@ -120,12 +128,14 @@ export class Tyres {
     // 转动快慢 = 车速 × 曲率，对时间求导
     this.yawAccel = ax * curvature + v2 * curvatureRate;
     this.air = c.air * v2; this.need = body.mass * ax + this.air;
-    const w0 = mass.f * G + c.lift * v2 * c.frontShare, w1 = mass.r * G + c.lift * v2 * (1 - c.frontShare);
+    const w0 = mass.f * G + c.lift.f * v2, w1 = mass.r * G + c.lift.r * v2;
     // 前轮或后轮全部离地后，不会再转移更多
     const shift = Math.min(Math.max(c.pitch * ax, -w1), w0);
     const { f, r } = distributeTransfer(w0 - shift, w1 + shift, c.moved.f * this.ay, c.moved.r * this.ay);
     this.load = [f.inner, f.outer, r.inner, r.outer];
-    this.grip = [tyre.capacity(f.inner), tyre.capacity(f.outer), tyre.capacity(r.inner), tyre.capacity(r.outer)];
+    const kf = c.leanPer.f * this.roll, kr = c.leanPer.r * this.roll, l = (this.lean = [kf - c.camber.f, kf + c.camber.f, kr - c.camber.r, kr + c.camber.r]);
+    this.gripX = [tyre.gripX(f.inner, l[0]), tyre.gripX(f.outer, l[1]), tyre.gripX(r.inner, l[2]), tyre.gripX(r.outer, l[3])];
+    this.gripY = [tyre.gripY(f.inner, l[0]), tyre.gripY(f.outer, l[1]), tyre.gripY(r.inner, l[2]), tyre.gripY(r.outer, l[3])];
   }
 
   /**
@@ -133,7 +143,7 @@ export class Tyres {
    * 侧偏角影响差速器：轮胎已经侧偏得越多，同样的打滑差换来的纵向力差越小（见 diff.ts）
    */
   private at(d: number, u: number) {
-    const { body, tyre, cgTo, slipPeak, preload, power, coast, engineBrake } = this.c, { grip } = this, push = this.need + d;
+    const { body, tyre, cgTo, slipPeak, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this, push = this.need + d;
     const rear = push > 0 ? push : push * (1 - body.brakeFront);
     this.front = push > 0 ? 0 : (push * body.brakeFront) / 2;
     // 经过差速器的只有发动机的力：给油时是全部；减速时先用发动机制动，不够再用刹车。刹车直接作用在车轮上
@@ -141,14 +151,14 @@ export class Tyres {
     let shift = 0; this.slipping = true;
     if (hold > 0) {
       const v = Math.max(u, 1e-3), soft = v < 1 && slipPeak > 0 ? v / tyre.grab(v * slipPeak) : 1;
-      shift = lockedShift({ each: rear / 2, inner: grip[2], outer: grip[3], gap: this.spread / (tyre.slipRatio * soft), hold });
+      shift = lockedShift({ each: rear / 2, inner: x[2], outer: x[3], gap: this.spread / (tyre.slipRatio * soft), hold });
       this.slipping = Math.abs(shift) >= hold;
     }
     this.rl = (rear + shift) / 2; this.rr = (rear - shift) / 2;
     // 让车头向弯内转，还需要轮胎的侧向力出多少力矩：左右驱动力不等已经出了一部分
     const side = body.mass * this.ay, rest = body.yawInertia * this.yawAccel + (shift * body.track) / 2;
     this.fyF = (cgTo.r * side + rest) / body.wheelbase; this.fyR = (cgTo.f * side - rest) / body.wheelbase;
-    this.roomF = left(grip[0], this.front) + left(grip[1], this.front); this.roomR = left(grip[2], this.rl) + left(grip[3], this.rr);
+    this.roomF = left(x[0], y[0], this.front) + left(x[1], y[1], this.front); this.roomR = left(x[2], y[2], this.rl) + left(x[3], y[3], this.rr);
   }
   /**
    * 后轴侧偏角定为完全滑动时的 u 倍，反复代入，直到假设的拖拽和算出来的一致。返回拖拽 N。
@@ -231,11 +241,11 @@ export class Tyres {
     let most = this.most.wheel[a];
     if (most <= slide) return slide;
     if (a === "f") {
-      const { body: { brakeFront } } = this.c, { grip } = this;
-      if (ratio((Math.min(this.need + this.dragF, 0) * brakeFront) / 2, Math.min(grip[0], grip[1])) <= slide) return slide;
+      const { body: { brakeFront } } = this.c, { gripX: x } = this;
+      if (ratio((Math.min(this.need + this.dragF, 0) * brakeFront) / 2, Math.min(x[0], x[1])) <= slide) return slide;
     } else {
       this.at(this.need + this.dragR > 0 ? this.dragR : 0, 1);
-      most = Math.max(ratio(this.rl, this.grip[2]), ratio(this.rr, this.grip[3]));
+      most = Math.max(ratio(this.rl, this.gripX[2]), ratio(this.rr, this.gripX[3]));
       if (!this.slipping || most <= slide) return Math.max(slide, most);
     }
     return Math.max(slide, this.wheel(a));
@@ -247,8 +257,8 @@ export class Tyres {
     // 求极限时不需要 now 那么准
     if (!this.wheels) {
       this.settle(false, DRAG_EPS, 1e-5);
-      const { grip, front, rl, rr } = this;
-      this.wheels = { f: ratio(front, Math.min(grip[0], grip[1])), r: Math.max(ratio(rl, grip[2]), ratio(rr, grip[3])), push: 2 * front + rl + rr };
+      const { gripX: x, front, rl, rr } = this;
+      this.wheels = { f: ratio(front, Math.min(x[0], x[1])), r: Math.max(ratio(rl, x[2]), ratio(rr, x[3])), push: 2 * front + rl + rr };
     }
     return this.wheels[a];
   }
@@ -263,7 +273,7 @@ export class Tyres {
    */
   get most(): { slide: Record<Axle, number>; wheel: Record<Axle, number>; push: number } {
     if (this.bounds) return this.bounds;
-    const { body, cgTo, sinPeak, preload, power, coast, engineBrake } = this.c, { grip: [a, b, c, d] } = this;
+    const { body, cgTo, sinPeak, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this;
     const side = body.mass * this.ay, turn = body.yawInertia * this.yawAccel, brake = Math.max(-this.need, 0);
     let fyF = Math.abs(cgTo.r * side + turn) / body.wheelbase, fyR = Math.abs(cgTo.f * side - turn) / body.wheelbase;
     // 差速器扛住的力差 hold 会让两根轴各多出 hold × 轮距 ÷ 2 ÷ 轴距 的侧向力，拖拽和油门也跟着变大
@@ -273,8 +283,8 @@ export class Tyres {
     const push = Math.max(open + hold * more, 0);
     const front = (brake * body.brakeFront) / 2, rear = Math.max(brake * (1 - body.brakeFront), push) / 2, most = rear + hold / 2;
     return (this.bounds = {
-      slide: { f: ratio(fyF, left(a, front) + left(b, front)), r: ratio(fyR, left(c, most) + left(d, most)) },
-      wheel: { f: ratio(front, Math.min(a, b)), r: ratio(rear, Math.min(c, d)) }, push,
+      slide: { f: ratio(fyF, left(x[0], y[0], front) + left(x[1], y[1], front)), r: ratio(fyR, left(x[2], y[2], most) + left(x[3], y[3], most)) },
+      wheel: { f: ratio(front, Math.min(x[0], x[1])), r: ratio(rear, Math.min(x[2], x[3])) }, push,
     });
   }
   /** 此刻各轮真正出的力 */
@@ -373,7 +383,7 @@ export function axleMargin(tyres: (m: Moment) => Tyres, m: Moment, now: Tyres, a
   if (sooner) factor = lastBelow(slide, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi);
   const over = wheel(factor), first = earlier(wheel, factor) ?? (over > 0 ? { lo: 0, hi: factor, fLo: -1, fHi: over } : undefined);
   if (first) { factor = lastBelow(wheel, first.lo, first.hi, first.fLo, first.fHi); }
-  const end = at(factor), { fx } = end.now, i = a === "f" ? 0 : 2, use = (j: number) => ratio(fx[j], end.grip[j]);
+  const end = at(factor), { fx } = end.now, i = a === "f" ? 0 : 2, use = (j: number) => ratio(fx[j], end.gripX[j]);
   if (first) reason = fx[i] + fx[i + 1] < 0 ? "lock" : "spin";
   // 侧滑时两个轮子同时用满，指出出力更多的外侧轮；抱死或空转指出那一个轮子
   const inner = reason !== "slide" && use(i) >= use(i + 1);

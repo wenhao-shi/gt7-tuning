@@ -1,0 +1,63 @@
+import { create } from "zustand";
+import type { Axle, Phase } from "../engine/index.ts";
+import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
+import { solve, type Solved } from "../assembly/index.ts";
+
+/*
+ * 新界面的全部状态。三维画面、图表、表格和试验台都只从这里读，互相不认识。
+ * 每帧变化的东西（播放到哪里）不在这里，见 playback.ts。
+ */
+export type Mode = "corner" | "bump";
+export interface Lab {
+  /** 滑块的位置。以后把计算移出主线程，它会比 now 早一点 */
+  setup: Setup;
+  /** 原始。永远是默认设定 */
+  base: Solved;
+  /** 改后。画面正在显示的结果 */
+  now: Solved;
+  item: ItemId;
+  mode: Mode;
+  /** 第几个代表弯、第几种颠簸 */
+  corner: number;
+  bump: number;
+  /** 平衡表里选中的那一格。在进度条上拖动以后不再停在格子上，就是 undefined */
+  phase?: Phase;
+  /** 每次 open、show、showBump 加一。播放时钟看到它变了就跳过去，所以再点一次同一格也有反应 */
+  visit: number;
+  /** 正在看哪根轴的试验台，不看就是 undefined */
+  bench?: Axle;
+  hideBody: boolean;
+  /** 改一个或几个滑块，预设也用它 */
+  change(p: Partial<Setup>): void;
+  /** 恢复一项；不写就全部恢复 */
+  reset(item?: ItemId): void;
+  /** 换调校项，并停到变化最明显的地方 */
+  open(item: ItemId): void;
+  /** 平衡表的一格 */
+  show(corner: number, phase: Phase): void;
+  showBump(bump: number): void;
+  set(p: Partial<Pick<Lab, "bench" | "hideBody" | "phase">>): void;
+}
+
+/** 一项打开时停在哪里 */
+const startOf = (item: ItemId): Pick<Lab, "mode" | "phase"> & Partial<Pick<Lab, "corner" | "bump">> => {
+  const { start } = ITEMS[item];
+  return "bump" in start ? { mode: "bump", phase: undefined, bump: BUMPS.findIndex((b) => b.id === start.bump) }
+    : { mode: "corner", phase: start.phase, corner: CORNERS.findIndex((c) => c.id === start.corner) };
+};
+export const useLab = create<Lab>((set, get) => {
+  const base = solve(DEFAULT_SETUP), put = (setup: Setup) => set({ setup, now: solve(setup) });
+  const visit = (p: Partial<Lab>) => set({ ...p, visit: get().visit + 1 });
+  return {
+    visit: 0, setup: DEFAULT_SETUP, base, now: base, item: "spring", mode: "corner", corner: 1, bump: 0, phase: "mid", hideBody: false,
+    change: (p) => put({ ...get().setup, ...p }),
+    reset(item) {
+      const keys: SetupKey[] | undefined = item && ITEMS[item].controls.map((c) => c.key);
+      put(keys ? { ...get().setup, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_SETUP[k]])) } : DEFAULT_SETUP);
+    },
+    open: (item) => visit({ item, bench: undefined, ...startOf(item) }),
+    show: (corner, phase) => visit({ mode: "corner", corner, phase }),
+    showBump: (bump) => visit({ mode: "bump", bump, phase: undefined }),
+    set,
+  };
+});
