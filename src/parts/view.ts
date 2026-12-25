@@ -8,7 +8,7 @@ export interface RigProps<K extends PartId> {
   axle: Axle;
   setting: Setting<K>;
   color: string;
-  /** 力的箭头用什么颜色，不写就和零件一样。目前只有配重的台架用它 */
+  /** 受力箭头的颜色，不给就和零件一样。同一个力压着两套台架时用中性色 */
   force?: string;
   /** 每帧调用，返回此刻的变形和受力 */
   read: () => Reading;
