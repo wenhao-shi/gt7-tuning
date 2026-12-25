@@ -4,7 +4,7 @@ import { BUMPS, CHANNELS, CHARTS, ITEMS, MEASURES, type ChannelId, type Setup, t
 import { channel, type Solved } from "../assembly/index.ts";
 import { line } from "./background.ts";
 import type { Jobs } from "./job.ts";
-import { useLab } from "./lab.ts";
+import { useLab, type Lab } from "./lab.ts";
 import { onFrame, shown } from "./playback.ts";
 import { BUMP_FIGURES, num } from "./words.ts";
 
@@ -44,9 +44,14 @@ function Wheel() {
   return <svg className="wheel" viewBox="-28 -28 56 56" aria-hidden="true"><g ref={a} data-which="a"><path d={rim} /></g><g ref={b} data-which="b"><path d={`${rim}M-22 0H-8M22 0H8M-8 -5H8V6H-8Z`} /></g></svg>;
 }
 
-/** 一条曲线。横轴是里程，竖线是此刻；数字和竖线每帧直接写进 DOM */
-function Chart({ id, a, b }: { id: ChannelId; a: Replay<Pose>; b: Replay<Pose> }) {
-  const { base, now } = useLab(), { name, unit, digits } = CHANNELS[id], el = useRef<HTMLElement>(null);
+/** 正在看的那段回放，原始和改后各一份 */
+const runsOf = ({ base, now, mode, corner, bump }: Lab): Replay<Pose>[] => (mode === "corner" ? [base.run(corner), now.run(corner)] : [base.bump(bump), now.bump(bump)]);
+/**
+ * 一条曲线。横轴是里程，竖线是此刻；数字和竖线每帧直接写进 DOM。
+ * 回放自己去取，不当参数传：开发版的 React 会逐项比较新旧参数，读到每一帧的 margin，那是读到才算的，拖动时一次要多占几十毫秒
+ */
+function Chart({ id }: { id: ChannelId }) {
+  const lab = useLab(), { base, now } = lab, [a, b] = runsOf(lab), { name, unit, digits } = CHANNELS[id], el = useRef<HTMLElement>(null);
   const before = useMemo(() => thin(series(id, base, a)), [id, base, a]), after = useMemo(() => thin(series(id, now, b)), [id, now, b]);
   const [lo, hi] = rangeOf(id, before, after), end = after.at(-1)![0];
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H, path = (x: Series) => x.map(([s, v]) => `${((s / end) * W).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
@@ -129,11 +134,10 @@ function Sweep() {
 
 /** 下面一排图。过弯和过颠簸用同一套，只是曲线不同 */
 export function Charts() {
-  const { base, now, waiting, item, mode, corner, bump } = useLab(), { chart } = ITEMS[item] as TuningItem;
+  const { base, now, waiting, item, mode, bump } = useLab(), { chart } = ITEMS[item] as TuningItem;
   if (mode === "bump") {
     const a = base.bump(bump), b = now.bump(bump);
-    return <div className="charts" aria-busy={waiting}><Figures a={a} b={b} />{item === "damping" && <Sweep />}{CHARTS.bump.map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
+    return <div className="charts" aria-busy={waiting}><Figures a={a} b={b} />{item === "damping" && <Sweep />}{CHARTS.bump.map((id) => <Chart key={id} id={id} />)}</div>;
   }
-  const a = base.run(corner), b = now.run(corner);
-  return <div className="charts" aria-busy={waiting}>{[...CHARTS.corner, ...(chart ? [chart] : [])].map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
+  return <div className="charts" aria-busy={waiting}>{[...CHARTS.corner, ...(chart ? [chart] : [])].map((id) => <Chart key={id} id={id} />)}</div>;
 }
