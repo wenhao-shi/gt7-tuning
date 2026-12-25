@@ -1,13 +1,19 @@
-import type { CornerTraits } from "../engine/index.ts";
+import type { CornerShape } from "../engine/index.ts";
 
 /**
  * 弯道半径、转角、颠簸和连续变向程度都是凭弯道特征估的近似值，
- * 只用来区分弯道类型，不是测绘数据。演示时统一画成左弯。
+ * 只用来区分弯道类型，不是测绘数据。界面现在用 corners.ts 的三个代表弯，暂时没有用到这里。
  */
-export interface Corner extends CornerTraits { name: string }
-export interface Track { id: string; name: string; trait: string; corners: Corner[] }
+export interface TrackCorner extends CornerShape {
+  name: string;
+  /** 路肩与颠簸 0–1 */
+  bump: number;
+  /** 紧接着反向变向的程度 0–1 */
+  flow: number;
+}
+export interface Track { id: string; name: string; trait: string; corners: TrackCorner[] }
 
-const c = (name: string, radius: number, angle: number, bump = 0.1, flow = 0): Corner =>
+const c = (name: string, radius: number, angle: number, bump = 0.1, flow = 0): TrackCorner =>
   ({ name, radius, angle, bump, flow });
 
 export const TRACKS: Track[] = [

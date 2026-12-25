@@ -13,7 +13,7 @@ import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
 import { wheelParts } from "./wheel-geometry.ts";
 
 const DEG = Math.PI / 180;
-/** 所有弯道和极端设定里的最大侧倾是 1.03°，放大 10 倍后 10.3°，留一点余量；最大转向 10.3° */
+/** 三个代表弯和极端设定里的最大侧倾是 1.16°，放大 9 倍后 10.4°，留一点余量；最大转向 8.1°。由 assemble.test.ts 核对 */
 const ROLL = 10.6, STEER = 10.4;
 
 interface Solid { name: string; geo: THREE.BufferGeometry; bvh: MeshBVH; m: THREE.Matrix4; box: THREE.Box3 }

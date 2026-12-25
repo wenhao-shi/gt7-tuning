@@ -8,7 +8,7 @@ import { C } from "../parts/shape.ts";
 import { AXLE_Z } from "../assembly/index.ts";
 import { AntiRollBar, Chassis, LoadArrows, Shell, Sprung, VIEWS } from "../assembly/view.ts";
 import { Bench } from "./Bench.tsx";
-import { clock, EXAGGERATION, useLab, type Focus } from "./store.ts";
+import { clock, ROLL_SCALE, useLab, type Focus } from "./store.ts";
 
 type Shot3 = { from: [number, number, number]; at: [number, number, number] };
 const SHOTS: Record<Exclude<Focus, "bench">, Shot3> = {
@@ -25,7 +25,7 @@ function Rig({ main }: { main: boolean }) {
   const poseB = useRef<Frame>(cmp.b.frames[0]);
   const rollA = useRef(0), rollB = useRef(0);
   useFrame(() => {
-    const k = exaggerate ? EXAGGERATION : 1;
+    const k = exaggerate ? ROLL_SCALE : 1;
     poseA.current = sample(cmp.a, clock.t);
     poseB.current = sample(cmp.b, clock.t);
     rollA.current = poseA.current.roll * k;

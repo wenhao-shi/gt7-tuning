@@ -1,4 +1,4 @@
-import type { AeroModel, Axle, Body } from "../engine/index.ts";
+import type { AeroModel, Axle, Body, DriveModel } from "../engine/index.ts";
 import type { ArbSpec, SpringSpec, TyreSpec } from "../parts/index.ts";
 import { sourced, type Sourced } from "./source.ts";
 
@@ -12,6 +12,7 @@ export interface CarSheet {
   rollCenter: Sourced<Record<Axle, number>>;
   arb: Record<Axle, Sourced<ArbSpec>>;
   spring: Sourced<SpringSpec>;
+  drive: Sourced<DriveModel>;
   tyre: Sourced<TyreSpec>;
 }
 
@@ -24,17 +25,17 @@ const arbOrigin = {
 export const GT3: CarSheet = {
   name: "前置后驱 GT3",
   note: "参考车是一辆虚构的前置后驱 GT3，含车手和燃油 1440 kg。防倾杆档位、弹簧范围来自 iRacing 的 GT3 手册，"
-    + "杆件尺寸、重心和轮胎是假设值。目前没有计入下压力、车身俯仰和轮胎压缩。",
+    + "杆件尺寸、重心和轮胎是假设值。下压力和阻力是推断值，不随车高变化。目前没有计入车身俯仰和轮胎压缩。",
   body: sourced<Body>({
     mass: 1440, wheelbase: 2.63,
     // 由手册车宽 2.04 m 减去轮胎宽度估算
     track: 1.7,
     frontWeight: 0.48, cgHeight: 0.43, unsprung: 45,
-    rollInertia: 480, yawInertia: 2000, rollDamping: 19000, brakeFront: 0.7,
+    yawInertia: 2000, brakeFront: 0.7,
   }, {
     mass: "iracing-amg-gt3", wheelbase: "iracing-amg-gt3", track: "assumed",
     frontWeight: "assumed", cgHeight: "assumed", unsprung: "assumed",
-    rollInertia: "assumed", yawInertia: "assumed", rollDamping: "assumed", brakeFront: "assumed",
+    yawInertia: "assumed", brakeFront: "assumed",
   }),
   aero: sourced<AeroModel>({
     // 论文是中置的 296 GT3，只算了半辆车，没写清结果是半辆还是整辆。用最高车速反推应当乘以 2，得 3.1–3.2 和 1.14–1.20
@@ -44,6 +45,10 @@ export const GT3: CarSheet = {
   }, {
     downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
   }),
+  drive: sourced<DriveModel>({
+    // 手册：500 bhp、373 kW。传动效率是常见的估计
+    power: 373e3, efficiency: 0.9,
+  }, { power: "iracing-amg-gt3", efficiency: "assumed" }),
   rollCenter: sourced({ f: 0.05, r: 0.08 }, { f: "assumed", r: "assumed" }),
   // 尺寸是为了落在合理侧倾刚度范围而假设的。两轴的 length、mount、arm 须相同，悬挂硬点按同一组尺寸布置
   arb: {

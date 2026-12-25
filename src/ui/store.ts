@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { compare, type Axle, type CarModel, type Comparison } from "../engine/index.ts";
-import { DEFAULT_SETUP, ITEM_IDS, ITEMS, TRACKS, type Corner, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
+import { compare, sampleAt, type Axle, type CarModel, type Comparison } from "../engine/index.ts";
+import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
 import { buildCar, PARTS } from "../assembly/index.ts";
 
 export type View = "part" | "motion" | "track";
@@ -20,43 +20,39 @@ interface State {
   bench: BenchState;
   camera: "chase" | "top";
   exaggerate: boolean;
-  trackIndex: number;
+  /** 正在看三个代表弯里的哪一个 */
   cornerIndex: number;
   setValue: (key: SetupKey, value: number) => void;
   setItem: (item: ItemId) => void;
   setBench: (p: Partial<BenchState>) => void;
   setBoth: (b: Setup) => void;
   adoptB: () => void;
-  selectTrack: (i: number) => void;
   selectCorner: (i: number) => void;
   set: (p: Partial<Pick<State, "view" | "focus" | "camera" | "exaggerate">>) => void;
 }
 
-const START_TRACK = 0;
-const START_CORNER = 5;
+const START_CORNER = 1;
 const START_LOAD = Object.fromEntries(ITEM_IDS.map((i) => [i, PARTS[ITEMS[i].part].bench.load.start])) as Record<ItemId, number>;
-const cornerOf = (t: number, c: number): Corner => TRACKS[t].corners[c];
 
 export const useLab = create<State>((set, get) => {
   const rerun = (p: Partial<State>) => {
     const s = { ...get(), ...p };
     // 没改的那辆车沿用，引擎才能沿用它已经算过的过弯结果
     const cars = p.a || p.b ? { a: p.a ? buildCar(s.a) : s.cars.a, b: p.b ? buildCar(s.b) : s.cars.b } : s.cars;
-    set({ ...p, cars, cmp: compare(cars.a, cars.b, cornerOf(s.trackIndex, s.cornerIndex)) });
+    set({ ...p, cars, cmp: compare(cars.a, cars.b, CORNERS[s.cornerIndex]) });
   };
   const b: Setup = { ...DEFAULT_SETUP, "arb.f": 6 }, cars = { a: buildCar(DEFAULT_SETUP), b: buildCar(b) };
   return {
     a: DEFAULT_SETUP,
     b,
     cars,
-    cmp: compare(cars.a, cars.b, cornerOf(START_TRACK, START_CORNER)),
+    cmp: compare(cars.a, cars.b, CORNERS[START_CORNER]),
     view: "part",
     item: "arb",
     focus: "car",
     bench: { axle: "f", follow: false, load: START_LOAD },
     camera: "chase",
     exaggerate: true,
-    trackIndex: START_TRACK,
     cornerIndex: START_CORNER,
     setValue: (key, value) => {
       const axle: Axle = key.endsWith(".f") ? "f" : "r", s = get();
@@ -71,26 +67,23 @@ export const useLab = create<State>((set, get) => {
     setBench: (p) => set({ bench: { ...get().bench, ...p } }),
     setBoth: (b) => rerun({ b, focus: get().focus === "bench" ? "bench" : "car" }),
     adoptB: () => rerun({ a: get().b }),
-    selectTrack: (trackIndex) => rerun({ trackIndex, cornerIndex: 0 }),
     selectCorner: (cornerIndex) => rerun({ cornerIndex }),
     set,
   };
 });
 
-export const useCorner = () => useLab((s) => cornerOf(s.trackIndex, s.cornerIndex));
+export const useCorner = () => useLab((s) => CORNERS[s.cornerIndex]);
 
 /** 播放时钟放在 React 之外，避免每帧触发重渲染 */
 const reduced =
   typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clock = { t: 0, playing: !reduced, rate: 0.5 };
 
-export const duration = (c: Comparison) => (c.a.frames.length - 1) * c.a.dt;
+/** 两车都过完为止，先到的停在终点等 */
+export const duration = (c: Comparison) => Math.max(c.a.frames.at(-1)!.t, c.b.frames.at(-1)!.t);
 
 /** 某一里程对应的时刻，以 A 车为准 */
-export const timeAt = (c: Comparison, s: number) => {
-  const i = c.a.frames.findIndex((f) => f.s >= s);
-  return (i < 0 ? c.a.frames.length - 1 : i) * c.a.dt;
-};
+export const timeAt = (c: Comparison, s: number) => sampleAt(c.a, s).t;
 
 // 减少动态效果时，直接停在载荷转移最明显的弯心
 if (reduced) {
@@ -98,4 +91,7 @@ if (reduced) {
   clock.t = timeAt(c, (c.path.marks.mid + c.path.marks.exit) / 2);
 }
 
-export const EXAGGERATION = 10;
+/** 整车侧倾在画面上放大几倍。再大，最软的设定过高速弯时后减振器会碰到半轴，见 assembly.test.ts */
+export const ROLL_SCALE = 9;
+/** 试验台上零件的变形放大几倍 */
+export const BENCH_SCALE = 10;

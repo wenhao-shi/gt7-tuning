@@ -22,11 +22,8 @@ export interface Body {
   cgHeight: number;
   /** 每个车轮的簧下质量 kg */
   unsprung: number;
-  /** 绕侧倾轴的转动惯量 kg·m² */
-  rollInertia: number;
+  /** 车身绕竖直轴转动的惯量 kg·m²：入弯要让车头转起来，出弯要让它停下来 */
   yawInertia: number;
-  /** 整车侧倾阻尼 N·m·s/rad，前后各半。减振器成为独立零件后由它取代 */
-  rollDamping: number;
   /** 制动力前轴占比 0–1 */
   brakeFront: number;
 }
@@ -45,10 +42,10 @@ export interface AxleModel {
 }
 
 export interface TyreModel {
-  /** 单胎最大侧向力：垂直载荷 N → N */
+  /** 摩擦圆半径，也就是这个载荷下纵向和侧向的合力最多多大：垂直载荷 N → N。纵向和侧向取相同 */
   capacity: Law;
-  /** 侧偏角 rad → 已用抓地比例 −1..1 */
-  usage: (slip: number) => number;
+  /** 要用掉侧向能力的多少（−1..1），就需要多大的侧偏角 rad */
+  slip: (use: number) => number;
 }
 
 /**
@@ -58,15 +55,24 @@ export interface TyreModel {
 export interface AeroModel {
   /** 下压力系数 × 迎风面积 Cl·A，正数表示往下压，不可为负 */
   downforceArea: number;
-  /** 阻力系数 × 迎风面积 Cd·A。目前只存着，算纵向受力时才用 */
+  /** 阻力系数 × 迎风面积 Cd·A */
   dragArea: number;
   /** 下压力压在前轴上的比例 0–1 */
   frontShare: number;
 }
 
+/** 后轮驱动。左右怎么分在 diff.ts */
+export interface DriveModel {
+  /** 发动机最大功率 W，当作任何车速都能用满 */
+  power: number;
+  /** 功率传到后轮还剩多少 0–1 */
+  efficiency: number;
+}
+
 export interface CarModel {
   body: Body;
   aero: AeroModel;
+  drive: DriveModel;
   axle: Record<Axle, AxleModel>;
   tyre: TyreModel;
 }

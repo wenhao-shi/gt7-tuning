@@ -28,10 +28,6 @@ function build(car: CarModel) {
     rideFrequency: per((a) => Math.sqrt(wheel[a] / corner[a]) / (2 * Math.PI)),
     /** 静止时弹簧被压缩多少 m */
     staticCompression: per((a) => (corner[a] * G * axle[a].motionRatio) / spring[a]),
-    /** 单侧车轮压过凸起时，这个车轮有多硬 N/m */
-    singleWheel: per((a) => wheel[a] + bar[a] / body.track ** 2),
-    /** 侧倾自然频率 Hz：越高，车身建立侧倾越快 */
-    rollFrequency: Math.sqrt((roll.f + roll.r - body.mass * G * arm) / body.rollInertia) / (2 * Math.PI),
   };
 }
 

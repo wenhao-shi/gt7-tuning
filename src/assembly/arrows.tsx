@@ -15,8 +15,8 @@ export function LoadArrows({ pose, color, shift = 0, thick = 0.02 }: {
   const shafts = useRef<(THREE.Mesh | null)[]>([]);
   const heads = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(() => {
-    pose.current.loads.forEach((n, i) => {
-      const len = Math.max((n / REST) * 0.5, 0.001);
+    pose.current.wheels.forEach(({ load }, i) => {
+      const len = Math.max((load / REST) * 0.5, 0.001);
       shafts.current[i]?.scale.set(1, len, 1);
       shafts.current[i]?.position.setY(len / 2);
       heads.current[i]?.position.setY(len + thick * 2.5);

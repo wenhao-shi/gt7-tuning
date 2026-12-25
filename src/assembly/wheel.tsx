@@ -8,7 +8,7 @@ import { hubAxle } from "./chassis-parts.ts";
 import { wheelParts as W } from "./wheel-geometry.ts";
 
 export type Pose = { current: Frame };
-/** 与 Frame.loads 同序：左前、右前、左后、右后 */
+/** 与 Frame.wheels 同序：左前、右前、左后、右后 */
 export const CORNERS = [
   { side: -1, axle: "f" }, { side: 1, axle: "f" }, { side: -1, axle: "r" }, { side: 1, axle: "r" },
 ] as const;
@@ -35,8 +35,7 @@ export function Wheel({ pose, index, rim, knuckle }: {
     if (own) solveFrames(axle, 0, axle === "f" ? side * f.steer : 0, own);
     spin.current?.rotation.set(-f.s / WHEEL_R, 0, 0);
     // 用到抓地极限的 92% 以上时变为琥珀色
-    const u = axle === "f" ? f.usageF : f.usageR;
-    mats.tire.color.copy(mark).lerp(warn, THREE.MathUtils.smoothstep(u, 0.9, 0.97));
+    mats.tire.color.copy(mark).lerp(warn, THREE.MathUtils.smoothstep(f.wheels[index].use, 0.9, 0.97));
   });
   const m = M();
   return (

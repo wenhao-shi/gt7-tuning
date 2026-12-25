@@ -14,5 +14,6 @@ export interface TyreSpec {
 export const tyre = (t: TyreSpec): TyreModel => ({
   // 载荷翻倍，抓地力不到翻倍
   capacity: (fz) => (fz <= 0 ? 0 : Math.max(t.mu0 * (1 - t.sensitivity * (fz / t.fz0 - 1)), 0.4) * fz),
-  usage: (slip) => Math.sign(slip) * (1 - (1 - Math.min(Math.abs(slip) / t.slipPeak, 1)) ** 3),
+  // 刷子模型反过来写：用量 = 1 −（1 − 侧偏角 ÷ 完全滑动时的侧偏角）³
+  slip: (use) => Math.sign(use) * t.slipPeak * (1 - Math.cbrt(1 - Math.min(Math.abs(use), 1))),
 });

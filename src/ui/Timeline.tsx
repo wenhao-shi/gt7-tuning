@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { DEG, sample } from "../engine/index.ts";
+import { DEG, sample, type Frame } from "../engine/index.ts";
 import { clock, duration, timeAt, useCorner, useLab } from "./store.ts";
 
 const PHASES = ["直道制动", "入弯", "弯心", "出弯", "直道加速"];
 const pct = (x: number) => `${Math.round(Math.min(x, 1) * 100)}%`;
+/** 一根轴里更紧张的那个车轮用了多少 */
+const busiest = ({ wheels: w }: Frame, first: 0 | 2) => Math.max(w[first].use, w[first + 1].use);
 
 /** 唯一推进时钟的地方。数字直接写进 DOM，不触发 React 重渲染。 */
 export function Timeline() {
@@ -39,13 +41,11 @@ export function Timeline() {
       const a = sample(cmp.a, clock.t), b = sample(cmp.b, clock.t);
       for (const [k, f] of [["a", a], ["b", b]] as const) {
         put(`${k}roll`, `${Math.abs(f.roll / DEG).toFixed(2)}°`);
-        put(`${k}f`, pct(f.usageF));
-        put(`${k}r`, pct(f.usageR));
+        put(`${k}f`, pct(busiest(f, 0)));
+        put(`${k}r`, pct(busiest(f, 2)));
       }
-      const gap = b.offset - a.offset;
-      put("gap", Math.abs(gap) < 0.1 ? "两车走线基本重合"
-        : Math.abs(gap) > 20 ? "改后已经失控"
-        : `改后偏${gap > 0 ? "内" : "外"} ${Math.abs(gap).toFixed(1)} 米`);
+      const gap = b.s - a.s;
+      put("gap", Math.abs(gap) < 0.1 ? "两车几乎并排" : `改后${gap > 0 ? "领先" : "落后"} ${Math.abs(gap).toFixed(1)} 米`);
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);

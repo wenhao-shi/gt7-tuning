@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { assess } from "../engine/index.ts";
+import { assess, PACE } from "../engine/index.ts";
 import { ITEM_IDS, ITEMS, MENU, sameSetup } from "../library/index.ts";
 import { VIEWS as PART_VIEWS } from "../assembly/view.ts";
 import { benchHeadline, headline, REF_G } from "./explain.ts";
 import { MotionScene } from "./MotionScene.tsx";
 import { PartScene } from "./PartScene.tsx";
-import { EXAGGERATION, useCorner, useLab, type View } from "./store.ts";
+import { BENCH_SCALE, ROLL_SCALE, useCorner, useLab, type View } from "./store.ts";
 import { Side } from "./Side.tsx";
 import { Key, Timeline } from "./Timeline.tsx";
 import { TrackPane } from "./TrackPane.tsx";
@@ -67,12 +67,12 @@ function StageControls({ view }: { view: View }) {
         <Chip key={id} on={camera === id} onClick={() => set({ camera: id })}>{n}</Chip>
       ))}
       <span className="ml-auto rounded bg-ink/80 px-2 py-1.5 text-xs">
-        {view === "motion" ? "两车的方向盘、刹车和油门完全相同"
+        {view === "motion" ? `两车走同一条路线，车速平方都是各自极限的 ${PACE * 100}%`
           : onBench ? (bench.follow ? text.bench.follow : text.bench.manual)
           : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
       </span>
       {(!onBench || magnified) && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>
-        {onBench ? `变形放大 ×${EXAGGERATION}` : exaggerate ? `侧倾放大 ×${EXAGGERATION}` : "侧倾真实比例"}
+        {onBench ? `变形放大 ×${BENCH_SCALE}` : exaggerate ? `侧倾放大 ×${ROLL_SCALE}` : "侧倾真实比例"}
       </Chip>}
     </div>
   );
@@ -80,12 +80,11 @@ function StageControls({ view }: { view: View }) {
 
 export function App() {
   const { a, b, cars, view, item, focus, bench: { axle }, set } = useLab(), onBench = view === "part" && focus === "bench";
-  const title = useMemo(() => {
-    // 车速先传 0：界面上的数字暂时不计下压力
-    const A = assess(cars.a, REF_G, 0), B = assess(cars.b, REF_G, 0);
-    return onBench ? benchHeadline(A, B, a, b, item, axle) : headline(A, B, sameSetup(a, b));
-  }, [cars, a, b, onBench, item, axle]);
   const corner = useCorner();
+  const title = useMemo(() => {
+    const A = assess(cars.a, REF_G, corner.radius), B = assess(cars.b, REF_G, corner.radius);
+    return onBench ? benchHeadline(A, B, a, b, item, axle) : headline(A, B, sameSetup(a, b));
+  }, [cars, a, b, onBench, item, axle, corner]);
   const minis = VIEWS.filter((v) => v.id !== view);
   // 三个画面始终挂载，只换位置，切换时 3D 场景不用重建
   const place = (id: View): React.CSSProperties => {

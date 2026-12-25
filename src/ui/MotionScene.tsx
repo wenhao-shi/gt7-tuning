@@ -7,7 +7,7 @@ import { C } from "../parts/shape.ts";
 import { ROLL_AXIS_Y } from "../assembly/index.ts";
 import { CORNERS, LoadArrows, Shell, Wheel } from "../assembly/view.ts";
 import { Studio } from "./PartScene.tsx";
-import { clock, EXAGGERATION, useLab } from "./store.ts";
+import { clock, ROLL_SCALE, useLab } from "./store.ts";
 
 /** 平面坐标 (x, y) → 三维 (x, 0, -y) */
 function ribbon(path: TrackPath, from: number, to: number, y: number, dash?: number) {
@@ -60,7 +60,7 @@ function Car({ run, color, arrows, solid, marker }: {
     const f = (pose.current = sample(run, clock.t));
     root.current?.position.set(f.x, 0, -f.y);
     root.current?.rotation.set(0, f.heading - Math.PI / 2, 0);
-    if (body.current) body.current.rotation.z = -f.roll * (exaggerate ? EXAGGERATION : 1);
+    if (body.current) body.current.rotation.z = -f.roll * (exaggerate ? ROLL_SCALE : 1);
   }, -1);
   return (
     <group ref={root}>
@@ -107,7 +107,7 @@ function Follow({ main }: { main: boolean }) {
       want.l.copy(view.center);
     } else {
       const a = sample(cmp.a, clock.t), b = sample(cmp.b, clock.t);
-      // 两车中点，但 B 失控飞出时不跟着跑
+      // 两车走同一条路线、一前一后，镜头对着中点，离得远时以 A 为主
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       const k = d > 0 ? Math.min(d / 2, 4) / d : 0;
       const mx = a.x + dx * k, my = a.y + dy * k;

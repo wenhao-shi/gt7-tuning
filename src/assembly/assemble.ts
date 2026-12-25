@@ -19,5 +19,5 @@ export function buildCar(s: Setup): CarModel {
     spring: PARTS.spring.law(a, s[`spring.${a}`]),
     bar: PARTS.arb.law(a, s[`arb.${a}`]),
   });
-  return { body: GT3.body.value, aero: GT3.aero.value, axle: { f: axle("f"), r: axle("r") }, tyre: TYRE };
+  return { body: GT3.body.value, aero: GT3.aero.value, drive: GT3.drive.value, axle: { f: axle("f"), r: axle("r") }, tyre: TYRE };
 }

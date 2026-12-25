@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { assess, type Axle } from "../engine/index.ts";
 import { DEFAULT_SETUP, sameSetup, type ItemId, type Setup } from "../library/index.ts";
 import { buildCar } from "../assembly/index.ts";
-import { benchHeadline, cornerWord, headline, REF_G, runoffNote, trackWord } from "./explain.ts";
+import { benchHeadline, headline, REF_G } from "./explain.ts";
 
 const say = (change: Partial<Setup>, item: ItemId, axle: Axle) => {
-  const b = { ...DEFAULT_SETUP, ...change }, A = assess(buildCar(DEFAULT_SETUP), REF_G, 0), B = assess(buildCar(b), REF_G, 0);
+  const b = { ...DEFAULT_SETUP, ...change }, A = assess(buildCar(DEFAULT_SETUP), REF_G, 55), B = assess(buildCar(b), REF_G, 55);
   return { bench: benchHeadline(A, B, DEFAULT_SETUP, b, item, axle), main: headline(A, B, sameSetup(DEFAULT_SETUP, b)) };
 };
 
@@ -35,21 +35,5 @@ describe("试验台标题说清变化来自哪一项", () => {
     expect(say(change, "spring", "f").bench).toStartWith("前弹簧 210 → 280 N/mm，前防倾杆也改了。合起来：");
     expect(say(change, "arb", "f").bench).toStartWith("前防倾杆 D3 → D6，前弹簧也改了。合起来：");
     expect(say(change, "arb", "r").bench).toStartWith("后防倾杆没有改动，改的是前防倾杆、前弹簧：");
-  });
-});
-
-describe("赛道结论的文字", () => {
-  test("会冲出路面就不说“差别不大”，也不说更适合", () => {
-    for (const runoff of ["corner", "after"] as const) for (const delta of [0, -0.1, -0.5, -3]) {
-      const all = cornerWord({ delta, runoff }) + trackWord({ delta, corners: [{ delta, runoff }] }).verdict;
-      expect(all).not.toContain("差别不大"); expect(all).not.toMatch(/改后(明显|略)/);
-      expect(runoffNote({ delta, runoff })).toContain("冲出路面");
-    }
-  });
-  test("总评说明有几个弯会冲出去", () => {
-    const ok = { delta: 0.5, runoff: null }, bad = { delta: 0, runoff: "after" as const };
-    expect(trackWord({ delta: 0.25, corners: [ok, bad] })).toEqual({ verdict: "改后略适合", off: "1 个弯会冲出路面" });
-    expect(trackWord({ delta: 0.5, corners: [ok] })).toEqual({ verdict: "改后略适合", off: "" });
-    expect(runoffNote(ok)).toBe("");
   });
 });

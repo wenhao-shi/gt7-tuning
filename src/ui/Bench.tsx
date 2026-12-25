@@ -5,7 +5,7 @@ import { ITEMS } from "../library/index.ts";
 import { C } from "../parts/shape.ts";
 import { VIEWS } from "../assembly/view.ts";
 import { partOf, readBench, settingOf } from "./bench.ts";
-import { EXAGGERATION, useLab } from "./store.ts";
+import { BENCH_SCALE, useLab } from "./store.ts";
 
 const NAME = { a: "原始", b: "改后" };
 
@@ -35,7 +35,7 @@ function Stand({ which }: { which: "a" | "b" }) {
   const view = VIEWS[ITEMS[item].part], read = useMemo(() => () => readBench(which), [which]);
   return (
     <group position={view.place[which]}>
-      <view.Rig axle={axle} setting={settingOf(setup, item, axle)} color={C[which]} read={read} magnify={view.magnified ? EXAGGERATION : 1} />
+      <view.Rig axle={axle} setting={settingOf(setup, item, axle)} color={C[which]} read={read} magnify={view.magnified ? BENCH_SCALE : 1} />
       <Tag which={which} at={view.tag[which]} />
     </group>
   );

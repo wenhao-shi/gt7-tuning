@@ -1,4 +1,4 @@
-import type { Assessment, Axle, CornerFit } from "../engine/index.ts";
+import type { Assessment, Axle } from "../engine/index.ts";
 import { ITEM_IDS, ITEMS, type Control, type ItemId, type Setup } from "../library/index.ts";
 
 /** 对比用的固定横向加速度 g */
@@ -39,28 +39,4 @@ export function benchHeadline(A: Assessment, B: Assessment, a: Setup, b: Setup, 
   if (a[here.key] === b[here.key]) return `${here.name}没有改动，改的是${others()}：${effect}`;
   const own = `${here.name} ${range(here, a, b)}`, rest = others(here);
   return rest ? `${own}，${rest}也改了。合起来：${effect}` : `${own}：${effect}`;
-}
-
-type Fit = Pick<CornerFit, "delta" | "runoff">;
-/** 分数约等于 1% 的过弯抓地；0.2 以内看不出差别，1 以上差别明显 */
-const word = (d: number) =>
-  Math.abs(d) < 0.2 ? "差别不大" : d > 0 ? (d > 1 ? "改后明显更适合" : "改后略适合")
-    : d < -1 ? "原始明显更适合" : "原始略适合";
-
-/** 一个弯的结论。会冲出路面就不能说“差别不大” */
-export const cornerWord = ({ delta, runoff }: Fit) =>
-  runoff && Math.abs(delta) < 0.2 ? "改后会冲出路面" : word(delta);
-
-/** 改后车重放原始车的操作时冲出路面，在哪里 */
-export const runoffNote = ({ runoff }: Fit) =>
-  runoff === "corner" ? "同样的操作，改后车在弯里就冲出路面"
-    : runoff === "after" ? "同样的操作，改后车出弯后越走越偏，冲出路面" : "";
-
-/** 整条赛道的结论，和有几个弯会冲出路面 */
-export function trackWord({ delta, corners }: { delta: number; corners: Fit[] }): { verdict: string; off: string } {
-  const n = corners.filter((c) => c.runoff).length;
-  return {
-    verdict: n && Math.abs(delta) < 0.2 ? "改后不更适合" : word(delta),
-    off: n ? `${n} 个弯会冲出路面` : "",
-  };
 }

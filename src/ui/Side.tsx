@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { assess, DEG, G, type Axle } from "../engine/index.ts";
+import { assess, balanceTable, DEG, G, type Axle } from "../engine/index.ts";
 import { DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, sameSetup, VERDICT, type Control, type ItemId } from "../library/index.ts";
 import { settingOf } from "./bench.ts";
 import { BenchPanel } from "./BenchPanel.tsx";
 import { REF_G } from "./explain.ts";
 import { GripChart } from "./GripChart.tsx";
-import { useLab } from "./store.ts";
+import { useCorner, useLab } from "./store.ts";
 import { Key } from "./Timeline.tsx";
 
 function Slider({ c, hz }: { c: Control; hz?: number }) {
@@ -41,8 +41,10 @@ const diff = (d: number, digits: number, unit = "") => {
 
 export function Side() {
   const { a, b, cars, item, focus, view, setBoth, setItem, adoptB } = useLab(), { controls, presets, derived, text } = ITEMS[item];
-  // 车速先传 0：界面上的数字暂时不计下压力
-  const A = useMemo(() => assess(cars.a, REF_G, 0), [cars]), B = useMemo(() => assess(cars.b, REF_G, 0), [cars]);
+  const corner = useCorner();
+  const A = useMemo(() => assess(cars.a, REF_G, corner.radius), [cars, corner]), B = useMemo(() => assess(cars.b, REF_G, corner.radius), [cars, corner]);
+  // 倾向读平衡表的弯中那一格，两处不会说法不同
+  const [midA, midB] = [cars.a, cars.b].map((c) => balanceTable(c, [corner])[0].cells.mid.verdict);
   const same = sameSetup(a, b), bench = focus === "bench" && view === "part";
   // 讲解用户改动更大的那根轴
   const changed = (i: ItemId) => ITEMS[i].controls.filter((c) => a[c.key] !== b[c.key]);
@@ -62,7 +64,7 @@ export function Side() {
     ["弯中极限", `${A.limit.toFixed(3)} g`, `${B.limit.toFixed(3)} g`, diff(B.limit - A.limit, 3, " g")],
     ...(derived ? (["f", "r"] as const).map((x): [string, string, string, string] =>
       [`${x === "f" ? "前" : "后"}自然频率`, hz(A[derived][x]), hz(B[derived][x]), diff(B[derived][x] - A[derived][x], 2)]) : []),
-    ["弯中倾向", VERDICT[A.verdict], VERDICT[B.verdict], ""],
+    ["弯中倾向", VERDICT[midA], VERDICT[midB], ""],
   ];
   return (
     <aside style={{ gridArea: "side" }} className="overflow-y-auto px-5 py-5" aria-label="设定与原理">
@@ -101,7 +103,7 @@ export function Side() {
 
       {bench ? <BenchPanel /> : <>
       <section className="mt-5 border-t border-line pt-4">
-        <h2 className="text-sm font-semibold">同样以 {REF_G}g 过弯</h2>
+        <h2 className="text-sm font-semibold">同样以 {REF_G}g 过{corner.name}（{(A.speed * 3.6).toFixed(0)} km/h）</h2>
         <table className="mt-2 w-full text-xs">
           <thead><tr className="text-dim">
             <th><span className="sr-only">项目</span></th>
@@ -139,9 +141,9 @@ export function Side() {
               : `${axName}左右轮的载荷差${dTr > 0 ? "拉大" : "缩小"}，这根轴的合计抓地${dCap < 0 ? "减少" : "增加"} ${Math.abs(dCap).toFixed(1)}%。`}
           </li>
           <li>
-            抓地先用完的那根轴决定车的脾气。改后弯中表现为{VERDICT[B.verdict]}
-            {B.verdict === "neutral" ? "，前后轮几乎同时到极限。"
-              : B.verdict === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
+            抓地先用完的那根轴决定车的脾气。改后弯中表现为{VERDICT[midB]}
+            {midB === "neutral" ? "，前后轮几乎同时到极限。"
+              : midB === "understeer" ? "，前轮先到极限。" : "，后轮先到极限。"}
           </li>
         </ol>
         <div className="mt-4"><GripChart name={axName} a={A.load[ax]} b={B.load[ax]} capacity={cars.a.tyre.capacity} /></div>
