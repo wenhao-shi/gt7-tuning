@@ -136,11 +136,11 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
 
-**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。
+**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。空力的下压力还跟着刹车和侧倾变，不能只按车速从曲线上读，由 `actual` 直接取那一刻的真实值。
 
 **界面状态 `useLab`**（`src/ui/lab.ts`）：设定、当前调校项、看哪个弯或哪种颠簸。**播放 `playback.ts`**：时钟在 React 之外，时间按改后的车走，原始的车取同一里程，所以两辆车永远在路上的同一处比。三维场景 `ui/scene/Stage.tsx` 和试验台 `ui/bench/BenchView.tsx` 都不收参数，从这两处读。
 
-**主画面**（`src/ui/scene/`）：引擎的姿态先经过 `assembly/stance.ts` 变成画出来的姿态。侧倾画成 6 倍，颠簸的起伏画成 2 倍，外倾角或车高很极端时自动少放大一点，倍数写在画面左下角。零件画到哪里都不超过 `stance.ts` 的 `LIMIT` 和 `droopLimit`，`assembly.test.ts` 查的就是这个范围。`Render.tsx` 先画零件，再让玻璃车身折射这张图，最后加光晕；手机和窄屏直接画，没有折射和光晕。画面只在有东西变化时才重画。播放太慢时 `Stage.tsx` 的 `Pace` 会降低清晰度，停下来就恢复。
+**主画面**（`src/ui/scene/`）：引擎的姿态先经过 `assembly/stance.ts` 变成画出来的姿态。侧倾画成 4 倍，颠簸的起伏画成 2 倍，外倾角或车高很极端时自动少放大一点；讲车高时按真实比例摆，不然底板的边会画到路面下面。倍数写在画面左下角。零件画到哪里都不超过 `stance.ts` 的 `LIMIT` 和 `droopLimit`，`assembly.test.ts` 查的就是这个范围。`Render.tsx` 先画零件，再让玻璃车身折射这张图，最后加光晕；手机和窄屏直接画，没有折射和光晕。画面只在有东西变化时才重画。播放太慢时 `Stage.tsx` 的 `Pace` 会降低清晰度，停下来就恢复。
 
 ## 新增一个零件和调校项
 

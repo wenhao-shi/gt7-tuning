@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { causes, NEUTRAL, PHASES, type Cause, type Phase } from "../engine/index.ts";
+import { causes, downforce, NEUTRAL, PHASES, type Cause, type Phase } from "../engine/index.ts";
 import { ABSENT, ASSUMPTIONS, CORNERS, DEFAULT_SETUP, EXIT_CAUSES, EXIT_WHY, ITEM_IDS, ITEMS, PENDING, type CornerId, type ItemId, type ItemText, type MeasureId, type Setup, type TuningItem } from "../library/index.ts";
 import { measure, solve, type Solved } from "./index.ts";
 
@@ -123,7 +123,8 @@ const CLAIMS: Claim[] = [
   text("aero", "change", "加在前面，高速弯更容易转向过度", () => ({ "前": over(shift({ "aero.f": 120 }, "fast", "mid")), "后": under(shift({ "aero.r": 120 }, "fast", "mid")) })),
   text("aero", "cost", "最高车速变低", () => ({ "阻力": times({ "aero.f": 140, "aero.r": 140 }, "drag") > 1.01, "最高车速": m({ "aero.f": 140, "aero.r": 140 }, "topSpeed") < m({}, "topSpeed") })),
   text("aero", "turn", "只有高速弯转向不足：加前面或减后面", () => ({ "加前面": over(shift({ "aero.f": 120 }, "fast", "mid")), "减后面": over(shift({ "aero.r": 80 }, "fast", "mid")), "低速弯动得少": Math.abs(shift({ "aero.f": 120 }, "slow", "mid")) < 0.4 * Math.abs(shift({ "aero.f": 120 }, "fast", "mid")) })),
-  text("aero", "bench", "下压力差四倍", () => ({ "车速翻倍": Math.abs(200 ** 2 / 100 ** 2 - 4) < 1e-9 })),
+  // 车越快压得越低，前面比四倍多一点
+  text("aero", "bench", "下压力差大约四倍", () => { const { car: c } = car(), times = (a: "f" | "r") => downforce(c, 200 / 3.6)[a] / downforce(c, 100 / 3.6)[a]; return { "前轴": Math.abs(times("f") - 4) < 0.4, "后轴": Math.abs(times("r") - 4) < 0.4 }; }),
   preset("aero", "前后都加", "高速弯快很多，低速弯几乎不变", (b) => ({ "高速弯": times(b, "limit.fast") > 1.05, "低速弯": Math.abs(times(b, "limit.slow") - 1) < 0.02 })),
   preset("aero", "前后都减", "直道更快", (b) => ({ "高速弯": times(b, "limit.fast") < 0.95, "最高车速": m(b, "topSpeed") > m({}, "topSpeed") + 1 })),
   preset("aero", "偏前", "车越快，越容易转向过度", (b) => { const [s, , f] = shifts(b, "mid"); return { "高速弯": f < -5, "低速弯动得少": Math.abs(s) < 0.4 * Math.abs(f) }; }),

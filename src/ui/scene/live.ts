@@ -9,9 +9,12 @@ export const live = {
   /** 原始和改后的车怎么摆，用同一个放大倍数，才能比 */
   a: undefined as unknown as Stance, b: undefined as unknown as Stance,
 };
+const TRUE: Magnify = { roll: 1, bounce: 1 };
 export function refresh() {
-  const { base, now } = useLab.getState();
-  live.now = shown(); live.by = magnify(now.setup);
+  const { base, now, item } = useLab.getState();
+  live.now = shown();
+  // 讲车高时按真实比例摆：底板离地只有几厘米，侧倾一放大，底板的边就会画到路面下面去
+  live.by = item === "ride" ? TRUE : magnify(now.setup);
   live.a = stance(live.now.a, base.setup, live.by, live.a); live.b = stance(live.now.b, now.setup, live.by, live.b);
 }
 /** 用到抓地极限的几成开始变琥珀色，到几成全变 */

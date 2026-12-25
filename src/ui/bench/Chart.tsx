@@ -64,6 +64,7 @@ export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a:
         {thin(ticks(x0, X.max, X.tick), X.tick, x(x0 + X.tick) - L).map((v) => <text key={v} x={x(v)} y={H - B + 15} textAnchor="middle">{minus(String(v))}</text>)}
         {x0 < 0 && <line x1={x(0)} x2={x(0)} y1={T} y2={H - B} data-zero />}
         {chart.sides && <><text x={x(x0 / 2)} y={T - 4} textAnchor="middle">{chart.sides[0]}</text><text x={x(X.max / 2)} y={T - 4} textAnchor="middle">{chart.sides[1]}</text></>}
+        {chart.mark && (() => { const at = x(chart.mark.at * X.scale); return <><line x1={at} x2={at} y1={T} y2={H - B} data-mark /><text x={at + 5} y={H - B - 6} className="bench-name">{chart.mark.text}</text></>; })()}
         <g clipPath="url(#bench-frame)">
           {SIDES.flatMap((k) => { const { curves } = k === "a" ? a : b; return curves.map((c, i) => <path key={k + i} d={path(c.law)} data-which={k} data-main={i === 0 || undefined} />); })}
         </g>
