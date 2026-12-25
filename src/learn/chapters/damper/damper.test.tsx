@@ -7,7 +7,7 @@ import { project } from "../../three/camera.ts";
 import { checks } from "./checks.ts";
 import { eigen, hz, swings, zeta } from "./eigen.ts";
 import { ACTS, forceOf, strokes, viewOf } from "./inside.ts";
-import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, release, rollDamping, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
+import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, eaten, endHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, release, rollDamping, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, OIL, PIPE, twoLines, withValve } from "./oil.ts";
 import { alone, answer, ride } from "./ride.ts";
 
@@ -18,12 +18,12 @@ checkChapter("damper", {
     i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", atHundred: "203 ms",
     slow: "3.03 Hz", fast: "17.0 Hz", slowR: "2.33 Hz", fastR: "15.6 Hz", slowNear: "3.05 Hz", fastNear: "16.8 Hz", give: "0.67", wheelC: "9524 N·s/m", wheelAt: "68%",
     promise: "0.68", body: "0.33", bodyR: "0.50", top: "0.34", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz",
-    cross: "3.8 Hz", long: "7.4 m", humpLab: "18.0%", humpOwn: "18.0%", roughLab: "17.7%", roughOwn: "18.5%", kerbLab: "31.0%", kerbOwn: "35.7%", kerbBoth: "35.1%", teethLab: "38.0%", teethOwn: "37.8%",
-    kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltTeeth: "14.2", joltTeethFlip: "16.9", joltRough: "5.2", joltRoughFlip: "5.5", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", sink: "0.8 mm",
+    cross: "3.8 Hz", long: "7.4 m", end: "13.8 Hz", endLong: "2 m", swayLow: "0.9 倍", swayHigh: "2.5 倍", humpLab: "18.0%", humpOwn: "18.0%", roughLab: "17.7%", roughOwn: "18.5%", kerbLab: "31.0%", kerbOwn: "35.7%", kerbBoth: "35.1%", teethLab: "38.0%", teethOwn: "37.8%",
+    kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltTeeth: "14.2", joltTeethFlip: "16.9", joltRough: "5.2", joltRoughFlip: "5.5", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", eatRough: "72 J", eatRoughFlip: "73 J", eatHump: "85 J", eatHumpFlip: "68 J", sink: "0.8 mm",
     kerbSpeed: "1.2 m/s", kerbLeft: "52%", kerbStraight: "35.3%", rollF: "13.7", rollR: "10.6",
   },
   // 45/90、30/105 只在选项题里手写，下面有一条测试看着
-  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "45/90 改成 30/105", "29%", "0.3 个百分点", "10%", "20%"],
+  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "45/90 改成 30/105", "29%", "0.3 个百分点", "10%", "20%", "起伏 5 次", "35%", "140%", "1% 上下"],
   done: { damper: { percent: 69, valve: { bump: 30, rebound: 105 } } },
 });
 
@@ -99,8 +99,19 @@ describe("减振器：接地力", () => {
       near(force, mass, 1e-6); near(force, answer(FRONT, MEAN / 100, f).force, 0.01);
     }
   });
-  test("分界的频率：比它慢，加阻尼车身更稳；比它快，更颠", () => {
-    for (const [, x] of sides) { const f = crossHz(x); for (const [k, sign] of [[0.85, -1], [1.15, 1], [2, 1]] as const) expect(Math.sign(answer(x, 1.4, k * f).body - answer(x, 0.35, k * f).body)).toBe(sign); }
+  test("加阻尼对车身：比分界慢，更稳；从分界到车轮抵掉轮胎的那一点，更颠；再快就几乎没有作用，也不再总是更颠", () => {
+    for (const [, x] of sides) for (const [low, high] of [[0.35, 0.675], [0.675, 1.4], [0.35, 1.4]] as const) {
+      const from = crossHz(x), to = endHz(x), more = (f: number) => answer(x, high, f).body - answer(x, low, f).body, past: number[] = [];
+      for (let f = 0.3; f < 80; f += 0.05) {
+        // 分界的式子不计车轮的惯性，差 2%
+        if (Math.abs(f / from - 1) < 0.03 || Math.abs(f - to) < 0.03) continue;
+        if (f < from) expect(more(f)).toBeLessThan(0); else if (f < to) expect(more(f)).toBeGreaterThan(0); else past.push(more(f));
+      }
+      expect(Math.max(...past.map(Math.abs))).toBeLessThan(0.0105); expect(Math.min(...past)).toBeLessThan(0); expect(Math.max(...past)).toBeGreaterThan(0);
+      expect(more((from + 5) / 2)).toBeGreaterThan(20 * Math.max(...past.map(Math.abs)));
+      // 那一点上传给车身的力就是 kt·r，阻尼多大都一样
+      const w = 2 * Math.PI * to; for (const z of [0, 0.1, 1, 10]) near(answer(x, z, to).body, x.kt / (x.ms * w * w), 1e-9);
+    }
   });
   test("实验室的整车上也是这样：每 10 米一个起伏，加阻尼更稳；每 5 米一个，更颠", () => {
     const sway = (pitch: number, k: number) => {
@@ -144,7 +155,17 @@ describe("减振器：小模型和整车的差距从哪里来", () => {
 });
 
 describe("减振器：压缩和回弹", () => {
-  test("粗糙路面只认平均：平均不变，怎么分都差不到半个百分点", () => {
+  test("能量：两个方向走得一样快，只看平均；上去快、回来慢，平均不变也差出四分之一", () => {
+    // 走 10 mm 再回来，两边都没有快到让阀门打开；再试一次快到阀门打开的
+    const take = (v: Valve, up: number, down: number) => { const law = carWith(v).axle.f.damper; return (law(up) - law(-down)) * 0.01; }, slow = (v: Valve) => take(v, 0.02, 0.01);
+    for (const speed of [0.02, 0.3]) for (const v of [FLIP, EVEN, MORE]) near(take(v, speed, speed), take(VALVE, speed, speed), 1e-9);
+    near(slow(FLIP) / slow(VALVE), 1.25, 1e-6);
+    // 正弦那样晃，两个方向一样快
+    const wave = (v: Valve) => { const law = carWith(v).axle.f.damper; return integral((t) => { const u = 0.2 * Math.sin(t); return law(u) * u; }, 0, 2 * Math.PI); }; near(wave(FLIP), wave(VALVE), 1e-6);
+    // 实验室：坑和坎一样多的路，看平均就够；只有坎的路不够
+    near(eaten(FLIP, "rough"), eaten(VALVE, "rough"), 0.03); expect(eaten(FLIP, "hump")).toBeLessThan(0.85 * eaten(VALVE, "hump"));
+  });
+  test("粗糙路面上接地力的波动几乎只认平均：平均不变，怎么分都差不到半个百分点", () => {
     for (const mean of [40, MEAN, 90]) for (const i of [1, 3] as const) { const all = [0.45, 0.7, 1, 1.3, 1.55].map((k) => lab({ bump: mean * k, rebound: mean * (2 - k) }, "rough").variation[i]); expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.006); }
   });
   test("同样的平均，回弹更硬时车身的冲击更小，四种路面都是；压上路肩时接地力也更稳", () => {

@@ -7,10 +7,12 @@ import type { Root } from "../damper/index.ts";
 /** 前后两根轴各一个数 */
 export type Pair = Record<Axle, number>;
 
-/** [transient/need] 稳稳地开到 n 个 g，前后轴各要斜多少 rad。share 是前轴分走几成 */
-export function need(share: number, n: number, car: SimpleCar = REF): Pair {
-  const use = used(plain(car, share), n), angle = (u: number) => car.tyre.full * (1 - Math.cbrt(1 - Math.min(u, 1)));
-  return { f: angle(use.f), r: angle(use.r) };
+/** [transient/need] 稳稳地开到 n 个 g，前后轴各要斜多少 rad。share 是前轴分走几成。车尾要的 g 和车头不一样时，写在 rear 里 */
+export function need(share: number, n: number, car: SimpleCar = REF, rear = n): Pair {
+  // 载荷搬多少只看整车，也就是两头按重量取平均
+  const all = car.frontWeight * n + (1 - car.frontWeight) * rear, use = used(plain(car, share), all);
+  const angle = (u: number) => car.tyre.full * (1 - Math.cbrt(1 - Math.min(u, 1)));
+  return { f: angle((use.f * n) / all), r: angle((use.r * rear) / all) };
 }
 
 /** [transient/need] 再多斜 1 弧度，那一头多出多少横向加速度 m/s²。curve 是一条“几个 g 要斜多少”的曲线 */
@@ -19,15 +21,25 @@ export function grips(curve: (n: number) => Pair, n: number, by = 1e-4): Pair {
   return { f: one("f"), r: one("r") };
 }
 
+/** [transient/joint] 前后轴各多斜 1 弧度，车头、车尾各多出多少加速度 m/s²。slips 是“两头各要几个 g，前后轴各斜多少”，n 是此刻的 g */
+export function joint(slips: (front: number, rear: number) => Pair, n: number, by = 1e-4): number[][] {
+  const per = (more: Pair, less: Pair) => [(more.f - less.f) / (2 * by * G), (more.r - less.r) / (2 * by * G)] as const;
+  const [a, c] = per(slips(n + by, n), slips(n - by, n)), [b, d] = per(slips(n, n + by), slips(n, n - by)), det = a * d - b * c;
+  return [[d / det, -b / det], [-c / det, a / det]];
+}
+/** 小模型的 J */
+export const stiff = (share: number, n: number, car: SimpleCar = REF) => joint((front, rear) => need(share, front, car, rear), n);
+
 /** [transient/critical] 从多快开始，车不再自己回来 m/s。后轴不比前轴软，就没有这样的车速 */
 export const critical = ({ f, r }: Pair) => (f > r ? Math.sqrt((WHEELBASE * f * r) / (f - r)) : Infinity);
 
 /** [transient/matrix] 偏离稳态多少，每秒怎么变。两个数依次是前、后轴多斜了多少；kappa 是横摆惯量是两团质量的几倍 */
-export function matrix({ f, r }: Pair, v: number, kappa = 1, L = WHEELBASE, lf = L * (1 - REF.frontWeight)): number[][] {
-  const turn = v / L, more = (1 / kappa - 1) / L; // 惯量正好等于两团质量时，前轮的力只推车头，后轮的力只推车尾
+export function matrix(J: number[][], v: number, kappa = 1, L = WHEELBASE, lf = L * (1 - REF.frontWeight)): number[][] {
+  const [[a, b], [c, d]] = J as [[number, number], [number, number]], turn = v / L;
+  const f = (lf * (1 / kappa - 1)) / L, r = ((L - lf) * (1 / kappa - 1)) / L; // 惯量正好等于两团质量时，前轮的力只推车头，后轮的力只推车尾，这两个数是零
   return [
-    [-turn - (f * (1 + more * lf)) / v, turn + (r * more * lf) / v],
-    [-turn + (f * more * (L - lf)) / v, turn - (r * (1 + more * (L - lf))) / v],
+    [-turn - (a + f * (a - c)) / v, turn - (b + f * (b - d)) / v],
+    [-turn - (c - r * (a - c)) / v, turn - (d - r * (b - d)) / v],
   ];
 }
 

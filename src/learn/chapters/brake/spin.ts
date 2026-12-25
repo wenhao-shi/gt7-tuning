@@ -8,8 +8,19 @@ const lf = WHEELBASE * (1 - REF.frontWeight), lr = WHEELBASE * REF.frontWeight, 
 export interface Spot { t: number; x: number; y: number; /** 车头转过多少 rad */ psi: number; /** 前后轴的力，写在车身坐标里 N：朝前、朝左 */ f: [number, number]; r: [number, number] }
 
 /**
+ * 一根轴正要锁死的那一刻，还在滚的那根轴用掉了几成（use），还剩多少把车头扳回来的本事。
+ * times：[brake/loose] 车头每歪 1 弧度它多出的侧向力 C，是锁死那根轴的摩擦力 F锁 的几倍。
+ * bracket：[brake/yaw] 括号里的数，除以 F锁 和轴距。是正的，往哪边转才由锁的是哪一头决定
+ */
+export function feather(beta: number, wet = 1) {
+  const { d, use, first } = hardest(beta, wet), N = loadAt(d), roll = first === "f" ? "r" : "f", most = (a: "f" | "r") => wet * axleGrip(TYRE, N[a], 0);
+  const times = ((3 / TYRE.full) * Math.sqrt(Math.max(most(roll) ** 2 * (1 - use[roll] ** 2), 0))) / most(first), arm = first === "f" ? [lr, lf] : [lf, lr];
+  return { first, use: use[roll], times, bracket: (times * arm[0]! - arm[1]!) / WHEELBASE };
+}
+
+/**
  * 直着刹车，踩过了头，一根轴锁死。从车头歪了 tilt 开始，车接下来怎么走。
- * 还在滚的轴：朝前的力不变，侧向力按 [whole/brush] 随侧偏角长，上限按 [brake/circle] 扣掉刹车用的。
+ * 还在滚的轴：朝前的力不变，侧向力按 [whole/brush] 随侧偏角长，上限按 [tyre/side] 扣掉刹车用的。
  * 锁死的轴：力的大小不变，方向永远和它自己的运动相反 [brake/slide]
  */
 export function skid(beta: number, tilt: number, speed: number, seconds: number, dt = 0.002) {
