@@ -4,4 +4,5 @@
  */
 export { default as whole } from "./chapters/whole/index.ts";
 export { default as arb } from "./chapters/arb/index.ts";
+export { default as brake } from "./chapters/brake/index.ts";
 export { default as again } from "./chapters/again/index.ts";
