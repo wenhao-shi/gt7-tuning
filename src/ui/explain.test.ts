@@ -5,7 +5,7 @@ import { buildCar } from "../assembly/index.ts";
 import { benchHeadline, cornerWord, headline, REF_G, runoffNote, trackWord } from "./explain.ts";
 
 const say = (change: Partial<Setup>, item: ItemId, axle: Axle) => {
-  const b = { ...DEFAULT_SETUP, ...change }, A = assess(buildCar(DEFAULT_SETUP), REF_G), B = assess(buildCar(b), REF_G);
+  const b = { ...DEFAULT_SETUP, ...change }, A = assess(buildCar(DEFAULT_SETUP), REF_G, 0), B = assess(buildCar(b), REF_G, 0);
   return { bench: benchHeadline(A, B, DEFAULT_SETUP, b, item, axle), main: headline(A, B, sameSetup(DEFAULT_SETUP, b)) };
 };
 

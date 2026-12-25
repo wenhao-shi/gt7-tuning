@@ -81,7 +81,8 @@ function StageControls({ view }: { view: View }) {
 export function App() {
   const { a, b, cars, view, item, focus, bench: { axle }, set } = useLab(), onBench = view === "part" && focus === "bench";
   const title = useMemo(() => {
-    const A = assess(cars.a, REF_G), B = assess(cars.b, REF_G);
+    // 车速先传 0：界面上的数字暂时不计下压力
+    const A = assess(cars.a, REF_G, 0), B = assess(cars.b, REF_G, 0);
     return onBench ? benchHeadline(A, B, a, b, item, axle) : headline(A, B, sameSetup(a, b));
   }, [cars, a, b, onBench, item, axle]);
   const corner = useCorner();

@@ -1,4 +1,4 @@
-import { G, type Axle, type CarModel } from "./model.ts";
+import { AIR_DENSITY, G, type Axle, type CarModel } from "./model.ts";
 import { rates } from "./rates.ts";
 
 export type Phase = "entry" | "mid" | "exit";
@@ -21,11 +21,18 @@ export function distributeTransfer(
   };
 }
 
-/** 含纵向载荷转移的轴荷 */
-export function axleWeights(car: CarModel, ax: number) {
+/** 这个车速下，空气把每根轴往下压多少 N。车速单位 m/s */
+export function downforce({ aero }: CarModel, speed: number): Record<Axle, number> {
+  const total = 0.5 * AIR_DENSITY * aero.downforceArea * speed ** 2;
+  return { f: total * aero.frontShare, r: total * (1 - aero.frontShare) };
+}
+
+/** 轴荷：车重 + 纵向载荷转移 + 这个车速下的下压力 */
+export function axleWeights(car: CarModel, ax: number, speed: number) {
   const { mass, cgHeight, wheelbase } = car.body, m = rates(car).mass;
   const shift = (mass * ax * cgHeight) / wheelbase;
-  return { f: m.f * G - shift, r: m.r * G + shift };
+  const air = downforce(car, speed);
+  return { f: m.f * G - shift + air.f, r: m.r * G + shift + air.r };
 }
 
 /** 纵向力占用后的剩余侧向能力（摩擦圆） */
@@ -48,11 +55,14 @@ export interface SteadyState {
   usage: { f: number; r: number };
 }
 
-/** 以固定加速度稳定过弯时的状态。ay、ax 单位 m/s² */
-export function steadyState(car: CarModel, ay: number, ax = 0): SteadyState {
+/**
+ * 以固定加速度稳定过弯时的状态。ay、ax 单位 m/s²，车速单位 m/s。
+ * 下压力只增加轮胎的载荷，不增加要拐弯的质量，所以抓地变多而离心力不变
+ */
+export function steadyState(car: CarModel, ay: number, speed: number, ax = 0): SteadyState {
   const { body } = car, { roll: k, mass, arm } = rates(car);
   const roll = (body.mass * ay * arm) / (k.f + k.r - body.mass * G * arm);
-  const w = axleWeights(car, ax);
+  const w = axleWeights(car, ax, speed);
   const d = (k: number, a: Axle) =>
     (k * roll + mass[a] * ay * car.axle[a].rollCenter) / body.track;
   const load = distributeTransfer(w.f, w.r, d(k.f, "f"), d(k.r, "r"));
@@ -83,16 +93,18 @@ export interface Limit {
   state: SteadyState;
 }
 
-export function limit(car: CarModel, phase: Phase): Limit {
+/** 这个车速下的极限。车速是给定的，不会反过来核对它和弯道半径是否相配 */
+export function limit(car: CarModel, phase: Phase, speed: number): Limit {
   const ax = PHASE_AX[phase] * G, rest = (car.body.mass * G) / 4;
-  // 上限取静止载荷下摩擦系数的两倍，必然超过真实极限
-  let lo = 0, hi = (2 * G * car.tyre.capacity(rest)) / rest;
+  const air = downforce(car, speed), press = 1 + (air.f + air.r) / (car.body.mass * G);
+  // 上限取静止载荷下摩擦系数的两倍，再按下压力让总载荷变成几倍来放大，必然超过真实极限
+  let lo = 0, hi = ((2 * G * car.tyre.capacity(rest)) / rest) * press;
   for (let i = 0; i < 40; i++) {
     const ay = (lo + hi) / 2;
-    const { usage } = steadyState(car, ay, ax);
+    const { usage } = steadyState(car, ay, speed, ax);
     if (Math.max(usage.f, usage.r) < 1) lo = ay; else hi = ay;
   }
-  const state = steadyState(car, lo, ax);
+  const state = steadyState(car, lo, speed, ax);
   return { g: lo / G, balance: state.usage.f - state.usage.r, state };
 }
 

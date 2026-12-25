@@ -5,6 +5,8 @@
  */
 export const G = 9.81;
 export const DEG = Math.PI / 180;
+/** 空气密度 kg/m³：国际标准大气，海平面、15 °C */
+export const AIR_DENSITY = 1.225;
 export type Axle = "f" | "r";
 
 /** 受力规律：变形 m → 力 N。必须过原点、单调不减、没有副作用 */
@@ -49,8 +51,22 @@ export interface TyreModel {
   usage: (slip: number) => number;
 }
 
+/**
+ * 空气动力。系数是固定的：模型里还没有车高，所以车身下沉、点头不会改变下压力。
+ * 面积乘系数的单位是 m²，力 = 0.5 × 空气密度 × 面积乘系数 × 车速²
+ */
+export interface AeroModel {
+  /** 下压力系数 × 迎风面积 Cl·A，正数表示往下压，不可为负 */
+  downforceArea: number;
+  /** 阻力系数 × 迎风面积 Cd·A。目前只存着，算纵向受力时才用 */
+  dragArea: number;
+  /** 下压力压在前轴上的比例 0–1 */
+  frontShare: number;
+}
+
 export interface CarModel {
   body: Body;
+  aero: AeroModel;
   axle: Record<Axle, AxleModel>;
   tyre: TyreModel;
 }

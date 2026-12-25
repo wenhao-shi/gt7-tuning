@@ -2,7 +2,7 @@ import { G, type Axle, type CarModel } from "./model.ts";
 import { rates } from "./rates.ts";
 import { limit, steadyState, verdictOf, type AxleLoad, type Verdict } from "./steady.ts";
 
-/** 一辆车以固定横向加速度过弯时的全部结论，界面只读这个 */
+/** 一辆车以固定横向加速度和车速过弯时的全部结论，界面只读这个 */
 export interface Assessment {
   /** 车身侧倾 rad */
   roll: number;
@@ -21,8 +21,9 @@ export interface Assessment {
   /** Hz */
   rideFrequency: Record<Axle, number>;
 }
-export function assess(car: CarModel, lateralG: number): Assessment {
-  const { roll, transfer, capacity, load } = steadyState(car, lateralG * G), mid = limit(car, "mid"), r = rates(car);
+/** 横向加速度单位 g，车速单位 m/s。车速决定下压力，传 0 就是没有下压力 */
+export function assess(car: CarModel, lateralG: number, speed: number): Assessment {
+  const { roll, transfer, capacity, load } = steadyState(car, lateralG * G, speed), mid = limit(car, "mid", speed), r = rates(car);
   return {
     roll, transfer, capacity, load, frontRollShare: r.frontRollShare, rideFrequency: r.rideFrequency,
     limit: mid.g, balance: mid.balance, verdict: verdictOf(mid.balance),

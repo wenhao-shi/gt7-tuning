@@ -16,11 +16,22 @@ export const SOURCES = {
     title: "Setup Genius: Ride Frequency",
     url: "https://setupgenius.com.au/resources/glossary/ride-frequency",
   },
+  "polimi-296-gt3": {
+    title: "Ugolini、Uderzo：Ferrari 296 GT3 气动仿真，米兰理工硕士论文",
+    url: "https://www.politesi.polimi.it/handle/10589/234326",
+  },
+  "iracing-mustang-gt3": {
+    title: "iRacing Ford Mustang GT3 手册 V2",
+    url: "https://s100.iracing.com/wp-content/uploads/2024/06/Mustang-GT3_Manual_V2.pdf",
+  },
 } as const;
 export type SourceId = keyof typeof SOURCES;
 
-/** assumed：没有出处，只保证量级合理 */
-export type Origin = SourceId | "assumed";
+/**
+ * assumed：没有出处，只保证量级合理。
+ * inferred:出处：原文没有这个数，是用原文的数字推断出来的，推断过程写在数值旁和 docs 里
+ */
+export type Origin = SourceId | `inferred:${SourceId}` | "assumed";
 /** 一组数值和它们的出处。漏标任何一个都无法通过类型检查 */
 export interface Sourced<T> { value: T; origin: Record<keyof T, Origin> }
 export const sourced = <T extends object>(value: T, origin: Record<keyof T, Origin>): Sourced<T> => ({ value, origin });

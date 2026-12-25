@@ -163,7 +163,8 @@ function drive(
     if (!replay) inputs.push({ steer, ax });
 
     // 轴荷与横向转移：弹簧/防倾杆 + 减振器 + 侧倾中心
-    const w = axleWeights(car, ax);
+    // 车速先传 0（不计下压力）：这个过弯回放马上会被替换
+    const w = axleWeights(car, ax, 0);
     const damp = (body.rollDamping / 2) * phiDot;
     const dF = (kF * phi + damp + mass.f * ay * axle.f.rollCenter) / body.track;
     const dR = (kR * phi + damp + mass.r * ay * axle.r.rollCenter) / body.track;
@@ -230,7 +231,8 @@ function lead(car: CarModel, corner: CornerShape): Lead {
   let l = own.get(corner);
   if (!l) {
     const path = buildPath(corner);
-    const vMid = Math.sqrt(pace(corner.radius) * limit(car, "mid").g * G * corner.radius);
+    // 车速先传 0（不计下压力），理由同上
+    const vMid = Math.sqrt(pace(corner.radius) * limit(car, "mid", 0).g * G * corner.radius);
     own.set(corner, (l = { path, vMid, run: simulate(car, path, vMid) }));
   }
   return l;

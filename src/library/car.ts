@@ -1,4 +1,4 @@
-import type { Axle, Body } from "../engine/index.ts";
+import type { AeroModel, Axle, Body } from "../engine/index.ts";
 import type { ArbSpec, SpringSpec, TyreSpec } from "../parts/index.ts";
 import { sourced, type Sourced } from "./source.ts";
 
@@ -8,6 +8,7 @@ export interface CarSheet {
   /** 显示在界面底部的说明 */
   note: string;
   body: Sourced<Body>;
+  aero: Sourced<AeroModel>;
   rollCenter: Sourced<Record<Axle, number>>;
   arb: Record<Axle, Sourced<ArbSpec>>;
   spring: Sourced<SpringSpec>;
@@ -34,6 +35,14 @@ export const GT3: CarSheet = {
     mass: "iracing-amg-gt3", wheelbase: "iracing-amg-gt3", track: "assumed",
     frontWeight: "assumed", cgHeight: "assumed", unsprung: "assumed",
     rollInertia: "assumed", yawInertia: "assumed", rollDamping: "assumed", brakeFront: "assumed",
+  }),
+  aero: sourced<AeroModel>({
+    // 论文是中置的 296 GT3，只算了半辆车，没写清结果是半辆还是整辆。用最高车速反推应当乘以 2，得 3.1–3.2 和 1.14–1.20
+    downforceArea: 3.2, dragArea: 1.15,
+    // 模拟器数据。另外三辆前置 GT3 的 iRacing 手册是 43.5%–44.7%
+    frontShare: 0.44,
+  }, {
+    downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
   }),
   rollCenter: sourced({ f: 0.05, r: 0.08 }, { f: "assumed", r: "assumed" }),
   // 尺寸是为了落在合理侧倾刚度范围而假设的。两轴的 length、mount、arm 须相同，悬挂硬点按同一组尺寸布置

@@ -40,7 +40,8 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const percent = (x: number) => 100 * Math.log(x);
 
 function build(car: CarModel) {
-  const entry = limit(car, "entry"), mid = limit(car, "mid"), exit = limit(car, "exit"), k = rates(car), p = EST.phase;
+  // 车速先传 0（不计下压力）：这套赛道评分马上会被移除
+  const entry = limit(car, "entry", 0), mid = limit(car, "mid", 0), exit = limit(car, "exit", 0), k = rates(car), p = EST.phase;
   /** 压过起伏时，车轮载荷的波动占静止载荷的比例，前后平均 */
   const shake = (a: "f" | "r") => (k.singleWheel[a] * EST.bumpHeight) / ((k.mass[a] * G) / 2);
   return {

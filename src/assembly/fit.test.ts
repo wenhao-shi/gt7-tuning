@@ -36,7 +36,7 @@ describe.each([["弹簧前硬后软", preset("spring", "前硬后软")], ["防�
   "抓地下降又明显更推头：%s", (_, b) => {
     const car = build(b);
     test("前提成立", () => {
-      const A = assess(base, 1.2), B = assess(car, 1.2);
+      const A = assess(base, 1.2, 0), B = assess(car, 1.2, 0);
       expect(B.limit).toBeLessThan(A.limit); expect(B.balance).toBeGreaterThan(A.balance + 0.02);
     });
     test.each(["suzuka", "nordschleife"])("在 %s 不更适合，不靠冲出路面的限制也成立", (id) => {

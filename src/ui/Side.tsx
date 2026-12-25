@@ -41,7 +41,8 @@ const diff = (d: number, digits: number, unit = "") => {
 
 export function Side() {
   const { a, b, cars, item, focus, view, setBoth, setItem, adoptB } = useLab(), { controls, presets, derived, text } = ITEMS[item];
-  const A = useMemo(() => assess(cars.a, REF_G), [cars]), B = useMemo(() => assess(cars.b, REF_G), [cars]);
+  // 车速先传 0：界面上的数字暂时不计下压力
+  const A = useMemo(() => assess(cars.a, REF_G, 0), [cars]), B = useMemo(() => assess(cars.b, REF_G, 0), [cars]);
   const same = sameSetup(a, b), bench = focus === "bench" && view === "part";
   // 讲解用户改动更大的那根轴
   const changed = (i: ItemId) => ITEMS[i].controls.filter((c) => a[c.key] !== b[c.key]);

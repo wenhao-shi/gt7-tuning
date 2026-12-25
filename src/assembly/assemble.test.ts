@@ -7,7 +7,7 @@ import { MOTION_RATIO } from "./linkage.ts";
 const car = buildCar(DEFAULT_SETUP);
 
 test("默认设定落在资料给出的 GT3 范围里", () => {
-  const { roll, rideFrequency, frontRollShare } = assess(car, 1);
+  const { roll, rideFrequency, frontRollShare } = assess(car, 1, 0);
   // optimumg-2：高下压力赛车 0.2–0.7°/g；setup-genius：2.0–3.5 Hz
   expect(roll / DEG).toBeGreaterThan(0.2); expect(roll / DEG).toBeLessThan(0.7);
   for (const x of ["f", "r"] as const) {
@@ -16,6 +16,13 @@ test("默认设定落在资料给出的 GT3 范围里", () => {
   }
   // 前轴侧倾刚度占比应比前轴重量占比（48%）高 5 个百分点左右
   expect(frontRollShare).toBeGreaterThan(0.5); expect(frontRollShare).toBeLessThan(0.57);
+});
+test("参考车的下压力：越快弯中极限越高，去掉下压力就都等于车速 0 时的极限", () => {
+  const none = { ...car, aero: { ...car.aero, downforceArea: 0 } }, at = (c: typeof car, kmh: number) => assess(c, 1, kmh / 3.6).limit;
+  // 1.39039 是加入下压力之前的结果
+  for (const kmh of [0, 80, 150, 220]) expect(at(none, kmh)).toBeCloseTo(1.39039, 5);
+  expect(at(car, 0)).toBe(at(none, 0));
+  expect(at(car, 80)).toBeGreaterThan(at(car, 0)); expect(at(car, 150)).toBeGreaterThan(at(car, 80)); expect(at(car, 220)).toBeGreaterThan(at(car, 150));
 });
 test("默认设定能循线过完每一个收录的弯", () => {
   for (const c of TRACKS.flatMap((t) => t.corners))
@@ -51,7 +58,7 @@ describe.each(ITEM_IDS)("调校项 %s", (id) => {
   });
   test("每个滑块都真的改变整车", () => {
     for (const c of item.controls) {
-      const at = (v: number) => assess(buildCar({ ...DEFAULT_SETUP, [c.key as SetupKey]: v }), 1).roll;
+      const at = (v: number) => assess(buildCar({ ...DEFAULT_SETUP, [c.key as SetupKey]: v }), 1, 0).roll;
       expect(at(c.min)).not.toBeCloseTo(at(c.max), 6);
     }
   });
