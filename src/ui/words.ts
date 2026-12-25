@@ -1,5 +1,5 @@
 import type { BalanceCell } from "../engine/index.ts";
-import { DEFAULT_SETUP, ITEM_IDS, ITEMS, REASON, VERDICT, type ItemId, type Setup } from "../library/index.ts";
+import { BUMPS, DEFAULT_SETUP, ITEM_IDS, ITEMS, MEASURES, REASON, VERDICT, type ItemId, type MeasureId, type Setup } from "../library/index.ts";
 
 /** 平衡换成百分点，留一位小数。先取整再相减，表里的几个数才对得上 */
 export const points = (balance: number) => Math.round(balance * 1000) / 10;
@@ -40,10 +40,11 @@ export function cornerLine(where: string, a: BalanceCell, b: BalanceCell): strin
   const what = b.reason === "spin" && b.verdict === "oversteer" ? "后轮空转" : VERDICT[b.verdict];
   return `${where}，${what}${toward === AWAY[b.verdict] ? "减轻" : "加重"}`;
 }
+/** 接地力波动的百分数变了不到半个点 */
+export const steadyBump = (a: number, b: number) => Math.abs(Math.round(b * 10) / 10 - Math.round(a * 10) / 10) < STEADY - 1e-9;
 /** 过颠簸看接地力波动，百分数 */
 export function bumpLine(where: string, a: number, b: number): string {
-  const d = Math.round(b * 10) / 10 - Math.round(a * 10) / 10;
-  return Math.abs(d) < STEADY - 1e-9 ? `${where}，车轮压得几乎一样稳` : `${where}，车轮压得${d < 0 ? "更稳" : "更不稳"}`;
+  return steadyBump(a, b) ? `${where}，车轮压得几乎一样稳` : `${where}，车轮压得${b < a ? "更稳" : "更不稳"}`;
 }
 const changed = (item: ItemId, setup: Setup) => ITEMS[item].controls.some((c) => setup[c.key] !== DEFAULT_SETUP[c.key]);
 export const changedItems = (setup: Setup) => ITEM_IDS.filter((i) => changed(i, setup));
@@ -52,4 +53,24 @@ export function sourceLine(item: ItemId, setup: Setup): string | undefined {
   const all = changedItems(setup), names = all.map((i) => ITEMS[i].name).join("、");
   if (!all.length || (all.length === 1 && all[0] === item)) return;
   return all.length === 1 ? `这一项没改，变化来自${names}` : `${names}都改了，这是合起来的结果`;
+}
+
+/** 只在压路肩时才有的数字，按第一种路面算 */
+export const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
+/** 变了不到这个比例的数字，不值得放进标题 */
+const NOTABLE = 0.01;
+export interface Figure { id: MeasureId; a: number; b: number }
+/**
+ * 有些项不靠平衡起作用（变速箱改的是最高车速）。平衡几乎不变时，标题改说这一项里变得最多的那个数字；都没变就没有。
+ * 变多少按两个数里大的那个算，所以从 0 变起、或变成永远到不了，都算变了一整份
+ */
+export function figureLine(figures: Figure[]): string | undefined {
+  const share = ({ a, b }: Figure) => (a === b ? 0 : !Number.isFinite(a) || !Number.isFinite(b) ? 1 : Math.abs(b - a) / Math.max(Math.abs(a), Math.abs(b)));
+  const text = ({ id, a, b }: Figure) => [a, b].map((v) => num(v, MEASURES[id].digits));
+  const top = figures.filter((f) => { const [was, is] = text(f); return was !== is && share(f) >= NOTABLE; }).sort((x, y) => share(y) - share(x))[0];
+  if (!top) return;
+  const { name, unit } = MEASURES[top.id], [was, is] = text(top);
+  // 数字和单位用不换行的空格连着，窄的时候整段一起换行，不会剩一个单位
+  const change = `${was} → ${is}${Number.isFinite(top.b) ? ` ${unit}` : ""}`.replaceAll(" ", "\u00a0");
+  return `${KERB[top.id] ? `${BUMPS[0].name}时，` : ""}${name} ${change}`;
 }
