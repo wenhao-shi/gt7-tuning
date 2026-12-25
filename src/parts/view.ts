@@ -36,3 +36,6 @@ export const pendingView = <K extends PartId>(): PartView<K> => ({
 });
 export { arbView, Bar } from "./arb/view.tsx";
 export { springView } from "./spring/view.tsx";
+export { damperView } from "./damper/view.tsx";
+export { diffView } from "./diff/view.tsx";
+export { gearboxView } from "./gearbox/view.tsx";

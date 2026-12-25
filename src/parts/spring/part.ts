@@ -14,7 +14,7 @@ export const coilSpring = (spec: SpringSpec): Part<"spring"> => ({
       curves: [{ law: (x) => setting * 1000 * x }],
       chart: {
         title: "线越陡，零件越硬", caption: "压缩量（mm），纵轴为载荷（kN）",
-        x: { max: 100, tick: 20, unit: "mm", scale: 1e3 }, y: { max: 16, tick: 4, unit: "kN", scale: 1e-3 },
+        x: { max: 100, tick: 20, unit: "mm", scale: 1e3 }, y: { name: "弹簧的力", max: 16, tick: 4, unit: "kN", scale: 1e-3 },
       },
       facts: [
         { name: "钢丝直径", value: wire },

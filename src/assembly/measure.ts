@@ -41,14 +41,24 @@ const CHANNEL: Record<ChannelId, (car: CarModel, f: Pose) => number> = {
 export const channel = (id: ChannelId, car: CarModel, f: Pose) => CHANNEL[id](car, f);
 
 /** 试验台“跟随回放”时，每个零件主曲线的 x 此刻是多少，单位和它的 Bench 一致。轮胎和悬挂零件读右侧 */
-const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number } = {
+const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number | undefined } = {
   arb: (car, f, a) => partMotion(car, f, a).bar,
   spring: (car, f, a) => partMotion(car, f, a).spring,
   damper: (car, f, a) => partMotion(car, f, a).damper,
   tyre: (_, f, a) => f.wheels[a === "f" ? 1 : 3].load,
+  // 发动机经差速器传到后轴的扭矩。刹车不经过差速器，所以减速时最多只有发动机能拖住的那么多。过颠簸不算驱动力，没有这个数
+  diff: (car, f) => {
+    const { wheels: [, , l, r] } = f as Frame, { wheelRadius, engineBrake } = car.drive;
+    return l.fx === undefined ? undefined : Math.max((l.fx + r.fx) * wheelRadius, -engineBrake);
+  },
   wing: (_, f) => f.speed,
   gearbox: (_, f) => f.speed,
   engine: (car, f) => car.drive.gearAt(f.speed).rpm,
 };
 /** 没有意义的零件返回 undefined，试验台就只留手动加载 */
 export const follow = (id: PartId, car: CarModel, f: Pose, a: Axle) => FOLLOW[id]?.(car, f, a);
+/** 主曲线的 x 是速度的零件，此刻的位置 m：减振器比静止时多压了多少。见 Reading.place */
+const PLACE: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle) => number } = {
+  damper: (car, f, a) => f.wheels[a === "f" ? 1 : 3].travel / car.axle[a].motionRatio,
+};
+export const place = (id: PartId, car: CarModel, f: Pose, a: Axle) => PLACE[id]?.(car, f, a);

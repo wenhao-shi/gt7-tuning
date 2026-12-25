@@ -15,11 +15,6 @@ const TODO = [
   "滑块没有作用：gear.top", "滑块没有作用：gear.1", "滑块没有作用：gear.2", "滑块没有作用：gear.3",
   "滑块没有作用：gear.4", "滑块没有作用：gear.5", "滑块没有作用：gear.6",
 
-  // 零件：底盘和传动
-  "没有试验台：damper", "没有台架：damper",
-  "没有试验台：diff", "没有台架：diff",
-  "没有试验台：gearbox", "没有台架：gearbox",
-
   // 零件：其余
   "没有试验台：tyre", "没有台架：tyre",
   "没有试验台：wing", "没有台架：wing",

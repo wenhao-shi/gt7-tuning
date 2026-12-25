@@ -26,7 +26,7 @@ export const gearbox = (spec: GearboxSpec): Part<"gearbox"> => ({
       curves: [{ law: push }, ...ratios.map((r, i) => ({ name: `${i + 1}`, law: inGear(spec, setting, r) }))],
       chart: {
         title: "线越高推得越狠，每一挡的线断在转速上限", caption: "车速（km/h），纵轴为后轮推力（kN）",
-        x: { max: 350, tick: 50, unit: "km/h", scale: KMH }, y: { max: 25, tick: 5, unit: "kN", scale: 1e-3 },
+        x: { max: 350, tick: 50, unit: "km/h", scale: KMH }, y: { name: "后轮推力", max: 25, tick: 5, unit: "kN", scale: 1e-3 },
       },
       facts: tops.map((v, i) => ({ name: `${i + 1} 挡到顶`, value: `${v.toFixed(0)} km/h` })),
     };

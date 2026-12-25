@@ -44,7 +44,7 @@ export interface Reading {
   place?: number;
 }
 /** 图表的一根轴。scale 把 SI 换成显示单位，min 默认 0 */
-export interface ChartAxis { min?: number; max: number; tick: number; unit: string; scale: number }
+export interface ChartAxis { /** 这个量叫什么，写在读数前面 */ name?: string; min?: number; max: number; tick: number; unit: string; scale: number }
 
 /** 某个设定下的零件放上试验台，界面需要知道的一切。界面按它画滑块、图表和表格，不认识具体零件 */
 export interface Bench {

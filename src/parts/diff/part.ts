@@ -22,15 +22,14 @@ export const differential = (spec: DiffSpec): Part<"diff"> => ({
       note(x) { const { slow, fast } = split(x, law(x)); return `慢轮 ${Math.round(slow)}，快轮 ${Math.round(fast)} N·m`; },
       curves: [{ law }],
       chart: {
-        title: "线越高，左右后轮最多差得越多", caption: "输入扭矩（百 N·m），纵轴为左右扭矩差（百 N·m）", sides: ["松油门", "给油"],
-        x: { min: -20, max: 40, tick: 10, unit: "百 N·m", scale: 1e-2 }, y: { max: 40, tick: 10, unit: "百 N·m", scale: 1e-2 },
+        title: "线越高，左右后轮最多差得越多", caption: "输入扭矩（N·m），纵轴为左右扭矩差（N·m）", sides: ["松油门", "给油"],
+        x: { min: -2000, max: 4000, tick: 1000, unit: "N·m", scale: 1 }, y: { name: "左右最多差", max: 4000, tick: 1000, unit: "N·m", scale: 1 },
       },
       facts: [
         { name: "不给油也不减速", value: nm(law(0)) },
-        { name: "给油 2000 N·m 时最多差", value: nm(law(2000)) },
-        { name: "松油门 −1000 N·m 时最多差", value: nm(law(-1000)) },
-        { name: "给油时每 100 N·m 多扛", value: nm(power * 100) },
-        { name: "松油门时每 100 N·m 多扛", value: nm(coast * 100) },
+        { name: "给油 2000 时最多差", value: nm(law(2000)) },
+        { name: "松油门 1000 时最多差", value: nm(law(-1000)) },
+        { name: "每多给油 100 多差", value: nm(power * 100) },
       ],
     };
   },

@@ -21,11 +21,11 @@ export type MaterialId = keyof ReturnType<typeof M>;
 
 /**
  * 正在讲的零件：自己发光，但仍看得出形状。蓝色看起来比红色暗，所以给得更亮。
- * 试验台的画面有辉光，亮过一定程度的地方会晕开。用完要 dispose
+ * 试验台的辉光只晕开鲜艳的颜色，中性色的零件再亮也不会发光。用完要 dispose
  */
 export function glow(color: string, more: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const c = new THREE.Color(color);
-  return new THREE.MeshStandardMaterial({ color, emissive: c, emissiveIntensity: c.b > c.r ? 1.25 : 0.7, roughness: 0.5, metalness: 0, envMapIntensity: 0.5, ...more });
+  return new THREE.MeshStandardMaterial({ color, emissive: c, emissiveIntensity: c.b > c.r ? 0.5 : 0.42, roughness: 0.5, metalness: 0, envMapIntensity: 0.35, ...more });
 }
 
 /** 透明外壳：只有边缘亮，里面的零件看得清。颜色是中性的，不表示任何含义 */

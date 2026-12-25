@@ -27,15 +27,15 @@ export const damper = (spec: DamperSpec): Part<"damper"> => ({
       curves: [{ law }],
       chart: {
         title: "动得越快，力越大", caption: "活塞速度（mm/s），纵轴为力（kN）", sides: ["回弹", "压缩"],
-        x: { min: -300, max: 300, tick: 100, unit: "mm/s", scale: 1e3 }, y: { min: -8, max: 8, tick: 4, unit: "kN", scale: 1e-3 },
+        x: { min: -300, max: 300, tick: 100, unit: "mm/s", scale: 1e3 }, y: { name: "阻尼力", min: -8, max: 8, tick: 4, unit: "kN", scale: 1e-3 },
       },
       wide: { x: { min: -1200, max: 1200, tick: 400, unit: "mm/s", scale: 1e3 }, y: { min: -30, max: 30, tick: 10, unit: "kN", scale: 1e-3 } },
       facts: [
-        { name: "慢速压缩阻尼", value: rate(law(slow) / slow) },
-        { name: "慢速回弹阻尼", value: rate(-law(-slow) / slow) },
-        { name: "以 150 mm/s 压缩", value: kN(law(0.15)) },
-        { name: "以 150 mm/s 回弹", value: kN(law(-0.15)) },
-        { name: "阀门在多快时打开", value: `${(spec.knee * 1000).toFixed(0)} mm/s` },
+        { name: "慢速压缩", value: rate(law(slow) / slow) },
+        { name: "慢速回弹", value: rate(-law(-slow) / slow) },
+        { name: "150 mm/s 压缩", value: kN(law(0.15)) },
+        { name: "150 mm/s 回弹", value: kN(law(-0.15)) },
+        { name: "多快时阀门打开", value: `${(spec.knee * 1000).toFixed(0)} mm/s` },
       ],
     };
   },
