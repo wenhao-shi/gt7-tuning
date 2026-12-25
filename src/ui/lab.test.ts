@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { buildPath, DEG } from "../engine/index.ts";
 import { BUMPS, CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS } from "../library/index.ts";
 import { useLab } from "./lab.ts";
-import { advance, clock, duration, onFrame, seek, shown } from "./playback.ts";
+import { advance, clock, duration, onFrame, play, seek, shown } from "./playback.ts";
 
 const lab = () => useLab.getState();
 beforeEach(() => { lab().reset(); lab().show(1, "mid"); });
@@ -42,4 +42,10 @@ test("播放：到头从头再来；暂停时只有位置变了才通知", () =>
   clock.playing = true; const { t } = clock; advance(0.1); expect(clock.t).toBeCloseTo(t + 0.1 * clock.rate, 9); expect(n).toBe(1);
   seek(duration()); advance(0.1); expect(clock.t).toBe(0);
   clock.playing = false; stop(); expect(Math.abs(shown().b.roll) / DEG).toBeLessThan(0.1);
+});
+test("开始播放就不再停在格子上；暂停也会通知一次，按钮才能跟着变", () => {
+  let n = 0;
+  play(true); expect(lab().phase).toBeUndefined(); expect(clock.playing).toBe(true); advance(0);
+  const stop = onFrame(() => { n++; });
+  play(false); advance(0); expect(n).toBe(1); expect(clock.playing).toBe(false); stop();
 });
