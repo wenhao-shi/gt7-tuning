@@ -35,7 +35,7 @@ export function Low() {
           <path className="thin" d={`M${c - half - 60} ${ground}H${c + half + 60}`} />
           <path className="body" d={`M${c - half} ${Y(0.12)}V${Y(0.72)}Q${c - half} ${Y(0.84)} ${c - half * 0.8} ${Y(0.86)}L${c - half * 0.58} ${Y(1.18)}Q${c} ${Y(1.26)} ${c + half * 0.58} ${Y(1.18)}L${c + half * 0.8} ${Y(0.86)}Q${c + half} ${Y(0.84)} ${c + half} ${Y(0.72)}V${Y(0.12)}Z`} />
           {[-1, 1].map((s) => <rect key={s} className="patch" x={c + s * half * 0.93 - 20} y={Y(0.68)} width={40} height={0.68 * scale} rx={7} />)}
-          <rect className="block" x={c - 34} y={Y(height) - 6} width={68} height={12} rx={2} /><text x={c + 44} y={Y(height) + 5}>100 kg</text>
+          <rect className="block" x={c - 34} y={Y(height) - 6} width={68} height={12} rx={2} /><text x={height > 1 ? c : c + 44} y={Y(height) + (height > 1 ? 24 : 5)} textAnchor={height > 1 ? "middle" : "start"}>100 kg</text>
           <circle className="was" cx={c} cy={Y(REF.cgHeight)} r={5} /><circle className="now" cx={c} cy={Y(car.cgHeight)} r={5} />
         </svg>
       </div>
@@ -67,7 +67,7 @@ export function Move() {
     <>
       <ScalesView className="scales3d" position={position} still={<Sketch view={SCALES_VIEW} label="整车停在前后两个秤上，左边是车头" strokes={scaleStrokes(position)} />} />
       <p className="weights"><span>前轴压着 <output>{front.toFixed(0)} kg</output></span><span>后轴压着 <output>{(car.mass - front).toFixed(0)} kg</output></span></p>
-      <p className="key"><i className="b box" />100 kg 配重，画面上一块是 20 kg<span>白色箭头是秤把车托住的力，左边是车头</span></p>
+      <p className="key"><i className="b box" />100 kg 配重，画面上一块是 20 kg<span>白色箭头是秤把车托住的力。车头朝左</span></p>
       <Range name="配重位置" value={position} from={0} min={-50} max={50} step={5} show={where} onChange={(position) => put({ position })} />
       <Reads><Read name="前轴占" was={`正中时 ${(mid.frontWeight * 100).toFixed(1)}%`}>{(car.frontWeight * 100).toFixed(1)}%</Read><Read name="前轴比正中时多压">{num((kg(car, true) - kg(mid, true)) * 9.81, 0, "N")}</Read>
         <Read name="平衡">{passed ? pct(small(car).balance) : "过了检查再显示"}</Read></Reads>
@@ -90,7 +90,7 @@ export function Rest() {
   const rows = (tag: string, s: typeof medium, gap?: boolean) => [
     { id: `${tag}0`, name: `${tag}：小模型`, from: 0, to: s.from, say: say(s.from), gap }, ...s.rows.map((r) => ({ id: tag + r.name, name: r.name, from: r.from, to: r.to, say: say(r.to - r.from) })), { id: `${tag}1`, name: "完整计算", from: 0, to: s.to, say: say(s.to), tone: "quiet" as const },
   ];
-  return <Rows label="配重从最后推到最前，平衡变化由哪几组事组成" min={-0.002} max={0.06} rows={[...rows("中速弯", medium), ...rows("快弯", quick, true)]} />;
+  return <Rows label="配重从最后推到最前，平衡变化由哪几组事组成" min={-0.002} max={0.06} joined aimed rows={[...rows("中速弯", medium), ...rows("快弯", quick, true)]} />;
 }
 
 /* —— lumps —— */
@@ -103,7 +103,7 @@ export function Lumps() {
         <path className="body" d={`M${x0} ${y}H${x1}`} /><circle className="mass" cx={x0} cy={y} r={20} /><circle className="mass" cx={x1} cy={y} r={21} /><circle className="dot" cx={cg} cy={y} r={4} />
         <text x={x0} y={y - 32} textAnchor="middle"><I>W</I><Sub>f</Sub><tspan dy={-4}>/</tspan><I>g</I></text><text x={x1} y={y - 32} textAnchor="middle"><I>W</I><Sub>r</Sub><tspan dy={-4}>/</tspan><I>g</I></text><text x={cg} y={y - 14} textAnchor="middle">重心</text>
         <path className="size" d={`M${x0} ${y + 44}H${cg - 3}`} /><path className="size" d={`M${cg + 3} ${y + 44}H${x1}`} /><text x={(x0 + cg) / 2} y={y + 64} textAnchor="middle"><I>l</I><Sub>f</Sub></text><text x={(x1 + cg) / 2} y={y + 64} textAnchor="middle"><I>l</I><Sub>r</Sub></text>
-        <text x={12} y={h - 8} className="dim">左边是车头</text>
+        <text x={12} y={h - 8} className="dim">车头朝左</text>
       </svg>
       <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="配重装在前面，新的重心落在原来的重心和配重之间，两边都绕它转">
         <text x={12} y={18}>装上配重</text>

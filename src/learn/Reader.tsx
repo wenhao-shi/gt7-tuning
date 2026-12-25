@@ -99,7 +99,8 @@ export function Reader({ start }: { start?: string }) {
           <footer>{next ? <a className="next" href={`#${next.id}`}><small>下一页　{next.section} · {next.short}</small>{next.title}</a> : <a className="next" href="./"><small>回到</small>调校实验室</a>}</footer>
         </article>}
       </main>
-      <Card />
+      {/* 换一章就换一张新的，上一章指着的东西已经不在了 */}
+      <Card key={page} />
     </>
   );
 }

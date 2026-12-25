@@ -62,7 +62,7 @@ export function Turnin() {
 }
 
 const TOP = 1.4, N0 = 0.2;
-/** edge：左边两根轴要斜多少，右边车速和临界车速 */
+/** edge：一幅两根轴要斜多少，一幅车速和临界车速 */
 export function Edge() {
   const { lam, n: want } = use((s) => s), passed = usePassed("transient/edge"), mine = useLearn((s) => target(s.hands["whole"] as Parameters<typeof target>[0], s.passed));
   const top = topOf(lam), n = Math.min(want, top - 0.002), curve = (x: number) => need(lam, x), c = grips(curve, n), edge = smallEdge(lam, RADIUS), slips = need(lam, n), end = top - 1e-4;
@@ -88,7 +88,7 @@ export function Edge() {
           </>}
         </Plot>
       </div>
-      <p className="key"><i />左图：前轴<i className="soft" />左图：后轴<span>右图：在 55 m 的弯里慢慢加快。两个 c 的单位是 m/s² 每弧度</span></p>
+      <p className="key"><i />前轴<i className="soft" />后轴<span>车速那幅是在 55 m 的弯里慢慢加快。两个 c 的单位是 m/s² 每弧度</span></p>
       <div className="sliders">
         <Range name={<>前轴分走几成 {m`\vlam`}</>} value={lam} from={Math.round(mine * 100) / 100} min={0.4} max={0.6} step={0.01} show={(x) => num(x, 2)} onChange={(lam) => put({ lam })} />
         <Range name="横向加速度" value={want} min={0.4} max={1.38} step={0.01} show={(x) => `${num(x, 2)} g`} onChange={(n) => put({ n })} />

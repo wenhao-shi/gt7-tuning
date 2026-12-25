@@ -6,9 +6,4 @@
   .road { stroke: #3c4352; stroke-width: 1.5; }
   .turning { fill: #6b7385; }
   .play svg text { paint-order: stroke; stroke: #000; stroke-width: 5px; stroke-linejoin: round; }
-  .nums { width: 100%; font-variant-numeric: tabular-nums; }
-  .nums th, .nums td { padding: 7px 14px 7px 0; border-top: 1px solid var(--line); }
-  .nums thead th { border-top: 0; font-size: 13px; }
-  .nums tbody th { color: var(--read); }
-  @media (width < 720px) { .nums { font-size: 14px; } .nums :is(th, td) { padding-right: 8px; } }
 }

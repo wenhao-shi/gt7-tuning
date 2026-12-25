@@ -36,12 +36,12 @@ function Told({ terms, bars }: { terms: typeof BOOK.terms; bars: Bars }) {
   if (!rows.length) return null;
   const N = ({ children }: { children: string }) => <data value="told">{children}</data>;
   return (
-    <table className="told"><caption>有一章专门讲的零件，换进小模型以后自己算出来的。先打开讲过的，再打开没讲的，所以和上图里的同一格不一定一样大。</caption>
+    <table className="values"><caption>有一章专门讲的零件，换进小模型以后自己算出来的。先打开讲过的，再打开没讲的，所以和上图里的同一格不一定一样大。</caption>
       <thead><tr><th scope="col">讲它的一章</th><th scope="col">小模型变几点</th><th scope="col">完整计算变几点</th><th scope="col">小模型走到</th></tr></thead>
       <tbody>
-        <tr><td>小模型</td><td /><td /><td><N>{pct(from)}</N></td></tr>
-        {rows.map((r) => <tr key={r.id}><td>{BOOK.has(r.id) ? <a href={`#${r.id}`}>{BOOK.page(r.id).short}</a> : r.id}</td><td><N>{pts(r.smallBy)}</N></td><td><N>{pts(r.realBy)}</N></td><td><N>{pct(r.small)}</N></td></tr>)}
-        <tr><td>还没有哪一章讲到的</td><td /><td><N>{pts(left)}</N></td><td /></tr>
+        <tr><th scope="row">小模型</th><td /><td /><td><N>{pct(from)}</N></td></tr>
+        {rows.map((r) => <tr key={r.id}><th scope="row">{BOOK.has(r.id) ? <a href={`#${r.id}`}>{BOOK.page(r.id).short}</a> : r.id}</th><td><N>{pts(r.smallBy)}</N></td><td><N>{pts(r.realBy)}</N></td><td><N>{pct(r.small)}</N></td></tr>)}
+        <tr><th scope="row">还没有哪一章讲到的</th><td /><td><N>{pts(left)}</N></td><td /></tr>
       </tbody>
     </table>
   );

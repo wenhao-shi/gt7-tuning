@@ -8,7 +8,7 @@ const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("transient");
 
 /** 值得放在一起比的几个数。rows 是这一行说什么，后面跟数的名字 */
 const Values = ({ head, rows }: { head: ReactNode[]; rows: [ReactNode, ...ReactNode[]][] }) => (
-  <table className="vals"><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(([name, ...cells], i) => <tr key={i}><th scope="row">{name}</th>{cells.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>
+  <table className="values"><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(([name, ...cells], i) => <tr key={i}><th scope="row">{name}</th>{cells.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>
 );
 type Name = Parameters<typeof V>[0]["id"];
 const To = ({ a, b }: { a: Name; b: Name }) => <><V id={a} /> → <V id={b} /></>;
@@ -105,6 +105,7 @@ export default function Transient() {
           why={<><p>{m`\vcf = ${q("askF")}`}，{m`\vcr = ${q("askR")}`}，临界车速是 <V id="askV" />，车自己已经开到 <V id="car" />：早就过了。图上两条线在 <V id="edge" /> 就碰上了，比极限低 <V id="edgeLost" />。</p><p>极限只少了一个多百分点，能放心用的却少了一大截。蓝色刻度是你在<R fig="whole/ends" /> 里调出来的 {m`\vlam`}（没做过就是标准答案）。拖回那里，两根轴一起竖起来，红线几乎贴着极限才掉下来；再大一点，红线就没有了。</p></>}>
           <Edge />
         </Experiment>
+        <p>刚才弯没有变，变的是前后怎么分。算式里还有另一个数，车自己的速度：同样几个 g，弯越大，开得越快。那么把车原样搬进一个更大的弯，刚才回得来的，还回得来吗？这一次不用再算，直接碰它一下，看着它走。</p>
         <Experiment id="poke" code={POKE} ask="55 m 的弯，1.25 g，碰一下回得来。换成 130 m 的弯，还是 1.25 g，同一辆车呢？" options={["一样，g 没有变", "回得更快", "回不来了"]} right={2}
           task={<>把弯放大到 130 m，看看碰歪 1° 以后会怎样。然后只动 {m`\vlam`}，让偏差三秒以后剩不到 5%，极限不低于 1.385 g。</>}
           why={<><p>g 一样，两根轴还有多硬就一样，临界车速也一样，都是 <V id="hold" />。变的是车自己的速度：同样的 g，大弯里从 <V id="vSlow" /> 快到了 <V id="vFast" />，一个在临界的这边，一个在那边。大弯里从 <V id="edgeFast" /> 起就回不来了，碰歪的那一点三秒以后变成 <V id="rest" /> 倍。</p><p>要救回来，得让后轴别先软下去，也就是让前轴多分一点载荷。再往上加，回得来，可是前轴先满，极限又掉了。<strong>同一辆车，快弯要比慢弯多留一点转向不足。</strong></p></>}>
@@ -121,7 +122,7 @@ export default function Transient() {
         <p>方向和小模型说的一样：慢弯的平衡是正的，一直回得来；另外两个是负的，极限前面就有一段回不来，弯越快，这一段越长，快弯里占到 <V id="lostF" />。在那里开到极限的九成半，偏差每 <V id="double95" />翻一倍；到九成八，只要 <V id="double98" />，比人的反应还快。</p>
         <p><strong>可是长度对不上。</strong>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就回不来了，整车要到 <V id="lostM" />。把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。车斜着滚有拖拽，要靠后轮推，而拖拽到接近极限时才猛涨。所以整车的后轴不是慢慢变软，是到最后突然变软：警告来得更晚，留给你的余地也更窄。</p>
         <p>前后防倾杆能把它挪多远？从默认换成 <V id="stiff" />（前面最硬、后面最软）：</p>
-        <Values head={["", "慢弯", "中速弯", "快弯"]} rows={[
+        <Values head={["默认 → 换过以后", "慢弯 20 m", "中速弯 55 m", "快弯 130 m"]} rows={[
           ["平衡", <To a="BS" b="stiffBS" />, <To a="BM" b="stiffBM" />, <To a="BF" b="stiffBF" />], ["极限", <To a="topS" b="stiffTopS" />, <To a="topM" b="stiffTopM" />, <To a="topF" b="stiffTopF" />], ["从几个 g 起回不来", <V id="stiffEdgeS" />, <To a="edgeM" b="stiffEdgeM" />, <To a="edgeF" b="stiffEdgeF" />],
         ]} />
         <p>中速弯和快弯里，极限只多了一点点，放心能用的多了很多。代价在慢弯：它本来就推头，现在推得更多。</p>
@@ -134,7 +135,7 @@ export default function Transient() {
         <p>停稳以后 {m`\dot{\vph}=0`}，回到<R eq="arb/moment" />，全由弹簧和防倾杆说了算。可是刚开始歪的时候 {m`\vph`} 还几乎是零，{m`\dot{\vph}`} 已经很大，<strong>这时谁多分载荷，由减振器说了算</strong>。<P id="damper" />最后说的那句话是对的。</p>
         <p>接着自然会想：那么调减振器就能调入弯的手感。先算一算。同样在 100 km/h 打一下方向，前后减振器调到完全相反的两头：</p>
         <Figure id="late" note={<>前后减振器各取 150% 和 10%，压缩和回弹一样。方向在 0.05 秒里打到 2.5°，最后稳在 <V id="lateEnd" />。</>}><Late /></Figure>
-        <p>左边差得很远：方向打下去 0.1 秒，前轴分走 <V id="shareA" /> 还是 <V id="shareB" />，全看减振器。右边几乎叠在一起，0.2 秒时车头转动只差 <V id="turnGap" />。一秒以后车往弯里走了 <V id="aside" />，两辆车相差 <V id="asideGap" />。</p>
+        <p>载荷的分法差得很远：方向打下去 0.1 秒，前轴分走 <V id="shareA" /> 还是 <V id="shareB" />，全看减振器。车头的转动几乎叠在一起，0.2 秒时只差 <V id="turnGap" />。一秒以后车往弯里走了 <V id="aside" />，两辆车相差 <V id="asideGap" />。</p>
         <p>为什么分得这么不一样，车却不在乎？载荷搬来搬去，按 <R eq="whole/axle" />，亏掉的抓地是 {m`2\vb\vD^2`}，跟着平方走。刚打方向时一共还没搬多少，平方以后更小，怎么分都亏不了多少。等到搬得多了，车身已经快歪到底，减振器又没有速度了。<strong>它说了算的时候没有多少可分，有得分的时候它说了不算。</strong></p>
         <p>它也挪不动“不再自己回来”的那个点：在那个点上 {m`\vS=0`}，一切都变得无限慢，和速度有关的力都是零。横摆惯量也一样，它只让两个特征值的积整个变大变小，变不了正负。</p>
         <p><strong>束角</strong>是另一回事。它让左右两个前轮一开始就各斜一点，朝车身中线偏叫内束，朝外偏叫外束。直着走时两边抵消，过弯就不抵消了。</p>
@@ -143,7 +144,7 @@ export default function Transient() {
         <p>{m`\vDf`} 正比于 {m`\vn`}，所以它改的正是这条线的斜率，也就是前轴有多硬。实验室的整车同意：0.8 g 时，前轮内束 0.5° 要斜 <V id="slipIn" />，外束 0.5° 要斜 <V id="slipOut" />。</p>
         <p>前轮外束，前轴变软，后轴相对更硬。要拐同一个弯，方向得多打一点，第一下前轮的力就更大，车头也更早到位。<a href="https://www.canberratimes.com.au/story/7160656/">常听到的说法</a>“前轮外束，入弯更灵；后轮内束，车尾更稳”，在这里都成立。但是要分清楚：<strong>同样的方向，外束的车其实拐得少；它快，是快在拐同一个弯的时候。</strong></p>
         <p>把各项都推到头，放在一起看。车速 100 km/h，拐到同一个 0.8 g；临界点是整车在中速弯的：</p>
-        <Values head={["", "车头转到九成", "从几个 g 起回不来"]} rows={[
+        <Values head={["从一头推到另一头", "车头转到九成", "从几个 g 起回不来"]} rows={[
           ["默认", <V id="tStock" />, <V id="edgeM" />],
           [<>防倾杆 <V id="soft" /> → <V id="stiff" /></>, <To a="tSoft" b="tStiff" />, <To a="eSoft" b="eStiff" />],
           ["前轮内束 0.5° → 外束 0.5°", <To a="tFi" b="tFo" />, <To a="eFi" b="eFo" />],
@@ -151,7 +152,7 @@ export default function Transient() {
           ["横摆惯量多 15% → 少 15%", <To a="tYb" b="tYa" />, "不变"],
           ["减振器 前硬后软 → 前软后硬", <To a="tDa" b="tDb" />, "不变"],
         ]} />
-        <p>防倾杆挪的主要是右边一列，束角挪的主要是左边一列，减振器两列都挪不动。前轮束角对临界点的那一点点作用，中速弯和快弯方向正好相反：接近极限时，要紧的是左右哪个轮子先用满，不再是上面那个近似。</p>
+        <p>防倾杆挪的主要是“从几个 g 起回不来”，束角挪的主要是“车头转到九成”，减振器两样都挪不动。前轮束角对临界点的那一点点作用，中速弯和快弯方向正好相反：接近极限时，要紧的是左右哪个轮子先用满，不再是上面那个近似。</p>
       </Sec>
 
       <Sec title="坐进 GT7 里怎么用">
@@ -168,11 +169,11 @@ export default function Transient() {
         <p>GT7 里束角的正负号还没有在游戏里核对：先看界面上写的是内束还是外束。GT7 有没有像这样算瞬态，也没有核对。</p>
       </Sec>
 
-      <Sec title="还欠什么">
+      <Sec title="带走一条规则">
+        <p>不管调什么，先看它属于哪一边：<strong>改了稳态曲线的，能改变车回不回得来；只跟速度有关的，只能改变它走得多快。</strong>稳态没变，临界点就没变。所以车尾甩出去回不来，要去找防倾杆和载荷，不要找减振器。</p>
         <p><strong>什么是假设的。</strong>横摆惯量是估计，上下一成半，车头到位的时间就差大约三十毫秒，回不回得来不受影响。整块滑动的角度取 8° 也是假设：它越小，轮胎越硬，车头越快到位，换成 6° 和 10°，图上那辆车的临界点从 <V id="full6" /> 到 <V id="full10" />，挪得不多。</p>
         <p><strong>没有算的。</strong>轮胎斜了以后，要再滚一小段路，力才跟上来。<a href="https://en.wikipedia.org/wiki/Relaxation_length">公开的数值</a>是 0.12 到 0.45 m，不是 GT3 的实测；取最长的，也只到 {m`\vtau`} 的 <V id="relax" />，会让车头再慢一点。转向机构的松紧、左右前轮打的角度不一样，也没有算。</p>
-        <p>给后面留一条规矩。以后不管调什么，都先看它属于哪一边：<strong>改了稳态曲线的，能改变车回不回得来；只跟速度有关的，只能改变它走得多快。</strong>稳态没变，临界点就没变。</p>
-        <p>这一页的车一直匀速。可是最容易甩尾的时候，恰恰是方向打下去、刹车还没有松开的那一刻：载荷跑到了前轮，后轴又轻又要刹车。那时哪一头先软，下一个要讲的就是它。</p>
+        <p><strong>还欠着的。</strong>这一页的车一直匀速。可是最容易甩尾的时候，恰恰是方向打下去、刹车还没有松开的那一刻：载荷跑到了前轮，后轴又轻又要刹车。那时哪一头先软，下一个要讲的就是它。</p>
       </Sec>
     </>
   );

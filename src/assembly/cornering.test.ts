@@ -104,13 +104,14 @@ describe("外倾角", () => {
 
 /*
  * 束角的作用本来就小：稳定过弯时，两个车轮一个多斜一点、一个少斜一点，合起来几乎抵消。剩下的是阻力，和前后轴的力臂差一点点。
- * 真车上感觉到的“前轮外束更灵敏”，主要是刚打方向那一瞬间，两个轮胎先后建立起侧向力；这个模型每一刻都当作已经停稳，算不出来
+ * 流行的说法“前轮外束，入弯更灵”只对一半：打一样多的方向，车头反而略钝；要过同一个弯，得多打一点方向，车头才早一点点到位。
+ * 后一半发生在刚打方向的那一下，这个模型每一刻都当作已经停稳，算不出来
  */
 describe("束角", () => {
   test("后轮内束让每一格都更偏转向不足，也就是车尾更稳；幅度不到 1 个百分点", () => {
     for (const p of PHASES) cells({ "toe.r": 0.5 }, p).forEach((x, i) => { const d = x - cells({ "toe.r": -0.5 }, p)[i]; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(1.5); });
   });
-  test("前轮外束：弯中和出弯更偏转向过度，车头更肯转；入弯几乎不变，差不到 0.3 个百分点", () => {
+  test("前轮外束：弯中和出弯更偏转向过度；入弯几乎不变，差不到 0.3 个百分点", () => {
     const out: B = { "toe.f": -0.5 };
     for (const p of ["mid", "exit"] as const) cells(out, p).forEach((x, i) => { const d = x - cells({}, p)[i]; expect(d).toBeLessThan(0); expect(d).toBeGreaterThan(-1); });
     cells(out, "entry").forEach((x, i) => expect(Math.abs(x - cells({}, "entry")[i])).toBeLessThan(0.3));

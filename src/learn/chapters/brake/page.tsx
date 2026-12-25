@@ -106,7 +106,7 @@ export default function Brake() {
           <Corner />
         </Experiment>
         <p><strong>高速弯为什么低一截？</strong>先看默认的 70%：</p>
-        <table className="told"><caption>前轴出 70%，入弯那一刻</caption><thead><tr><th scope="col">弯</th><th scope="col">平衡</th><th scope="col">减速度</th></tr></thead><tbody>
+        <table className="values"><caption>前轴出 70%，入弯那一刻</caption><thead><tr><th scope="col">弯</th><th scope="col">平衡</th><th scope="col">减速度</th></tr></thead><tbody>
           <tr><th scope="row">低速弯</th><td><V id="slow70" /></td><td><V id="dSlow" /></td></tr>
           <tr><th scope="row">中速弯</th><td><V id="mid70" /></td><td><V id="dMid" /></td></tr>
           <tr><th scope="row">高速弯</th><td><V id="fast70" /></td><td><V id="dFast" /></td></tr>

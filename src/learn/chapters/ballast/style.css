@@ -6,9 +6,5 @@
   .road { stroke: #2a303c; stroke-linecap: butt; }
   .weights { display: flex; justify-content: space-between; max-width: 34rem; margin-inline: auto; font-size: 14px; color: var(--dim); }
   .weights output { color: var(--text); }
-  .told { width: 100%; margin: 20px 0; }
-  .told caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
-  .told :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid #1b1f28; }
-  .told thead th { border-top: 0; font-size: 13px; }
   .key i.grey { border-top-color: #8791a5; }
 }

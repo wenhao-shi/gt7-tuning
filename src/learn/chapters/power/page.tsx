@@ -81,12 +81,12 @@ export default function Power() {
           <li>{m`\vv_2\to\vvt`} 时，分母趋近零，积分无限大：最高车速只能越来越近，到不了。</li>
           <li>这里假设换挡不花时间，发动机和齿轮自己转起来也不花力气，所以比真车快一些。实验室也是这样假设的。</li>
         </Checks>
-        <table className="nums">
-          <thead><tr><th>加速</th><th><R eq="time" /></th><th>实验室</th></tr></thead>
+        <table className="values">
+          <thead><tr><th scope="col">加速</th><th scope="col"><R eq="time" /></th><th scope="col">实验室</th></tr></thead>
           <tbody>
-            <tr><th>50 → 100 km/h</th><td><V id="t1" /></td><td><V id="l1" /></td></tr>
-            <tr><th>100 → 200 km/h</th><td><V id="t2" /></td><td><V id="l2" /></td></tr>
-            <tr><th>200 → 240 km/h</th><td><V id="t3" /></td><td><V id="l3" /></td></tr>
+            <tr><th scope="row">50 → 100 km/h</th><td><V id="t1" /></td><td><V id="l1" /></td></tr>
+            <tr><th scope="row">100 → 200 km/h</th><td><V id="t2" /></td><td><V id="l2" /></td></tr>
+            <tr><th scope="row">200 → 240 km/h</th><td><V id="t3" /></td><td><V id="l3" /></td></tr>
           </tbody>
         </table>
         <p>后两行差一点点，差在只有六个挡。第一行差得多，那里另有原因，下一节讲。</p>
@@ -122,7 +122,7 @@ export default function Power() {
 
       <Sec title="为什么要堵住进气口">
         <p>比赛要让不同的车跑得差不多快，就得给快的车减功率。GT7 也给了两个滑块：<strong>输出调整</strong>和<strong>动力限制器</strong>。后者在真车上是一块中间有孔的板，盖在进气口上，空气全得从孔里过。</p>
-        <Figure id="bench" note="两台发动机转得一样快，红色那台用一种办法减到七成。先停在低转速，换一下办法，再把转速拖高，看两条线从哪里分开。"><Bench /></Figure>
+        <Figure id="bench" note="两台发动机转得一样快，红色那台用一种办法减到七成。每台前面立着的圆环，是盖在进气口上的那块板，放大了：输出调整不动它，限制器把中间的孔缩小。先停在低转速，换一下办法，再把转速拖高，看两条线从哪里分开。"><Bench /></Figure>
         <p>输出调整像是一直不把油门踩到底，每个转速的扭矩都少三成。限制器在低转速时什么也没做，从 <V id="bite" />起才把功率压平。为什么是压平？一个孔，难道不能让空气流得更快一点吗？</p>
         <Step kind="derive">跟着一小团空气穿过孔。它加速，是因为后面的气压比前面高：{m`\vdn\,\vu\,\mathrm d\vu = -\mathrm d\vpr`}。气压低了，空气也变稀，变多少由声速决定，声速的平方就是气压变化除以密度变化，{m`\mathrm d\vpr = \vc^2\,\mathrm d\vdn`}。合起来 {m`\mathrm d\vdn = -\vdn\,\vu\,\mathrm d\vu/\vc^2`}。每平方米每秒过的空气是 {m`\vdn\vu`}，它的变化是 {m`\vdn\,\mathrm d\vu+\vu\,\mathrm d\vdn`}：</Step>
         <Eq id="sonic" />
@@ -137,13 +137,13 @@ export default function Power() {
         <p><strong>规则为什么喜欢这块板。</strong>它便宜，用尺子就能查，装上以后车队怎么调发动机都绕不过去，因为拦的是空气。同一张表里，涡轮车没有孔径，改成限制增压的压力，管的还是每秒多少空气。表里还有一栏是配重，奔驰那次加了 45 kg：减功率和加重量，真的比赛也是两样一起用。</p>
         <p><strong>为什么发动机是这个脾气。</strong>靠大气压自己吸气，一口最多吸满排量，所以扭矩的上限是排量给的，要更多功率只能转得更快。转得快要付代价：在最高的 <V id="redline" />，活塞在最高点掉头，加速度至少是重力的 <V id="piston" />，连杆要拉得住。功率既然被孔封了顶，再往上转也换不来什么，只多了摩擦和磨损。所以这种车用大排量，扭矩最高点放在中间，<strong>早一点碰到上限，再在上限附近待得久一点</strong>。</p>
         <p>两种办法，结果差多少？都减到七成：</p>
-        <table className="nums">
-          <thead><tr><th>在实验室里</th><th>原始</th><th>输出调整 70%</th><th>限制器 70%</th></tr></thead>
+        <table className="values">
+          <thead><tr><th scope="col">在实验室里</th><th scope="col">原始</th><th scope="col">输出调整 70%</th><th scope="col">限制器 70%</th></tr></thead>
           <tbody>
-            <tr><th>3000 转的功率</th><td><V id="low0" /></td><td><V id="lowO" /></td><td><V id="lowR" /></td></tr>
-            <tr><th>50 → 100 km/h</th><td><V id="l1" /></td><td><V id="o1" /></td><td><V id="r1" /></td></tr>
-            <tr><th>100 → 200 km/h</th><td><V id="l2" /></td><td><V id="o2" /></td><td><V id="r2" /></td></tr>
-            <tr><th>最高车速</th><td><V id="topLab" /></td><td><V id="o3" /></td><td><V id="r3" /></td></tr>
+            <tr><th scope="row">3000 转的功率</th><td><V id="low0" /></td><td><V id="lowO" /></td><td><V id="lowR" /></td></tr>
+            <tr><th scope="row">50 → 100 km/h</th><td><V id="l1" /></td><td><V id="o1" /></td><td><V id="r1" /></td></tr>
+            <tr><th scope="row">100 → 200 km/h</th><td><V id="l2" /></td><td><V id="o2" /></td><td><V id="r2" /></td></tr>
+            <tr><th scope="row">最高车速</th><td><V id="topLab" /></td><td><V id="o3" /></td><td><V id="r3" /></td></tr>
           </tbody>
         </table>
         <p>低转速差那么多，过了 100 km/h 却几乎一样。因为那时挡位够用，发动机一直待在高转速，用不到低的那一段。<strong>最高功率一样，跑起来就差不多一样</strong>；限制器只在一挡、也就是最慢的那一段占便宜。</p>
@@ -161,12 +161,12 @@ export default function Power() {
         <Experiment id="trade" code={TRADE} ask="弯多、直道短的赛道，哪种做法亏得少？" options={["减功率", "加配重", "一样，每千瓦推的公斤数相同"]} right={0}
           task={<>拖动直道的长度，找到两种做法亏得一样多的地方。</>}
           why={<><p>分界在 <V id="even55" /> 左右。比它短，减功率亏得少：弯里一点不亏，低速那段本来就是后轮在限制，减掉的功率没有用上。比它长，加配重亏得少，因为空气在车速高的地方专门欺负功率小的车。</p>
-            <table className="nums">
-              <thead><tr><th>前面是什么弯</th><th>一样亏的直道</th><th>实验室</th></tr></thead>
+            <table className="values">
+              <thead><tr><th scope="col">前面是什么弯</th><th scope="col">一样亏的直道</th><th scope="col">实验室</th></tr></thead>
               <tbody>
-                <tr><th>低速弯</th><td><V id="even20" /></td><td><V id="lab20" /></td></tr>
-                <tr><th>中速弯</th><td><V id="even55" /></td><td><V id="lab55" /></td></tr>
-                <tr><th>高速弯</th><td><V id="even130" /></td><td><V id="lab130" /></td></tr>
+                <tr><th scope="row">低速弯</th><td><V id="even20" /></td><td><V id="lab20" /></td></tr>
+                <tr><th scope="row">中速弯</th><td><V id="even55" /></td><td><V id="lab55" /></td></tr>
+                <tr><th scope="row">高速弯</th><td><V id="even130" /></td><td><V id="lab130" /></td></tr>
               </tbody>
             </table>
             <p>实验室的分界都更远，高速弯远得最多。原因还是那条规矩：下压力也没有跟着重量变，重的车在快弯里亏得更多，小模型没有算这一份。所以拿不准时，把分界往长里想。</p></>}>
@@ -174,13 +174,13 @@ export default function Power() {
         </Experiment>
         <p>也别把差别想得太大。直道 1000 m 时，两种做法各亏 <V id="longP" />和 <V id="longB" />，之间只差百分之几秒，比各自亏掉的少得多。</p>
         <p>GT7 不会照“每千瓦多少公斤”来定价，性能分怎么算没有公布。所以要把上面的结果换一种写法：<strong>功率少 1%，和多带几公斤，亏得一样多？</strong></p>
-        <table className="nums">
-          <thead><tr><th>中速弯后面的直道</th><th>1% 功率值多少配重</th></tr></thead>
+        <table className="values">
+          <thead><tr><th scope="col">中速弯后面的直道</th><th scope="col">1% 功率值多少配重</th></tr></thead>
           <tbody>
-            <tr><th>300 m</th><td><V id="price300" /></td></tr>
-            <tr><th>600 m</th><td><V id="price600" /></td></tr>
-            <tr><th>1000 m</th><td><V id="price1000" /></td></tr>
-            <tr><th>1500 m</th><td><V id="price1500" /></td></tr>
+            <tr><th scope="row">300 m</th><td><V id="price300" /></td></tr>
+            <tr><th scope="row">600 m</th><td><V id="price600" /></td></tr>
+            <tr><th scope="row">1000 m</th><td><V id="price1000" /></td></tr>
+            <tr><th scope="row">1500 m</th><td><V id="price1500" /></td></tr>
           </tbody>
         </table>
         <p>用起来是这样：在游戏里把功率减 1%，记下性能分掉了多少；改回来，看要加多少公斤才掉同样多。<strong>要加的公斤数比表里的多，就减功率；比表里的少，就加配重。</strong>完整计算里，每一行还要再少一两公斤，所以两边差不多时，选减功率。</p>

@@ -2,14 +2,7 @@
 [data-chapter="gearbox"] {
   .rig { height: clamp(300px, 46vw, 440px); }
   .rig.tall { height: 430px; }
-  .tag3d { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 13px; color: var(--dim); white-space: nowrap; }
-  .sec ol { padding-left: 1.5em; }
   .cog { fill: #0b0d12; stroke: var(--b); stroke-width: 1.5; stroke-linejoin: round; }
   .cog.other { stroke: #6b7385; }
-  .told { width: 100%; margin: 20px 0; }
-  .told caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
-  .told :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid #1b1f28; }
-  .told thead th { border-top: 0; font-size: 13px; }
   .key i.grey { border-top-color: #8791a5; }
-  @media (width < 720px) { .told { font-size: 14px; } }
 }

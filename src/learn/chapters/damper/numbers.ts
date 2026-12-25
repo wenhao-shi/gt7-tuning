@@ -12,8 +12,6 @@ const wheelAlone = 2 * Math.sqrt((FRONT.kw + FRONT.kt) * FRONT.mu), kmh = 100 / 
 const REBOUND: Valve = { bump: 30, rebound: 105 }, FLIP: Valve = { bump: VALVE.rebound, rebound: VALVE.bump };
 const pc = (x: number) => share(x, 1), wave = (id: BumpId, v = VALVE, i = 1) => pc(lab(v, id).variation[i]!), jolt = (r: BumpRun) => num(r.jolt, 1);
 const pistons = (id: BumpId) => lab(VALVE, id).frames.map((f) => f.wheels[1].piston);
-/** 四支减振器一共把多少功率变成热 W */
-const heat = () => { const f = lab(VALVE, "rough").frames; return f.reduce((s, x) => s + x.wheels.reduce((t, w, i) => t + STOCK.axle[i < 2 ? "f" : "r"].damper(w.piston) * w.piston, 0), 0) / f.length; };
 const mm = (x: number, d = 1) => num(x * 1000, d, "mm");
 
 /** 第一个实验里算出来的阻尼 % */
@@ -22,12 +20,12 @@ const pair = (v: Valve) => `${v.bump}/${v.rebound}`, teeth = caseOf("teeth");
 export const numbers = {
   /* 车和路上现成的数 */
   mu: () => num(FRONT.mu, 0, "kg"), kt: () => num(FRONT.kt / 1000, 0, "N/mm"), bump: () => `${VALVE.bump}%`, rebound: () => `${VALVE.rebound}%`, stock: () => pair(VALVE), flip: () => pair(FLIP), more: () => pair(REBOUND),
-  slowRoad: () => num(caseOf("kerb").speed * 3.6, 0, "km/h"), fastRoad: () => num(caseOf("rough").speed * 3.6, 0, "km/h"), tap: () => num(teeth.speed / (teeth.road.kind === "teeth" ? teeth.road.pitch : 1), 0, "下"),
+  slowRoad: () => num(caseOf("kerb").speed * 3.6, 0, "km/h"), tap: () => num(teeth.speed / (teeth.road.kind === "teeth" ? teeth.road.pitch : 1), 0, "下"),
   ms: () => num(FRONT.ms, 0, "kg"), kw: () => num(FRONT.kw / 1000, 0, "N/mm"), own: () => num(hz(own), 2, "Hz"), stuck: () => mm(500 / FRONT.kw),
   /* 油 */
   face: () => num(FACE.bump * 1e4, 1, "cm²"), knee: () => num(KNEE * 1000, 0, "mm/s"), kneeForce: () => num(AT_KNEE, 0, "N"),
   hole: () => num(Math.sqrt((4 * HOLE) / Math.PI) * 1000, 1, "mm"), pipe: () => num(PIPE * 100, 0, "cm"), times: () => num(holeOnly(1) / (1440 * 9.81), 0, "倍"),
-  fitWorst: () => share(Math.max(...Array.from({ length: 27 }, (_, i) => Math.abs(withValve(0.04 + i * 0.01) / twoLines(0.04 + i * 0.01) - 1)))), heat: () => num(heat(), 0, "W"),
+  fitWorst: () => share(Math.max(...Array.from({ length: 27 }, (_, i) => Math.abs(withValve(0.04 + i * 0.01) / twoLines(0.04 + i * 0.01) - 1)))),
   /* 一个质量 */
   i: () => num(FRONT.i, 3), square: () => num(FRONT.i ** 2, 2), cc: () => num(critical(FRONT), 0, "N·s/m"), ccR: () => num(critical(REAR), 0, "N·s/m"), mean: () => `${MEAN}%`,
   found: () => `${FOUND}%`, best: () => num(calm(FOUND / 100, own) * 1000, 0, "ms"), atHundred: () => num(calm(1, own) * 1000, 0, "ms"),

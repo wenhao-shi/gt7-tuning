@@ -104,7 +104,7 @@ export function Curve() {
           <text x={X(0.3)} y={Y(withValve(0.2) / 1000) + 34} textAnchor="end">孔加阀片，推出来的</text><text x={X(0.24)} y={Y(twoLines(0.24) / 1000) - 12} textAnchor="end">实验室用的</text>
         </>}
       </Plot>
-      <p className="key"><i className="b" />实验室的前减振器，压缩 {VALVE.bump}%<i />按正文的式子推出来的，孔的大小取到两条线在阀门打开处相接</p>
+      <p className="key"><i className="b" />实验室的前减振器，压缩 {VALVE.bump}%<i />按正文的式子推出来的<span>孔的大小取到两条线在阀门打开处相接</span></p>
     </>
   );
 }
@@ -117,9 +117,10 @@ export function Settle() {
     <>
       <Plot label={`松手以后车身的位置，阻尼 ${percent}%`} height={300} x={{ min: 0, max: T, ticks: [0, 0.2, 0.4, 0.6], name: "松手以后（秒）" }} y={{ min: -1, max: 0.8, ticks: [-1, -0.5, 0, 0.5], name: "离停稳的位置还有几成", show: (x) => String(x).replace("-", "−") }}>
         {({ X, Y, curve }) => <>
-          <rect className="band" x={X(0)} width={X(T) - X(0)} y={Y(0.05)} height={Y(-0.05) - Y(0.05)} /><text x={X(T)} y={Y(0.05) - 7} textAnchor="end" className="dim">±5% 以内</text>
+          <rect className="band" x={X(0)} width={X(T) - X(0)} y={Y(0.05)} height={Y(-0.05) - Y(0.05)} />
           <path className="line a" d={curve((t) => -release(MEAN / 100, own, t), 0, T, 160)} /><path className="line b" d={curve((t) => -release(percent / 100, own, t), 0, T, 240)} />
-          {passed && <><path className="mark" d={`M${X(calm(percent / 100, own))} ${Y(-0.5)}V${Y(0.2)}`} /></>}
+          {passed && <path className="mark" d={`M${X(calm(percent / 100, own))} ${Y(-0.5)}V${Y(0.2)}`} />}
+          <path className="thin" d={`M${X(T) - 24} ${Y(0.42)}V${Y(0.05)}`} /><text x={X(T)} y={Y(0.42) - 6} textAnchor="end" className="dim">±5% 以内</text>
         </>}
       </Plot>
       <p className="key"><i className="a" />原始，压缩和回弹平均 {MEAN}%<i className="b" />现在</p>
@@ -164,7 +165,7 @@ export function Modes() {
 
 /** 从 5% 调到 150%，特征值走过的路和两个阻尼比 */
 const sweep = once(() => Array.from({ length: 146 }, (_, i) => ({ at: i + 5, ...ratios(FRONT, i + 5) })));
-/** lock：左边特征值，右边两种晃法的阻尼比 */
+/** lock：一幅特征值，一幅两种晃法的阻尼比 */
 export function Lock() {
   const percent = use(bothNow), passed = usePassed("damper/lock"), now = ratios(FRONT, percent), was = ratios(FRONT, MEAN), all = sweep(), hold = lockHz(FRONT);
   const line = (pick: "body" | "wheel", X: (x: number) => number, Y: (y: number) => number) => all.map((p, i) => `${i ? "L" : "M"}${X(p.at).toFixed(1)} ${Y(p[pick]).toFixed(1)}`).join("");
@@ -184,7 +185,7 @@ export function Lock() {
           </>}
         </Plot>
       </div>
-      <p className="key"><i className="a dot" />原始 {MEAN}%<i className="b dot" />现在<span>左图：点越靠左消失得越快，贴着底边的不再来回</span></p>
+      <p className="key"><i className="a dot" />原始 {MEAN}%<i className="b dot" />现在<span>特征值那幅：点越靠左消失得越快，贴着底边的不再来回；最左边的“{"<"}”是落在图外面、更靠左的点</span></p>
       <Range name="阻尼" value={percent} from={MEAN} min={5} max={150} step={1} show={(x) => `${x}%`} onChange={(both) => put({ both })} />
       <Reads><Read name="车身慢晃的阻尼比">{num(now.body, 2)}</Read><Read name="车轮快跳的阻尼比">{now.wheel < 1 ? num(now.wheel, 2) : "不再来回"}</Read><Read name="只有一个质量时应该是">{num(percent / 100, 2)}</Read></Reads>
     </>
@@ -203,7 +204,7 @@ export function Band() {
           <text x={X(5.9)} y={Y(790)}>150%：锁成一块，在轮胎上弹</text><text x={X(17.6)} y={Y(per(0.15)(17.6)) - 10} textAnchor="middle" className="dim">15%：车轮跳</text><text x={X(cross) + 7} y={Y(0) - 9} className="dim">{num(cross, 1)} Hz</text>
         </>}
       </Plot>
-      <p className="key"><i className="a" />原始 {MEAN}%<i />150%<span>点线：15%</span></p>
+      <p className="key"><i className="a" />原始 {MEAN}%<i />150%<i className="faint" />15%</p>
     </>
   );
 }
@@ -221,7 +222,7 @@ export function Ucurve() {
         <Plot key={id} label={`${ROADS[id]}：右前轮接地力波动随阻尼的变化`} height={210} x={{ min: at(0.15), max: at(3), ticks: [0.25, 0.5, 1, 2].map(at), name: "阻尼是原来的几倍", show: (x) => String(+(2 ** x).toFixed(2)) }} y={{ min: 0, max: id === "kerb" ? 0.8 : 0.5, ticks: id === "kerb" ? [0, 0.4, 0.8] : [0, 0.2, 0.4], name: ROADS[id], show: (y) => `${Math.round(y * 100)}%` }}>
           {({ X, Y }) => { const path = (list: number[]) => list.map((v, i) => `${i ? "L" : "M"}${X(at(SCALES[i]!))} ${Y(v)}`).join(""); return c && <><path className="line faint" d={path(c.own)} /><path className="line" d={path(c.lab)} /><circle className="was" cx={X(0)} cy={Y(c.lab[4]!)} r={5} /></>; }}
         </Plot>); })}</div>
-      <p className="key"><i />实验室的整车<i className="a dot" />原始阻尼<span>点线：只算一个角的小模型</span></p>
+      <p className="key"><i />实验室的整车<i className="a dot" />原始阻尼<i className="faint" />只算一个角的小模型</p>
     </>
   );
 }

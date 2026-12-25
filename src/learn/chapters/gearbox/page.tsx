@@ -45,7 +45,7 @@ export default function Gearbox() {
         <Experiment id="shift" code={SHIFT} ask={<>2 挡加速，准备换 3 挡。发动机拉到哪里再换，整段加速最快？</>} options={["功率最高的时候", "过了功率最高点，还没到红线", "一直拉到红线"]} right={1}
           task={<>拖动转速，找到换挡前后功率一样的地方。再算出这时的车速：2 挡到红线是 <V id="tip2" />。</>}
           why={<><p>在 <V id="n23" />换，落到 <V id="a23" />，两边功率一样，车速 <V id="v23" />。换早了，新的挡还没进入好用的一段；换晚了，旧的挡已经走出去了。</p><p>上面多出来的那条曲线，把每个挡都这样算了一遍：</p>
-            <table className="told"><caption>100 → 200 km/h，每个挡都拉到同一个转速才换</caption><thead><tr><th scope="col">拉到</th><th scope="col">比最好的多花</th></tr></thead><tbody>
+            <table className="values"><caption>100 → 200 km/h，每个挡都拉到同一个转速才换</caption><thead><tr><th scope="col">拉到</th><th scope="col">比最好的多花</th></tr></thead><tbody>
               <tr><th scope="row">6000 转</th><td><V id="s6000" /></td></tr><tr><th scope="row">功率最高的 <V id="peak" /></th><td><V id="sPeak" /></td></tr><tr><th scope="row">7000 转</th><td><V id="s7000" /></td></tr><tr><th scope="row">红线</th><td><V id="sRed" /></td></tr>
             </tbody></table>
             <p>错在早和错在晚都要付钱。记住这几个数的大小，等一下和调齿比换来的比一比。</p></>}>
@@ -84,7 +84,7 @@ export default function Gearbox() {
         <Step kind="define">动终传比 {m`\vif`}，六个挡一起变。实验室让它由一个数来定：默认的 6 挡转到红线时，车速正好是滑块上的“最高速度”{m`\vvs`}。在 <R eq="lock" /> 里代入红线的转速 {m`\vomr`}，解出来：</Step>
         <Eq id="final" />
         <p>由 <R eq="thrust" />，{m`\vif`} 和 {m`\vik`} 总是乘在一起。所以六条曲线一起沿着双曲线滑：定高一成，全部右移一成，矮一成。<strong>缺口换了地方，深浅和个数都没变</strong>，所以加速的时间应该几乎不动。</p>
-        <table className="told"><caption>实验室的完整计算，只动“最高速度”</caption><thead><tr><th scope="col">最高速度</th><th scope="col">真的最高车速</th><th scope="col">100 → 200 km/h</th></tr></thead><tbody>
+        <table className="values"><caption>实验室的完整计算，只动“最高速度”</caption><thead><tr><th scope="col">最高速度</th><th scope="col">真的最高车速</th><th scope="col">100 → 200 km/h</th></tr></thead><tbody>
           <tr><th scope="row">220</th><td><V id="t220" /></td><td><V id="a220" /></td></tr><tr><th scope="row">250</th><td><V id="t250" /></td><td><V id="a250" /></td></tr><tr><th scope="row">290（默认）</th><td><V id="t290" /></td><td><V id="a290" /></td></tr><tr><th scope="row">340</th><td><V id="t340" /></td><td><V id="a340" /></td></tr>
         </tbody></table>
         <p>最后一列果然不动。中间一列分成两段：定得低，车撞上红线，滑块写多少就是多少；定得高，车先被空气拦住，再往上加几乎没有用。</p>
@@ -98,7 +98,7 @@ export default function Gearbox() {
           <Final />
         </Experiment>
         <p>直道长短不同，末端的车速不同，答案跟着变。变的规律很简单：</p>
-        <table className="told"><caption>从中速弯出来，<V id="exit" /> 起踩到底</caption><thead><tr><th scope="col">直道</th><th scope="col">末端 km/h</th><th scope="col">最低可以定到</th><th scope="col">末端 × 1.1</th></tr></thead><tbody>
+        <table className="values"><caption>从中速弯出来，<V id="exit" /> 起踩到底</caption><thead><tr><th scope="col">直道</th><th scope="col">末端 km/h</th><th scope="col">最低可以定到</th><th scope="col">末端 × 1.1</th></tr></thead><tbody>
           <tr><th scope="row">500 m</th><td><V id="end5" /></td><td><V id="low5" /></td><td><V id="rule5" /></td></tr><tr><th scope="row">1000 m</th><td><V id="end10" /></td><td><V id="low10" /></td><td><V id="rule10" /></td></tr><tr><th scope="row">1500 m</th><td><V id="end15" /></td><td><V id="low15" /></td><td><V id="rule15" /></td></tr>
         </tbody></table>
         <p><strong>“最高速度”定成直道末端车速的 1.1 倍</strong>，三种直道都比“最低可以”高一点或正好，亏得都在百分之几秒以内。1.1 从哪里来？那样末端的转速是红线除以 1.1，约 <V id="ruleRev" />：刚走到该换挡的地方，路就到头了，最后一段正好骑在功率最高点两侧。</p>
@@ -123,7 +123,7 @@ export default function Gearbox() {
         <Step kind="approx">动力断开 {m`\vta`} 秒，车就白白滑 {m`\vta`} 秒。另外，发动机自己转着也有动能 {m`\tfrac12\vJe\vom^2`}，换挡时它要从 {m`\vomA`} 掉到 {m`\vomB`}，假设差的这一份全在箱子里磨成热，下一个挡里又要用功率重新转上去：</Step>
         <Eq id="toll" />
         <p>赛车的换挡大约 <a href="https://luxe.outlookindia.com/tech-auto/auto/sequential-gearboxes-explained-why-theyre-essential-in-modern-racing">30 到 50 毫秒</a>，这里取 {m`\vta`} 是 0.05 秒；{m`\vJe`} 没有找到这台发动机的数，假设 0.15 kg·m²。2 挡换 3 挡，一次约 <V id="toll" />。1 挡和 6 挡不动，中间按车速差一样分：</p>
-        <table className="told"><caption>75 → 250 km/h，和六个挡比，差几秒</caption><thead><tr><th scope="col">几个挡</th><th scope="col">换挡不花时间</th><th scope="col">算上停顿和惯量</th></tr></thead><tbody>
+        <table className="values"><caption>75 → 250 km/h，和六个挡比，差几秒</caption><thead><tr><th scope="col">几个挡</th><th scope="col">换挡不花时间</th><th scope="col">算上停顿和惯量</th></tr></thead><tbody>
           <tr><th scope="row">3 个</th><td><V id="g3" /></td><td><V id="r3" /></td></tr><tr><th scope="row">4 个</th><td><V id="g4" /></td><td><V id="r4" /></td></tr><tr><th scope="row">5 个</th><td><V id="g5" /></td><td><V id="r5" /></td></tr><tr><th scope="row">8 个</th><td><V id="g8" /></td><td><V id="r8" /></td></tr><tr><th scope="row">12 个</th><td><V id="g12" /></td><td><V id="r12" /></td></tr>
         </tbody></table>
         <p>三个太少，缺口太深；十二个太多，时间全花在换挡上。五到七个几乎一样，正好以六个最快，这一点要当成巧合：停顿换成 0.1 秒，最快的就是五个。何况每多一对齿轮，箱子就更长、更重。可靠的是前半句：<strong>步子小到一成多以后，再加挡就不值了</strong>。</p>
@@ -133,14 +133,14 @@ export default function Gearbox() {
         <p>很多人觉得“最高速度”定低，车明显更冲。实验室却说时间没变。两边可能都没错。</p>
         <p>同样挂着 2 挡、车速 90 km/h，定在 340 时加速是 <V id="feelLong" />，定在 220 时是 <V id="feelShort" />。这一下推背是真的。可是这个车速下，长的那套本来就不该挂 2 挡；换回 1 挡，加速是 <V id="feelBack" />，差不多追平了。<strong>看同一个挡，短的赢；看同一个车速，谁也没赢。</strong>计时看的是后一种。</p>
         <p>那么算上真车换挡的损失，结论会变吗？</p>
-        <table className="told"><caption>100 → 200 km/h，这一章的小模型加上停顿和发动机的惯量</caption><thead><tr><th scope="col">最高速度</th><th scope="col">要几秒</th></tr></thead><tbody>
+        <table className="values"><caption>100 → 200 km/h，这一章的小模型加上停顿和发动机的惯量</caption><thead><tr><th scope="col">最高速度</th><th scope="col">要几秒</th></tr></thead><tbody>
           <tr><th scope="row">220</th><td><V id="real220" /></td></tr><tr><th scope="row">250</th><td><V id="real250" /></td></tr><tr><th scope="row">290</th><td><V id="real290" /></td></tr><tr><th scope="row">340</th><td><V id="real340" /></td></tr>
         </tbody></table>
         <p>每一行都慢了，默认的慢 <V id="tollAll" />，其中停顿占 <V id="tollPause" />。所以实验室的加速时间整体偏快。但各行之间还是只差百分之几秒，也没有“越低越快”的规律：这一段里都要换三四次挡，谁碰巧多换一次，谁就多付一份。</p>
         <p>惯量还可以换一种说法：挂着某个挡，车就像重了 {m`\vJe(\vik\vif/\vrw)^2`} 公斤，1 挡 <V id="heavy1" />，6 挡 <V id="heavy6" />。它最多吃掉 1 挡的一小部分力气，而 1 挡的力气本来就用不完。</p>
         <p>游戏里换挡停多久、有没有算惯量，GT7 没有公布，我们也没有在游戏里量过。如果你在同一段直道上计时，发现定低了真的更快，而且差得比上面大，那就是游戏里还有我们没算到的东西。</p>
         <p><strong>1 挡是另一回事。</strong><P id="power" />算过，直着开，<V id="power/edge0" /> 以下是后轮在限制，发动机给多了也接不住。所以 1 挡的齿比不是在挑功率，只要让推力刚好顶到后轮的 <V id="power/hook" /> 附近就够。实验室里从 50 加到 100 km/h：</p>
-        <table className="told"><thead><tr><th scope="col">1 挡齿比</th><th scope="col">50 → 100 km/h</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">1 挡齿比</th><th scope="col">50 → 100 km/h</th></tr></thead><tbody>
           <tr><th scope="row">2.60，最长</th><td><V id="first26" /></td></tr><tr><th scope="row">2.90</th><td><V id="first29" /></td></tr><tr><th scope="row">3.15，默认</th><td><V id="first315" /></td></tr><tr><th scope="row">3.70，最短</th><td><V id="first37" /></td></tr>
         </tbody></table>
         <p>太长，推力够不着后轮的上限；太短，早早就要换 2 挡。50 km/h 时默认的 1 挡已经让发动机转到 <V id="from50" />。再慢，比如原地起步，发动机会被拖到转不动，要靠<strong>离合器</strong>，一片能打滑的摩擦片，把它和车轮隔开。实验室假设发动机至少有 2000 转，只影响大约 27 km/h 以下，所以起步的好坏不要用它来比。</p>

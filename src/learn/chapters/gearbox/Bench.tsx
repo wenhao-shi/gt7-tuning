@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { C, M, merge, once, rod, box, lathe } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
-import type { P3 } from "../../three/camera.ts";
+import { Label } from "../../three/Label.tsx";
 import { Scene } from "../../three/Scene.tsx";
 import { APART, AXLE, BEVEL, bigOf, callout, CROWN, ENGINE, LOW, PAIRS, PER_N, route, shiftOf, UP, viewOf, WALL, WHEEL_R, WHEEL_X } from "./bench.ts";
 import { RW, TEETH } from "./model.ts";
@@ -46,14 +46,6 @@ const paint = once(() => ({
   path: new THREE.MeshBasicMaterial({ color: C.text, depthTest: false, transparent: true }), trail: new THREE.MeshBasicMaterial({ color: "#C9D3E6", depthTest: false, transparent: true, opacity: 0.4 }),
 }));
 const dart = once(() => new THREE.ConeGeometry(0.0052, 0.014, 14)), DARTS = 14;
-
-/** 跟着三维位置走的一个名字，是网页文字 */
-function Label({ at, children }: { at: P3; children: string }) {
-  const { gl, camera, size } = useThree(), el = useRef<HTMLSpanElement | null>(null), p = useMemo(() => new THREE.Vector3(), []);
-  useEffect(() => { const span = document.createElement("span"); span.className = "tag3d"; span.textContent = children; gl.domElement.parentElement!.append(span); el.current = span; return () => span.remove(); }, [gl, children]);
-  useFrame(() => { if (!el.current) return; p.set(...at).project(camera); el.current.style.translate = `calc(${((p.x + 1) / 2) * size.width}px - 50%) calc(${((1 - p.y) / 2) * size.height}px - 50%)`; });
-  return null;
-}
 
 function One({ v, gear, rpm, push, tall }: { v: number; gear: number; rpm: number; push: number; tall: boolean }) {
   const invalidate = useThree((s) => s.invalidate), until = useRef(0), m = M(), p = paint(), k = gear - 1, all = gears(), big = bigOf(tall), pair = PAIRS[k]!;

@@ -13,8 +13,8 @@ import { alone, answer, ride } from "./ride.ts";
 
 checkChapter("damper", {
   said: {
-    mu: "45 kg", kt: "340 N/mm", bump: "45%", rebound: "90%", stock: "45/90", flip: "90/45", more: "30/105", slowRoad: "100 km/h", fastRoad: "180 km/h", tap: "35 下",
-    ms: "301 kg", kw: "164 N/mm", own: "3.72 Hz", stuck: "3.1 mm", face: "13.2 cm²", knee: "40 mm/s", kneeForce: "478 N", hole: "1.5 mm", pipe: "6 cm", times: "21 倍", fitWorst: "10%", heat: "91 W",
+    mu: "45 kg", kt: "340 N/mm", bump: "45%", rebound: "90%", stock: "45/90", flip: "90/45", more: "30/105", slowRoad: "100 km/h", tap: "35 下",
+    ms: "301 kg", kw: "164 N/mm", own: "3.72 Hz", stuck: "3.1 mm", face: "13.2 cm²", knee: "40 mm/s", kneeForce: "478 N", hole: "1.5 mm", pipe: "6 cm", times: "21 倍", fitWorst: "10%",
     i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", atHundred: "203 ms",
     slow: "3.03 Hz", fast: "17.0 Hz", slowR: "2.33 Hz", fastR: "15.6 Hz", slowNear: "3.05 Hz", fastNear: "16.8 Hz", give: "0.67", wheelC: "9524 N·s/m", wheelAt: "68%",
     promise: "0.68", body: "0.33", bodyR: "0.50", top: "0.34", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz",

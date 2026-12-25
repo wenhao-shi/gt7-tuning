@@ -85,7 +85,7 @@ export default function Ballast() {
         <Experiment id="move" code={MOVE} ask="同样 100 kg，从最后推到最前。前轴压得更重了，它会……" options={["更不容易先滑，压得重抓地就多", "更容易先滑", "不变，要的和给的一起变多"]} right={1}
           task={<>钢板放在<R fig="low" /> 算出的高度 <V id="even" />。看看两个秤怎么变，再用 <R eq="shift" /> 算：从最后推到最前（一共挪 2.4 m，轴距 2.63 m），平衡变几个百分点？放在正中时 {m`\vmof = ${q("eF")}`}，{m`\vmor = ${q("eR")}`}，{m`\vnl = ${q("nMid")}`}；{m`\vb = ${q("b")}\times10^{-5}`}。</>}
           why={<><p>前轴压重了，变差；后轴减轻了，变好。两份都让前轴更容易先滑，手算合起来 <V id="hand" /> 点。其中 <V id="aftHalf" /> 点来自后轴：前轴的内侧轮已经很轻，按 <R eq="slope" />，再压重一点，它也变差不了多少。</p><p>小模型不做近似，算出来稍小一点。把它和完整计算放在一起：</p>
-            <table className="told"><caption>100 kg 从最后推到最前，平衡变几个百分点</caption><thead><tr><th scope="col">弯</th><th scope="col">小模型</th><th scope="col">完整计算</th></tr></thead><tbody>
+            <table className="values"><caption>100 kg 从最后推到最前，平衡变几个百分点</caption><thead><tr><th scope="col">弯</th><th scope="col">小模型</th><th scope="col">完整计算</th></tr></thead><tbody>
               <tr><th scope="row">慢弯</th><td><V id="smallBy" /></td><td><V id="fullSlow" /></td></tr>
               <tr><th scope="row">中速弯</th><td><V id="smallBy" /></td><td><V id="fullMid" /></td></tr>
               <tr><th scope="row">快弯</th><td><V id="smallBy" /></td><td><V id="fullFast" /></td></tr>
@@ -97,7 +97,7 @@ export default function Ballast() {
 
       <Sec title="不跟着重量走的力">
         <p>把完整计算多算的几件事分成三组，一组一组打开，看“从最后推到最前”的作用每次变多少：</p>
-        <Figure id="rest" note="100 kg 从最后推到最前，平衡变几个百分点，往右是前轴更容易先滑。第一条是小模型，往下每条是多算一组事，最后一条是合起来的结果。打开的次序不同，每一条的长短会变，头尾不变。"><Rest /></Figure>
+        <Figure id="rest" note="100 kg 从最后推到最前，平衡变几个百分点，往右是前轴更容易先滑。第一条是小模型，往下每条是多算一组事，尖头指着平衡往哪边挪，最后一条是合起来的结果。打开的次序不同，每一条的长短会变，头尾不变。"><Rest /></Figure>
         <p>在中速弯，轮胎的那份作用是真的，但是几乎被后轮推车抵消光了，最后剩下的差不多全是下压力。推车和下压力这两组有同一个道理：侧向力的需求跟着重量走，<strong>空气和发动机给的力不跟</strong>。</p>
         <Step kind="approx">先看帮忙的。空气往一根轴上压 {m`\vDa`}，它只管压，不带来要拐弯的质量。暂时把摩擦系数当成不变，用满时 {m`\vnl\vW = \vmu(\vW+\vDa)`}：</Step>
         <Eq id="help" />
@@ -111,7 +111,7 @@ export default function Ballast() {
           <li>有一份固定的帮忙（下压力）：重的一头先滑，弯越快越明显；</li>
           <li>有一份固定的活（推车、刹车）：轻的一头先滑。</li>
         </ul>
-        <table className="told"><caption>后两条在三个弯里各有多大：100 kg 从最后推到最前，平衡变几个百分点。打开的次序和<R fig="rest" /> 一样</caption><thead><tr><th scope="col">弯</th><th scope="col">活：推车和差速器</th><th scope="col">帮忙：下压力</th></tr></thead><tbody>
+        <table className="values"><caption>后两条在三个弯里各有多大：100 kg 从最后推到最前，平衡变几个百分点。打开的次序和<R fig="rest" /> 一样</caption><thead><tr><th scope="col">弯</th><th scope="col">活：推车和差速器</th><th scope="col">帮忙：下压力</th></tr></thead><tbody>
           <tr><th scope="row">慢弯</th><td><V id="choreSlow" /></td><td><V id="airSlow" /></td></tr>
           <tr><th scope="row">中速弯</th><td><V id="choreMid" /></td><td><V id="airMid" /></td></tr>
           <tr><th scope="row">快弯</th><td><V id="choreFast" /></td><td><V id="airFast" /></td></tr>
@@ -128,7 +128,7 @@ export default function Ballast() {
         <Step kind="derive">再装上配重。重心先朝它挪了 {m`\vdx`}，原来的车现在绕着自己重心外面 {m`\vdx`} 的地方转，要多 {m`\vm\vdx^2`}；钢板离新的重心 {m`\vxb-\vdx`}，自己是 {m`\vmb(\vxb-\vdx)^2`}。代入 <R eq="place" />，{m`\vxb-\vdx = \vm\vxb/(\vm+\vmb)`}：</Step>
         {d`\vm\,\frac{\vmb^2\vxb^2}{(\vm+\vmb)^2}+\vmb\,\frac{\vm^2\vxb^2}{(\vm+\vmb)^2} \qquad= \frac{\vm\,\vmb}{\vm+\vmb}\,\vxb^2`}
         <Eq id="parallel" />
-        <Figure id="lumps" note="左：两团质量，重量和两根轴一样，重心也在同一处。右：装上配重以后，原来的车和配重都绕新的重心转。"><Lumps /></Figure>
+        <Figure id="lumps" note="先把整车换成两团质量，重量和两根轴一样，重心也在同一处。装上配重以后，原来的车和配重都绕新的重心转。"><Lumps /></Figure>
         <Checks>
           <li>单位：{m`\mathrm{kg\cdot m^2}`}。{m`\vxb=0`} 时一点不加：<strong>放在重心正下方的公斤，车头感觉不到。</strong></li>
           <li>{m`\vmb`} 远小于 {m`\vm`} 时就是 {m`\vmb\vxb^2`}，和一个小球绕固定轴转一样。</li>
@@ -140,7 +140,7 @@ export default function Ballast() {
         <Step kind="approx">占多大？车头转动的快慢是 {m`\vv/\vR`}。从直行到方向打到底，车走了 {m`\vst`}，花了 {m`\vst/\vv`} 秒，所以平均 {m`\vdom \approx \vv^2/(\vR\vst) = \vn\vg/\vst`}。前轴平时要出 {m`\vFf = \vn\vm\vg\,\vlr/\vL`}。相除，把<R eq="lumps" /> 代进去，车速、质量、{m`\vlr`} 全部约掉：</Step>
         <Eq id="ratio" />
         <p>只剩两个长度的比：<strong>重心到前轴有多远，比方向打到底要走多远。</strong>中速弯要走 39 m 才打到底，前轴平均多出 <V id="rMid" />。后轴同样少 {m`\vkap\vlr/\vst`}，所以平衡一共挪 {m`\vkap\vL/\vst`} 左右。拿它和完整计算比，那边是单独关掉这一项，看入弯的平衡差多少：</p>
-        <table className="told"><caption>为了让车头转起来，入弯的平衡往转向不足挪几个百分点</caption><thead><tr><th scope="col">弯</th><th scope="col">式子</th><th scope="col">完整计算</th></tr></thead><tbody>
+        <table className="values"><caption>为了让车头转起来，入弯的平衡往转向不足挪几个百分点</caption><thead><tr><th scope="col">弯</th><th scope="col">式子</th><th scope="col">完整计算</th></tr></thead><tbody>
           <tr><th scope="row">慢弯</th><td><V id="bSlow" /></td><td><V id="ySlow" /></td></tr>
           <tr><th scope="row">中速弯</th><td><V id="bMid" /></td><td><V id="yMid" /></td></tr>
           <tr><th scope="row">快弯</th><td><V id="bFast" /></td><td><V id="yFast" /></td></tr>
@@ -156,7 +156,7 @@ export default function Ballast() {
 
       <Sec title="入弯为什么会反过来">
         <p>去看实验室的转向特性表：</p>
-        <table className="told"><caption>中速弯的平衡，带 100 kg，正数是转向不足</caption><thead><tr><th scope="col">配重放在</th><th scope="col">弯中</th><th scope="col">入弯</th></tr></thead><tbody>
+        <table className="values"><caption>中速弯的平衡，带 100 kg，正数是转向不足</caption><thead><tr><th scope="col">配重放在</th><th scope="col">弯中</th><th scope="col">入弯</th></tr></thead><tbody>
           <tr><th scope="row">最前</th><td><V id="foreMid" /></td><td><V id="foreIn" /></td></tr>
           <tr><th scope="row">最后</th><td><V id="aftMid" /></td><td><V id="aftIn" /></td></tr>
         </tbody></table>
@@ -185,9 +185,9 @@ export default function Ballast() {
         <p>每辆车能加多少、能推多远不同，2026 年 10 月的 1.72 版以后还可能受限。实验室里推到头离轴距正中 <V id="reach" />，是假设；真的更远，前后挪的作用按比例变大，横摆惯量按平方变大。GT7 比赛常按性能分（PP）限制，加配重怎么改变性能分，这里没有核对，以游戏里显示的为准。</p>
       </Sec>
 
-      <Sec title="还欠什么">
-        <p>这一页留下一条以后都能用的规矩。改了一根轴的重量，不要问“它压得更重了，会怎样”，要问<strong>“哪些力没有跟着重量一起变”</strong>。帮忙的没跟上，重的一头吃亏；活没跟着减，轻的一头吃亏。</p>
-        <p>没算的有两件。一是装配重以后弹簧也被多压下去一点，车身变低，下压力会跟着变，实验室没有算，默认重新调回了原来的高度。二是入弯这一段，这里只比了某一刻要多大的力。车头从不转到转，中间到底怎么过去，花多少时间，要把 {m`\vIz`} 真正放进随时间变化的方程里，<P id="transient" />再算。</p>
+      <Sec title="带走一条规则">
+        <p>改了一根轴的重量，不要问“它压得更重了，会怎样”，要问<strong>“哪些力没有跟着重量一起变”</strong>。帮忙的没跟上，重的一头吃亏；活没跟着减，轻的一头吃亏。</p>
+        <p><strong>还欠着的。</strong>没算的有两件。一是装配重以后弹簧也被多压下去一点，车身变低，下压力会跟着变，实验室没有算，默认重新调回了原来的高度。二是入弯这一段，这里只比了某一刻要多大的力。车头从不转到转，中间到底怎么过去，花多少时间，要把 {m`\vIz`} 真正放进随时间变化的方程里，<P id="transient" />再算。</p>
       </Sec>
     </>
   );

@@ -164,9 +164,10 @@ const CLAIMS: Claim[] = [
 
   // 变速箱
   text("gears", "change", "直道更早到顶；调高，最高车速多一点。加速几乎不变", () => ({ "调低": m({ "gear.top": 230 }, "topSpeed") < 235, "调高": m({ "gear.top": 340 }, "topSpeed") > m({}, "topSpeed") + 3, "加速": [230, 340].every((v) => ACCEL.every((a) => Math.abs(times({ "gear.top": v }, a) - 1) < 0.02)) })),
-  text("gears", "change", "单独调一个挡，加速最多差百分之三左右，默认的齿比已经接近最快", () => {
+  text("gears", "change", "单独调一个挡，到 200 km/h 为止的加速最多差百分之三左右；6 挡调到最长，200 到 240 km/h 会慢百分之七左右。默认的齿比已经接近最快", () => {
     const x = ITEMS.gears.controls.filter((c) => c.key !== "gear.top").flatMap((c) => [c.min, c.max]).flatMap((v, i) => ACCEL.map((a) => times({ [`gear.${(i >> 1) + 1}`]: v }, a)));
-    return { "最慢": Math.max(...x) > 1.02 && Math.max(...x) < 1.04, "最快": Math.min(...x) > 0.985 };
+    const high = (b: B) => car(b).straight.time(200 / 3.6, 240 / 3.6), late = high({ "gear.6": ITEMS.gears.controls.find((c) => c.key === "gear.6")!.min }) / high({});
+    return { "最慢": Math.max(...x) > 1.02 && Math.max(...x) < 1.04, "最快": Math.min(...x) > 0.985, "6 挡最长，200 到 240": late > 1.06 && late < 1.08 };
   }),
   text("gears", "cost", "加速也不会变好", () => ({ "加速": ACCEL.every((a) => times({ "gear.top": 340 }, a) >= 0.998) })),
   text("gears", "cost", "最高挡用不满", () => ({ "没到 340": m({ "gear.top": 340 }, "topSpeed") < 300 })),
