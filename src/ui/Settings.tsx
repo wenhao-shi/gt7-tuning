@@ -1,50 +1,89 @@
+import { useState } from "react";
 import type { Axle } from "../engine/index.ts";
-import { DEFAULT_SETUP, ITEMS, MEASURES, type Control, type MeasureId, type SetupKey, type TuningItem } from "../library/index.ts";
+import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type MeasureId, type SetupKey, type TuningItem } from "../library/index.ts";
 import { measure, type Solved } from "../assembly/index.ts";
 import { Glass } from "./Glass.tsx";
 import { useLab } from "./lab.ts";
+import { link } from "./share.ts";
+import { bumpLine, cornerLine, num, sourceLine } from "./words.ts";
 
-const read = (x: Solved, id: MeasureId) => measure(x, id).toFixed(MEASURES[id].digits);
+const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digits);
 
-/** 一个滑块。大字是 GT7 的单位，小字是真实的量 */
+/** 一句话结论。读的是表里选中的那一格；播放和拖动时没有选中的格子，就说这个弯的弯中 */
+function Result() {
+  const { setup, base, now, item, mode, corner, bump, phase = "mid" } = useLab(), source = sourceLine(item, setup);
+  const worst = (x: Solved) => { const { variation: v } = x.bump(bump); return Math.max(v[1], v[3]) * 100; };
+  const line = sameSetup(now.setup, DEFAULT_SETUP) ? "拖动滑块，看车怎么变"
+    : mode === "bump" ? bumpLine(BUMPS[bump].name, worst(base), worst(now))
+    : cornerLine(`${CORNERS[corner].name}${PHASE[phase]}`, base.table[corner].cells[phase], now.table[corner].cells[phase]);
+  return <div className="result" role="status"><h2>{line}</h2>{source && <p>{source}</p>}</div>;
+}
+
+/** 一个滑块。大字是 GT7 的单位，小字是真实的量。蓝色竖线是原始的位置，红色一段是改了多少 */
 function Slider({ c }: { c: Control }) {
-  const { setup, base, now, change } = useLab(), value = setup[c.key];
-  const own = (v: number) => `${c.format(v)}${c.unit && ` ${c.unit}`}`;
-  const [from, to, unit] = c.lead ? [read(base, c.lead), read(now, c.lead), MEASURES[c.lead].unit] : [c.format(DEFAULT_SETUP[c.key]), c.format(value), c.unit];
-  const small = c.lead ? own(value) : c.real && `${read(now, c.real)} ${MEASURES[c.real].unit}`;
+  const { setup, base, now, change } = useLab(), value = setup[c.key], from = DEFAULT_SETUP[c.key];
+  const at = (v: number) => (v - c.min) / (c.max - c.min), unit = c.lead ? MEASURES[c.lead].unit : c.unit;
+  const [was, is] = c.lead ? [read(base, c.lead), read(now, c.lead)] : [c.format(from), c.format(value)];
+  const small = c.lead ? `${c.format(value)} ${c.unit}` : c.real && `${read(now, c.real)} ${MEASURES[c.real].unit}`;
   return (
     <label className="slider">
-      <span className="flex items-baseline gap-2">
-        <span className="flex-1">{c.name}</span>
-        <s><span className="sr-only">原始 </span>{from}</s>
-        <b><span className="sr-only">改后 </span>{to}</b><em>{unit}</em>
+      <span className="read">
+        <span>{c.name}{small && <em>{small}</em>}</span>
+        <s><span className="sr-only">原始 </span>{was}</s><b><span className="sr-only">改后 </span>{is}</b><em>{unit}</em>
       </span>
-      <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-valuetext={`${to} ${unit}`} onChange={(e) => change({ [c.key]: e.target.valueAsNumber })} />
-      {small && <em>{small}</em>}
+      <span className="track" style={{ "--from": at(from), "--low": Math.min(at(from), at(value)), "--moved": Math.abs(at(value) - at(from)) } as React.CSSProperties}>
+        <i className="moved" /><i className="origin" />
+        <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-valuetext={`${is} ${unit}`} onChange={(e) => change({ [c.key]: e.target.valueAsNumber })} />
+      </span>
     </label>
   );
 }
 
+function Share() {
+  const [said, say] = useState("");
+  const copy = () => navigator.clipboard.writeText(link()).then(() => say("已复制"), () => say("没有复制成功，请直接复制地址栏"));
+  return <><button className="pill" onClick={copy}>复制链接</button><span role="status" className="dim">{said}</span></>;
+}
+
+/** 左边：结论、滑块、预设、派生的数字和讲解 */
 export function Settings() {
-  const { setup, item, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item];
-  const chosen = (b: object) => Object.entries(b).every(([k, v]) => setup[k as SetupKey] === v);
+  const { setup, base, now, item, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
+  const chosen = info.presets.find((p) => Object.entries(p.b).every(([k, v]) => setup[k as SetupKey] === v)), untouched = sameSetup(setup, DEFAULT_SETUP);
+  const own = info.controls.every((c) => setup[c.key] === DEFAULT_SETUP[c.key]);
   return (
-    <Glass className="settings" aria-label={info.name}>
-      {info.controls.map((c) => <Slider key={c.key} c={c} />)}
-      <div className="flex flex-wrap gap-2">
-        {info.presets.map((p) => <button key={p.name} className="pill" aria-pressed={chosen(p.b)} title={p.lesson} onClick={() => change(p.b)}>{p.name}</button>)}
-      </div>
-      {info.part && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="单件试验台">
-          {([["f", "前试验台"], ["r", "后试验台"]] as [Axle, string][]).map(([axle, name]) => (
-            <button key={axle} className="pill" aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}</button>
-          ))}
+    <div className="left">
+      <Result />
+      <Glass className="settings" aria-label={info.name}>
+        {info.controls.map((c) => <Slider key={c.key} c={c} />)}
+        <div className="presets" role="group" aria-label="预设">
+          {info.presets.map((p) => <button key={p.name} className="pill filled" aria-pressed={p === chosen} onClick={() => change(p.b)}>{p.name}</button>)}
         </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <button className="pill" onClick={() => reset(item)}>重置这一项</button>
-        <button className="pill" onClick={() => reset()}>全部重置</button>
-      </div>
-    </Glass>
+        {chosen && <p>{chosen.lesson}</p>}
+        <div className="row">
+          <button className="pill" aria-disabled={own} onClick={() => reset(item)}>重置这一项</button>
+          <button className="pill" aria-disabled={untouched} onClick={() => reset()}>全部重置</button>
+        </div>
+        {info.part && (
+          <div className="row" role="group" aria-label="单件试验台">
+            {([["f", "前"], ["r", "后"]] as [Axle, string][]).map(([axle, name]) => (
+              <button key={axle} className="pill filled" aria-pressed={bench === axle} onClick={() => set({ bench: bench === axle ? undefined : axle })}>{name}试验台</button>
+            ))}
+          </div>
+        )}
+        {info.measures.length > 0 && (
+          <dl className="measures">
+            {info.measures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
+          </dl>
+        )}
+        <p>{text.change}</p>
+        <details className="explain">
+          <summary>为什么、代价、怎么调</summary>
+          <dl>
+            {([["为什么", text.why], ["代价", text.cost], ["怎么调", text.turn], ["和 GT7 不同", text.game]] as const).map(([name, what]) => what && <div key={name}><dt>{name}</dt><dd>{what}</dd></div>)}
+          </dl>
+        </details>
+        <div className="row"><Share /></div>
+      </Glass>
+    </div>
   );
 }

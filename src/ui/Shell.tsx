@@ -33,8 +33,10 @@ function useFree() {
 export function Shell() {
   const item = useLab((s) => s.item), bench = useLab((s) => s.bench), { stage, free } = useFree();
   useEffect(start, []);
+  // 弹出的菜单和窗口自己会处理 Esc
+  const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === "Escape" && bench && !document.querySelector(":popover-open, dialog[open]")) useLab.getState().set({ bench: undefined }); };
   return (
-    <main className="shell" data-bench={bench}>
+    <main className="shell" data-bench={bench} onKeyDown={onKeyDown}>
       <title>{`${ITEMS[item].name} | Tuning Lab`}</title>
       <div ref={stage} className="stage"><Stage /></div>
       <header className="top">

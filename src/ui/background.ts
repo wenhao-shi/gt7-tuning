@@ -33,5 +33,7 @@ export function line<K extends keyof Jobs>(kind: K) {
     },
     /** 还没回来的都不要了 */
     drop() { active = next = undefined; },
+    /** 不再用了，把线程关掉。以后再 ask 会重新打开 */
+    close() { worker?.terminate(); worker = active = next = undefined; busy = false; },
   };
 }
