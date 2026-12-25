@@ -16,7 +16,7 @@ const solid = stroke(0.022), dashed = stroke(0.022, 9), thin = stroke(0.01);
 
 /** 车头前、车尾后各一根横杆，高度就是底板离地的高度 */
 export const BAR_Z: Record<Axle, number> = { f: -2.62, r: 2.5 };
-const BAR_X = 0.95;
+export const BAR_X = 0.95;
 function Height({ axle }: { axle: Axle }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
