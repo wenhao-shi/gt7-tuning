@@ -1,26 +1,28 @@
 import { describe, expect, test } from "bun:test";
-import { assess, tyresOf } from "../../../engine/index.ts";
+import { tyresOf } from "../../../engine/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
 import { limits, plain, balance } from "../../model/car.ts";
-import { G, REF, WHEELBASE } from "../../model/reference.ts";
-import { checkChapter } from "../../testing.tsx";
-import { EVERY } from "../arb/index.ts";
+import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
+import { axleGrip, slipUse } from "../../model/tyre.ts";
+import { checkChapter, render } from "../../testing.tsx";
+import { barK, EVERY, STOCK } from "../arb/index.ts";
 import { ARM, LUMP, YAW } from "../ballast/index.ts";
-import { eigen } from "../damper/index.ts";
+import { eigen, rollDamping } from "../damper/index.ts";
 import { left } from "./checks.ts";
-import { drive, ninety, reachIn, when } from "./drive.ts";
-import { edgeWith, pushOnly } from "./lab.ts";
-import { after, CALM, critical, grips, lag, matrix, need, roots, smallEdge, speedAt, step, topOf } from "./model.ts";
+import { drive, ninety, reachIn, ROLL, springRoll, when } from "./drive.ts";
+import { edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
+import { after, CALM, critical, grips, joint, lag, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf } from "./model.ts";
 import { flick, HARD, LIMP } from "./numbers.ts";
 
 checkChapter("transient", {
-  said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "2.6", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.4 秒", double98: "0.26 秒", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
-  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "从 100 加到", "0.51", "0.46", "55 m", "130 m", "20 m", "1.25 g", "1.30 g", "1.385 g", "1 个 g", "0.3 秒", "42 种", "+1.5%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "5%"],
+  said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.38 秒", double98: "0.25 秒", wait: "2.3 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
+  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "从 100 加到", "0.51", "0.46", "55 m", "130 m", "20 m", "1.25 g", "1.30 g", "1.385 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "5%"],
   done: { transient: { speed: 200, lam: 0.46, n: 1.3, share: 0.515, radius: 130 } },
 });
 
 const V = 100 / 3.6, rad = Math.PI / 180, lams = Array.from({ length: 21 }, (_, i) => 0.4 + i * 0.01);
+const det = ([[a, b], [c, d]]: number[][]) => a! * d! - b! * c!, near = (a: number, b: number, part: number) => expect(Math.abs(a / b - 1)).toBeLessThan(part);
 const at = (lam: number, n: number) => grips((x) => need(lam, x), n), first = (A: number[][]) => roots(A)[0].re;
 
 describe("瞬态：方程", () => {
@@ -33,42 +35,81 @@ describe("瞬态：方程", () => {
   });
   test("特征值的和、积，和直接解矩阵一样；κ 只把积放大缩小，不改正负", () => {
     for (const lam of lams) for (const n of [0.3, 0.9, 1.2, 1.3]) for (const v of [10, 27, 60]) {
-      const c = at(lam, n), A = matrix(c, v), [a, b] = roots(A), known = eigen(A), product = a.im ? a.re ** 2 + a.im ** 2 : a.re * b.re;
-      expect(a.re + b.re).toBeCloseTo(-(c.f + c.r) / v, 6); expect(product).toBeCloseTo((c.f * c.r) / v ** 2 + (c.r - c.f) / WHEELBASE, 5);
+      const c = at(lam, n), J = stiff(lam, n), A = matrix(J, v), [a, b] = roots(A), known = eigen(A), product = a.im ? a.re ** 2 + a.im ** 2 : a.re * b.re;
+      expect(J[0]![0]! + J[1]![1]!).toBeGreaterThan(0); expect(det(J)).toBeGreaterThan(0);
+      expect(a.re + b.re).toBeCloseTo(-(J[0]![0]! + J[1]![1]!) / v, 6); near(product, det(J) * (1 / v ** 2 + (1 / c.f - 1 / c.r) / WHEELBASE), 1e-3);
       expect(Math.max(...known.map((s) => s.re))).toBeCloseTo(a.re, 3);
-      for (const k of [0.82, LUMP, 1.12]) { const [[p, q], [r, s]] = matrix(c, v, k) as [[number, number], [number, number]]; expect(p * s - q * r).toBeCloseTo(product / k, 5); }
+      for (const k of [0.82, LUMP, 1.12]) { const [[p, q], [r, s]] = matrix(J, v, k) as [[number, number], [number, number]]; expect(p * s - q * r).toBeCloseTo(product / k, 5); }
     }
+  });
+  test("两头共用一次载荷转移：把弯的式子一步一步按时间走，偏差长多快由 J 说了算，只用 c_f、c_r 会慢半成以上", () => {
+    // 不用切线：每一刻都解出此刻的载荷和两头的加速度，再走一小步
+    const W = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * (1 - REF.frontWeight) }, lam = 0.46, n0 = 1.25, still = need(lam, n0), kick = 1e-5;
+    for (const radius of [55, 130]) {
+      const v = speedAt(n0, radius), dt = 2e-4; let f = still.f + kick, r = still.r + kick, n = n0;
+      const pull = (a: "f" | "r", slip: number) => (axleGrip(TYRE, W[a], ((a === "f" ? lam : 1 - lam) * REF.mass * G * n * REF.cgHeight) / REF.track) * slipUse(TYRE, slip)) / W[a];
+      const wheel = (WHEELBASE * G * n0) / v ** 2 + still.f - still.r;
+      for (let i = 0; i < 3 / dt; i++) {
+        for (let k = 0; k < 12; k++) n = REF.frontWeight * pull("f", f) + (1 - REF.frontWeight) * pull("r", r);
+        const turn = (v * (wheel - f + r)) / WHEELBASE, [af, ar] = [G * pull("f", f), G * pull("r", r)]; f += (turn - af / v) * dt; r += (turn - ar / v) * dt;
+      }
+      const c = at(lam, n0), apart = matrix([[c.f, 0], [0, c.r]], v), real = (r - still.r) / kick;
+      near(left(lam, radius, 3), real, 0.01); if (radius === 130) { near(roots(matrix(stiff(lam, n0), v))[0].re, 0.557, 2e-3); expect(first(apart)).toBeLessThan(0.95 * 0.557); expect(after(apart, { f: 1, r: 1 }, 3).r).toBeLessThan(0.9 * real); }
+    }
+  });
+  test("J 的逆每一行加起来，就是 1/c_f 和 1/c_r：小模型每一种 λ，整车每一个弯", () => {
+    const same = (J: number[][], c: { f: number; r: number }) => { near((J[1]![1]! - J[0]![1]!) / det(J), 1 / c.f, 2e-3); near((J[0]![0]! - J[1]![0]!) / det(J), 1 / c.r, 2e-3); };
+    for (const lam of lams) for (const n of [0.5, 1, 1.25]) same(stiff(lam, n), at(lam, n));
+    const car = buildCar(DEFAULT_SETUP); for (const radius of [20, 55, 130]) for (const part of [0.6, 0.9, 0.95]) { const n = edgeWith({}, radius).limit * part, s = slipsAt(car, speedAt(n, radius)); same(joint(s, n, 2e-3), grips((x) => s(x, x), n, 2e-3)); }
+  });
+  test("整车：偏差开始变大的地方，正好是临界车速给出的那个 g；两边一边在回来，一边在变大", () => {
+    for (const b of [{ f: 3, r: 4 }, { f: 1, r: 7 }, { f: 6, r: 1 }]) for (const radius of [55, 130]) {
+      const setup = { "arb.f": b.f, "arb.r": b.r }, car = buildCar({ ...DEFAULT_SETUP, ...setup }), { edge, limit } = edgeWith(setup, radius), rate = (n: number) => growth(car, radius, n / limit);
+      expect(rate(edge! - 5e-4)).toBeLessThan(0); expect(rate(edge! + 5e-4)).toBeGreaterThan(0);
+    }
+  });
+  test("整车：一步一步按时间走，长得和 J 说的一样快", () => {
+    const radius = 130, n0 = edgeWith({}, radius).limit * 0.95, v = speedAt(n0, radius), slips = slipsAt(buildCar(DEFAULT_SETUP), v), still = slips(n0, n0), J = joint(slips, n0, 2e-3), wheel = (WHEELBASE * G * n0) / v ** 2 + still.f - still.r, kick = 1e-4, dt = 2e-3;
+    let f = still.f + kick, r = still.r + kick, a = n0, b = n0;
+    for (let i = 0; i < 0.5 / dt; i++) {
+      // 找出此刻两头各几个 g，让整车的侧偏角正好是 f、r
+      for (let k = 0; k < 6; k++) { const now = slips(a, b), [x, y] = [(f - now.f) / G, (r - now.r) / G]; a += J[0]![0]! * x + J[0]![1]! * y; b += J[1]![0]! * x + J[1]![1]! * y; }
+      const turn = (v * (wheel - f + r)) / WHEELBASE; f += (turn - (G * a) / v) * dt; r += (turn - (G * b) / v) * dt;
+    }
+    near((r - still.r) / kick, after(matrix(J, v), { f: 1, r: 1 }, 0.5).r, 0.03);
   });
   test("和教科书的写法是同一组特征值，用的是参考车真正的横摆惯量", () => {
     const c = at(0.46, 1.2), Cf = c.f * REF.mass * REF.frontWeight, Cr = c.r * REF.mass * (1 - REF.frontWeight), M = Cr * ARM.r - Cf * ARM.f;
-    const book = eigen([[-(Cf + Cr) / (REF.mass * V), -1 + M / (REF.mass * V ** 2)], [M / YAW, -(Cf * ARM.f ** 2 + Cr * ARM.r ** 2) / (YAW * V)]].map((row, i) => row.map((x, j) => (i === j ? x : -x)))), mine = roots(matrix(c, V, LUMP));
+    const book = eigen([[-(Cf + Cr) / (REF.mass * V), -1 + M / (REF.mass * V ** 2)], [M / YAW, -(Cf * ARM.f ** 2 + Cr * ARM.r ** 2) / (YAW * V)]].map((row, i) => row.map((x, j) => (i === j ? x : -x)))), mine = roots(matrix([[c.f, 0], [0, c.r]], V, LUMP));
     expect(book.map((s) => s.re).sort((a, b) => a - b)[1]).toBeCloseTo(mine[0].re, 4); expect(book.map((s) => s.re).sort((a, b) => a - b)[0]).toBeCloseTo(mine[1].re, 4);
     expect(-M).toBeCloseTo(((c.f - c.r) * REF.mass * ARM.f * ARM.r) / WHEELBASE, 3);
   });
   test("碰歪以后的样子，和一步一步走出来的一样", () => {
     for (const [lam, radius] of [[0.46, 130], [0.56, 55]] as const) {
-      const v = speedAt(1.25, radius), A = matrix(at(lam, 1.25), v), dt = 1e-4; let f = 1, r = 1;
+      const v = speedAt(1.25, radius), A = matrix(stiff(lam, 1.25), v), dt = 1e-4; let f = 1, r = 1;
       for (let i = 0; i < 1e4; i++) { const [df, dr] = [A[0]![0]! * f + A[0]![1]! * r, A[1]![0]! * f + A[1]![1]! * r]; f += df * dt; r += dr * dt; }
       expect(after(A, { f: 1, r: 1 }, 1).r).toBeCloseTo(r, 2);
     }
   });
   test("临界车速就是第一个特征值过零的地方，也是方向不用再多打的地方", () => {
     const c = at(0.46, 1.3), v = critical(c), wheel = (n: number) => { const s = need(0.46, n); return (WHEELBASE * G * n) / v ** 2 + s.f - s.r; };
-    expect(first(matrix(c, v))).toBeCloseTo(0, 6); expect(first(matrix(c, v * 1.05))).toBeGreaterThan(0); expect(first(matrix(c, v * 0.95))).toBeLessThan(0);
+    const J = stiff(0.46, 1.3); expect(first(matrix(J, v))).toBeCloseTo(0, 5); expect(first(matrix(J, v * 1.05))).toBeGreaterThan(0); expect(first(matrix(J, v * 0.95))).toBeLessThan(0);
     expect((wheel(1.3001) - wheel(1.2999)) / 2e-4).toBeCloseTo(0, 5);
   });
-  test("前轴更硬的车从不来回摆", () => { for (const lam of lams) for (const n of [0.5, 1, 1.2, 1.3]) for (const v of [10, 30, 70]) { const c = at(lam, n); if (c.f > c.r) expect(roots(matrix(c, v))[0].im).toBe(0); } });
+  test("前轴更硬的车从不来回摆", () => { for (const lam of lams) for (const n of [0.5, 1, 1.2, 1.3]) for (const v of [10, 30, 70]) { const c = at(lam, n); if (c.f > c.r) expect(roots(matrix(stiff(lam, n), v))[0].im).toBe(0); } });
 });
 
 describe("瞬态：回不回得来", () => {
   test("后轴先满，极限前一定有回不来的一段，弯越快越长；前轴先满，一直回得来", () => {
-    for (const lam of lams) {
-      const B = balance(limits(plain(REF, lam))); if (Math.abs(B) < 0.001) continue;
+    for (const lam of [...lams, 0.505, 0.508, 0.511, 0.512, 0.515]) {
+      const B = balance(limits(plain(REF, lam))); if (Math.abs(B) < 0.0003) continue;
       const [a, b, c] = [20, 55, 130].map((r) => smallEdge(lam, r));
       if (B > 0) expect([a, b, c]).toEqual([null, null, null]); else { expect(a!).toBeLessThan(topOf(lam)); expect(b!).toBeLessThan(a!); expect(c!).toBeLessThan(b!); }
     }
   });
-  test("整车也一样：42 种防倾杆，平衡负一个半点以上的，要退它的一倍半到两倍；明显为正的，一直回得来", () => {
+  test("整车也一样：42 种防倾杆，平衡负一个半点以上的，要退它的一倍半到两倍；到 +1.5% 以上才一直回得来，只是为正还不够", () => {
+    const most = Math.max(...[20, 55, 130].flatMap((radius) => EVERY.map((b) => edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius)).filter((e) => e.edge !== null).map((e) => e.balance)));
+    expect(most).toBeGreaterThan(0.012); expect(most).toBeLessThan(0.015); expect(edgeWith({ "arb.f": 6, "arb.r": 1 }).balance).toBeGreaterThan(0); expect(edgeWith({ "arb.f": 6, "arb.r": 1 }).edge).not.toBeNull();
     for (const radius of [20, 55, 130]) for (const b of EVERY) {
       const e = edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius), times = -e.lost / e.balance;
       if (e.balance > 0.015) expect(e.edge).toBeNull(); else if (e.balance > -0.002) expect(e.lost).toBeLessThan(0.022);
@@ -76,6 +117,10 @@ describe("瞬态：回不回得来", () => {
     }
   });
   test("差距几乎都来自后轮推车", () => { const all = edgeWith(), one = pushOnly(all.balance); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.007); });
+  test("救车的延迟和偏差翻倍的时间差不多长：等完以后偏差是原来的两倍上下，所以只拿来比，不下结论", async () => {
+    const rate = growth(buildCar(DEFAULT_SETUP), 130, 0.98); for (const wait of [0.19, 0.34]) { expect(Math.exp(rate * wait)).toBeGreaterThan(1.5); expect(Math.exp(rate * wait)).toBeLessThan(3); }
+    expect(await render("transient")).not.toMatch(/来不及|比人的反应/);
+  });
   test("同样的 g，临界车速和弯没有关系；poke 的答案只在一小段里", () => {
     expect(Math.abs(left(0.46, 55, 3))).toBeLessThan(0.3); expect(left(0.46, 130, 3)).toBeGreaterThan(1.5);
     const good = Array.from({ length: 41 }, (_, i) => 0.4 + i * 0.005).filter((x) => Math.abs(left(x, 130, 3)) <= 0.05 && topOf(x) >= 1.385);
@@ -102,5 +147,21 @@ describe("瞬态：每样东西管多少", () => {
     expect(edge("toe.f", 0.5, 55)).toBeGreaterThan(edge("toe.f", -0.5, 55)); expect(edge("toe.f", 0.5, 130)).toBeLessThan(edge("toe.f", -0.5, 130));
     for (const radius of [55, 130]) { expect(Math.abs(edge("toe.f", 0.5, radius) - edge("toe.f", -0.5, radius))).toBeLessThan(0.02); expect(edge("toe.r", -0.5, radius)).toBeLessThan(edge("toe.r", 0.5, radius) - 0.02); }
   });
-  test("减振器挪不动整车的平衡，也挪不动临界点", () => { const now = { "bump.f": 150, "rebound.f": 150, "bump.r": 10, "rebound.r": 10 }; expect(edgeWith(now)).toEqual(edgeWith()); expect(assess(buildCar({ ...DEFAULT_SETUP, ...now }), 1, 55).balance).toBe(edgeWith().balance); });
+  test("车身歪过去要时间，减振器推到两头：开始回不来的车速一点没动，动的只是长得多快，不到一成", () => {
+    // 四个未知数：前后轴各多斜多少，车身多歪了多少、歪得多快。每根轴搬走的载荷按 [transient/late] 由弹簧、杆和减振器一起定
+    const lam = 0.46, half = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * (1 - REF.frontWeight) }, all = springRoll("f") + springRoll("r") + barK("f", STOCK.f) + barK("r", STOCK.r), high = REF.mass * REF.cgHeight;
+    const system = (n: number, v: number, percent: { f: number; r: number }) => {
+      const slip = need(lam, n), one = (a: "f" | "r", own: number) => {
+        const D = (own * REF.mass * G * n * REF.cgHeight) / REF.track, acc = (s: number, d: number) => (G * axleGrip(TYRE, half[a], d) * slipUse(TYRE, s)) / half[a];
+        const tilt = (acc(slip[a] + 1e-6, D) - acc(slip[a] - 1e-6, D)) / 2e-6, press = (acc(slip[a], D + 1) - acc(slip[a], D - 1)) / 2 / REF.track, H = rollDamping(a, percent[a]);
+        return { H, row: [a === "f" ? tilt : 0, a === "r" ? tilt : 0, press * own * all, press * H] };
+      };
+      const f = one("f", lam), r = one("r", 1 - lam), q = v / WHEELBASE, path = [-q, q, 0, 0];
+      return [path.map((x, i) => x - f.row[i]! / v), path.map((x, i) => x - r.row[i]! / v), [0, 0, 0, 1], [0, 0, -all, -(f.H + r.H)].map((x, i) => (x + high * (REF.frontWeight * f.row[i]! + (1 - REF.frontWeight) * r.row[i]!)) / ROLL)];
+    };
+    const rate = (n: number, v: number, f: number, r: number) => Math.max(...eigen(system(n, v, { f, r })).map((s) => s.re)), sets = [[67.5, 67.5], [150, 10], [10, 150], [10, 10], [150, 150]] as const;
+    for (const n of [1.2, 1.25, 1.3]) { const v = critical(at(lam, n)); for (const [f, r] of sets) { expect(Math.abs(rate(n, v, f, r))).toBeLessThan(1e-4); expect(rate(n, v * 1.01, f, r)).toBeGreaterThan(0.01); expect(rate(n, v * 0.99, f, r)).toBeLessThan(-0.01); } }
+    const fast = speedAt(1.25, 130), instant = first(matrix(stiff(lam, 1.25), fast)), rates = sets.map(([f, r]) => rate(1.25, fast, f, r));
+    for (const x of rates) near(x, instant, 0.1); expect(Math.max(...rates) / Math.min(...rates)).toBeGreaterThan(1.05);
+  });
 });
