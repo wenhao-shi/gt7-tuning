@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource/b612-mono/latin-400.css";
 
 @theme {
   --color-ink: #000000;
@@ -11,7 +10,6 @@
   --color-b: #ff2447;
   --color-warn: #ffb020;
   --font-sans: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-num: "B612 Mono", ui-monospace, monospace;
 }
 
 @layer base {
