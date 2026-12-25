@@ -141,7 +141,7 @@ export function Tooth() {
           <path className="cog" d={`M${ox - 110} ${oy}H${ox - big}L${ox - big * 0.36} ${oy - 2.25 * big}H${ox + big * 0.36}L${ox + big} ${oy}H${ox + 110}`} />
           <Arrow x1={ox - big * 0.36 - 74} y1={oy - 2.05 * big} x2={ox - big * 0.42} y2={oy - 2.05 * big} /><text x={ox - big * 0.36 - 74} y={oy - 2.05 * big - 10}>全部的力</text>
           <path className="size" d={`M${ox + big + 24} ${oy}V${oy - 2.25 * big}M${ox - big} ${oy + 14}H${ox + big}`} /><text x={ox + big + 32} y={oy - 1.1 * big}>齿高</text><text x={ox} y={oy + 34} textAnchor="middle">齿根的厚度</text>
-          <g transform={`translate(0 ${(side ? H : 2 * H) + 16})`}><rect className="track" x={0} y={0} width={w - 4} height={18} rx={3} /><rect className={over ? "bar over" : "bar"} x={0} y={0} width={X(t.stress)} height={18} rx={3} /><path className="line" d={`M${X(STEEL)} -5V23`} /><text x={X(STEEL)} y={40}>好钢一直受得住的</text></g>
+          <g transform={`translate(0 ${(side ? H : 2 * H) + 16})`}><rect className="track" x={0} y={0} width={w - 4} height={18} rx={3} /><rect className={over ? "bar over" : "bar"} x={0} y={0} width={X(t.stress)} height={18} rx={3} /><path className="line" d={`M${X(STEEL)} -5V23`} /><text x={X(STEEL)} y={40}>好钢的上限</text></g>
         </svg>
       </div>
       <div className="sliders">
@@ -149,7 +149,7 @@ export function Tooth() {
         <Range name="两根轴相距" value={gap} min={72} max={120} step={1} show={(x) => `${x} mm`} onChange={(gap) => put({ gap })} />
         <Range name="齿宽" value={wide} min={15} max={40} step={1} show={(x) => `${x} mm`} onChange={(wide) => put({ wide })} />
       </div>
-      <Reads><Read name="两个齿轮互相推">{kn(t.force)}</Read><Read name="齿根的应力">{Math.round(t.stress / 1e6)} MPa</Read><Read name="是好钢受得住的">{(t.stress / STEEL).toFixed(1)} 倍</Read></Reads>
+      <Reads><Read name="两个齿轮互相推">{kn(t.force)}</Read><Read name="齿根的应力">{Math.round(t.stress / 1e6)} MPa</Read><Read name="是好钢上限的">{(t.stress / STEEL).toFixed(1)} 倍</Read></Reads>
     </div>
   );
 }

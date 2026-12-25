@@ -115,7 +115,7 @@ export default function Gearbox() {
         <ul>
           <li><strong>1 挡最难。</strong>齿比越大，小齿轮越小，力越大，齿还越细。照实验室里那只箱子的尺寸（两轴 <V id="gap" />，齿宽 <V id="wide" />），1 挡咬合处要顶 <V id="force1" />，齿根 <V id="stress1" />；6 挡只要 <V id="stress6" />。</li>
           <li><strong>实验室里那只画小了。</strong>表面渗碳再淬火的合金钢，齿根长期受得住的最多约 <V id="steel" />（<a href="https://khkgears.net/new/gear_knowledge/gear_technical_reference/bending-strength-of-spur-and-helical-gears.html">齿轮手册</a>），那只箱子的 1 挡是它的四倍多。力真的由两对齿分担一部分，赛车的箱子也不求用很多年，仍然差得远。</li>
-          <li><strong>这一页开头的箱子，是照这个式子画的。</strong>两轴拉开到 110 mm、齿宽加到 36 mm，1 挡降到 <V id="better" />，受得住了。别的挡也让齿根受同样大的应力，齿就可以窄得多，所以六对齿轮从 1 挡到 6 挡一个比一个薄。</li>
+          <li><strong>这一页开头的箱子，是照这个式子画的。</strong>两轴拉开到 110 mm、齿宽加到 36 mm，1 挡降到 <V id="better" />，正好到上限跟前。这还不等于受得住：手册要再留至少两成的余量，而我们没有算过载，也没有算相邻的齿会分担一点。它只说明大小对了，实验室里那只差着四倍。别的挡也让齿根受同样大的应力，齿就可以窄得多，所以六对齿轮从 1 挡到 6 挡一个比一个薄。</li>
           <li><strong>箱子多大，由扭矩定，不由功率定。</strong>式子里只有 {m`\vM`}，没有转速。功率一样，转得越快的发动机扭矩越小，箱子就能做得越轻。</li>
           <li><strong>为什么用钢，还要渗碳。</strong>同一份手册里，一样渗了碳，普通碳钢受得住的不到合金钢的一半。换弱一倍的材料，由上面的式子，齿就要宽一倍。渗碳让表面硬，耐磨；芯部留着韧性，换挡时一撞不会崩。</li>
         </ul>

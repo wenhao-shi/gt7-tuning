@@ -107,9 +107,9 @@ describe("变速箱：最高速度", () => {
 });
 
 describe("变速箱：齿、挡数和真车多付的", () => {
-  test("咬合处的力乘半径是扭矩，两个半径加起来是轴距；1 挡最难；手册的强度要更大的箱子", () => {
+  test("咬合处的力乘半径是扭矩，两个半径加起来是轴距；1 挡最难；手册的强度要更大的箱子，这一只也只到上限跟前，没有留出手册要的余量", () => {
     let last = Infinity; for (const i of RATIOS) { const t = tooth(i); expect(t.force * t.r).toBeCloseTo(GT3.engine.value.torque, 6); expect(t.r * (1 + i)).toBeCloseTo(0.072, 9); expect(t.stress).toBeLessThan(last); last = t.stress; }
-    expect(tooth(RATIOS[0]!).stress / STEEL).toBeGreaterThan(4); expect(tooth(RATIOS[0]!, 0.11, 0.036).stress).toBeLessThan(STEEL); expect((6 * 2.25) / 2 ** 2).toBeCloseTo(3.4, 1);
+    expect(tooth(RATIOS[0]!).stress / STEEL).toBeGreaterThan(4); { const drawn = tooth(RATIOS[0]!, 0.11, 0.036).stress; expect(drawn).toBeLessThan(STEEL); expect(drawn).toBeGreaterThan(0.95 * STEEL); expect(drawn).toBeGreaterThan(STEEL / 1.2); } expect((6 * 2.25) / 2 ** 2).toBeCloseTo(3.4, 1);
   });
   test("挡数：不花时间时越多越快；算上停顿，五到七个差不多，三个和十二个都慢；停顿更久时五个最好", () => {
     const t = (n: number, real = FREE) => sprint(spread(1, undefined, undefined, n), 75, 250, real);
