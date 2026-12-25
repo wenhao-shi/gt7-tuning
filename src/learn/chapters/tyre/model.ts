@@ -25,6 +25,9 @@ export function pushNeeded(m: Terms, at: At, full = TYRE.full, driven: Axle = "r
 }
 export const total = (p: { air: number; front: number; rear: number }) => p.air + p.front + p.rear;
 
+/** 往前最多能推 along、往侧面最多能拐 most，圆就成了椭圆：先把往前的力按比例换到圆上。立直的轮子两样一样多，还是圆 */
+const wider = (most: number, along = most) => (along > 0 ? most / along : 1);
+
 /** 这一章讲细了哪一项：后轮的抓地先拿一份去推车，剩下的才用来拐弯。左右各推一半。driven 是哪根轴在推 */
 export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
   covers: ["push"], within: 0.001,
@@ -32,7 +35,7 @@ export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
     const need = pushNeeded(before, at, full, driven), known = new Map<number, number>();
     // 同一个 n 要问四次，记住就好
     const each = (n: number) => { let p = known.get(n); if (p === undefined) known.set(n, (p = total(need(n)) / 2)); return p; };
-    return { grip: (axle: Axle, side, N, n) => { const most = before.grip(axle, side, N, n); return axle === driven ? sideLeft(most, each(n)) : most; } };
+    return { grip: (axle: Axle, side, N, n) => { const most = before.grip(axle, side, N, n); return axle === driven ? sideLeft(most, each(n) * wider(most, before.along?.(axle, side, N, n))) : most; } };
   },
 });
 export const term = termFor();
