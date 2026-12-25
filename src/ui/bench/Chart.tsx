@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Axle } from "../../engine/index.ts";
 import type { Bench, PartId } from "../../parts/index.ts";
 import { minus } from "../words.ts";
-import { benchFor, NAME, readNow, useTick, type Which } from "./state.ts";
+import { NAME, readNow, useTick, type Which } from "./state.ts";
 
 const L = 38, R = 10, T = 14, B = 20, N = 180;
 const SIDES: Which[] = ["a", "b"];

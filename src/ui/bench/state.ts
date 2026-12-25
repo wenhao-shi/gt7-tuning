@@ -36,7 +36,7 @@ export function benchFor(which: Which, part: PartId, axle: Axle): Bench {
 /** 此刻的回放对这个零件有没有意义，没有就只能手动加载 */
 export const canFollow = (part: PartId, axle: Axle) => { const { now, item } = useLab.getState(); return follow(part, now.car, shown().b, axle, item) !== undefined; };
 
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** 试验台此刻的读数。手动时两个零件受同样的加载；跟随回放时各用自己那辆车算出的量 */
 export function readNow(which: Which, part: PartId, axle: Axle): Reading {
   const lab = useLab.getState(), { following, load } = useBench.getState(), bench = benchFor(which, part, axle), main = bench.curves[0].law;

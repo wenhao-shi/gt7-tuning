@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { NEUTRAL, PACE, PHASES, sampleAt, type BalanceCell } from "../engine/index.ts";
 import { ASSUMPTIONS, CAUSE, CORNERS, EXIT_CAUSES, EXIT_WHY, PHASE } from "../library/index.ts";
 import { Glass } from "./Glass.tsx";
+import { headlineOf } from "./headline.ts";
 import { useLab } from "./lab.ts";
 import { cellWords, num, shiftOf, STEADY } from "./words.ts";
 
@@ -20,11 +21,11 @@ function Beam({ a, b }: { a: number; b: number }) {
     </span>
   );
 }
-function Cell({ where, a, b, ...rest }: { /** 读屏用：哪个弯、哪个阶段 */ where: string; a: BalanceCell; b: BalanceCell } & React.ComponentProps<"button">) {
+function Cell({ where, a, b, most, ...rest }: { /** 标题点名的、变化最大的那一格 */ most?: boolean; /** 读屏用：哪个弯、哪个阶段 */ where: string; a: BalanceCell; b: BalanceCell } & React.ComponentProps<"button">) {
   const { toward, by } = shiftOf(a.balance, b.balance), [verdict, how] = cellWords(b).split("，");
   return (
-    <button className="cell" {...rest}>
-      <span className="sr-only">{where}，</span><strong>{verdict}</strong>{how && <em>{how}</em>}
+    <button className="cell" data-most={most || undefined} {...rest}>
+      <span className="sr-only">{where}，{most && "变化最大，"}</span><strong>{verdict}</strong>{how && <em>{how}</em>}
       <Beam a={a.balance} b={b.balance} />
       <span className="shift">{toward === "none" ? "几乎不变" : <>{toward === "understeer" ? "车头" : "车尾"}<span className="wordy">更易滑</span> <b>{num(by, 1)}</b></>}</span>
     </button>
@@ -60,7 +61,7 @@ function Trust() {
 
 /** 右边：平衡表，三个弯 × 入弯、弯中、出弯。点一格，回放停到那一刻 */
 export function Table() {
-  const { base, now, mode, corner, phase, hideBody, show, set } = useLab();
+  const lab = useLab(), { base, now, mode, corner, phase, hideBody, show, set } = lab, { most } = headlineOf(lab);
   return (
     <div className="right">
       <Glass className="balance" aria-label="平衡表">
@@ -70,7 +71,7 @@ export function Table() {
             {ROWS.map((i) => (
               <tr key={CORNERS[i].id}>
                 <th scope="row">{CORNERS[i].name.replace("弯", "")}<em>{num(sampleAt(base.run(i), base.table[i].cells.mid.at).speed * 3.6)} km/h</em></th>
-                {PHASES.map((p) => <td key={p}><Cell where={`${CORNERS[i].name}${PHASE[p]}`} a={base.table[i].cells[p]} b={now.table[i].cells[p]} aria-pressed={mode === "corner" && corner === i && phase === p} onClick={() => show(i, p)} /></td>)}
+                {PHASES.map((p) => <td key={p}><Cell where={`${CORNERS[i].name}${PHASE[p]}`} a={base.table[i].cells[p]} b={now.table[i].cells[p]} most={most?.corner === i && most.phase === p} aria-pressed={mode === "corner" && corner === i && phase === p} onClick={() => show(i, p, true)} /></td>)}
               </tr>
             ))}
           </tbody>

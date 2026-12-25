@@ -1,29 +1,21 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Axle } from "../engine/index.ts";
-import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, MEASURES, PHASE, sameSetup, type Control, type ItemId, type MeasureId, type TuningItem } from "../library/index.ts";
+import { BUMPS, DEFAULT_SETUP, ITEMS, MEASURES, sameSetup, type Control, type ItemId, type MeasureId, type TuningItem } from "../library/index.ts";
 import { measure, type Solved } from "../assembly/index.ts";
 import { roomForAdvice } from "./advice.ts";
 import { Glass } from "./Glass.tsx";
+import { headlineOf, START } from "./headline.ts";
 import { useLab } from "./lab.ts";
 import { presetOf, settingsOf } from "./presets.ts";
 import { link } from "./share.ts";
-import { bumpFigures, bumpLine, cornerLine, figureLine, KERB, minus, num, shiftOf, sourceLine, steadyBump } from "./words.ts";
+import { KERB, minus, num, sourceLine } from "./words.ts";
 
 const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digits);
 
-/** 一句话结论。读的是表里选中的那一格；播放和拖动时没有选中的格子，就说这个弯的弯中 */
+/** 一句话结论，下面一行说还该看哪里 */
 function Result() {
-  const { setup, base, now, item, mode, corner, bump, phase = "mid" } = useLab(), source = sourceLine(item, setup);
-  const worst = (x: Solved) => { const { variation: v } = x.bump(bump); return Math.max(v[1], v[3]) * 100; };
-  const where = mode === "bump" ? BUMPS[bump].name : `${CORNERS[corner].name}${PHASE[phase]}`, cells = [base, now].map((x) => x.table[corner].cells[phase]);
-  const line = mode === "bump" ? bumpLine(where, worst(base), worst(now)) : cornerLine(where, cells[0], cells[1]);
-  const quiet = mode === "bump" ? steadyBump(worst(base), worst(now)) : shiftOf(cells[0].balance, cells[1].balance).toward === "none";
-  const { measures }: TuningItem = ITEMS[item];
-  // 看颠簸时只说这种路面上的数字，下压力、最高车速和这时的画面没有关系
-  const other = !quiet ? undefined : mode === "bump" ? figureLine(bumpFigures(base.bump(bump), now.bump(bump)), where)
-    : figureLine(measures.map((id) => ({ id, a: measure(base, id), b: measure(now, id) })));
-  if (sameSetup(now.setup, DEFAULT_SETUP)) return <div className="result" role="status"><h2>拖动滑块，看车怎么变</h2></div>;
-  return <div className="result" role="status"><h2>{other ?? line}</h2>{other && <p>{line}</p>}{source && <p>{source}</p>}</div>;
+  const lab = useLab(), { title, below } = headlineOf(lab), source = sourceLine(lab.item, lab.setup);
+  return <div className="result" role="status"><h2>{title}</h2>{below && <p>{below}</p>}{title !== START && source && <p>{source}</p>}</div>;
 }
 
 /** 一个滑块。大字是 GT7 的单位，小字是真实的量。蓝色竖线是原始的位置，红色一段是改了多少 */
@@ -32,10 +24,11 @@ function Slider({ c }: { c: Control }) {
   const at = (v: number) => (v - c.min) / (c.max - c.min), unit = c.lead ? MEASURES[c.lead].unit : c.unit;
   const [was, is] = c.lead ? [read(base, c.lead), read(now, c.lead)] : [minus(c.format(from)), minus(c.format(value))];
   const small = c.lead ? `${c.format(value)} ${c.unit}` : c.real && `${read(now, c.real)} ${MEASURES[c.real].unit}`;
+  const idle = c.needs && setup[c.needs.key] === 0 ? c.needs.why : undefined;
   return (
     <label className="slider">
       <span className="read">
-        <span>{c.name}{small && <em>{small}</em>}</span>
+        <span>{c.name}{small && <em>{small}</em>}{idle && <em className="idle">{idle}</em>}</span>
         <s><span className="sr-only">原始 </span>{was}</s><b><span className="sr-only">改后 </span>{is}</b><em>{unit}</em>
       </span>
       <span className="track" style={{ "--from": at(from), "--low": Math.min(at(from), at(value)), "--moved": Math.abs(at(value) - at(from)) } as React.CSSProperties}>

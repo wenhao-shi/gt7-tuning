@@ -61,7 +61,7 @@ export function sourceLine(item: ItemId, setup: Setup): string | undefined {
 export const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
 /** 变了不到这个比例的数字，不值得放进标题。看颠簸时要求高一些，离地差一两毫秒不值得说 */
 const NOTABLE = 0.01, NOTABLE_BUMP = 0.1;
-export interface Figure { id: MeasureId; a: number; b: number }
+interface Figure { id: MeasureId; a: number; b: number }
 /** 压到的那一侧（右侧）前后两个车轮里更糟的一个 */
 const worst = (four: readonly number[]) => Math.max(four[1], four[3]);
 /** 一段颠簸的四个数字，单位和 MEASURES 里的一样。一直在晃时没有“晃完” */

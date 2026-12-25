@@ -18,6 +18,8 @@ export interface Control {
   lead?: MeasureId;
   /** 滑块的值已经是 GT7 的单位时，次要位置写哪个真实的量 */
   real?: MeasureId;
+  /** 先要动另一个滑块，这一个才有作用：那个滑块还是 0 时，在这一个旁边写 why */
+  needs?: { key: SetupKey; why: string };
 }
 export interface Preset {
   name: string;
