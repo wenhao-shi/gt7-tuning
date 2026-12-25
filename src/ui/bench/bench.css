@@ -1,0 +1,100 @@
+/* 单件试验台。排版只看自己有多宽多高，不看窗口：它被放进主界面中间那块空地，大小随面板变 */
+.bench {
+  --soft: #58a6ff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  container: bench / size;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 26px;
+  line-height: 1.45;
+}
+.bench > header { display: flex; align-items: center; gap: 6px 14px; flex: none; padding: 10px 12px 6px 20px; }
+.bench h2 { flex: 1; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.bench header > div, .bench-modes { display: flex; gap: 4px; }
+.bench-pill { min-height: 34px; padding: 0 13px; border-radius: 17px; white-space: nowrap; background: rgb(255 255 255 / 0.08); }
+.bench-pill:hover { background: rgb(255 255 255 / 0.15); }
+.bench-pill[aria-pressed="true"] { background: rgb(255 255 255 / 0.26); }
+.bench-modes > * { flex: 1; }
+
+/* 窄：画面钉在上面，下面的数字滚动，拖加载时一直看得到零件 */
+.bench-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.bench-stage { position: sticky; top: 0; z-index: 6; display: flex; flex-direction: column; height: max(280px, 58cqh); background: #000; border-bottom: 1px solid rgb(255 255 255 / 0.14); }
+.bench-scene, .bench-none { position: relative; flex: 1; min-height: 0; }
+.bench-scene { touch-action: pan-y; cursor: grab; }
+/* 光晕到画布边上淡出，不留一条硬边 */
+.bench-scene canvas { mask-image: linear-gradient(90deg, #0000, #000 3%, #000 97%, #0000); }
+.bench-scene:focus-visible { outline-offset: -3px; }
+.bench-none { display: grid; place-items: center; padding: 20px; text-align: center; }
+.bench-scene .bench-none { position: absolute; inset: 0; background: rgb(0 0 0 / 0.8); }
+.bench-side { display: grid; gap: 14px; padding: 14px 20px 20px; align-content: start; }
+.bench-side > * { min-width: 0; }
+
+@container bench (width >= 580px) {
+  .bench-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(284px, 34cqw, 400px); overflow: hidden; }
+  .bench-stage { position: static; height: auto; min-height: 0; border: 0; }
+  .bench-side { overflow-y: auto; min-height: 0; padding: 4px 18px 20px 6px; }
+}
+@container bench (460px <= width < 580px) {
+  .bench-chart { max-width: 420px; }
+}
+
+.bench-out { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 14px 12px; }
+.bench-out > div { padding-left: 10px; border-left: 3px solid var(--color-b); min-width: 0; }
+.bench-out > [data-which="a"] { border-left: 3px dashed var(--color-a); }
+.bench-out span { display: block; font-size: 13px; color: rgb(255 255 255 / 0.76); }
+.bench-out b { font-size: 24px; font-weight: 650; line-height: 1.1; }
+.bench-out h3 { font-size: 13px; font-weight: 500; }
+.bench-out h3 b { font-size: inherit; line-height: inherit; }
+/* 名字和数值放不下一行时整段换到下一行，不把单位单独留下 */
+.bench-out h3 > .bench-title { display: inline-block; font-size: inherit; color: inherit; }
+.bench-out p > span { display: inline; }
+.bench-out p > .bench-force { font-size: inherit; color: inherit; white-space: nowrap; }
+.bench-tag { font-size: 13px; white-space: nowrap; text-shadow: 0 0 8px #000, 0 0 3px #000, 0 0 3px #000; }
+.bench [data-which="a"] h3 b, .bench-tag [data-which="a"], .bench th[data-which="a"] { color: var(--soft); }
+.bench [data-which="b"] h3 b, .bench-tag [data-which="b"], .bench th[data-which="b"] { color: #ff6a80; }
+.bench-label { font-size: 12px; color: rgb(255 255 255 / 0.8); white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+
+.bench-load { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.bench-load b { font-size: 24px; font-weight: 650; line-height: 1.1; }
+.bench-load > span:nth-child(2) { color: rgb(255 255 255 / 0.76); }
+.bench-load b { color: var(--color-text); }
+.bench-load input { grid-column: 1 / -1; appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; }
+.bench-load input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--at), rgb(255 255 255 / 0.22) var(--at)); }
+.bench-load input::-webkit-slider-thumb { appearance: none; width: 36px; height: 24px; margin-top: -9px; border-radius: 12px; background: #fff; box-shadow: 0 0 14px rgb(255 255 255 / 0.5); }
+.bench-load input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #fff var(--at), rgb(255 255 255 / 0.22) var(--at)); }
+.bench-load input::-moz-range-thumb { width: 36px; height: 24px; border: 0; border-radius: 12px; background: #fff; }
+.bench-dim { font-size: 13px; color: rgb(255 255 255 / 0.76); }
+.bench-scale { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.bench-chart figcaption, .bench-steps h3 { margin-bottom: 4px; font-weight: 600; }
+.bench-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bench-chart > p { padding-left: 38px; font-size: 12px; color: rgb(255 255 255 / 0.76); }
+.bench-chart text { font-size: 11px; fill: rgb(255 255 255 / 0.74); }
+.bench-chart line { stroke: rgb(255 255 255 / 0.13); }
+.bench-chart line[data-zero] { stroke: rgb(255 255 255 / 0.4); }
+.bench-chart line[data-mark] { stroke: rgb(255 255 255 / 0.65); stroke-dasharray: 2 3; }
+.bench-chart path { fill: none; stroke: #ff5a72; stroke-width: 1.1; stroke-linejoin: round; opacity: 0.75; }
+.bench-chart path[data-which="a"] { stroke: #3d97ff; stroke-dasharray: 5 3; }
+.bench-chart path[data-main] { stroke-width: 2.4; opacity: 1; filter: drop-shadow(0 0 3px var(--color-b)); }
+.bench-chart path[data-main][data-which="a"] { filter: drop-shadow(0 0 3px var(--color-a)); }
+.bench-chart circle { fill: #ff5a72; stroke: #fff; stroke-width: 1.5; }
+.bench-chart circle[data-which="a"] { fill: #3d97ff; }
+.bench-chart .bench-name { fill: #fff; font-size: 11px; font-weight: 600; }
+
+.bench table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bench th { font-weight: 500; text-align: right; padding: 5px 0; }
+.bench tbody th { min-width: 4.5em; text-align: left; color: rgb(255 255 255 / 0.76); padding-right: 8px; }
+.bench td { text-align: right; padding-left: 8px; }
+.bench td span { display: inline-block; white-space: nowrap; }
+.bench tbody tr { border-top: 1px solid rgb(255 255 255 / 0.14); }
+.bench-steps ol { display: flex; align-items: flex-end; gap: 6px; height: 116px; }
+.bench-steps li { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-size: 12px; }
+.bench-steps i { width: 100%; max-width: 26px; border-radius: 4px 4px 0 0; background: rgb(255 255 255 / 0.28); }
+.bench-steps [data-which="a"] i { background: var(--color-a); box-shadow: 0 0 10px var(--color-a); }
+.bench-steps [data-which="b"] i { background: var(--color-b); box-shadow: 0 0 10px var(--color-b); }

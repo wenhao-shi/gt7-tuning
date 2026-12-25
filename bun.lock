@@ -5,7 +5,6 @@
     "": {
       "name": "gt7-tuning-lab",
       "dependencies": {
-        "@fontsource/b612-mono": "^5.3.1",
         "@react-three/drei": "^10.7.9",
         "@react-three/fiber": "^9.8.2",
         "react": "^19.3.1",
@@ -29,8 +28,6 @@
     "@babel/runtime": ["@babel/runtime@7.29.20", "", {}, "sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ=="],
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.21.0", "", {}, "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
-
-    "@fontsource/b612-mono": ["@fontsource/b612-mono@5.3.1", "", {}, "sha512-p2HeU6635VTmoCntMHDGeGHLiP5b0Mv7NSNDYy5aN1sKWmwhmOiou8EPI4qRyjpGCuVvJFUZLf5/EmuHNxa2Ag=="],
 
     "@mediapipe/tasks-vision": ["@mediapipe/tasks-vision@0.10.17", "", {}, "sha512-CZWV/q6TTe8ta61cZXjfnnHsfWIdFhms03M9T7Cnd5y2mdpylJM0rF1qRq+wsQVRMLz1OYPVEBU9ph2Bx8cxrg=="],
 

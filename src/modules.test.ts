@@ -15,13 +15,27 @@ const ALLOWED: Record<string, Record<string, "any" | "type">> = {
 };
 const ENTRY = /^(index|shape|view)\.ts$/;
 /** 计算部分不得引入画面依赖 */
-const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part)\.ts|assembly\/(index|assemble)\.ts)/;
+const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part|best)\.ts|assembly\/(index|assemble|geometry|ballast|solve|measure)\.ts)/;
+
+/** 一个文件引用了谁。单双引号、只引入不取名、import() 都算，注释里的不算 */
+function importsOf(src: string): { path: string; type: boolean }[] {
+  const code = src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+  return [
+    ...[...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^;]*?from\s*(["'])([^"']+)\2/gm)].map(([, type, , path]) => ({ path, type: !!type })),
+    ...[...code.matchAll(/^\s*import\s*(["'])([^"']+)\1/gm)].map(([, , path]) => ({ path, type: false })),
+    ...[...code.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1/g)].map(([, , path]) => ({ path, type: false })),
+  ];
+}
+test("每种写法的引用都查得到", () => {
+  expect(importsOf(`import { x } from '../ui/index.ts';\nimport "../ui/a.ts"\nconst y = await import("../ui/b.ts");\nexport type { Z } from "../ui/c.ts";\n// import "../ui/d.ts"`))
+    .toEqual([{ path: "../ui/index.ts", type: false }, { path: "../ui/c.ts", type: true }, { path: "../ui/a.ts", type: false }, { path: "../ui/b.ts", type: false }]);
+});
 
 test("模块之间只走约定的入口和方向", async () => {
   const bad: string[] = [], root = import.meta.dir;
   for await (const file of new Glob("*/**/*.{ts,tsx}").scan(root)) {
     const from = file.split("/")[0], isTest = file.endsWith(".test.ts"), src = await Bun.file(join(root, file)).text();
-    for (const [, type, path] of src.matchAll(/^(?:import|export)\s+(type\s+)?[^;]*?from\s+"([^"]+)"/gm)) {
+    for (const { type, path } of importsOf(src)) {
       if (!path.startsWith(".")) {
         if (!isTest && PURE.test(file)) bad.push(`${file} 不应依赖第三方库 ${path}`);
         continue;

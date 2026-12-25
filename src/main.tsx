@@ -1,4 +1,6 @@
 import { createRoot } from "react-dom/client";
-import { App } from "./ui/App.tsx";
+import { connectUrl } from "./ui/share.ts";
+import { Shell } from "./ui/Shell.tsx";
 
-createRoot(document.getElementById("root")!).render(<App />);
+connectUrl();
+createRoot(document.getElementById("root")!).render(<Shell />);
