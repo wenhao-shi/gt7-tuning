@@ -7,7 +7,7 @@ import { Glass } from "./Glass.tsx";
 import { useLab } from "./lab.ts";
 import { presetOf, settingsOf } from "./presets.ts";
 import { link } from "./share.ts";
-import { bumpLine, cornerLine, figureLine, KERB, num, shiftOf, sourceLine, steadyBump } from "./words.ts";
+import { bumpFigures, bumpLine, cornerLine, figureLine, KERB, minus, num, shiftOf, sourceLine, steadyBump } from "./words.ts";
 
 const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digits);
 
@@ -19,7 +19,9 @@ function Result() {
   const line = mode === "bump" ? bumpLine(where, worst(base), worst(now)) : cornerLine(where, cells[0], cells[1]);
   const quiet = mode === "bump" ? steadyBump(worst(base), worst(now)) : shiftOf(cells[0].balance, cells[1].balance).toward === "none";
   const { measures }: TuningItem = ITEMS[item];
-  const other = quiet ? figureLine(measures.filter((id) => mode === "corner" || !KERB[id]).map((id) => ({ id, a: measure(base, id), b: measure(now, id) }))) : undefined;
+  // 看颠簸时只说这种路面上的数字，下压力、最高车速和这时的画面没有关系
+  const other = !quiet ? undefined : mode === "bump" ? figureLine(bumpFigures(base.bump(bump), now.bump(bump)), where)
+    : figureLine(measures.map((id) => ({ id, a: measure(base, id), b: measure(now, id) })));
   if (sameSetup(now.setup, DEFAULT_SETUP)) return <div className="result" role="status"><h2>拖动滑块，看车怎么变</h2></div>;
   return <div className="result" role="status"><h2>{other ?? line}</h2>{other && <p>{line}</p>}{source && <p>{source}</p>}</div>;
 }
@@ -28,7 +30,7 @@ function Result() {
 function Slider({ c }: { c: Control }) {
   const { setup, base, now, change } = useLab(), value = setup[c.key], from = DEFAULT_SETUP[c.key];
   const at = (v: number) => (v - c.min) / (c.max - c.min), unit = c.lead ? MEASURES[c.lead].unit : c.unit;
-  const [was, is] = c.lead ? [read(base, c.lead), read(now, c.lead)] : [c.format(from), c.format(value)];
+  const [was, is] = c.lead ? [read(base, c.lead), read(now, c.lead)] : [minus(c.format(from)), minus(c.format(value))];
   const small = c.lead ? `${c.format(value)} ${c.unit}` : c.real && `${read(now, c.real)} ${MEASURES[c.real].unit}`;
   return (
     <label className="slider">

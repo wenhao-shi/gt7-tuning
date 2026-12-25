@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Axle } from "../../engine/index.ts";
 import type { Bench, PartId } from "../../parts/index.ts";
+import { minus } from "../words.ts";
 import { benchFor, NAME, readNow, useTick, type Which } from "./state.ts";
 
 const L = 38, R = 10, T = 14, B = 20, N = 180;
@@ -43,25 +44,30 @@ export function Chart({ part, axle, a, b, wide }: { part: PartId; axle: Axle; a:
   const end = (law: (v: number) => number) => {
     for (let i = N; i >= 0; i--) { const vx = x0 + (i / N) * (X.max - x0), vy = law(vx / X.scale) * Y.scale; if (vy >= y0 && vy <= Y.max) return { x: x(vx), y: y(vy) }; }
   };
+  /** 每条线的名字放哪里。右边写不下就靠右写在线的上方；两个名字挨得太近，后一个再往上挪一行 */
+  const names: { name: string; x: number; y: number; from: number; to: number; out: boolean }[] = [];
+  // 从最低的线排起，名字的上下顺序才和线一致
+  for (const { c, p } of b.curves.map((c) => ({ c, p: c.name ? end(c.law) : undefined })).sort((m, n) => (n.p?.y ?? 0) - (m.p?.y ?? 0))) {
+    if (!p) continue;
+    const wide = c.name!.length * 11, out = p.x + 3 + wide > W, from = out ? W - wide : p.x + 3, at = { name: c.name!, x: out ? W : p.x + 3, y: Math.max(10, p.y - (out ? 9 : 4)), from, to: from + wide, out };
+    for (let hit; (hit = names.find((n) => Math.abs(n.y - at.y) < 12 && n.from < at.to && at.from < n.to)); ) at.y = hit.y - 13;
+    names.push(at);
+  }
   return (
     <figure className="bench-chart" ref={box}>
       <figcaption>{chart.title}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${chart.caption}。${NAME.a} ${a.tag.title}，${NAME.b} ${b.tag.title}`}>
         <clipPath id="bench-frame"><rect x={L} y={T - 2} width={W - L - R} height={H - T - B + 4} /></clipPath>
         {ticks(y0, Y.max, Y.tick).map((v) => (
-          <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} data-zero={v === 0 || undefined} /><text x={L - 6} y={y(v) + 3.5} textAnchor="end">{v}</text></g>
+          <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} data-zero={v === 0 || undefined} /><text x={L - 6} y={y(v) + 3.5} textAnchor="end">{minus(String(v))}</text></g>
         ))}
-        {thin(ticks(x0, X.max, X.tick), X.tick, x(x0 + X.tick) - L).map((v) => <text key={v} x={x(v)} y={H - B + 15} textAnchor="middle">{v}</text>)}
+        {thin(ticks(x0, X.max, X.tick), X.tick, x(x0 + X.tick) - L).map((v) => <text key={v} x={x(v)} y={H - B + 15} textAnchor="middle">{minus(String(v))}</text>)}
         {x0 < 0 && <line x1={x(0)} x2={x(0)} y1={T} y2={H - B} data-zero />}
         {chart.sides && <><text x={x(x0 / 2)} y={T - 4} textAnchor="middle">{chart.sides[0]}</text><text x={x(X.max / 2)} y={T - 4} textAnchor="middle">{chart.sides[1]}</text></>}
         <g clipPath="url(#bench-frame)">
           {SIDES.flatMap((k) => { const { curves } = k === "a" ? a : b; return curves.map((c, i) => <path key={k + i} d={path(c.law)} data-which={k} data-main={i === 0 || undefined} />); })}
         </g>
-        {b.curves.map((c, i) => { const p = c.name && end(c.law); if (!p) return null;
-          // 右边写不下就靠右写在线的上方
-          const out = p.x + 3 + c.name!.length * 11 > W;
-          return <text key={i} x={out ? W : p.x + 3} y={Math.max(10, p.y - (out ? 9 : 4))} textAnchor={out ? "end" : "start"} className="bench-name">{c.name}</text>;
-        })}
+        {names.map((n) => <text key={n.name} x={n.x} y={n.y} textAnchor={n.out ? "end" : "start"} className="bench-name">{n.name}</text>)}
         {SIDES.map((k) => <circle key={k} ref={(n) => { dots.current[k] = n; }} r="5" data-which={k} />)}
       </svg>
       <p>{chart.caption}</p>

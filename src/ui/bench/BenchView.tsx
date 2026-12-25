@@ -4,6 +4,7 @@ import { VIEWS } from "../../assembly/view.ts";
 import type { Axle } from "../../engine/index.ts";
 import type { Bench, ChartAxis, PartId } from "../../parts/index.ts";
 import { useLab } from "../lab.ts";
+import { minus } from "../words.ts";
 import { Chart, Steps } from "./Chart.tsx";
 import { Rigs } from "./Rigs.tsx";
 import { benchFor, canFollow, itemOf, MAGNIFY, NAME, partOf, readNow, useBench, useTick, type Which } from "./state.ts";
@@ -20,7 +21,7 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
     const side = sides && Math.abs(x * X.scale) > X.max / 500 ? `${sides[x < 0 ? 0 : 1]} ` : "", digits = X.max >= 200 ? 0 : X.max < 10 ? 2 : 1;
     // 分两侧起了名字的（回弹、压缩）用名字表示方向，没起名字的写负号
     const show = (v: number, { min = 0, scale }: ChartAxis, d: number) => ((min < 0 && !sides ? v : Math.abs(v)) * scale).toFixed(d).replace(/^-(0\.?0*)$/, "$1").replace("-", "−");
-    const text = [show(force, Y, Y.max >= 100 ? 0 : 2), `${X.name ? `${X.name} ` : ""}${side}${show(x, X, digits)}${X.unit === "°" ? "" : " "}${X.unit}`, bench.note?.(x) ?? ""];
+    const text = [show(force, Y, Y.max >= 100 ? 0 : 2), `${X.name ? `${X.name} ` : ""}${side}${show(x, X, digits)}${X.unit === "°" ? "" : " "}${X.unit}`, minus(bench.note?.(x) ?? "")];
     el.querySelectorAll("[data-out]").forEach((n, i) => { if (n.textContent !== text[i]) n.textContent = text[i]; });
   }));
   return (
@@ -29,7 +30,7 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
         const { tag, chart: { y } } = k === "a" ? a : b;
         return (
           <div key={k} data-which={k} ref={(n) => { out.current[k] = n; }}>
-            <h3><b>{NAME[k]}</b> {tag.title}</h3>{tag.detail && <span>{tag.detail}</span>}
+            <h3><b>{NAME[k]}</b> <span className="bench-title">{tag.title}</span></h3>{tag.detail && <span>{tag.detail}</span>}
             <p>{y.name && <span>{y.name}</span>} <span className="bench-force"><b data-out /> {y.unit}</span></p><span data-out /><span data-out />
           </div>
         );
@@ -42,7 +43,7 @@ function Load({ item, bench }: { item: string; bench: Bench }) {
   const { load } = bench, value = useBench((s) => s.load[item]) ?? load.start;
   return (
     <label className="bench-load">
-      <span>{load.label}</span><span><b>{value}</b> {load.unit}</span>
+      <span>{load.label}</span><span><b>{minus(String(value))}</b> {load.unit}</span>
       <input type="range" min={load.min} max={load.max} step={load.step} value={value} aria-valuetext={`${value} ${load.unit}`}
         style={{ "--at": `${((value - load.min) / (load.max - load.min)) * 100}%` } as React.CSSProperties}
         onChange={(e) => { const v = e.target.valueAsNumber; useBench.setState((s) => ({ load: { ...s.load, [item]: v } })); }} />

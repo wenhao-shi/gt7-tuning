@@ -6,7 +6,7 @@ import { line } from "./background.ts";
 import type { Jobs } from "./job.ts";
 import { useLab } from "./lab.ts";
 import { onFrame, shown } from "./playback.ts";
-import { num } from "./words.ts";
+import { BUMP_FIGURES, num } from "./words.ts";
 
 /** 画布的内部尺寸。横向拉伸到实际宽度，线宽不变 */
 const W = 300, H = 74;
@@ -76,16 +76,12 @@ function Chart({ id, a, b }: { id: ChannelId; a: Replay<Pose>; b: Replay<Pose> }
 
 /** 压到的那一侧（右侧）前后两个车轮里更糟的一个 */
 const worst = (four: readonly number[]) => Math.max(four[1], four[3]);
-const FIGURES: { id: "variation" | "airborne" | "settle" | "jolt"; of: (r: BumpRun) => number | undefined }[] = [
-  { id: "variation", of: (r) => worst(r.variation) * 100 }, { id: "airborne", of: (r) => worst(r.airborne) * 1000 },
-  { id: "settle", of: (r) => r.settle }, { id: "jolt", of: (r) => r.jolt / 9.80665 },
-];
 function Figures({ a, b }: { a: BumpRun; b: BumpRun }) {
   const text = (v: number | undefined, digits: number) => (v === undefined ? "一直在晃" : num(v, digits));
   return (
     <div className="figures">
     <dl className="measures">
-      {FIGURES.map(({ id, of }) => {
+      {BUMP_FIGURES.map(({ id, of }) => {
         const { name, unit, digits } = MEASURES[id], is = of(b);
         return <div key={id}><dt>{name}</dt><dd>{is !== undefined && <s>{text(of(a), digits)}</s>}<b>{text(is, digits)}</b>{is !== undefined && <em>{unit}</em>}</dd></div>;
       })}
