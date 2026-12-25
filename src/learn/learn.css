@@ -60,6 +60,7 @@ h2 { color: var(--text); font-size: 24px; line-height: 1.5; font-weight: 600; ma
 .sec { margin-top: 5.2em !important; }
 .lead { font-size: 20px; line-height: 1.8; color: var(--text); }
 .sec ul { padding-left: 1.3em; }
+.sec ol { padding-left: 1.5em; }
 .sec li + li { margin-top: 0.35em; }
 .sec li::marker { color: var(--dim); }
 
@@ -167,6 +168,7 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .key span { white-space: normal; }
 .key i.a { border-top: 2px dashed var(--a); }
 .key i.b { border-top-color: var(--b); }
+.key i.faint { border-top: 2px dotted #7c879c; }
 .key i.box { width: 12px; height: 12px; border: 0; background: var(--read); }
 .key i.b.box { background: var(--b); }
 .key:not(:last-child) { margin-bottom: 14px; }
@@ -269,6 +271,8 @@ footer { padding-top: 4em; }
 .scene { touch-action: pan-y; cursor: grab; }
 .scene:active { cursor: grabbing; }
 .live > .none { inset: auto 0 0; }
+.tag3d { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 13px; line-height: 1.4; color: var(--dim); white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 4px #000; }
+.tag3d[data-lit] { color: var(--text); }
 .none, .lost { color: var(--dim); font-size: 15px; }
 .lost { padding: 4em var(--edge); text-align: center; }
 .lost button { margin-left: 1em; border: 0; border-bottom: 1px solid var(--dim); background: none; color: var(--text); }
@@ -305,6 +309,7 @@ th { font-weight: 500; color: var(--dim); text-align: left; }
 .sec em { font-style: normal; border-bottom: 1px solid var(--dim); }
 /* 几种调法放在一起比的小表格 */
 table.values { width: 100%; }
+.values caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
 .values td, .values thead th { text-align: right; padding: 5px 0 5px 12px; }
 .values tbody tr > * { border-top: 1px solid #1b1f28; }
 .values th[scope="row"] { padding: 5px 0; }
@@ -314,3 +319,4 @@ table.values { width: 100%; }
 .values th data { color: inherit; }
 /* 换行只在空格和标点处，两行差不多长：不会剩一个字或者一个单位单独在下一行 */
 .values th, .values td { word-break: keep-all; text-wrap: balance; }
+@media (width < 720px) { .values { font-size: 14px; } }

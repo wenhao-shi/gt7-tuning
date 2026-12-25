@@ -1,0 +1,9 @@
+/* 只有这一章用的样式 */
+[data-chapter="power"] {
+  .rigs { height: 380px; }
+  .rigs[data-tall] { height: 460px; }
+  .fillbox { height: 100%; }
+  .road { stroke: #3c4352; stroke-width: 1.5; }
+  .turning { fill: #6b7385; }
+  .play svg text { paint-order: stroke; stroke: #000; stroke-width: 5px; stroke-linejoin: round; }
+}

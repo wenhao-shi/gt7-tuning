@@ -1,0 +1,10 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="ballast"] {
+  .scales3d { height: clamp(230px, 42vw, 400px); }
+  rect.block { fill: var(--b); }
+  circle.mass { fill: #6b7385; }
+  .road { stroke: #2a303c; stroke-linecap: butt; }
+  .weights { display: flex; justify-content: space-between; max-width: 34rem; margin-inline: auto; font-size: 14px; color: var(--dim); }
+  .weights output { color: var(--text); }
+  .key i.grey { border-top-color: #8791a5; }
+}

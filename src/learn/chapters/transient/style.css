@@ -1,0 +1,6 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="transient"] {
+  .rodline { stroke: #6b7385; stroke-width: 7; stroke-linecap: round; }
+  .key i.soft { border-top-color: #8791a5; }
+  .wheel { fill: #3c4352; stroke: #6b7385; }
+}

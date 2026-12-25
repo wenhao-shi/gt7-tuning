@@ -1,0 +1,8 @@
+/* 只有这一章用的样式 */
+[data-chapter="gearbox"] {
+  .rig { height: clamp(300px, 46vw, 440px); }
+  .rig.tall { height: 430px; }
+  .cog { fill: #0b0d12; stroke: var(--b); stroke-width: 1.5; stroke-linejoin: round; }
+  .cog.other { stroke: #6b7385; }
+  .key i.grey { border-top-color: #8791a5; }
+}

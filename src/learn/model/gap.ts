@@ -62,7 +62,7 @@ const known = new Map<string, Answer>();
 export function engine(where: At, on: readonly CauseId[] = CAUSES): Answer {
   const key = JSON.stringify([where, CAUSES.map((c) => on.includes(c))]);
   let a = known.get(key);
-  if (!a) known.set(key, (a = answer(CAUSES.filter((c) => !on.includes(c)).reduce((c, id) => ALL[id].off(c), carOf(where)), where.radius)));
+  if (!a) known.set(key, (a = answer(carWith(where, on), where.radius)));
   return a;
 }
 /** 一件一件打开。from 是全部关掉时，steps 的最后一步就是完整模型 */

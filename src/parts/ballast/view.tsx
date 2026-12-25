@@ -22,7 +22,7 @@ const base = once(() => merge([box([0, 0.0125, 0], [1.02, 0.025, 0.26], 0.008), 
 
 export function ballastView(spec: BallastSpec): PartView<"ballast"> {
   const part = ballast(spec);
-  function Rig({ axle, setting, color, read }: RigProps<"ballast">) {
+  function Rig({ axle, setting, color, force = color, read }: RigProps<"ballast">) {
     const m = M(), car = setting.car!, half = car.wheelbase / 2, x = part.model(axle, setting).at * SCALE;
     const body = useMemo(() => silhouette(half), [half]);
     useEffect(() => () => body.dispose(), [body]);
@@ -51,7 +51,7 @@ export function ballastView(spec: BallastSpec): PartView<"ballast"> {
               <mesh geometry={pan()} material={m.forged} castShadow receiveShadow />
               <mesh geometry={wheel()} material={m.rubber} castShadow />
             </group>
-            <ForceArrow color={color} length={() => loads(car.mass, read())[i] * PER_KG} tip={() => TIP} />
+            <ForceArrow color={force} length={() => loads(car.mass, read())[i] * PER_KG} tip={() => TIP} />
           </group>
         ))}
         <mesh geometry={body} position={[0, PAN_Y, 0]} castShadow receiveShadow>
