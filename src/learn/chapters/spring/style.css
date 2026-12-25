@@ -1,0 +1,11 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="spring"] {
+  rect.coil { fill: var(--b); }
+  rect.rod { fill: #a9b1c1; }
+  rect.left { fill: #596172; }
+  .tyre { fill: #14171f; stroke: #6b7385; stroke-width: 1.5; }
+  .many path { stroke-width: 1.8; }
+  .many path.faint { stroke: #8b93a5; stroke-dasharray: 2 4; }
+  .key i.light { border-top: 2px dotted #8b93a5; }
+  .key i.heavy { border-top-color: #8b93a5; }
+}

@@ -1,0 +1,24 @@
+import { sym } from "../../chapter.ts";
+import { REF } from "../../model/reference.ts";
+import spring, { rollStiffness } from "../spring/index.ts";
+import { centreAt, splitOf, STOCK } from "./model.ts";
+
+const O = centreAt(), mm = (x: number) => `${(x * 1000).toFixed(0)} × 10⁻³（假设）`, lift = REF.mass * 9.81 * REF.cgHeight, part = (a: "f" | "r") => { const { both, real } = rollStiffness(a); return (((real / both) * splitOf().arms[a] * REF.track) / lift).toFixed(3); };
+/** 前面几章的字母接着用 */
+export const symbols = {
+  ...spring.symbols,
+  /* 瞬心 */
+  O: sym("O", "瞬心：两根摆臂的延长线的交点，车轮此刻正绕着它转"),
+  xO: sym("x_O", "瞬心离接地点多远，往车内量", "m", (1 / O.tilt).toFixed(2)), yO: sym("y_O", "瞬心离地多高", "m", (O.push / O.tilt).toFixed(2)),
+  eta: sym("\\eta", "车轮相对车身每抬 1 米，接地点往外挪多少米", "没有单位", O.push.toFixed(3)),
+  /* 两个车轮。外、内按弯来分 */
+  Nout: sym("N_{\\text{外}}", "外侧轮压地面的力", "N"), Nin: sym("N_{\\text{内}}", "内侧轮压地面的力", "N"),
+  Fout: sym("F_{\\text{外}}", "外侧轮的侧向力，指向弯心", "N"), Fin: sym("F_{\\text{内}}", "内侧轮的侧向力，指向弯心", "N"),
+  Sout: sym("S_{\\text{外}}", "弹簧和防倾杆在外侧车轮处一共出多少力", "N"), Sin: sym("S_{\\text{内}}", "弹簧和防倾杆在内侧车轮处一共出多少力", "N"),
+  /* 侧倾中心 */
+  hc: sym("h_c", "侧倾中心离地多高", "m"), hcf: sym("h_{c,f}", "前轴的侧倾中心离地多高", "m", mm(STOCK.f)), hcr: sym("h_{c,r}", "后轴的侧倾中心离地多高", "m", mm(STOCK.r)),
+  hb: sym("\\bar h_c", "两个侧倾中心的高度，按各自压着的重量平均", "m"),
+  Q: sym("Q", "一根轴上，摆臂直接传走的力矩占全部的几成。已经扣掉轮胎压扁后弹簧拿回去的", "没有单位"), Qf: sym("Q_f", "前轴的 Q", "没有单位", part("f")), Qr: sym("Q_r", "后轴的 Q", "没有单位", part("r")),
+  lamp: sym("\\lambda'", "只按刚度分，前轴分走几成。刚度里已经串上轮胎", "没有单位"),
+  U: sym("U", "一根轴的摆臂把车身往上抬的力", "N"),
+};

@@ -158,10 +158,13 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .side { display: flex; }
 /* 窄屏上几块图上下叠着，中间要分得开 */
 .side.stacked { flex-direction: column; gap: 28px; }
-.key { display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 13px; color: var(--dim); }
-.key i { width: 22px; height: 0; border-top: 2px solid var(--read); align-self: center; margin-right: 8px; }
-.key i:not(:first-child) { margin-left: 24px; }
-.key span { margin-left: 24px; }
+/* 图例。<i> 只带样式，不占位置：前面的 ::before 是唯一能换行的空格，后面的 ::after 画色块，和自己的文字粘在一起，不会一个留在行尾、一个掉到下一行 */
+.key { font-size: 13px; line-height: 1.7; color: var(--dim); }
+.key:has(> i) { white-space: nowrap; }
+.key i { display: contents; width: 22px; height: 0; border-top: 2px solid var(--read); }
+.key i::before, .key i ~ span::before { content: " "; white-space: normal; word-spacing: 20px; }
+.key i::after { content: ""; display: inline-block; box-sizing: border-box; vertical-align: middle; margin: -2px 8px 0 0; width: inherit; height: inherit; border: inherit; border-radius: inherit; background: inherit; }
+.key span { white-space: normal; }
 .key i.a { border-top: 2px dashed var(--a); }
 .key i.b { border-top-color: var(--b); }
 .key i.box { width: 12px; height: 12px; border: 0; background: var(--read); }
@@ -249,7 +252,7 @@ footer { padding-top: 4em; }
   .eq .no i { display: inline; margin-right: 0.6em; }
   .task, .why { grid-template-columns: minmax(0, 1fr); }
   .sum { padding-left: 0; }
-  .key span { flex-basis: 100%; margin-left: 0; }
+  .key i ~ span { display: block; }
   .card { inset: auto 0 0 0; left: 0; top: auto; width: 100%; max-width: none; max-height: 50vh; border-width: 1px 0 0; border-radius: 0; padding: 16px var(--edge) calc(16px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -300,3 +303,14 @@ th { font-weight: 500; color: var(--dim); text-align: left; }
 .play button:disabled { color: var(--dim); border-color: var(--line); }
 /* 正文里要强调的词 */
 .sec em { font-style: normal; border-bottom: 1px solid var(--dim); }
+/* 几种调法放在一起比的小表格 */
+table.values { width: 100%; }
+.values td, .values thead th { text-align: right; padding: 5px 0 5px 12px; }
+.values tbody tr > * { border-top: 1px solid #1b1f28; }
+.values th[scope="row"] { padding: 5px 0; }
+.values thead th { font-size: 13px; }
+.values thead th:first-child { text-align: left; padding-left: 0; }
+/* 表头和行名都是灰的，里面的数也一样；读者要看的是格子里的数 */
+.values th data { color: inherit; }
+/* 换行只在空格和标点处，两行差不多长：不会剩一个字或者一个单位单独在下一行 */
+.values th, .values td { word-break: keep-all; text-wrap: balance; }

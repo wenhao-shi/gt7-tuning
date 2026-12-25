@@ -23,6 +23,11 @@ export interface Terms {
   share: (n: number) => number;
   /** 压着 N 牛的一个轮子，最多能出多少侧向力。side 是内侧还是外侧 */
   grip: (axle: "f" | "r", side: "in" | "out", N: number, n: number) => number;
+  /**
+   * 同一个轮子最多能往前推、往后刹多少，不写就等于 grip。
+   * 轮子朝弯内倒，往侧面多抓一点，往前却少抓一点；朝弯外倒，两样都少，侧面少得更多。两个数就不一样了。往前的那一半没有测量过，实验室用的是假设
+   */
+  along?: Terms["grip"];
 }
 
 /** 最简单的写法，一项一句话。share 是假设的 λ */
@@ -35,6 +40,12 @@ export function plain(car: SimpleCar, share: number): Terms {
     share: () => share, // [whole/split]
     grip: (_axle, _side, N) => grip(car.tyre, N), // [whole/grip]
   };
+}
+
+/** 横向加速度是 n 个 g 时，四个轮子各压着多少 N。分法和 used 里的一样 */
+export function loads(m: Terms, n: number) {
+  const all = m.moved(n), Wf = m.weight("f", n), Wr = m.weight("r", n), Df = Math.min(Math.max(m.share(n) * all, all - Wr / 2), Wf / 2), Dr = all - Df;
+  return { fi: Wf / 2 - Df, fo: Wf / 2 + Df, ri: Wr / 2 - Dr, ro: Wr / 2 + Dr };
 }
 
 /** 横向加速度是 n 个 g 时，前后轴各用掉了几成抓地。1 就是用满 */

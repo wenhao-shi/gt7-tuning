@@ -4,6 +4,14 @@
  */
 export { default as whole } from "./chapters/whole/index.ts";
 export { default as arb } from "./chapters/arb/index.ts";
+export { default as spring } from "./chapters/spring/index.ts";
+export { default as links } from "./chapters/links/index.ts";
+export { default as camber } from "./chapters/camber/index.ts";
+export { default as tyre } from "./chapters/tyre/index.ts";
+export { default as diff } from "./chapters/diff/index.ts";
+export { default as air } from "./chapters/air/index.ts";
+export { default as toe } from "./chapters/toe/index.ts";
+export { default as height } from "./chapters/height/index.ts";
 export { default as ballast } from "./chapters/ballast/index.ts";
 export { default as damper } from "./chapters/damper/index.ts";
 export { default as transient } from "./chapters/transient/index.ts";
