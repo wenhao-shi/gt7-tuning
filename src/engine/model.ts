@@ -94,7 +94,7 @@ export interface AeroModel {
 
 /** 后轮驱动。左右怎么分见 diff.ts */
 export interface DriveModel {
-  /** 这个车速（m/s）下，发动机最多能让两个后轮合计推多少 N。随车速单调不增，到最高转速后是 0 */
+  /** 这个车速（m/s）下，发动机最多能让两个后轮合计推多少 N。随车速一段一段地变，不保证单调；最高挡转到头以后是 0 */
   push: (speed: number) => number;
   /** 这个车速用几挡（1 起）、发动机多少转 rpm */
   gearAt: (speed: number) => { gear: number; rpm: number };

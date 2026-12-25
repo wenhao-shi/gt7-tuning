@@ -17,7 +17,7 @@ export const CAUSE: Record<Cause, string> = {
  */
 export const EXIT_CAUSES: Record<CornerId, Cause[][]> = {
   slow: [["slipDrag", "yaw"], ["diff", "pedal"], ["airDrag"]],
-  medium: [["slipDrag"], ["yaw", "diff"], ["pedal"], ["airDrag"]],
+  medium: [["slipDrag"], ["yaw", "diff"], ["pedal", "airDrag"]],
   fast: [["slipDrag"], ["airDrag"], ["diff"], ["yaw", "pedal"]],
 };
 export const EXIT_WHY = {
