@@ -88,7 +88,7 @@ export interface AeroAreas {
 }
 /** 空气动力 */
 export interface AeroModel {
-  /** 前、后离地高度 m（底板，轴的正上方）→ 三个面积。目前引擎只代入静止时的高度，车身下沉、点头还不会改变下压力 */
+  /** 前、后离地高度 m（底板，轴的正上方）→ 三个面积。下压力代入车身此刻的高度，阻力代入静止时的高度 */
   areas: (front: number, rear: number) => AeroAreas;
 }
 
