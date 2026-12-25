@@ -197,8 +197,15 @@ export class Tyres {
     // 后轴完全滑动、前轴照实算的情形，slide("r") 已经算过
     const known = !f && this.slide("r") < 1;
     let d = known ? this.dragR : this.solve(f, 1, eps), use = known ? this.slideR : ratio(this.fyR, this.roomR);
-    if (use >= 1 || slipPeak === 0) { this.u = 1; if (known) this.at(d, 1); return d; }
-    let lo = 0, hi = 1, x0 = 1, y0 = 1 - use, x = tyre.slip(use) / slipPeak;
+    if (slipPeak === 0) { this.u = 1; if (known) this.at(d, 1); return d; }
+    let lo = 0, hi = 1, x0 = 1, y0 = 1 - use;
+    if (y0 <= 0) {
+      if (!f) { this.u = 1; return d; }
+      const best = this.strongest(eps, d, y0);
+      if (best.y <= 0) { this.u = best.x; return best.d; }
+      hi = x0 = best.x; y0 = best.y; d = best.d; use = tyre.grab(hi * slipPeak) - y0;
+    }
+    let x = Math.min(tyre.slip(use) / slipPeak, hi);
     for (let i = 0; i < 60; i++) {
       d = this.solve(f, x, eps, d); use = ratio(this.fyR, this.roomR); this.u = x;
       const y = tyre.grab(x * slipPeak) - use;
@@ -209,6 +216,20 @@ export class Tyres {
       x0 = x; y0 = y; x = next;
     }
     return d;
+  }
+
+  /**
+   * 前轴当作完全滑动、后轴完全滑动时差 −y1 撑不住：找后轴最撑得住的侧偏角，返回那里的余量 y。
+   *
+   * 侧偏角比完全滑动小 w 时，抓地只少 w³，拖拽和油门却小了，用量少了约 k × w，所以余量最大的地方是 w = √(k ÷ 3)。
+   * 那里撑得住，车就还没到后轴的极限；那里也撑不住，后轴就停在这个角度，继续问前轴。
+   * 以前直接当作完全滑动，两边的差速器力矩不同，前轴的用量会突然少百分之二，极限因此高估了千分之一二
+   */
+  private strongest(eps: number, d1: number, y1: number): { x: number; y: number; d: number } {
+    const { tyre, slipPeak } = this.c, probe = 0.15;
+    const at = (w: number) => { const x = 1 - w, d = this.solve(true, x, eps, d1); return { x, y: tyre.grab(x * slipPeak) - ratio(this.fyR, this.roomR), d }; };
+    const k = (at(probe).y - y1 + probe ** 3) / probe;
+    return at(Math.sqrt(Math.max(k, 0) / 3));
   }
 
   /**
