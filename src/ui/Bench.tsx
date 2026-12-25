@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { ITEMS } from "../library/index.ts";
 import { C } from "../parts/shape.ts";
@@ -14,13 +14,16 @@ function Tag({ which, at }: { which: "a" | "b"; at: [number, number, number] }) 
   const item = useLab((s) => s.item), axle = useLab((s) => s.bench.axle), setup = useLab((s) => s[which]);
   const out = useRef<HTMLSpanElement>(null), { chart, tag } = partOf(item).bench;
   const { title, detail } = tag(axle, settingOf(setup, item, axle));
+  // 固定挂在画布的父元素上。不指定时 Html 跟着 R3F 的事件目标走，而它在场景首次建好后会变一次：
+  // 如果那时试验台已经打开，标签会在 React 提交途中卸载重挂，丢掉一个，下次切换时报错
+  const canvas = useThree((s) => s.gl.domElement), home = useMemo(() => ({ current: canvas.parentElement! }), [canvas]);
   useFrame(() => {
     const p = readBench(which);
     if (out.current) out.current.textContent =
       `${(Math.abs(p.x) * chart.x.scale).toFixed(1)} ${chart.x.unit}　${(Math.abs(p.force) * chart.y.scale).toFixed(2)} ${chart.y.unit}`;
   });
   return (
-    <Html position={at} center zIndexRange={[5, 0]} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
+    <Html portal={home} position={at} center zIndexRange={[5, 0]} style={{ pointerEvents: "none", whiteSpace: "nowrap" }}>
       <div className={`rounded border-l-2 bg-ink/85 px-2.5 py-1.5 text-xs ${which === "a" ? "max-sm:-translate-x-6" : "max-sm:translate-x-6"}`}
         style={{ borderColor: C[which] }}>
         <p className="font-semibold">{NAME[which]} {title}{detail && <span className="max-sm:hidden">　{detail}</span>}</p>
