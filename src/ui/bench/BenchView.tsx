@@ -17,10 +17,10 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
     const el = out.current[k];
     if (!el) return;
     const bench = k === "a" ? a : b, { x, force } = readNow(k, part, axle), { chart: { sides, x: X, y: Y } } = bench;
-    const side = sides && Math.abs(x * X.scale) > X.max / 500 ? `${sides[x < 0 ? 0 : 1]} ` : "", digits = X.max >= 200 ? 0 : 1;
+    const side = sides && Math.abs(x * X.scale) > X.max / 500 ? `${sides[x < 0 ? 0 : 1]} ` : "", digits = X.max >= 200 ? 0 : X.max < 10 ? 2 : 1;
     // 分两侧起了名字的（回弹、压缩）用名字表示方向，没起名字的写负号
     const show = (v: number, { min = 0, scale }: ChartAxis, d: number) => ((min < 0 && !sides ? v : Math.abs(v)) * scale).toFixed(d).replace(/^-(0\.?0*)$/, "$1").replace("-", "−");
-    const text = [show(force, Y, Y.max >= 100 ? 0 : 2), `${side}${show(x, X, digits)} ${X.unit}`, bench.note?.(x) ?? ""];
+    const text = [show(force, Y, Y.max >= 100 ? 0 : 2), `${X.name ? `${X.name} ` : ""}${side}${show(x, X, digits)}${X.unit === "°" ? "" : " "}${X.unit}`, bench.note?.(x) ?? ""];
     el.querySelectorAll("[data-out]").forEach((n, i) => { if (n.textContent !== text[i]) n.textContent = text[i]; });
   }));
   return (

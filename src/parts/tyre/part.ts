@@ -20,7 +20,7 @@ export const tyre = (spec: TyreSpec): Part<"tyre"> => {
       curves: [{ law: (lean) => model.gripY(load, lean) / best }],
       chart: {
         title: "车轮斜到哪里，过弯抓地最好", caption: "车轮相对路面的倾斜（°），往弯里倒为正；纵轴为过弯抓地占最好时的 %",
-        x: { min: LEANS.from, max: 6, tick: 2, unit: "°", scale: 1 / DEG }, y: { min: 80, max: 100, tick: 5, unit: "%", scale: 100 },
+        x: { name: "车轮斜", min: LEANS.from, max: 6, tick: 2, unit: "°", scale: 1 / DEG }, y: { name: "过弯抓地", min: 80, max: 100, tick: 5, unit: "%", scale: 100 },
       },
       facts: [
         { name: "抓地最好的倾斜", value: range ? `${deg(range[0])} 到 ${deg(range[1])}` : "不受影响" },
@@ -41,7 +41,7 @@ export const tyre = (spec: TyreSpec): Part<"tyre"> => {
       curves: [{ law: force }],
       chart: {
         title: "斜着滚，就有横着的力", caption: "车轮指向和前进方向差多少（°），朝弯里为正；纵轴为横着的力（kN）",
-        x: { min: -1, max: 9, tick: 2, unit: "°", scale: 1 / DEG }, y: { min: -2, max: 6, tick: 2, unit: "kN", scale: 1e-3 },
+        x: { name: "斜着滚", min: -1, max: 9, tick: 2, unit: "°", scale: 1 / DEG }, y: { name: "横着的力", min: -2, max: 6, tick: 2, unit: "kN", scale: 1e-3 },
       },
       facts: [
         { name: "直着开时，每个车轮横着的力", value: `${side.toFixed(0)} N` },

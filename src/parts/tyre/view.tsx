@@ -3,7 +3,6 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { ForceArrow } from "../kit/force.tsx";
 import { bolt, box, lathe, merge, once } from "../kit/geometry.ts";
-import { Label } from "../kit/label.tsx";
 import { M } from "../kit/materials.ts";
 import { C } from "../kit/palette.ts";
 import type { PartView, RigProps } from "../view.ts";
@@ -82,9 +81,7 @@ export function tyreView(spec: TyreSpec): PartView<"tyre"> {
         </group>
         {/* 竖直的参考线 */}
         <mesh geometry={line()} position={[0, TOP + TYRE_R * 2 + 0.09, -0.01]} scale={[0.004, 0.18, 0.004]} material={m.steel} />
-        <Label text={() => `车轮斜 ${(read().x / DEG).toFixed(1)}°`} at={[0, TOP + TYRE_R * 2 + 0.24, 0]} />
         <mesh geometry={print.g} position={[0, TOP + 0.002, PRINT_Z]}><meshBasicMaterial vertexColors side={THREE.DoubleSide} /></mesh>
-        <Label text={() => "接地面"} at={[0, TOP, PRINT_Z + 0.15]} height={0.045} color={C.dim} />
         <group position={[-0.22, TOP + 0.03, 0.18]} rotation={[0, 0, Math.PI / 2]}>
           <ForceArrow color={color} length={() => read().force * 0.14} tip={() => ZERO} />
         </group>
@@ -102,7 +99,6 @@ export function tyreView(spec: TyreSpec): PartView<"tyre"> {
           <group position={[0, -0.01, 0]}><Tyre color={color} /></group>
           <mesh geometry={line()} position={[0, 0.003, 0.08]} scale={[0.01, 0.004, 0.98]}><meshBasicMaterial color={color} /></mesh>
         </group>
-        <Label text={() => `斜着滚 ${(Math.abs(read().x) / DEG).toFixed(2)}°`} at={[0, TOP + TYRE_R * 2 + 0.1, 0]} />
         <group rotation={[0, 0, Math.PI / 2]}>
           <ForceArrow color={color} length={() => read().force / 14000}
             tip={() => { const f = read().force; return tip.set(TOP + 0.03, Math.sign(f) * (0.2 + Math.abs(f) / 14000), 0.2); }} />
@@ -126,5 +122,7 @@ export function tyreView(spec: TyreSpec): PartView<"tyre"> {
     camera: { from: [0, 1.55, -3], at: [0, 0.34, -0.06] },
     place: { a: [0.36, 0, 0], b: [-0.36, 0, 0] },
     tag: { a: [0, 0, -0.72], b: [0, 0, -0.72] },
+    // 角度写在画面下方的读数里，这里不重复
+    labels: ({ item }) => (item === "toe" ? [{ text: "前进方向", at: [-0.12, TOP, -0.5] }] : [{ text: "接地面", at: [0, TOP, -PRINT_Z - 0.15] }]),
   };
 }
