@@ -52,6 +52,7 @@
 .bench-out h3 { font-size: 13px; font-weight: 500; }
 .bench-out h3 b { font-size: inherit; line-height: inherit; }
 .bench-out p > span { display: inline; }
+.bench-out p > .bench-force { font-size: inherit; color: inherit; white-space: nowrap; }
 .bench-tag { font-size: 13px; white-space: nowrap; text-shadow: 0 0 8px #000, 0 0 3px #000, 0 0 3px #000; }
 .bench [data-which="a"] h3 b, .bench-tag [data-which="a"], .bench th[data-which="a"] { color: var(--soft); }
 .bench [data-which="b"] h3 b, .bench-tag [data-which="b"], .bench th[data-which="b"] { color: #ff6a80; }

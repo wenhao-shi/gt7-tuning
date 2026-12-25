@@ -30,7 +30,7 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
         return (
           <div key={k} data-which={k} ref={(n) => { out.current[k] = n; }}>
             <h3><b>{NAME[k]}</b> {tag.title}</h3>{tag.detail && <span>{tag.detail}</span>}
-            <p>{y.name && <span>{y.name}</span>} <b data-out /> {y.unit}</p><span data-out /><span data-out />
+            <p>{y.name && <span>{y.name}</span>} <span className="bench-force"><b data-out /> {y.unit}</span></p><span data-out /><span data-out />
           </div>
         );
       })}
