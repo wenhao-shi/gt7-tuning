@@ -1,0 +1,10 @@
+/* 只有这一章用的样式 */
+[data-chapter="choose"] {
+  .road { stroke: #3c4352; stroke-width: 1.5; }
+  .band { stroke: #c3c9d6; stroke-linecap: round; }
+  .arrow.quiet { opacity: 0.55; }
+  .aim { stroke: var(--text); stroke-dasharray: 3 4; }
+  circle.try { fill: #c3c9d6; opacity: 0.75; }
+  .nine span { white-space: nowrap; }
+  @media (width < 720px) { .nine span { display: block; } }
+}
