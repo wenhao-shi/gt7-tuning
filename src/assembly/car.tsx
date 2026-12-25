@@ -8,7 +8,7 @@ import { PARTS, settingOf } from "./assemble.ts";
 import { AERO_AT, cabin, floorLine, hull, mirrors } from "./body-shape.ts";
 import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
 import { linkParts } from "./drop-link.ts";
-import { glow, glowTyre, join, lit, plain, type Piece } from "./finish.ts";
+import { glow, glowOf, join, lit, plain, type Piece } from "./finish.ts";
 import { GLASS_LAYER, glasses } from "./glass.ts";
 import { AXLE_Z, BAR, HALF, newFrames, ROLL_AXIS_Y, solveFrames, springLength, WHEEL_R, type FrameId, type Frames } from "./linkage.ts";
 import { alignmentOf, WHEELS, type Stance } from "./stance.ts";
@@ -48,7 +48,7 @@ const share = (m: THREE.Matrix4) => (o: THREE.Object3D | null) => { if (o) o.mat
 const glass = (o: THREE.Object3D | null) => { o?.layers.set(GLASS_LAYER); };
 
 function Groups({ list, lit: on }: { list: Group[]; lit: (part?: GlowId) => boolean }) {
-  return list.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? (g.part === "tyre" ? glowTyre() : glow()) : plain()} />);
+  return list.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glowOf(g.part) : plain()} />);
 }
 
 function Corner({ index, frames, setup, on, read }: { index: number; frames: Frames; setup: Setup; on: (part?: GlowId) => boolean; read: () => CarPose }) {
@@ -65,7 +65,7 @@ function Corner({ index, frames, setup, on, read }: { index: number; frames: Fra
   const parts = CORNER[axle](), w = wheel();
   return (
     <group ref={group} scale={[side, 1, 1]} position={[0, 0, AXLE_Z[axle]]}>
-      {parts.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glow() : plain()} ref={share(frames[g.frame])} matrixAutoUpdate={false} frustumCulled={false} />)}
+      {parts.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glowOf(g.part) : plain()} ref={share(frames[g.frame])} matrixAutoUpdate={false} frustumCulled={false} />)}
       <mesh geometry={spring.g} ref={share(frames.spring)} matrixAutoUpdate={false} material={on("spring") ? glow() : springMetal()} frustumCulled={false} />
       <group ref={share(frames.knuckle)} matrixAutoUpdate={false}>
         <group position={[HALF, WHEEL_R, 0]}>
@@ -87,7 +87,7 @@ function Bar({ axle, step, left, right, bright }: { axle: Axle; step: number; le
   useEffect(() => () => blades.forEach((b) => b.g.dispose()), [blades]);
   const fixed = useMemo(() => join(bar.mounts.map((p) => ({ geo: p.geo(), mat: p.mat }))), [bar]);
   const hub = useMemo(() => join([{ geo: bar.hub(), mat: "forged" }]), [bar]), eye = useMemo(() => join([{ geo: bar.eye(), mat: "forged" }]), [bar]);
-  const roots = useRef<(THREE.Group | null)[]>([]), tips = useRef<(THREE.Group | null)[]>([]), last = useRef([NaN, NaN]);
+  const roots = useRef<(THREE.Group | null)[]>([]), tips = useRef<(THREE.Group | null)[]>([]), last = useRef([NaN, NaN]), shownBlade = useRef<THREE.BufferGeometry>(null);
   useFrame(() => {
     const now = [left.bar, right.bar];
     if (blades[0].g === shownBlade.current && now.every((v, i) => v === last.current[i])) return;
@@ -99,7 +99,7 @@ function Bar({ axle, step, left, right, bright }: { axle: Axle; step: number; le
       bar.tipMatrix(p.bend, tips.current[i]!.matrix);
     });
   });
-  const shownBlade = useRef<THREE.BufferGeometry>(null), m = bright ? glow() : barMetal();
+  const m = bright ? glow() : barMetal();
   return (
     <group position={[0, BAR.y, AXLE_Z[axle] + BAR.z]}>
       <mesh geometry={tube.g} material={m} /><mesh geometry={fixed} material={plain()} />
@@ -138,7 +138,7 @@ function Ballast({ setup, bright }: { setup: Setup; bright: boolean }) {
   const { mass, at } = PARTS.ballast.model("f", settingOf("ballast", setup, "f")), long = mass / (PLATE.density * PLATE.w * PLATE.h);
   const geo = useMemo(() => long > 0 ? join([{ geo: box([0, 0, 0], [PLATE.w, PLATE.h, long], 0.006), mat: "steel" }]) : null, [long]);
   useEffect(() => () => geo?.dispose(), [geo]);
-  return geo && <mesh geometry={geo} position={[0, PLATE.y, (AXLE_Z.f + AXLE_Z.r) / 2 + at]} material={bright ? glow() : plain()} />;
+  return geo && <mesh geometry={geo} position={[0, PLATE.y, (AXLE_Z.f + AXLE_Z.r) / 2 + at]} material={bright ? glowOf("ballast") : plain()} />;
 }
 
 const floorTube = once(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(floorLine(), true), 200, 0.007, 6, true));

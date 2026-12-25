@@ -61,7 +61,7 @@ export function LabelSync({ layer, host }: { layer: RefObject<HTMLDivElement | n
     const fit = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi));
     const wheels = root.querySelectorAll<HTMLElement>("[data-wheel]"), w = small ? 62 : 104, h = small ? 58 : 82;
     WHEELS.forEach(({ side, axle }, i) => {
-      const e = wheels[i], b = now.b.wheels[i], r = now.mode === "corner" ? Math.max(now.a.wheels[i].gripY, now.b.wheels[i].gripY) / N_PER_M : 0.52;
+      const e = wheels[i], b = now.b.wheels[i], r = now.mode === "corner" ? Math.max(now.a.wheels[i].gripY, now.b.wheels[i].gripY) / N_PER_M : side > 0 ? 0.8 : 0.72; // 过颠簸时让开路面顶车轮的箭头
       const [x, y] = screen(side * (HALF + r), 0, AXLE_Z[axle]), [other] = screen(-side * HALF, 0, AXLE_Z[axle]), left = x < other;
       e.style.textAlign = left ? "right" : "left"; e.style.width = `${w}px`;
       place(e, fit(left ? x - w + 14 : x + 12, lim.x0, lim.x1 - w), fit(left ? y - h - 14 : y - 30, lim.y0, lim.y1 - h));

@@ -45,6 +45,10 @@ const glowing = (color: string, base: number, rim: number) => once(() => {
 });
 export const glow = glowing(C.b, 0.06, 0.32);
 /** 轮胎又大又圆，整个亮起来会盖住别的，只亮边 */
-export const glowTyre = glowing("#30060E", 0.03, 1.3);
+const glowTyre = glowing("#30060E", 0.03, 1.3);
 /** 细线：比零件亮得多，看着像灯管 */
 export const lit = once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.01, 0.06), toneMapped: false }));
+/** 发动机、变速箱、配重是大块：底色压暗，光晕才不会糊成一团 */
+const glowBlock = glowing("#8A1024", 0.42, 0.9);
+/** 这个零件正在讲时用哪种红 */
+export const glowOf = (part?: string) => (part === "tyre" ? glowTyre() : part === "engine" || part === "gearbox" || part === "ballast" ? glowBlock() : glow());

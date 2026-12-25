@@ -8,7 +8,7 @@ import { onFrame } from "../playback.ts";
 export const CAMERA = { position: [-5.8, 4.95, -7.1] as [number, number, number], fov: 30, near: 0.1, far: 260 };
 const AIM: [number, number, number] = [0, 0.4, 0];
 /** 空地里至少要放下这么宽、这么高 m */
-const NEED = { w: 4.3, h: 3.2 }, NEED_NARROW = 4.8;
+const NEED = { w: 4.8, h: 3.3 }, NEED_NARROW = 5;
 
 /** 面板占掉四边以后剩下的那块，单位 px。面板没量好之前都是 0 */
 export interface Free { left: number; right: number; top: number; bottom: number }
