@@ -34,7 +34,7 @@ const grip = (f: Pose, first: 0 | 2) => { const w = (f as Frame).wheels; return 
 const CHANNEL: Record<ChannelId, (car: CarModel, f: Pose) => number> = {
   steer: (_, f) => (f.steer / DEG) * GT3.steering.value.ratio, speed: (_, f) => f.speed * KMH, roll: (_, f) => f.roll / DEG,
   gripF: (_, f) => grip(f, 0), gripR: (_, f) => grip(f, 2), loadOuter: (_, f) => kg(f.wheels[1].load),
-  downforce: (car, f) => { const d = downforce(car, f.speed); return kg(d.f + d.r); }, rpm: (car, f) => car.drive.gearAt(f.speed).rpm, gear: (car, f) => car.drive.gearAt(f.speed).gear,
+  downforce: (_, f) => { const d = (f as Frame).downforce; return kg(d.f + d.r); }, rpm: (car, f) => car.drive.gearAt(f.speed).rpm, gear: (car, f) => car.drive.gearAt(f.speed).gear,
   contactF: (_, f) => kg(f.wheels[1].load), contactR: (_, f) => kg(f.wheels[3].load), road: (_, f) => (f as BumpFrame).wheels[1].road * 1000,
   bodyF: (_, f) => f.ride.f * 1000, bodyR: (_, f) => f.ride.r * 1000, pistonF: (car, f) => partMotion(car, f, "f").damper * 1000, stopF: (_, f) => f.wheels[1].stop / 1000,
 };

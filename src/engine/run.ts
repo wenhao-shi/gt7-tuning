@@ -3,7 +3,8 @@ import { buildPath, type CornerShape, type TrackPath } from "./path.ts";
 import type { Pose, Replay, WheelPose } from "./pose.ts";
 import { along, limitProfile } from "./profile.ts";
 import { rates } from "./rates.ts";
-import { axleMargin, balanceOf, downforce, left, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
+import { stanceOf } from "./stance.ts";
+import { axleMargin, balanceOf, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
 
 /** 过弯时一个车轮的状态 */
 export interface WheelState extends WheelPose {
@@ -32,8 +33,10 @@ export interface Frame extends Pose<WheelState> {
   yawAccel: number;
   /** 空气阻力加侧偏拖拽 N */
   drag: number;
-  /** 前后轴各被空气往下压多少 N */
+  /** 前后轴各被空气往下压多少 N。按车身此刻的高度算 */
   downforce: Record<Axle, number>;
+  /** 底板碰地时，地面在前后轴处各撑住多少 N。没碰到是 0；撑住多少，轮胎就少压多少 */
+  floor: Record<Axle, number>;
   gear: number;
   /** 发动机转速，转/分 */
   rpm: number;
@@ -50,34 +53,32 @@ const SAME = 1e-9;
 /** 回放车速的平方是极限的多少。所有弯、所有设定都相同 */
 export const PACE = 0.85;
 
-function wheelsOf(car: CarModel, { load, lean, roll, gripX, gripY, now: { fx, fy, room } }: Tyres): Four<WheelState> {
-  const used = (a: Axle) => (room[a] > 0 ? fy[a] / room[a] : 0), f = used("f"), r = used("r"), swing = (roll * car.body.track) / 2;
-  const one = (i: number, share: number): WheelState => {
-    // 同一根轴的两个车轮侧偏角相同，各自按剩下的能力出侧向力
-    const side = share * left(gripX[i], gripY[i], fx[i]);
+function wheelsOf({ axle, body }: CarModel, { stance: { load, travel, roll, zf, zr }, lean, gripX, gripY, now: { fx, side } }: Tyres, piston: Four): Four<WheelState> {
+  const swing = (roll * body.track) / 2;
+  const one = (i: number): WheelState => {
+    const { bumpStop, motionRatio } = i < 2 ? axle.f : axle.r;
     return {
-      load: load[i], gripX: gripX[i], gripY: gripY[i], lean: lean[i], fx: fx[i], fy: side,
-      use: gripX[i] > 0 && gripY[i] > 0 ? Math.hypot(fx[i] / gripX[i], side / gripY[i]) : 0,
-      // 现在只有侧倾：没有升沉、点头和轮胎压缩，也不管侧倾建立得多快
-      rise: 0, travel: i % 2 ? swing : -swing, piston: 0, stop: 0,
+      load: load[i], gripX: gripX[i], gripY: gripY[i], lean: lean[i], fx: fx[i], fy: side[i],
+      use: gripX[i] > 0 && gripY[i] > 0 ? Math.hypot(fx[i] / gripX[i], side[i] / gripY[i]) : 0,
+      rise: travel[i] + (i < 2 ? zf : zr) + (i % 2 ? -swing : swing), travel: travel[i], piston: piston[i], stop: bumpStop(travel[i] / motionRatio),
     };
   };
-  return [one(0, f), one(1, f), one(2, r), one(3, r)];
+  return [one(0), one(1), one(2), one(3)];
 }
 
 function build(car: CarModel, path: TrackPath, pace: number): Run {
-  const p = limitProfile(car, path), n = p.s.length, tyres = tyresOf(car), { cgTo } = rates(car);
+  const p = limitProfile(car, path), n = p.s.length, tyres = tyresOf(car), stance = stanceOf(car), { cgTo } = rates(car);
   /** 车在里程 s、以这个车速和加速度经过时的整车状态。计算时和查询时都用它，所以查到的每一刻自己都对得上 */
-  const at = (t: number, s: number, v2: number, ax: number): Frame => {
+  const at = (t: number, s: number, v2: number, ax: number, piston: Four): Frame => {
     const m: Moment = { curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2, ax };
-    const state = tyres(m), { slip, drag } = state.now, speed = Math.sqrt(v2);
+    const state = tyres(m), { slip, drag } = state.now, speed = Math.sqrt(v2), { zf, zr, downF, downR, floorF, floorR } = state.stance;
     let margin: Frame["margin"] | undefined;
     return {
       t, s, x: along(path, path.x, s), y: along(path, path.y, s),
       heading: along(path, path.heading, s) + slip.r - cgTo.r * m.curvature,
       roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
-      speed, ax, ay: state.ay, yawAccel: state.yawAccel, drag, downforce: downforce(car, speed), ...car.drive.gearAt(speed),
-      ride: { f: car.axle.f.rideHeight, r: car.axle.r.rideHeight }, wheels: wheelsOf(car, state),
+      speed, ax, ay: state.ay, yawAccel: state.yawAccel, drag, downforce: { f: downF, r: downR }, floor: { f: floorF, r: floorR }, ...car.drive.gearAt(speed),
+      ride: { f: car.axle.f.rideHeight + zf, r: car.axle.r.rideHeight + zr }, wheels: wheelsOf(car, state, piston),
       // 倍数要反复试算，比其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
       get margin() { return (margin ??= { f: axleMargin(tyres, m, state, "f"), r: axleMargin(tyres, m, state, "r") }); },
       get balance() { return balanceOf(this.margin); },
@@ -93,7 +94,17 @@ function build(car: CarModel, path: TrackPath, pace: number): Run {
     if (i > 0) t[i] = switches[i - 1] + (2 * half) / (Math.sqrt(p.ends[i] * pace) + speed[i]);
     from = ends[i] = p.s[i] + half; switches[i] = t[i] + (2 * half) / (speed[i] + leave);
   }
-  const known: Frame[] = [], frame = (i: number) => (known[i] ??= at(t[i], p.s[i], p.v2[i] * pace, p.ax[i] * pace));
+  const settled: Four[] = [], travel = (i: number) => (settled[i] ??= stance(p.v2[i] * pace, p.ax[i] * pace, p.v2[i] * pace * p.curvature[i]).travel);
+  /**
+   * 每个活塞此刻走多快：前后两帧车轮行程的差 ÷ 时间差 ÷ 运动比。车身当作时刻都停稳，减振器不出力，这个速度只用来看它在往哪边走、走多快。
+   * 真车点头、侧倾要零点几秒才到位，刚踩刹车那一下会比这里慢
+   */
+  const piston = (i: number): Four => {
+    const a = Math.max(i - 1, 0), b = Math.min(i + 1, n - 1), from = travel(a), to = travel(b), dt = t[b] - t[a], { f, r } = car.axle;
+    const one = (k: 0 | 1 | 2 | 3, ratio: number) => (to[k] - from[k]) / dt / ratio;
+    return [one(0, f.motionRatio), one(1, f.motionRatio), one(2, r.motionRatio), one(3, r.motionRatio)];
+  };
+  const known: Frame[] = [], frame = (i: number) => (known[i] ??= at(t[i], p.s[i], p.v2[i] * pace, p.ax[i] * pace, piston(i)));
   let all: Frame[] | undefined;
   return {
     get frames() { return (all ??= Array.from({ length: n }, (_, i) => frame(i))); },
@@ -111,8 +122,9 @@ function build(car: CarModel, path: TrackPath, pace: number): Run {
       let dt = want - t[i], ds = want - p.s[i];
       if (by === "t") ds = (v + (a * dt) / 2) * dt; else dt = (2 * ds) / (v + Math.sqrt(v * v + 2 * a * ds));
       const s = p.s[i] + ds, k = (s - p.s[lo]) / (p.s[hi] - p.s[lo]);
+      const from = piston(lo), to = piston(hi);
       // 车速按不变的加速度走，和里程严格对得上。受力用的加速度在两帧之间渐变，否则载荷和抓地每过一段就跳一下
-      return at(t[i] + dt, s, v * v + 2 * a * ds, (p.ax[lo] + (p.ax[hi] - p.ax[lo]) * k) * pace);
+      return at(t[i] + dt, s, v * v + 2 * a * ds, (p.ax[lo] + (p.ax[hi] - p.ax[lo]) * k) * pace, from.map((x, j) => x + (to[j] - x) * k) as Four);
     },
   };
 }

@@ -52,13 +52,24 @@ export const GT3: CarSheet = {
     frontWeight: "assumed", cgHeight: "assumed", unsprung: "assumed",
     yawInertia: "inferred:nhtsa-1999", pitchInertia: "assumed", rollInertia: "assumed",
   }),
+  // 每个数的来历和合理范围见 docs/tyre-aero-damper.md 的“随车高和前后倾角的变化”
   wing: sourced<WingSpec>({
     // 论文是中置的 296 GT3，只算了半辆车，没写清结果是半辆还是整辆。用最高车速反推应当乘以 2，得 3.1–3.2 和 1.14–1.20
-    downforceArea: 3.2, dragArea: 1.15,
-    // 模拟器数据。另外三辆前置 GT3 的 iRacing 手册是 43.5%–44.7%
-    frontShare: 0.44,
+    downforceArea: 3.2, dragArea: 1.15, measuredAt: { f: 0.065, r: 0.065 },
+    // 四辆前置 GT3 的手册给出的最佳行驶车高，取平均
+    best: { f: 0.037, r: 0.068 },
+    // 前面：论文里前车高从 85 降到 45 mm，下压力多 17%。后面没有能用的数，假设偏开同样的比例，损失也同样多。范围 0–60
+    fade: { f: 76, r: 22.5 },
+    // 模拟器数据。另外三辆前置 GT3 的 iRacing 手册是 43.5%–44.7%，截图里的行驶车高平均是 46 / 67 mm
+    frontShare: 0.44, shareAt: { f: 0.046, r: 0.067 },
+    // 前面每降 1 mm、后面每升 1 mm，前轴占比各多 0.4、0.13 个百分点。把论文和模拟器手册拼起来推算的，只有量级可信
+    shareRate: { f: -4, r: 1.3 },
+    // 后面：一辆思域 TCR 的仿真，尾翼从 0° 加到 9°，后轴多 351 N，阻力多 118 N。前面没有数据，前唇贴着地，阻力应当比尾翼小，假设 0.1，范围 0–0.34
+    dragCost: { f: 0.1, r: 0.336 },
   }, {
-    downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3",
+    downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", measuredAt: "polimi-296-gt3",
+    best: "inferred:iracing-amg-gt3", fade: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3", shareAt: "inferred:iracing-amg-gt3",
+    shareRate: "inferred:polimi-296-gt3", dragCost: "inferred:polito-civic-tcr",
   }),
   // 6.2 升发动机收油后每转的阻力约 120 N·m（没有出处），乘以一二挡的总速比（约 10 和 7.5）。
   // 真车挡位越低、转速越高拖得越重。没找到能用的实测，所以这里当作不变
@@ -97,9 +108,12 @@ export const GT3: CarSheet = {
   bumpStop: { f: sourced<StopSpec>({ gap: 0.025, rate: 400e3 }, { gap: "assumed", rate: "assumed" }), r: sourced<StopSpec>({ gap: 0.035, rate: 400e3 }, { gap: "assumed", rate: "assumed" }) },
   tyre: sourced<TyreSpec>(
     { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180, slipRatio: 0.1,
+      // 没有 GT3 轮胎的数据。实测的三种赛用小轮胎互相矛盾：倒 4° 时一种过弯抓地多 10%，另两种不变或变差。
+      // 3° 参考倍耐力允许的最大静态外倾（前 3.5°、后 3.0°）和论文“赛车轮胎的峰值在 5° 以内”，范围 1.5–5；3% 取在几种轮胎中间，范围 0–10%
+      camberBest: (3 * Math.PI) / 180, camberGain: 0.03,
       // 倍耐力 GT3 轮胎 2.0 bar 时 315–360 N/mm，见 docs/tyre-aero-damper.md。阻尼没有 GT3 的数据，而且车速越高越小，先不计。
       // 按 IndyCar 论文的 2000 N·s/m 算，压路肩和粗糙路面的结果变化不超过一成半，锯齿路肩的离地时间会多一半
       verticalRate: 340e3, verticalDamping: 0 },
-    { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed", slipRatio: "assumed", verticalRate: "inferred:pirelli-igtc-2018", verticalDamping: "assumed" },
+    { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed", slipRatio: "assumed", camberBest: "assumed", camberGain: "assumed", verticalRate: "inferred:pirelli-igtc-2018", verticalDamping: "assumed" },
   ),
 };

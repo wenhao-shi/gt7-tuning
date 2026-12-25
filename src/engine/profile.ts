@@ -1,6 +1,7 @@
-import { AIR_DENSITY, G, type CarModel } from "./model.ts";
+import type { CarModel } from "./model.ts";
 import type { TrackPath } from "./path.ts";
-import { areasOf, downforce, earlier, lastBelow, tyresOf, type Moment, type Tyres } from "./wheels.ts";
+import { stanceOf } from "./stance.ts";
+import { earlier, lastBelow, straightDrag, tyresOf, type Moment, type Tyres } from "./wheels.ts";
 
 /** 没有阻力的车会无限加速，封顶 100 m/s（360 km/h）。参考车有阻力，用不到 */
 const V2_CAP = 100 ** 2;
@@ -21,14 +22,13 @@ const tops = new WeakMap<CarModel, number>();
 /** 找最高车速时，从静止往上每隔多少 m/s 看一次 */
 const LOOK = 0.5;
 /**
- * 从静止一直加速，最后能到的车速的平方：推力第一次小于空气阻力的地方。可能是阻力追上了，也可能是最高挡转到头，推力断了。
+ * 从静止一直加速，最后能到的车速的平方：推力第一次小于阻力的地方。可能是阻力追上了，也可能是最高挡转到头，推力断了。
  * 有了挡位，推力不再是一路平滑地减小，所以不能在整个范围里对半找：先从慢往快看，找到第一处推不动的，再在那一小格里细找
  */
 export function topSpeed2(car: CarModel): number {
   const known = tops.get(car);
   if (known !== undefined) return known;
-  const drag = 0.5 * AIR_DENSITY * areasOf(car).drag;
-  const pulls = (v2: number) => car.drive.push(Math.sqrt(v2)) >= drag * v2;
+  const pulls = (v2: number) => car.drive.push(Math.sqrt(v2)) >= straightDrag(car, v2);
   let lo = 0, hi = 0;
   while (hi < V2_CAP && pulls(hi)) { lo = hi; hi = Math.min((Math.sqrt(hi) + LOOK) ** 2, V2_CAP); }
   if (pulls(hi)) lo = hi;
@@ -42,12 +42,16 @@ export function topSpeed2(car: CarModel): number {
  * 直道上左右载荷相同，所以弹簧和防倾杆改变不了它，两套设定用的是同一把尺子
  */
 export function fullThrottle(car: CarModel, v2: number): number {
-  const { body, drive, axle, tyre } = car, speed = Math.sqrt(v2);
-  const rear = body.mass * (1 - body.frontWeight) * G + downforce(car, speed).r, pitch = (body.mass * body.cgHeight) / body.wheelbase;
-  const engine = drive.push(speed), air = 0.5 * AIR_DENSITY * areasOf(car).drag * v2;
-  // 加速把车重往后压，后轮抓地变大，又能加得更快。每代入一次误差缩小到五分之一左右，8 次足够
+  const { body, drive, axle, tyre } = car, engine = drive.push(Math.sqrt(v2)), drag = straightDrag(car, v2), stance = stanceOf(car);
+  /** 这样加速时，两个后轮合计最多推多少 N */
+  const grip = (ax: number) => { const { load, travel } = stance(v2, ax, 0); return 2 * tyre.gripX(load[2], axle.r.camber + axle.r.camberGain * travel[2]); };
+  // 加速把车重往后压，后轮抓地变大，又能加得更快。每代入一次误差缩小到五分之一左右，8 次足够。车速高时发动机先用满，一次就够
   let ax = 0;
-  for (let i = 0; i < 8; i++) ax = Math.max(0, (Math.min(2 * tyre.gripX((rear + pitch * ax) / 2, axle.r.camber), engine) - air) / body.mass);
+  for (let i = 0; i < 8; i++) {
+    const most = grip(ax);
+    ax = Math.max(0, (Math.min(most, engine) - drag) / body.mass);
+    if (most >= engine) break;
+  }
   return ax;
 }
 

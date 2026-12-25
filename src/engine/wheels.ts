@@ -1,30 +1,27 @@
-import { AIR_DENSITY, G, type Axle, type CarModel, type Four } from "./model.ts";
+import { AIR_DENSITY, type Axle, type CarModel, type Four } from "./model.ts";
 import { lockedShift } from "./diff.ts";
-import { rates } from "./rates.ts";
+import { stanceOf, type Stance } from "./stance.ts";
 
 /** inner/outer 指弯道内外侧 */
 export interface AxleLoad { inner: number; outer: number }
 
-/** 把两轴的横向载荷转移限制在物理范围内：内侧轮离地后，多余的力矩由另一轴承担。 */
-export function distributeTransfer(
-  wF: number, wR: number, dF: number, dR: number,
-): { f: AxleLoad; r: AxleLoad } {
-  const maxF = wF / 2, maxR = wR / 2;
-  if (dF > maxF) { dR += dF - maxF; dF = maxF; }
-  if (dR > maxR) { dF = Math.min(maxF, dF + dR - maxR); dR = maxR; }
-  return {
-    f: { inner: maxF - dF, outer: maxF + dF },
-    r: { inner: maxR - dR, outer: maxR + dR },
-  };
-}
-
-/** 这个车速下，空气把每根轴往下压多少 N。车速单位 m/s */
+/** 直线匀速开到这个车速（m/s）时，空气把每根轴往下压多少 N。车身已经被压低，下压力按压低以后的高度算 */
 export function downforce(car: CarModel, speed: number): Record<Axle, number> {
-  const { f, r } = areasOf(car), q = 0.5 * AIR_DENSITY * speed ** 2;
-  return { f: q * f, r: q * r };
+  const { downF: f, downR: r } = stanceOf(car)(speed ** 2, 0, 0);
+  return { f, r };
 }
-/** 静止高度下的三个气动面积 */
+/** 静止高度下的三个气动面积。阻力几乎不随高度变，全程用这里的 */
 export const areasOf = ({ aero, axle }: CarModel) => aero.areas(axle.f.rideHeight, axle.r.rideHeight);
+
+/** 直着开到这个车速的平方（m²/s²）时，一共被拖住多少 N：空气阻力，加上有束角的车轮斜着滚、左右互相较劲的那一份 */
+export function straightDrag(car: CarModel, v2: number): number {
+  const { axle, tyre } = car, { load, travel } = stanceOf(car)(v2, 0, 0), sliding = tyre.slip(1) > 0;
+  const scrub = (a: Axle, i: number) => {
+    const { toe, camber, camberGain } = axle[a], angle = Math.abs(toe);
+    return sliding && angle > 0 ? 2 * tyre.gripY(load[i], camber + camberGain * travel[i]) * tyre.grab(angle) * Math.sin(angle) : 0;
+  };
+  return 0.5 * AIR_DENSITY * areasOf(car).drag * v2 + scrub("f", 0) + scrub("r", 2);
+}
 
 /** 车在路线上的一刻。四个量定了，每个车轮要出多少力就定了 */
 export interface Moment {
@@ -47,18 +44,36 @@ const ratio = (need: number, have: number) => (need === 0 ? 0 : Math.abs(need) /
  */
 const DRAG_EPS = 0.01, DRAG_EPS_NOW = 1e-4;
 
+/**
+ * 问前轴还剩多少时，后轴的侧偏角最多算到完全滑动时的几成（这时后轴用掉 97%）。
+ * 后轴用掉最后这 3% 时，侧偏角猛增，拖拽也猛增：刹车时替前轮刹掉一部分，加油时让差速器更用力地推着车头转弯，前轮反而松一口气。
+ * 照实算，前轴的用量就会先冒个尖、再落下去；尖顶刚好碰到 1 的那一格滑块，平衡会突然跳两三个百分点。
+ * 前轴能不能撑住，不该指望后轴快滑走，所以不算这一份。前后几乎同时用满时，极限因此保守一点（车速平方最多差千分之几）
+ */
+const CALM = 0.7;
+
+/**
+ * 束角带来的几个数。没有侧偏角的假想轮胎（causes 用它关掉拖拽）不谈束角。
+ *
+ * 内束 δ 时，外侧轮多斜 δ，内侧轮少斜 δ。车轮出的力垂直于车轮自己，车轮斜了 δ，力就跟着斜 δ：
+ * 外侧轮的力往后歪、内侧轮的往前歪，两边都在阻止车头往里转。合起来等于这根轴离重心远了（后轴）或近了（前轴）半个轮距 × sin δ
+ */
+function toes({ axle, body, tyre }: CarModel) {
+  const slipPeak = tyre.slip(1), toe = slipPeak > 0 ? { f: axle.f.toe, r: axle.r.toe } : { f: 0, r: 0 }, shift = (a: Axle) => (body.track / 2) * Math.sin(toe[a]);
+  /** 整根轴斜到完全滑动时，两个车轮各用掉几成：出力多的一侧、另一侧。有束角时总有一个还差一点点，束角 0.5° 时差万分之二 */
+  const both = (a: Axle) => ({ more: toe[a] < 0 ? tyre.grab(slipPeak + toe[a]) : 1, less: toe[a] > 0 ? tyre.grab(slipPeak - toe[a]) : 1 });
+  const armF = body.wheelbase * (1 - body.frontWeight) - shift("f"), armR = body.wheelbase * body.frontWeight + shift("r");
+  const sin = { f: Math.sin(toe.f), r: Math.sin(toe.r) }, cos = { f: Math.cos(toe.f), r: Math.cos(toe.r) };
+  return { slipPeak, toe, sin, cos, end: { f: both("f"), r: both("r") }, sinFull: { f: Math.sin(slipPeak + Math.abs(toe.f)), r: Math.sin(slipPeak + Math.abs(toe.r)) }, armF, armR, arms: armF + armR };
+}
+
 /** 一辆车里不随时刻变化的量，先算好 */
 function constants(car: CarModel) {
-  const { body, axle, tyre, drive: { wheelRadius, engineBrake, diff } } = car, { roll: k, mass, arm, cgTo } = rates(car), air = areasOf(car), q = 0.5 * AIR_DENSITY;
-  const rollPer = (body.mass * arm) / (k.f + k.r - body.mass * G * arm);
-  /** 每 1 m/s² 横向加速度，一根轴从内侧转移到外侧多少 N */
-  const moved = (a: Axle) => (k[a] * rollPer + mass[a] * axle[a].rollCenter) / body.track;
+  const { body, axle, tyre, drive: { wheelRadius, engineBrake, diff } } = car;
   return {
-    body, tyre, mass, cgTo, rollPer, moved: { f: moved("f"), r: moved("r") }, lift: { f: q * air.f, r: q * air.r }, air: q * air.drag,
-    camber: { f: axle.f.camber, r: axle.r.camber },
-    // 车身往外倾，车轮跟着往外倒；外侧车轮收进去，外倾角变大，又扳回来一些
-    leanPer: { f: axle.f.camberGain * body.track / 2 - 1, r: axle.r.camberGain * body.track / 2 - 1 },
-    pitch: (body.mass * body.cgHeight) / body.wheelbase, slipPeak: tyre.slip(1), sinPeak: Math.sin(tyre.slip(1)),
+    body, tyre, stance: stanceOf(car), air: 0.5 * AIR_DENSITY * areasOf(car).drag,
+    camber: { f: axle.f.camber, r: axle.r.camber }, gain: { f: axle.f.camberGain, r: axle.r.camberGain },
+    ...toes(car),
     preload: diff.preload / wheelRadius, power: diff.power, coast: diff.coast, engineBrake: engineBrake / wheelRadius,
   };
 }
@@ -67,11 +82,12 @@ function constants(car: CarModel) {
 export interface Forces {
   /** 纵向力 N，驱动为正 */
   fx: Four;
-  /** 每根轴要出的侧向力 N，指向弯内为正 */
+  /** 每个车轮、每根轴要出的侧向力 N，指向弯内为正 */
+  side: Four;
   fy: Record<Axle, number>;
   /** 纵向力占用之后，每根轴还能出多少侧向力 N */
   room: Record<Axle, number>;
-  /** 每根轴的侧偏角 rad，和侧向力同号 */
+  /** 每根轴的侧偏角 rad，和侧向力同号。有束角时，两个车轮在它上下各差一个束角 */
   slip: Record<Axle, number>;
   /** 空气阻力加侧偏拖拽 N */
   drag: number;
@@ -81,7 +97,7 @@ export interface Forces {
  * 某一刻四个轮胎的状态。
  *
  * 1. 由路线和车速得到横向加速度、车身转动的加减速
- * 2. 载荷 = 车重 + 下压力 + 纵向转移 + 横向转移；载荷和车轮的倾斜决定摩擦椭圆多大
+ * 2. 车身停在哪、四个车轮各压多重（stance.ts）；载荷和车轮的倾斜决定摩擦椭圆多大
  * 3. 纵向：刹车左右相同、前后按制动比例；发动机只作用在后轮，左右由差速器决定。合力还要抵消空气阻力和侧偏拖拽
  * 4. 侧向：两根轴的合力让车拐弯，力矩差让车头转起来或停下来（左右驱动力不等也会产生力矩）
  *
@@ -89,10 +105,13 @@ export interface Forces {
  * 它取决于侧偏角曲线，而完全滑动时的侧偏角（8°）是假设值。
  * 拖拽改变油门和刹车，油门和刹车占用抓地，又改变侧偏角，所以两者要反复代入。平衡表只问用了多少，不问别的，因此读到哪一项才算哪一项。
  *
+ * 束角：两个车轮斜得不一样，所以先后滑动、互相较劲；它的力臂见 toes。整根轴斜到轮胎完全滑动的角度就算用满，那时斜得少的车轮还差一点点
+ *
  * 简化：车身始终沿着路线，不计滚动阻力，侧偏角余弦的影响（最多 1%）也不计
  */
 export class Tyres {
   readonly load: Four;
+  readonly stance: Stance;
   /** 车轮相对路面的倾斜 rad，顶部朝弯内倒为正 */
   readonly lean: Four;
   /** 摩擦椭圆的纵向、侧向半轴 N */
@@ -109,7 +128,11 @@ export class Tyres {
   // 试算时的中间量。用普通数字而不用数组：求极限时这一段要跑上万次
   private front = 0; private rl = 0; private rr = 0;
   private fyF = 0; private fyR = 0; private roomF = 0; private roomR = 0;
+  // 纵向力占用之后，四个车轮各还能出多少侧向力
+  private l0 = 0; private l1 = 0; private l2 = 0; private l3 = 0;
   private slideF = -1; private slideR = -1;
+  /** 上一次试算里，前轴因为束角多斜了多少 rad */
+  private biasF = 0;
   /** 离合片扛不住、正在打滑（开放式差速器总是这样） */
   private slipping = true;
   /** 后轴当作完全滑动时的侧偏拖拽，不小于真正的拖拽 */
@@ -122,20 +145,18 @@ export class Tyres {
   private wheels?: Record<Axle, number> & { push: number };
 
   constructor(private readonly c: ReturnType<typeof constants>, { curvature, curvatureRate, v2, ax }: Moment) {
-    const { body, mass, tyre } = c;
+    const { body, tyre, camber, gain } = c;
     this.spread = body.track * curvature;
-    this.ay = v2 * curvature; this.roll = c.rollPer * this.ay;
+    this.ay = v2 * curvature;
     // 转动快慢 = 车速 × 曲率，对时间求导
     this.yawAccel = ax * curvature + v2 * curvatureRate;
     this.air = c.air * v2; this.need = body.mass * ax + this.air;
-    const w0 = mass.f * G + c.lift.f * v2, w1 = mass.r * G + c.lift.r * v2;
-    // 前轮或后轮全部离地后，不会再转移更多
-    const shift = Math.min(Math.max(c.pitch * ax, -w1), w0);
-    const { f, r } = distributeTransfer(w0 - shift, w1 + shift, c.moved.f * this.ay, c.moved.r * this.ay);
-    this.load = [f.inner, f.outer, r.inner, r.outer];
-    const kf = c.leanPer.f * this.roll, kr = c.leanPer.r * this.roll, l = (this.lean = [kf - c.camber.f, kf + c.camber.f, kr - c.camber.r, kr + c.camber.r]);
-    this.gripX = [tyre.gripX(f.inner, l[0]), tyre.gripX(f.outer, l[1]), tyre.gripX(r.inner, l[2]), tyre.gripX(r.outer, l[3])];
-    this.gripY = [tyre.gripY(f.inner, l[0]), tyre.gripY(f.outer, l[1]), tyre.gripY(r.inner, l[2]), tyre.gripY(r.outer, l[3])];
+    const { roll, load: n, travel: t } = (this.stance = c.stance(v2, ax, this.ay));
+    this.load = n; this.roll = roll;
+    // 车身往外倾，车轮跟着往外倒；车轮收进去，外倾角变大：外侧轮因此扳回来一些，刹车和高速时整根轴都多倒一点
+    const l = (this.lean = [-camber.f - gain.f * t[0] - roll, camber.f + gain.f * t[1] - roll, -camber.r - gain.r * t[2] - roll, camber.r + gain.r * t[3] - roll]);
+    this.gripX = [tyre.gripX(n[0], l[0]), tyre.gripX(n[1], l[1]), tyre.gripX(n[2], l[2]), tyre.gripX(n[3], l[3])];
+    this.gripY = [tyre.gripY(n[0], l[0]), tyre.gripY(n[1], l[1]), tyre.gripY(n[2], l[2]), tyre.gripY(n[3], l[3])];
   }
 
   /**
@@ -143,35 +164,69 @@ export class Tyres {
    * 侧偏角影响差速器：轮胎已经侧偏得越多，同样的打滑差换来的纵向力差越小（见 diff.ts）
    */
   private at(d: number, u: number) {
-    const { body, tyre, cgTo, slipPeak, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this, push = this.need + d;
+    const { body, tyre, slipPeak, end, armF, armR, arms, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this, push = this.need + d;
     const rear = push > 0 ? push : push * (1 - body.brakeFront);
     this.front = push > 0 ? 0 : (push * body.brakeFront) / 2;
     // 经过差速器的只有发动机的力：给油时是全部；减速时先用发动机制动，不够再用刹车。刹车直接作用在车轮上
     const hold = preload + (push > 0 ? power * push : coast * Math.min(-rear, engineBrake));
     let shift = 0; this.slipping = true;
     if (hold > 0) {
-      const v = Math.max(u, 1e-3), soft = v < 1 && slipPeak > 0 ? v / tyre.grab(v * slipPeak) : 1;
+      const v = Math.max(Math.abs(u), 1e-3), soft = v < 1 && slipPeak > 0 ? v / tyre.grab(v * slipPeak) : 1;
       shift = lockedShift({ each: rear / 2, inner: x[2], outer: x[3], gap: this.spread / (tyre.slipRatio * soft), hold });
       this.slipping = Math.abs(shift) >= hold;
     }
     this.rl = (rear + shift) / 2; this.rr = (rear - shift) / 2;
     // 让车头向弯内转，还需要轮胎的侧向力出多少力矩：左右驱动力不等已经出了一部分
     const side = body.mass * this.ay, rest = body.yawInertia * this.yawAccel + (shift * body.track) / 2;
-    this.fyF = (cgTo.r * side + rest) / body.wheelbase; this.fyR = (cgTo.f * side - rest) / body.wheelbase;
-    this.roomF = left(x[0], y[0], this.front) + left(x[1], y[1], this.front); this.roomR = left(x[2], y[2], this.rl) + left(x[3], y[3], this.rr);
+    this.fyF = (armR * side + rest) / arms; this.fyR = (armF * side - rest) / arms;
+    this.l0 = left(x[0], y[0], this.front); this.l1 = left(x[1], y[1], this.front); this.l2 = left(x[2], y[2], this.rl); this.l3 = left(x[3], y[3], this.rr);
+    this.roomF = this.fyF < 0 ? this.l0 * end.f.more + this.l1 * end.f.less : this.l0 * end.f.less + this.l1 * end.f.more;
+    this.roomR = this.fyR < 0 ? this.l2 * end.r.more + this.l3 * end.r.less : this.l2 * end.r.less + this.l3 * end.r.more;
+  }
+  /** 一个车轮斜着滚 angle 时，用掉侧向能力的多少，和角度同号 */
+  private bite(angle: number) { const { tyre } = this.c; return angle < 0 ? -tyre.grab(-angle) : tyre.grab(angle); }
+  /** 整根轴斜着滚 angle（朝出力的方向为正）时，用掉侧向能力的多少。有束角时，两个车轮斜得不一样 */
+  private grab(a: Axle, angle: number): number {
+    const toe = this.c.toe[a];
+    if (toe === 0) return this.bite(angle);
+    const flip = (a === "f" ? this.fyF : this.fyR) < 0, l = a === "f" ? this.l0 : this.l2, r = a === "f" ? this.l1 : this.l3, more = flip ? l : r, less = flip ? r : l, room = a === "f" ? this.roomF : this.roomR;
+    return room > 0 ? (more * this.bite(angle + toe) + less * this.bite(angle - toe)) / room : this.bite(angle);
+  }
+  /** grab 的反函数，只有前轴要用：用掉侧向能力的 use 成，整根轴要斜多少 */
+  private angleF(use: number): number {
+    const { tyre, toe: { f: toe }, slipPeak: full } = this.c, plain = tyre.slip(use);
+    if (toe === 0) return plain;
+    if (use >= 1) return full;
+    // 出力多的车轮先斜过去了，整根轴就少斜一些。少斜多少变得很慢，所以从上一次的结果猜起，再用割线找；出了范围就对半
+    const gap = (angle: number) => { const g = this.grab("f", angle); return (g < 0 ? -tyre.slip(-g) : tyre.slip(g)) - plain; };
+    let lo = -Math.abs(toe), hi = full, x0 = Math.min(Math.max(plain + this.biasF, lo), hi), y0 = gap(x0), x = x0 - y0;
+    for (let i = 0; i < 40 && Math.abs(y0) > 1e-8 && hi - lo > 1e-10; i++) {
+      if (y0 > 0) hi = x0; else lo = x0;
+      if (!(x >= lo && x <= hi)) x = (lo + hi) / 2;
+      const y = gap(x), next = x - (y * (x - x0)) / (y - y0);
+      x0 = x; y0 = y; x = next;
+    }
+    this.biasF = x0 - plain;
+    return x0;
+  }
+  /** 整根轴斜着滚 angle 时的侧偏拖拽 N：每个车轮的侧向力 × 它自己侧偏角的正弦 */
+  private scrub(a: Axle, angle: number, sin = Math.sin(angle)): number {
+    const toe = this.c.toe[a], fy = a === "f" ? this.fyF : this.fyR, main = Math.abs(fy) * sin;
+    if (toe === 0) return main;
+    const l = a === "f" ? this.l0 : this.l2, r = a === "f" ? this.l1 : this.l3, more = fy < 0 ? l : r, less = fy < 0 ? r : l;
+    return main * this.c.cos[a] + this.c.sin[a] * Math.cos(angle) * (more * this.bite(angle + toe) - less * this.bite(angle - toe));
   }
   /**
    * 后轴侧偏角定为完全滑动时的 u 倍，反复代入，直到假设的拖拽和算出来的一致。返回拖拽 N。
    * f：前轴也当作已经完全滑动。from：从多大的拖拽猜起
    */
   private solve(f: boolean, u: number, eps: number, from = 0): number {
-    const { tyre, slipPeak, sinPeak } = this.c;
-    if (sinPeak === 0) { this.at(0, u); return 0; }
-    const sinR = u < 1 ? Math.sin(u * slipPeak) : sinPeak;
+    const { slipPeak } = this.c;
+    if (slipPeak === 0) { this.at(0, u); return 0; }
+    const rear = Math.min(u, 1) * slipPeak, sinRear = Math.sin(rear);
     const more = (d: number) => {
       this.at(d, u);
-      const use = f ? 1 : ratio(this.fyF, this.roomF);
-      return Math.abs(this.fyF) * (use < 1 ? Math.sin(tyre.slip(use)) : sinPeak) + Math.abs(this.fyR) * sinR - d;
+      return this.scrub("f", f ? slipPeak : this.angleF(ratio(this.fyF, this.roomF))) + this.scrub("r", rear, sinRear) - d;
     };
     // 割线法。前轴接近极限时曲线几乎竖直，割线会走得很慢，所以每三步对半分一次
     let x0 = from, y0 = more(from);
@@ -193,22 +248,21 @@ export class Tyres {
    * 直接猜侧偏角而不猜用量：接近极限时，用量差一点，侧偏角就差很多，反过来则平缓
    */
   private settle(f: boolean, eps: number, close: number): number {
-    const { tyre, slipPeak } = this.c;
+    const { tyre, slipPeak, toe } = this.c;
+    const most = f && slipPeak > 0 ? CALM : 1;
     // 后轴完全滑动、前轴照实算的情形，slide("r") 已经算过
     const known = !f && this.slide("r") < 1;
-    let d = known ? this.dragR : this.solve(f, 1, eps), use = known ? this.slideR : ratio(this.fyR, this.roomR);
+    let d = known ? this.dragR : this.solve(f, most, eps), use = known ? this.slideR : ratio(this.fyR, this.roomR);
     if (slipPeak === 0) { this.u = 1; if (known) this.at(d, 1); return d; }
-    let lo = 0, hi = 1, x0 = 1, y0 = 1 - use;
-    if (y0 <= 0) {
-      if (!f) { this.u = 1; return d; }
-      const best = this.strongest(eps, d, y0);
-      if (best.y <= 0) { this.u = best.x; return best.d; }
-      hi = x0 = best.x; y0 = best.y; d = best.d; use = tyre.grab(hi * slipPeak) - y0;
-    }
-    let x = Math.min(tyre.slip(use) / slipPeak, hi);
+    let lo = -Math.abs(toe.r) / slipPeak, hi = most, x0 = most, y0 = (f ? this.grab("r", most * slipPeak) : 1) - use;
+    // 斜到头还不够用：后轴撑不住（f 时是快要撑不住），就停在这个角度
+    if (y0 <= 0) { this.u = most; return d; }
+    // 有束角时，出力多的车轮先斜过去了，整根轴就少斜一些
+    const { l2, l3 } = this, bias = toe.r === 0 || l2 + l3 === 0 ? 0 : (toe.r * (this.fyR < 0 ? l2 - l3 : l3 - l2)) / (l2 + l3);
+    let x = Math.max(Math.min((tyre.slip(use) - bias) / slipPeak, hi), lo);
     for (let i = 0; i < 60; i++) {
       d = this.solve(f, x, eps, d); use = ratio(this.fyR, this.roomR); this.u = x;
-      const y = tyre.grab(x * slipPeak) - use;
+      const y = this.grab("r", x * slipPeak) - use;
       if (Math.abs(y) < close || hi - lo < 1e-9) break;
       if (y > 0) hi = x; else lo = x;
       let next = x - (y * (x - x0)) / (y - y0);
@@ -216,20 +270,6 @@ export class Tyres {
       x0 = x; y0 = y; x = next;
     }
     return d;
-  }
-
-  /**
-   * 前轴当作完全滑动、后轴完全滑动时差 −y1 撑不住：找后轴最撑得住的侧偏角，返回那里的余量 y。
-   *
-   * 侧偏角比完全滑动小 w 时，抓地只少 w³，拖拽和油门却小了，用量少了约 k × w，所以余量最大的地方是 w = √(k ÷ 3)。
-   * 那里撑得住，车就还没到后轴的极限；那里也撑不住，后轴就停在这个角度，继续问前轴。
-   * 以前直接当作完全滑动，两边的差速器力矩不同，前轴的用量会突然少百分之二，极限因此高估了千分之一二
-   */
-  private strongest(eps: number, d1: number, y1: number): { x: number; y: number; d: number } {
-    const { tyre, slipPeak } = this.c, probe = 0.15;
-    const at = (w: number) => { const x = 1 - w, d = this.solve(true, x, eps, d1); return { x, y: tyre.grab(x * slipPeak) - ratio(this.fyR, this.roomR), d }; };
-    const k = (at(probe).y - y1 + probe ** 3) / probe;
-    return at(Math.sqrt(Math.max(k, 0) / 3));
   }
 
   /**
@@ -243,8 +283,7 @@ export class Tyres {
         this.settle(true, DRAG_EPS, 1e-5);
         this.slideF = ratio(this.fyF, this.roomF);
         // 刹车时侧偏拖拽越大，刹得越轻，前轮侧偏角越小。所以把上面算出的用量换回拖拽，得到的比真正的略小
-        const { tyre, slipPeak } = this.c;
-        this.dragF = Math.abs(this.fyF) * Math.sin(tyre.slip(this.slideF)) + Math.abs(this.fyR) * Math.sin(this.u * slipPeak);
+        this.dragF = this.scrub("f", this.angleF(this.slideF)) + this.scrub("r", this.u * this.c.slipPeak);
       }
       return this.slideF;
     }
@@ -294,11 +333,13 @@ export class Tyres {
    */
   get most(): { slide: Record<Axle, number>; wheel: Record<Axle, number>; push: number } {
     if (this.bounds) return this.bounds;
-    const { body, cgTo, sinPeak, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this;
+    const { body, armF, armR, arms, sin, sinFull, preload, power, coast, engineBrake } = this.c, { gripX: x, gripY: y } = this;
     const side = body.mass * this.ay, turn = body.yawInertia * this.yawAccel, brake = Math.max(-this.need, 0);
-    let fyF = Math.abs(cgTo.r * side + turn) / body.wheelbase, fyR = Math.abs(cgTo.f * side - turn) / body.wheelbase;
+    let fyF = Math.abs(armR * side + turn) / arms, fyR = Math.abs(armF * side - turn) / arms;
+    // 束角让两个车轮互相较劲，不出侧向力时也有拖拽
+    const fight = Math.abs(sin.f) * (y[0] + y[1]) + Math.abs(sin.r) * (y[2] + y[3]);
     // 差速器扛住的力差 hold 会让两根轴各多出 hold × 轮距 ÷ 2 ÷ 轴距 的侧向力，拖拽和油门也跟着变大
-    const arm = body.track / 2 / body.wheelbase, more = 2 * arm * sinPeak, open = this.need + (fyF + fyR) * sinPeak;
+    const arm = body.track / 2 / arms, more = arm * (sinFull.f + sinFull.r), open = this.need + fyF * sinFull.f + fyR * sinFull.r + fight;
     const hold = Math.max(preload + coast * Math.min(brake * (1 - body.brakeFront), engineBrake), (preload + power * open) / (1 - power * more));
     fyF += hold * arm; fyR += hold * arm;
     const push = Math.max(open + hold * more, 0);
@@ -311,10 +352,16 @@ export class Tyres {
   /** 此刻各轮真正出的力 */
   get now(): Forces {
     if (this.settled) return this.settled;
-    const { tyre, slipPeak } = this.c, d = this.settle(false, DRAG_EPS_NOW, 1e-7), useF = ratio(this.fyF, this.roomF);
+    const d = this.settle(false, DRAG_EPS_NOW, 1e-7), { l0, l1, l2, l3, fyF, fyR, roomF, roomR } = this, { toe, slipPeak } = this.c, F = this.angleF(ratio(fyF, roomF)), R = this.u * slipPeak;
+    // 车轮各按自己的侧偏角出力；超出极限时，差的那些按剩下的能力分
+    const share = (l: number, fy: number, room: number, angle: number, t: number, a: Axle, side: number) => {
+      const way = fy < 0 ? -side : side, end = way > 0 ? this.c.end[a].more : this.c.end[a].less;
+      return room > 0 ? (fy < 0 ? -1 : 1) * l * (this.bite(angle + way * t) + end * (ratio(fy, room) - this.grab(a, angle))) : 0;
+    };
     return (this.settled = {
-      fx: [this.front, this.front, this.rl, this.rr], fy: { f: this.fyF, r: this.fyR }, room: { f: this.roomF, r: this.roomR },
-      slip: { f: tyre.slip(this.fyF < 0 ? -useF : useF), r: (this.fyR < 0 ? -this.u : this.u) * slipPeak }, drag: this.air + d,
+      fx: [this.front, this.front, this.rl, this.rr], fy: { f: fyF, r: fyR }, room: { f: roomF, r: roomR },
+      side: [share(l0, fyF, roomF, F, toe.f, "f", -1), share(l1, fyF, roomF, F, toe.f, "f", 1), share(l2, fyR, roomR, R, toe.r, "r", -1), share(l3, fyR, roomR, R, toe.r, "r", 1)],
+      slip: { f: fyF < 0 ? -F : F, r: fyR < 0 ? -R : R }, drag: this.air + d,
     });
   }
 }

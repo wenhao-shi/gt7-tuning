@@ -28,7 +28,7 @@ export interface Stance {
 }
 
 /** 算到多准：车身高度 m、力 N */
-const EPS_Z = 1e-10, EPS_N = 1e-6;
+const EPS_Z = 1e-9, EPS_N = 1e-5;
 /** 求斜率时挪动多少 m */
 const H = 1e-6;
 /**
