@@ -24,6 +24,10 @@ export interface PartView<K extends PartId> {
   /** 原始与改后两套台架各放在哪里，标签放在哪里（相对台架） */
   place: { a: P3; b: P3 };
   tag: { a: P3; b: P3 };
+  /** 台架上固定的小字，两套台架各写一份 */
+  labels?: { text: string; at: P3 }[];
+  /** 画面上不是真实大小或快慢的地方，用一句话说明。变形放大的倍数由试验台自己写，不用在这里重复 */
+  caveat?: string;
 }
 /** 台架还没做的零件先用它占位，pending.test.ts 靠这个名字找出它们。全部做完后删掉 */
 export const pendingView = <K extends PartId>(): PartView<K> => ({

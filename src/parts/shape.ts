@@ -7,6 +7,6 @@ export { diffShape } from "./diff/shape.ts";
 export { CRANK_Y, gearboxShape } from "./gearbox/shape.ts";
 export { ball, bellows, bolt, both, box, forged, lathe, merge, once, pin, rod, sleeve } from "./kit/geometry.ts";
 export type { P3 } from "./kit/geometry.ts";
-export { M } from "./kit/materials.ts";
+export { clear, glow, M } from "./kit/materials.ts";
 export type { MaterialId } from "./kit/materials.ts";
 export { C } from "./kit/palette.ts";

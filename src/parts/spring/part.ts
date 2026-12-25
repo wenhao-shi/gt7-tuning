@@ -10,6 +10,7 @@ export const coilSpring = (spec: SpringSpec): Part<"spring"> => ({
       tag: { title: `${setting} N/mm`, detail: `钢丝 ${wire}` },
       load: { label: "压下去的力", unit: "kN", min: 0, max: 16, step: 0.5, start: 8 },
       manual: (kN) => kN / setting,
+      hint: { manual: "两根弹簧压同样的力，看谁缩得多。", follow: "右侧车轮的弹簧，过弯时是外侧，压路肩时是被压的一侧。各按自己那辆车的压缩量受力，和回放同步。" },
       curves: [{ law: (x) => setting * 1000 * x }],
       chart: {
         title: "线越陡，零件越硬", caption: "压缩量（mm），纵轴为载荷（kN）",

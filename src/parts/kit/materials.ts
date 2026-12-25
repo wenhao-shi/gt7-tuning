@@ -18,3 +18,19 @@ export const M = once(() => ({
   mark: std("#7C8596", 0, 0.8),
 }));
 export type MaterialId = keyof ReturnType<typeof M>;
+
+/**
+ * 正在讲的零件：自己发光，但仍看得出形状。蓝色看起来比红色暗，所以给得更亮。
+ * 试验台的画面有辉光，亮过一定程度的地方会晕开。用完要 dispose
+ */
+export function glow(color: string, more: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  const c = new THREE.Color(color);
+  return new THREE.MeshStandardMaterial({ color, emissive: c, emissiveIntensity: c.b > c.r ? 1.25 : 0.7, roughness: 0.5, metalness: 0, envMapIntensity: 0.5, ...more });
+}
+
+/** 透明外壳：只有边缘亮，里面的零件看得清。颜色是中性的，不表示任何含义 */
+export const clear = once(() => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: "varying vec3 n, e; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; e = -p.xyz; gl_Position = projectionMatrix * p; }",
+  fragmentShader: "varying vec3 n, e; void main() { float k = 1.0 - abs(dot(normalize(n), normalize(e))); gl_FragColor = vec4(vec3(0.62, 0.68, 0.8), 0.045 + 0.5 * k * k * k); }",
+}));
