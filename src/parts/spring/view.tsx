@@ -10,7 +10,7 @@ import type { SpringSpec } from "./law.ts";
 import { buildSpring } from "./shape.ts";
 
 /** 试验台上弹簧的自由长度 m */
-export const FREE_LENGTH = 0.34;
+const FREE_LENGTH = 0.34;
 
 /** 弹簧压缩台：底座、导杆、可下压的上压板 */
 const springStand = once(() => merge([

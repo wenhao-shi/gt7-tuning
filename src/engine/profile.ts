@@ -71,7 +71,7 @@ export function steadyLimit2(car: CarModel, tyres: (m: Moment) => Tyres, curvatu
 }
 
 /** 把路线切成小段，每段里加速度不变，所以车速的平方沿里程直线变化。下面每个数组都是一段一个数，除了 ends */
-export interface LimitProfile {
+interface LimitProfile {
   /** 每段正中的里程 m。平衡表的读数点都正好落在某一段正中 */
   s: Float64Array;
   /** 每段正中的曲率和曲率变化 */

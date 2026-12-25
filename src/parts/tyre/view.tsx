@@ -13,7 +13,7 @@ import { TREAD, TYRE_R, tyreShape } from "./shape.ts";
 
 /** 台面高度，以及台面上拓印接地面的位置 */
 const TOP = 0.05, PRINT_Z = 0.44;
-const DEG = Math.PI / 180, ZERO = new THREE.Vector3();
+const ZERO = new THREE.Vector3();
 const table = once(() => merge([
   box([0, TOP / 2, 0.08], [0.54, TOP, 1.06], 0.008),
   ...[-0.24, 0.24].flatMap((x) => [-0.42, 0.58].map((z) => bolt([x, TOP, z], [0, 1, 0], 0.008))),

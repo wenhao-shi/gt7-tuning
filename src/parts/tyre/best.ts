@@ -2,7 +2,7 @@ import type { TyreModel } from "../../engine/index.ts";
 
 /** 找最佳倾斜时看的范围和步长 rad */
 const DEG = Math.PI / 180, STEP = 0.1;
-export const LEANS = { from: -4, to: 8 };
+const LEANS = { from: -4, to: 8 };
 const leans = Array.from({ length: Math.round((LEANS.to - LEANS.from) / STEP) + 1 }, (_, i) => (LEANS.from + i * STEP) * DEG);
 /** 离最好不到 0.5% 都算最佳 */
 const NEAR = 0.995;

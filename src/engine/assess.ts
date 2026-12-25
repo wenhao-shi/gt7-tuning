@@ -4,7 +4,7 @@ import { rates } from "./rates.ts";
 import { axleMargin, balanceOf, tyresOf, verdictOf, type AxleLoad, type Moment, type Verdict } from "./wheels.ts";
 
 /** 一辆车稳定过一个弯时的全部结论：不加速、不减速，方向不动 */
-export interface Assessment {
+interface Assessment {
   /** 以给定的横向加速度过这个弯，车速是多少 m/s */
   speed: number;
   /** 车身侧倾 rad */

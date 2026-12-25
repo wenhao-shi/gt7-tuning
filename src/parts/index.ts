@@ -3,7 +3,7 @@
  * 三维形状从 shape.ts 导入，React 组件从 view.ts 导入。
  * 零件不知道自己装在哪辆车的哪个位置。新增零件：在 types.ts 的 PartTypes 加一行，建一个文件夹，在这里和 view.ts 登记。
  */
-export type { Bench, ChartAxis, Gearing, Load, Part, PartId, PartTypes, PowerCurve, Reading, Setting } from "./types.ts";
+export type { Bench, ChartAxis, Load, Part, PartId, PartTypes, Reading, Setting } from "./types.ts";
 export { antiRollBar } from "./arb/part.ts";
 export type { ArbSpec } from "./arb/law.ts";
 export { coilSpring } from "./spring/part.ts";

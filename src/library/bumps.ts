@@ -1,7 +1,7 @@
 import type { BumpCase } from "../engine/index.ts";
 
 export type BumpId = "kerb" | "teeth" | "hump" | "rough";
-export interface Bump extends BumpCase { id: BumpId; name: string }
+interface Bump extends BumpCase { id: BumpId; name: string }
 
 const at = (kmh: number) => kmh / 3.6;
 /**

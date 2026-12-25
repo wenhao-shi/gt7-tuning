@@ -1,5 +1,5 @@
 /** 出处登记处。新增资料先在这里登记，再在数值旁引用 */
-export const SOURCES = {
+const SOURCES = {
   "iracing-amg-gt3": {
     title: "iRacing Mercedes-AMG GT3 2020 手册 V9",
     url: "https://s100.iracing.com/wp-content/uploads/2024/07/Mercedes-AMG-GT3-2020-Manual_V9.pdf",
@@ -49,13 +49,13 @@ export const SOURCES = {
     url: "https://hauptracingteam.de/en/mercedes-amg-gt3.html",
   },
 } as const;
-export type SourceId = keyof typeof SOURCES;
+type SourceId = keyof typeof SOURCES;
 
 /**
  * assumed：没有出处，只保证量级合理。
  * inferred:出处：原文没有这个数，是用原文的数字推断出来的，推断过程写在数值旁和 docs 里
  */
-export type Origin = SourceId | `inferred:${SourceId}` | "assumed";
+type Origin = SourceId | `inferred:${SourceId}` | "assumed";
 /** 一组数值和它们的出处。漏标任何一个都无法通过类型检查 */
 export interface Sourced<T> { value: T; origin: Record<keyof T, Origin> }
 export const sourced = <T extends object>(value: T, origin: Record<keyof T, Origin>): Sourced<T> => ({ value, origin });

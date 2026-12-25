@@ -16,7 +16,7 @@ export function wireOf(s: SpringSpec, k: number): number {
 }
 export const springRate = (s: SpringSpec, d: number) => (G_STEEL * d ** 4) / (8 * (s.id + d) ** 3 * s.active);
 
-export interface SpringState { force: number; compression: number; solid: number; shear: number }
+interface SpringState { force: number; compression: number; solid: number; shear: number }
 /** 压缩 x 米时的力和剪应力；solid 是压并时的长度 */
 export function springState(s: SpringSpec, k: number, x: number): SpringState {
   const d = wireOf(s, k), D = s.id + d, c = D / d;
