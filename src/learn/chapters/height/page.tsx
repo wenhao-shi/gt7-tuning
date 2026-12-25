@@ -6,7 +6,7 @@ import { Collar, Flat, Level, Pair } from "./figures.tsx";
 const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("height");
 
 /** 每个实验背后正在跑的代码 */
-const SETTLE = codeOf("learn/chapters/height/settle.ts"), SWAP = codeOf("learn/chapters/height/swap.ts");
+const SETTLE = codeOf("learn/chapters/height/settle.ts"), LAB = codeOf("learn/chapters/height/model.ts", "full", "against", "change", "left");
 
 export default function Height() {
   return (
@@ -25,7 +25,7 @@ export default function Height() {
         }}</Collar>
         <Step kind="derive">车轮走 {m`\vi`} 米，弹簧那里走 1 米，这是<P id="spring" />量过的杠杆。现在反过来，车轮踩着地不动，座圈下移 {m`\vxc`}，弹簧长度不变，车身就下降 {m`\vi`} 倍：</Step>
         <Eq id="collar" />
-        <p>这辆车前轴 {m`\vi = ${q("i")}`}，降 15 mm 要拧下去 <V id="turn" />。前轴每秒还是跳 <V id="hzF" />，<strong>车低了不等于硬了</strong>。</p>
+        <p>这辆车前轴 {m`\vi = ${q("i")}`}，降 15 mm 要拧下去 <V id="turn" />。前轴的自然频率还是 <V id="hzF" />，<strong>车低了不等于硬了</strong>。</p>
         <p>所以稳稳过弯时，滑块只经过三样东西影响车：重心的高度、摆臂的斜度、底板离地多高。</p>
       </Sec>
 
@@ -35,7 +35,7 @@ export default function Height() {
         <Eq id="mass" />
         <Checks>
           <li>{m`\vb = 0`}，橡胶不怕压得重：{m`\vxi = 0`}，重心多高都一样。</li>
-          <li>降 15 mm，重心低 <V id="dh" />。中速弯里 {m`\vxi`} 前轴 <V id="xiF" />、后轴 <V id="xiR" />，式子说极限高 <V id="gainR" /> 到 <V id="gainF" />。完整计算只让重心变，三个弯是 <V id="massSlow" />、<V id="massMid" />、<V id="massFast" />。</li>
+          <li>降 15 mm，重心低 <V id="dh" />。中速弯里 {m`\vxi`} 前轴 <V id="xiF" />、后轴 <V id="xiR" />，式子说极限变 <V id="gainR" /> 到 <V id="gainF" />。完整计算只让重心变，三个弯是 <V id="massSlow" />、<V id="massMid" />、<V id="massFast" />。</li>
         </Checks>
         <p>重心低了百分之几，极限只高千分之几，因为载荷转移本来就只扣掉一成左右的抓地。</p>
       </Sec>
@@ -73,7 +73,7 @@ export default function Height() {
         </Experiment>
         <p>那就把前面降到 <V id="found" />？先看这样能多得多少。在最好的高度附近，曲线是平的：前面偏开 10 mm，下压力总共只少 <V id="off10" />。可是<R eq="air/height" />的第二行不平，前后分配是一条斜线：</p>
         <Eq id="share" />
-        <p>车头每低 10 mm，就有 <V id="ten" /> 个百分点的下压力从后轴搬到前轴。同样是降前面，两件事一个几乎不动，一个一路往下：</p>
+        <p>车头每低 10 mm，就有 <V id="ten" /> 个百分点的下压力从后轴搬到前轴。从原始车高往下降前面，两件事一个几乎不动，一个一路往下：</p>
         <Figure id="flat" note="完整计算，快弯 130 m，后面停在原始高度。白点是原始车高。"><Flat /></Figure>
         <p>为什么分配这么要紧？</p>
         <Step kind="approx">由<R eq="air/press" />，一根轴的极限主要跟着 {m`1+\vz`} 走，也就是跟着 {m`\vW+\vZ`} 走。总量不变，前轴多拿 {m`\mathrm d\vet`}，前轴的极限就多 {m`(\vZf+\vZr)\,\mathrm d\vet/(\vWf+\vZf)`} 成，后轴少掉对应的一份。平衡是后轴比前轴多出几成，所以两份都要减：</Step>
@@ -98,16 +98,16 @@ export default function Height() {
         <p>车尾比车头高出的那一截叫<strong>倾角</strong>，这辆车是 <V id="rake0" />，合 <V id="level" />°。常说“倾角越大，下压力越往前”，方向没错，可是只看倾角不够：前后一起降，倾角一点没变，下压力照样往前跑，因为前面的一毫米比后面的管用。</p>
         <Step kind="derive">要让分配不变，令<R eq="share" />等于零：</Step>
         <Eq id="keep" />
-        <Experiment id="pair" code={SWAP} ask={<>前面照刚才算的降到 <V id="found" />，后面不动。底板前面正好在最好的高度，快弯的极限会怎样？</>} options={["更高", "差不多", "更低"]} right={2}
+        <Experiment id="pair" code={LAB} ask={<>前面照刚才算的降到 <V id="found" />，后面不动。底板前面正好在最好的高度，快弯的极限会怎样？</>} options={["更高", "差不多", "更低"]} right={2}
           task={<>前后车高各调多少，三个弯的极限才能都比原始高 <V id="goal" /> 以上？先用<R eq="keep" />算一个起点。</>}
           why={<>
             <p>只降前面，快弯变 <V id="foundFast" />。总量赚到的那一点，抵不过分配。按三倍算，前面降到 <V id="found" />，后面要降到 <V id="keptR" />：</p>
-            <table className="values"><thead><tr><th scope="col">前 / 后</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+            <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
               <tr><th scope="row">只降前面 15 mm</th><td><V id="noseSlow" /></td><td><V id="noseMid" /></td><td><V id="noseFast" /></td></tr>
               <tr><th scope="row">只降后面 15 mm</th><td><V id="tailSlow" /></td><td><V id="tailMid" /></td><td><V id="tailFast" /></td></tr>
               <tr><th scope="row">按三倍降</th><td><V id="keptSlow" /></td><td><V id="keptMid" /></td><td><V id="keptFast" /></td></tr>
             </tbody></table>
-            <p>三个弯都快了，但都不到百分之二。车尾已经低到快弯里会压上缓冲块，这一样就吃掉 <V id="stopFast" />。</p>
+            <p>三个弯都快了，但都不到百分之二。车尾已经低到快弯里会压上缓冲块，这一样就吃掉 <V id="stopFast" />，出弯也更容易甩，快弯出弯的平衡从 <V id="x0" /> 到 <V id="xKept" />。</p>
           </>}>
           <Pair />
         </Experiment>
@@ -140,14 +140,14 @@ export default function Height() {
       <Sec title="坐进 GT7 里怎么用">
         <p>车高值得动的，是快弯的平衡。它不像尾翼那样要拿直道来换，所以<strong>快弯有毛病、又不想丢最高车速，先试车高</strong>。</p>
         <ul>
-          <li><strong>快弯里车尾甩</strong>：降后面。这辆车降 15 mm，快弯极限 <V id="tailFast" />，弯中的平衡从 <V id="m0" /> 到 <V id="mTail" />。代价是慢弯多一点推头。后面已经很低，就升前面。</li>
-          <li><strong>快弯里车头推</strong>：降前面。代价是刹车时离地更近，入弯也更容易甩。</li>
+          <li><strong>快弯里车尾甩</strong>：降后面。这辆车降 15 mm，快弯极限 <V id="tailFast" />，弯中的平衡从 <V id="m0" /> 到 <V id="mTail" />。代价是慢弯多一点推头。后面已经很低，就升前面，但别超过二十毫米：再高，先滑的就换成车头，极限反而掉。</li>
+          <li><strong>快弯里车头推</strong>：降前面，每 10 mm 大约搬 <V id="ten" /> 个百分点的下压力过去。代价是刹车时离地更近，入弯也更容易甩。这辆车快弯本来就甩，照做只会更慢，<V id="noseFast" />。</li>
           <li><strong>想整车低一点</strong>：后面降得比前面多，这辆车是三倍。前后降一样多，快弯会更甩。</li>
-          <li><strong>全是慢弯</strong>：降前面，极限 <V id="noseSlow" />。那里没有风，赚的是重心和摆臂，还有一点分配。</li>
+          <li><strong>全是慢弯</strong>：降前面，极限 <V id="noseSlow" />。那里先滑的是前轴，侧倾中心降了，前轴少分载荷转移；下压力虽然小，往前搬一点也帮它。代价是快弯更甩。</li>
           <li><strong>路面颠、要压路肩</strong>：先把前面升回来，再说别的。</li>
-          <li><strong>没有下压力的普通车</strong>：只剩重心和摆臂。一起降，中速弯和快弯赚千分之五左右；慢弯里这辆车不赚，内侧后轮太轻，差速器的账会盖过它。</li>
+          <li><strong>没有下压力的普通车</strong>：只剩重心和摆臂。一起降，中速弯和快弯赚千分之五左右；慢弯里不赚：内侧后轮压得实了一点，<P id="diff" />拖住车头的力也跟着大了。</li>
         </ul>
-        <p>什么时候它不灵：慢弯里的毛病，别指望前后车高差，去找防倾杆和差速器；换了更软的弹簧，车跑起来沉得更多，原来的车高就不对了，要重新调。</p>
+        <p>什么时候它不灵：慢弯里它的力气只有快弯的四分之一左右，那里的毛病先找防倾杆和差速器；换了更软的弹簧，车跑起来沉得更多，原来的车高就不对了，要重新调。</p>
         <p>菜单里的叫法和单位没有在游戏里核对过。前 40 到 90、后 60 到 120 的范围是实验室定的。GT7 有没有算底板离地的高度，也没有公布。能带走的是方向和次序，不是毫米数。</p>
       </Sec>
 

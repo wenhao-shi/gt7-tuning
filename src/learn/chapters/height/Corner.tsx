@@ -9,14 +9,15 @@ import { Scene, useEase } from "../../three/Scene.tsx";
 import { DROP, viewOf, type Act } from "./view3d.ts";
 
 /* 右前轮和它的悬挂，零件和位置都是实验室车上的那一份。车轮踩在地上，车身上下走 */
-const COLLAR = "弹簧下座", parts = once(() => cornerParts("f")), frame = once(() => bodyParts.filter((p) => p.name.endsWith(" f")));
+const COLLAR = "弹簧下座", STOP = "缓冲块", parts = once(() => cornerParts("f")), frame = once(() => bodyParts.filter((p) => p.name.endsWith(" f")));
 /** 默认车高时弹簧多长 m。压着的重量不变，所以车身降了它还是这么长 */
 const LONG = once(() => springLength("f", solveFrames("f", 0, 0, newFrames())));
 
 function Parts({ act }: { act: Act }) {
   const invalidate = useThree((s) => s.invalidate), ease = useEase(), m = M(), frames = useMemo(newFrames, []), down = useRef(DROP[act]), all = useRef<THREE.Group>(null), spring = useMemo(() => buildSpring(GT3.spring.value, DEFAULT_SETUP["spring.f"] * 1000), []);
   const paint = useMemo(() => new THREE.MeshStandardMaterial({ color: C.b, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.42 }), []), collar = useMemo(() => new THREE.Matrix4(), []), shift = useMemo(() => new THREE.Matrix4(), []);
-  useEffect(() => () => { spring.g.dispose(); paint.dispose(); }, [spring, paint]);
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#aab2c0", roughness: 0.5, transparent: true, opacity: 0.16, depthWrite: false }), []), red = act === "stop" ? STOP : COLLAR;
+  useEffect(() => () => { spring.g.dispose(); paint.dispose(); glass.dispose(); }, [spring, paint, glass]);
   useEffect(() => invalidate(), [act, invalidate]);
   useFrame((_, dt) => {
     // 数很小，放大一千倍再缓动，免得一步就当作走完
@@ -29,8 +30,8 @@ function Parts({ act }: { act: Act }) {
   const share = (o: THREE.Object3D | null, at: THREE.Matrix4) => { if (o) o.matrix = at; };
   return (
     <group ref={all}>
-      {parts().map((p) => <mesh key={p.name} ref={(o) => share(o, p.name === COLLAR ? collar : (frames[p.frame] as THREE.Matrix4))} matrixAutoUpdate={false} frustumCulled={false} geometry={p.geo()} material={p.name === COLLAR ? paint : m[p.mat]} />)}
-      <mesh ref={(o) => share(o, frames.spring)} matrixAutoUpdate={false} frustumCulled={false} geometry={spring.g} material={m.spring} />
+      {parts().map((p) => <mesh key={p.name} ref={(o) => share(o, p.name === COLLAR ? collar : (frames[p.frame] as THREE.Matrix4))} matrixAutoUpdate={false} frustumCulled={false} geometry={p.geo()} material={p.name === red ? paint : m[p.mat]} />)}
+      <mesh ref={(o) => share(o, frames.spring)} matrixAutoUpdate={false} frustumCulled={false} geometry={spring.g} material={act === "stop" ? glass : m.spring} />
       <group ref={(o) => share(o, frames.body)} matrixAutoUpdate={false}>{frame().map((p) => <mesh key={p.name} geometry={p.geo()} material={m[p.mat]} />)}</group>
       <group ref={(o) => share(o, frames.knuckle)} matrixAutoUpdate={false}><group position={[HALF, 0.33, 0]}><mesh geometry={tyreShape.tire()} material={m.rubber} /><mesh geometry={tyreShape.rim()} material={m.steel} /><mesh geometry={tyreShape.mark()} material={m.mark} /></group></group>
     </group>

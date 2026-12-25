@@ -78,7 +78,7 @@ export function running(h: Ride, kmh: number) { const { H, Z } = settle({ f: h.f
 /** 停着时前面该多高 mm，跑到时速两百公里正好在最好的高度 */
 export function parkFor(goal = BEST.f, kmh = AT) { let lo = RANGE.f[0] as number, hi = RANGE.f[1] as number; for (let i = 0; i < 40; i++) { const f = (lo + hi) / 2; if (running({ f, r: STOCK.r }, kmh).H.f < goal) lo = f; else hi = f; } return lo; }
 export const FOUND = Math.round(parkFor());
-export { perNewton };
+export { perNewton, type Ride };
 
 /* ---------- 第二个实验 ---------- */
 /** 三个弯的极限都要比原始高千分之二 */
@@ -90,7 +90,7 @@ export const better = (h: Ride) => CORNERS.every((R) => change(h, R).limit >= GO
 export function left(h: Ride): string {
   const [slow, mid, fast] = CORNERS.map((R) => change(h, R).limit) as [number, number, number];
   if (fast < GOAL) return h.f < STOCK.f ? "快弯还没有变快。先滑的是后轴，前面降下来以后，下压力又往前跑了。拿什么把它拉回去？" : "快弯还没有变快。想一想，哪一头降下来，下压力会往后轴去。";
-  if (slow < GOAL) return "快弯好了，慢弯没有。那里几乎没有风，先滑的是前轴，要从前面的摆臂和重心想办法。";
+  if (slow < GOAL) return "快弯好了，慢弯没有。那里先滑的是前轴，前面也要降一点。";
   return mid < GOAL ? "慢弯和快弯都好了，中速弯还差一点。" : "";
 }
 

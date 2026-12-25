@@ -16,7 +16,7 @@ const { m } = kit("height"), { use, put } = hands("height");
 const View = live(() => import("./Corner.tsx"));
 const mm = (x: number) => `${x.toFixed(0)} mm`;
 
-const NOTE: Record<Act, string> = { collar: "右前轮的悬挂，从车里往外看。红色的是座圈。", low: "车身降了十五毫米，按真实比例。看摆臂的斜度，还有车轮上面的空隙。", stop: "活塞杆上那一节深色的是缓冲块，下面是减振器筒的上口。" };
+const NOTE: Record<Act, string> = { collar: "右前轮的悬挂，从车里往外看。红色的是座圈。", low: "车身降了十五毫米，按真实比例。看摆臂的斜度，还有车轮上面的空隙。", stop: "红色的是缓冲块，套在活塞杆上，下面是减振器筒的上口。弹簧画成半透明。" };
 /** part：座圈往下拧，车身跟着下来 */
 export const Collar = ({ children }: { children: Record<Act, ReactNode> }) => (
   <Story id="height/part" acts={ACTS} note={(act) => NOTE[act]} picture={(act) => { const { label } = ACTS.find((a) => a.id === act)!; return <View className="stage3d" act={act} label={label} still={<Sketch view={viewOf(act)} label={label} strokes={strokes(act)} />} />; }}>{children}</Story>
@@ -32,7 +32,7 @@ export function Level() {
           <path className="line soft" d={line(h.f, h.r)} /><text x={X(0.3)} y={Y(h.f + (h.r - h.f) * 0.3) - 12} className="dim">停着</text>
           {park !== STOCK.f && <path className="line a" d={line(was.f, was.r)} />}
           <path className="line b" d={line(H.f, H.r)} />
-          {([[0, BEST.f], [1, BEST.r]] as const).map(([x, y]) => <g key={x}><path className="best" d={`M${X(x) - 9} ${Y(y)}h18`} /><text x={X(x) + (x ? -14 : 14)} y={Y(y) + 20} textAnchor={x ? "end" : "start"}>最好 {y.toFixed(0)}</text></g>)}
+          {([[0, BEST.f], [1, BEST.r]] as const).map(([x, y]) => <g key={x}><path className="best" d={`M${X(x) - 9} ${Y(y)}h18`} /><text x={X(x)} y={Y(y) + 26} textAnchor="middle">最好 {y.toFixed(0)}</text></g>)}
         </>; }}
       </Plot>
       <p className="key"><i className="b" />跑起来以后的底板{park !== STOCK.f && <><i className="a" />原来停在 {STOCK.f} 时，同样的车速</>}<span>上下画得比前后大得多</span></p>
@@ -51,7 +51,7 @@ const XS = Array.from({ length: 21 }, (_, i) => 40 + 2 * i);
 export function Flat() {
   const of = (on: "amount" | "split") => (f: number) => part({ f, r: STOCK.r }, [on], FAST).limit * 100;
   return (
-    <Plot label="只看总量，极限几乎不随前车高变；只看分配，前面每降一点极限就少一点" height={280} x={{ min: 40, max: 80, ticks: [40, 50, 60, 70, 80], name: "前车高，停着时（mm）" }} y={{ min: -4, max: 2, ticks: [-4, -3, -2, -1, 0, 1, 2], name: "快弯的极限变了（%）", show: (x) => String(x).replace("-", "−") }}>
+    <Plot label="只看总量，极限几乎不随前车高变；只看分配，前面每降一点极限就少一点" height={280} x={{ min: 40, max: 80, ticks: [40, 50, 60, 70, 80], name: "前车高，停着时（mm）" }} y={{ min: -4, max: 3, ticks: [-4, -3, -2, -1, 0, 1, 2, 3], name: "快弯的极限变了（%）", show: (x) => String(x).replace("-", "−") }}>
       {({ X, Y }) => { const line = (f: (x: number) => number) => XS.map((x, i) => `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(f(x)).toFixed(1)}`).join(""), all = of("amount"), split = of("split"); return <>
         <path className="line soft" d={line(all)} /><text x={X(43)} y={Y(all(43)) - 12} className="dim">只有总量变</text>
         <path className="line" d={line(split)} /><text x={X(46)} y={Y(split(46)) + 20}>只有分配变</text>
@@ -71,7 +71,7 @@ export function Pair() {
       <Plot label={`前车高 ${ride.f}，后车高 ${ride.r}`} height={310} x={{ min: 38, max: 92, ticks: [40, 50, 60, 70, 80, 90], name: "前车高（mm）" }} y={{ min: 57, max: 123, ticks: [60, 75, 90, 105, 120], name: "后车高（mm）" }}>
         {({ X, Y }) => <>
           <path className="mark" d={`M${X(40)} ${Y(70)}L${X(90)} ${Y(120)}`} /><text x={X(77)} y={Y(107) + 20} className="dim">前后降得一样多</text>
-          {passed && <>{GRID.filter(better).map(({ f, r }) => <circle key={`${f} ${r}`} className="good" cx={X(f)} cy={Y(r)} r={3.5} />)}<path className="line soft" d={`M${X(STOCK.f - 30 / TIMES)} ${Y(60)}L${X(STOCK.f + 30 / TIMES)} ${Y(120)}`} /><text x={X(68)} y={Y(115)} textAnchor="end">分配不变</text></>}
+          {passed && <>{GRID.filter(better).map(({ f, r }) => <circle key={`${f} ${r}`} className="good" cx={X(f)} cy={Y(r)} r={3.5} />)}<path className="line soft" d={`M${X(STOCK.f - 30 / TIMES)} ${Y(60)}L${X(STOCK.f + 30 / TIMES)} ${Y(120)}`} /><text x={X(67)} y={Y(115)} textAnchor="end">分配不变</text></>}
           <circle className="was" cx={X(STOCK.f)} cy={Y(STOCK.r)} r={6} /><circle className="now" cx={X(ride.f)} cy={Y(ride.r)} r={6} />
         </>}
       </Plot>

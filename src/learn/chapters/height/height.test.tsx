@@ -22,9 +22,9 @@ checkChapter("height", { said: {
     off10: "0.8%", ten: "4", fastV: "163 km/h", allZ: "4177 N", dEta: "4.0", tipFast: "−3.7", realFast: "−3.7", tipMid: "−1.6", realMid: "−1.5",
     tipOff: "1.1", amountSlow: "+0.1%", amountMid: "+0.3%", amountFast: "+0.3%", splitSlow: "+0.6%", splitMid: "−0.5%", splitFast: "−1.4%", foundFast: "−1.0%", both0: "+1.0%",
     both1: "−0.5%", bothMore: "−1.4%", tail0: "+0.6%", tail1: "+1.2%", tailMore: "+1.5%", eStill: "+3.5%", goal: "0.2%", keptR: "62 mm", keptFast: "+0.6%",
-    keptMid: "+1.2%", keptSlow: "+0.4%", stopFast: "−0.7%", noseSlow: "+1.6%", noseMid: "−0.5%", noseFast: "−1.8%", tailSlow: "−0.0%", tailMid: "+0.8%", tailFast: "+1.2%",
+    keptMid: "+1.2%", keptSlow: "+0.4%", stopFast: "0.7%", noseSlow: "+1.6%", noseMid: "−0.5%", noseFast: "−1.8%", tailSlow: "0.0%", tailMid: "+0.8%", tailFast: "+1.2%",
     e0: "−4.3%", m0: "−6.8%", x0: "−15.7%", eBoth: "−5.0%", mBoth: "−9.7%", xBoth: "−20.7%", eNose: "−8.4%", mNose: "−12.2%", xNose: "−22.2%",
-    eTail: "−0.2%", mTail: "−4.2%", xTail: "−14.3%", diveV: "249 km/h", dive: "14 mm", diveLow: "6 mm", hit: "1462 N", edge: "16 mm", kerb: "2.9 g",
+    xKept: "−19.9%", eTail: "−0.2%", mTail: "−4.2%", xTail: "−14.3%", diveV: "249 km/h", dive: "14 mm", diveLow: "6 mm", hit: "1462 N", edge: "16 mm", kerb: "2.9 g",
     kerbLow: "3.4 g", level: "0.7",
   }, given: ["GT7", "20 m", "55 m", "130 m", "15 mm", "200 km/h", "100 km/h", "250 km/h", "1 米", "1000 N", "10 mm", "1°", "前 40 到 90", "后 60 到 120"], done: { height: { park: FOUND, speed: AT, ride: KEPT } } });
 
@@ -35,7 +35,7 @@ const ALL: Ride[] = steps(RANGE.f, 5).flatMap((f) => steps(RANGE.r, 5).map((r) =
 describe("车身高度：滑块动了什么", () => {
   test("滑块只动这五样，合起来就是整车；弹簧、杆和车重都不变", () => {
     for (const h of [BOTH, NOSE, TAIL, KEPT, moved(20)]) for (const R of CORNERS) { const a = part(h, WAYS, R), b = change(h, R); expect(a.limit).toBeCloseTo(b.limit, 9); expect(a.balance).toBeCloseTo(b.balance, 9); }
-    const a = carAt(STOCK), b = carAt(BOTH); for (const x of ["f", "r"] as const) expect(b.axle[x].wheelRate).toBe(a.axle[x].wheelRate); expect(b.body.mass).toBe(a.body.mass);
+    const a = carAt(STOCK), b = carAt(BOTH); for (const x of ["f", "r"] as const) expect(assess(b, 1, MID).rideFrequency[x]).toBeCloseTo(assess(a, 1, MID).rideFrequency[x], 9); expect(b.body.mass).toBe(a.body.mass);
     expect(assess(swap(a, b, []), 1, MID).limit).toBeCloseTo(full(STOCK, MID).limit, 9);
   });
   test("装配里，车身每降 x，减振器大约短 x / i：座圈拧这么多，弹簧就还是原来的长度", () => {
@@ -92,6 +92,10 @@ describe("车身高度：合起来", () => {
       for (const p of ["entry", "mid", "exit"] as const) { expect(cells(tail)[p].balance).toBeGreaterThan(cells(STOCK)[p].balance); expect(cells(nose)[p].balance).toBeLessThan(cells(STOCK)[p].balance); }
     }
   });
+  test("升前面，快弯也快；升过二十毫米，先滑的换成前轴，极限就掉", () => {
+    for (const d of [5, 10, 15, 20]) expect(change(moved(d, 0), FAST).limit).toBeGreaterThan(0.002);
+    expect(change(moved(30, 0), FAST).limit).toBeLessThan(0); expect(full(moved(30, 0), FAST).balance).toBeGreaterThan(0); expect(change(NOSE, SLOW).balance / change(NOSE, FAST).balance).toBeCloseTo(0.25, 1);
+  });
   test("推断的那个数换成 0 到 1.5 倍：前后一起降会变号，只降后面和按三倍降都不变号", () => {
     expect(rated(BOTH, 0, FAST).limit).toBeGreaterThan(0.005); expect(rated(BOTH, 1.5, FAST).limit).toBeLessThan(-0.005);
     for (const k of [0, 0.5, 1, 1.5]) for (const h of [TAIL, KEPT]) expect(rated(h, k, FAST).limit).toBeGreaterThan(0.002);
@@ -101,11 +105,15 @@ describe("车身高度：合起来", () => {
     const ok = ALL.filter(better); expect(ok.length).toBeGreaterThan(3); expect(ok.length).toBeLessThan(ALL.length / 4); expect(better(KEPT)).toBe(true); expect(left(BOTH)).toContain("快弯"); expect(left(moved(0, -STEP))).toContain("慢弯");
     for (const h of ALL) expect(left(h) === "").toBe(better(h)); for (const h of ALL) for (const R of CORNERS) expect(change(h, R).limit).toBeLessThan(0.03);
   });
+  test("没有下压力的慢弯：不赚的那一份是差速器的，把它放开就赚", () => {
+    const open = (h: Ride) => { const c = carAt(h); return assess({ ...c, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } }, aero: { ...c.aero, areas: (f, r) => ({ ...c.aero.areas(f, r), f: 0, r: 0 }) } }, 1, SLOW).limit; };
+    expect(open(BOTH)).toBeGreaterThan(open(STOCK) * 1.003);
+  });
   test("没有下压力：中速弯和快弯，一起降赚千分之几；慢弯不赚", () => {
     for (const d of [5, 10, 15, 20]) { for (const R of [MID, FAST]) expect(airless(moved(-d), R).limit).toBeGreaterThan(0.001); expect(airless(moved(-d), SLOW).limit).toBeLessThan(0); }
   });
   test("最高车速不跟着车高变；太低时刹车压上缓冲块，路肩挨得更重", () => {
-    for (const h of [BOTH, NOSE, TAIL]) for (const v of [30, 60]) expect(carAt(h).aero.areas(0.05, 0.07).drag).toBeCloseTo(carAt(STOCK).aero.areas(0.05, 0.07).drag, v ? 2 : 2);
+    for (const h of [BOTH, NOSE, TAIL]) expect(carAt(h).aero.areas(0.05, 0.07).drag).toBeCloseTo(carAt(STOCK).aero.areas(0.05, 0.07).drag, 3);
     expect(dive(STOCK).stop).toBe(0); expect(dive(BOTH).stop).toBeGreaterThan(500); expect(dive(BOTH).height).toBeLessThan(dive(STOCK).height); expect(dive(BOTH).height).toBeGreaterThan(0);
     expect(bump(carAt(BOTH), BUMPS[0]!).jolt).toBeGreaterThan(bump(carAt(STOCK), BUMPS[0]!).jolt); expect(DEFAULT_SETUP["ride.f"]).toBe(STOCK.f); expect(GT3.wing.value.best.f * 1000).toBeCloseTo(BEST.f, 9);
   });

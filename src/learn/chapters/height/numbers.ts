@@ -8,7 +8,9 @@ import { nearness } from "../air/index.ts";
 import { AT, atLimit, BEST, BOTH, carAt, change, dive, FAST, FOUND, full, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import type { Way } from "./swap.ts";
 
-const mm = (x: number, d = 0) => num(x, d, "mm"), MID = 55, lim = (h: Ride, R: number) => pct(change(h, R).limit), one = (on: Way[], R: number) => pct(part(BOTH, on, R).limit), by = (on: Way[], R: number, h = BOTH) => pts(part(h, on, R).balance);
+/** 不到万分之五的写成零，不留一个负号 */
+const flat = (x: number) => (Math.abs(x) < 5e-4 ? 0 : x);
+const mm = (x: number, d = 0) => num(x, d, "mm"), MID = 55, lim = (h: Ride, R: number) => pct(flat(change(h, R).limit)), one = (on: Way[], R: number) => pct(part(BOTH, on, R).limit), by = (on: Way[], R: number, h = BOTH) => pts(part(h, on, R).balance);
 const lam = (h: Ride) => num(shareOf(setupOf(h), { ...REF, cgHeight: carAt(h).body.cgHeight }), 3);
 /** 中速弯的极限时，每根轴的 ξ */
 const xi = (a: "f" | "r") => { const n = full(STOCK, MID).limit; return loss(n * splitOf().moved[a], REF.mass * 9.81 * (a === "f" ? REF.frontWeight : 1 - REF.frontWeight), n); };
@@ -42,10 +44,11 @@ export const numbers = {
   tail0: () => pct(rated(TAIL, 0, FAST).limit), tail1: () => pct(rated(TAIL, 1, FAST).limit), tailMore: () => pct(rated(TAIL, 1.5, FAST).limit),
   eStill: () => pct(balanceTable(withRate(STOCK, 0), [TRACK[2]!])[0]!.cells.entry.balance),
   // 第二个实验
-  goal: () => share(0.002, 1), keptR: () => mm(KEPT.r), keptFast: () => lim(KEPT, FAST), keptMid: () => lim(KEPT, MID), keptSlow: () => lim(KEPT, SLOW), stopFast: () => pct(part(KEPT, ["stop"], FAST).limit),
+  goal: () => share(0.002, 1), keptR: () => mm(KEPT.r), keptFast: () => lim(KEPT, FAST), keptMid: () => lim(KEPT, MID), keptSlow: () => lim(KEPT, SLOW), stopFast: () => share(-part(KEPT, ["stop"], FAST).limit, 1),
   noseSlow: () => lim(NOSE, SLOW), noseMid: () => lim(NOSE, MID), noseFast: () => lim(NOSE, FAST), tailSlow: () => lim(TAIL, SLOW), tailMid: () => lim(TAIL, MID), tailFast: () => lim(TAIL, FAST),
   e0: () => cell(STOCK, "entry"), m0: () => cell(STOCK, "mid"), x0: () => cell(STOCK, "exit"), eBoth: () => cell(BOTH, "entry"), mBoth: () => cell(BOTH, "mid"), xBoth: () => cell(BOTH, "exit"),
   eNose: () => cell(NOSE, "entry"), mNose: () => cell(NOSE, "mid"), xNose: () => cell(NOSE, "exit"), eTail: () => cell(TAIL, "entry"), mTail: () => cell(TAIL, "mid"), xTail: () => cell(TAIL, "exit"),
+  xKept: () => cell(KEPT, "exit"),
   // 太低
   diveV: () => num(dive(STOCK).kmh, 0, "km/h"), dive: () => mm(dive(STOCK).height), diveLow: () => mm(dive(BOTH).height), hit: () => num(dive(BOTH).stop, 0, "N"),
   edge: () => mm(HALF_FLOOR * DEG * 1000), kerb: () => kerb(STOCK), kerbLow: () => kerb(BOTH),

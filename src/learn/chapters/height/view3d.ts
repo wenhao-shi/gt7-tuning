@@ -10,7 +10,7 @@ export type Act = "collar" | "low" | "stop";
 export const ACTS: { id: Act; name: string; label: string }[] = [
   { id: "collar", name: "座圈", label: "弹簧的下端坐在一个红色的座圈上，座圈拧在减振器筒的螺纹上" },
   { id: "low", name: "拧下去", label: "座圈拧下去，车身跟着降低，两根摆臂的车身端也低了，车轮没有动" },
-  { id: "stop", name: "缓冲块", label: "车身降低以后，活塞杆上的缓冲块离减振器筒更近" },
+  { id: "stop", name: "缓冲块", label: "车身降低以后，活塞杆上红色的缓冲块离减振器筒更近" },
 ];
 /** 这一步车身降了多少 m */
 export const DROP: Record<Act, number> = { collar: 0, low: STEP / 1000, stop: STEP / 1000 };
