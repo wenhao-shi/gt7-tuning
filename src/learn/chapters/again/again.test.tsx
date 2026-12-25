@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { assess, stanceOf, tyresOf } from "../../../engine/index.ts";
+import { assess, stanceOf, tyresOf, type CarModel } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { BOOK } from "../../book.ts";
 import { mark } from "../../kit/Experiment.tsx";
 import { limits, type Terms } from "../../model/car.ts";
 import { grow } from "../../model/grow.ts";
-import { at, carOf, CAUSES, engine, ladder, type CauseId } from "../../model/gap.ts";
+import { at, carOf, carWith, CAUSES, engine, ladder, type CauseId } from "../../model/gap.ts";
 import { G, RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { checkChapter, reader, render } from "../../testing.tsx";
 import { EVERY, shareOf, simple, STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
@@ -19,7 +19,7 @@ import { start } from "./start.ts";
 type G3 = (typeof GROUPS)[number];
 checkChapter("again", {
   said: {
-    realB: "−2.5%", smallB: "−2.4%", gap: "8.7", off: "+6.19%", Bfine: "+6.20%", fadeF: "0.24", fadeR: "0.08", realShare: "0.558", airF: "+6.7%", airR: "+9.6%", diffBy: "−1.7", pushKept: "−7.6", airKept: "+2.9", pushSays: "−5.6", airSays: "+1.5", pushAlong: "−4.5", airAlong: "+2.8", pushIs: "−4.7", airIs: "+2.6", eOld: "0.10", eFrom: "0.48", eTo: "0.43", eMean: "0.84", diffAlone: "+3.3", leanCamber: "−0.5", leanAlone: "+0.1", path1: "1650 N", weight1: "1346 N", path2: "1485 N", weight2: "1538 N", squashAlone: "−2.3", squashAfter: "−1.5", apartLo: "8.1", apartHi: "9.2", need: "+2.5", needS: "+3.0", slope: "0.83", swingG: "4.9", swingR: "4.9", combos: "42", best: "D6 / D3", bestLimit: "1.47", bestB: "−0.05%", worth: "0.60", worthModel: "0.54", worthTimes: "1.7", swingTimes: "1.4", swingTimesS: "1.6", frontCoupe: "3.2", frontTall: "0.4", tall: "0.62 m", exit: "−19.0%", exitLow: "−21.3%", exitHigh: "−15.9%", slowB: "+2.8%", fastB: "−6.8%",
+    realB: "−2.5%", smallB: "−2.4%", gap: "8.7", off: "+6.19%", Bfine: "+6.20%", fadeF: "0.24", fadeR: "0.08", realShare: "0.558", airF: "+6.7%", airR: "+9.6%", diffBy: "−1.7", pushKept: "−7.6", airKept: "+2.9", pushSays: "−5.6", airSays: "+1.5", pushAlong: "−4.5", airAlong: "+2.8", pushIs: "−4.7", airIs: "+2.6", eOld: "0.10", eFrom: "0.48", eTo: "0.43", eMean: "0.84", diffAlone: "+3.3", diffPush: "+1.7", leanCamber: "−0.5", leanAlone: "+0.1", path1: "1650 N", weight1: "1346 N", path2: "1485 N", weight2: "1538 N", squashAlone: "−2.3", squashAfter: "−1.5", apartLo: "8.1", apartHi: "9.2", need: "+2.5", needS: "+3.0", slope: "0.83", swingG: "4.9", swingR: "4.9", combos: "42", best: "D6 / D3", bestLimit: "1.47", bestB: "−0.05%", worth: "0.60", worthModel: "0.54", worthTimes: "1.7", swingTimes: "1.4", swingTimesS: "1.6", frontCoupe: "3.2", frontTall: "0.4", tall: "0.62 m", exit: "−19.0%", exitLow: "−21.3%", exitHigh: "−15.9%", slowB: "+2.8%", fastB: "−6.8%",
   },
   given: ["GT7", "±0.25%"],
   done: { arb: { bars: { f: 6, r: 3 } }, again: { on: ["squash", "push"], tries: [{ f: 6, r: 3 }] } },
@@ -61,6 +61,9 @@ describe("回到整体：一本账", () => {
     const x = rearAxle(grow([...TERMS.slice(0, 4), TERMS[6]!], where), where); expect(x(1.43, "f").al).toBeGreaterThan(x(from, "f").al); expect(x(1.43, "f").Pd).toBeLessThan(0.6 * x(from, "f").Pd);
   });
   test("四种办法的说法：谁动了，谁没动", () => {
+    // 载荷守恒，亏掉的抓地不守恒：从搬得多的前轴挪走，前轴省的比后轴赔的多
+    for (const id of ["links", "squash"] as const) expect(stepOf(id).f).toBeGreaterThan(-1.2 * stepOf(id).r); const loss = (part: number) => part ** 2 + (1 - part) ** 2;
+    expect(loss(0.6) - loss(0.5)).toBeCloseTo(0.02, 9); expect(loss(full(STOCK).share) / loss(0.5) - 1).toBeLessThan(0.02);
     for (const id of ["links", "squash", "camber"] as const) { expect(stepOf(id).f).toBeGreaterThan(0.005); expect(stepOf(id).r).toBeLessThan(-0.005); }
     expect(Math.abs(stepOf("push").f)).toBeLessThan(0.0005); expect(stepOf("push").r).toBeLessThan(-0.04);
     expect(stepOf("diff").f).toBeGreaterThan(0); expect(stepOf("diff").r).toBeLessThan(0); expect(stepOf("lean").f).toBeLessThan(0); expect(stepOf("lean").r).toBeLessThan(0);
@@ -69,6 +72,12 @@ describe("回到整体：一本账", () => {
 });
 
 describe("回到整体：先后", () => {
+  test("没有人推，差速器也动平衡：靠的是初始扭矩。去掉它，就几乎不动了。有人推以后，往推头的那一步变小", () => {
+    const only = (car: CarModel) => assess(car, 1, RADIUS).balance, none = carWith(at(), []), alone = carWith(at(), ["diff"]), { diff } = alone.drive, without = { ...alone, drive: { ...alone.drive, diff: { ...diff, preload: 0 } } };
+    expect(tyresOf(alone)({ curvature: 1 / RADIUS, curvatureRate: 0, v2: 1.3 * G * RADIUS, ax: 0 }).now.fx[2]).toBeCloseTo(diff.preload / alone.drive.wheelRadius / 2, 0);
+    expect(only(alone) - only(none)).toBeGreaterThan(0.03); expect(Math.abs(only(without) - only(none))).toBeLessThan(1e-4);
+    expect(stepAfter("diff", ["push"])).toBeLessThan(stepAfter("diff", []) - 0.015);
+  });
   test("差速器翻过来：一件不够；推车加上轮胎或者摆臂就够，别的两件都不行", () => {
     const others = CAUSES.filter((c) => c !== "diff"), over = SETS.filter((s) => !s.includes("diff") && stepAfter("diff", s) < 0);
     expect(Math.min(...over.map((s) => s.length))).toBe(2); expect(over.filter((s) => s.length === 2).map((s) => s.join())).toEqual(["links,push", "squash,push"]);
@@ -175,5 +184,12 @@ describe("回到整体：说法", () => {
   test("检查：调反了不算；手算四舍五入以后也能过；档位带进实验室", async () => {
     expect(checks.retry({ ...start, tries: [SWING] })).not.toBe(""); expect(mark(checks.stranger, 1.7).ok).toBe(true);
     expect(await render("again", reader({ arb: { bars: { f: 6, r: 3 } } }))).toContain("arb.f=6&amp;arb.r=3");
+  });
+  test("轿跑那两个只差一点的数，来自两份代码，名字写得清楚；重心抬高的图跟在“下面这张图”后面；开关不叫滑块", async () => {
+    const shut = await render("again"), open = await render("again", reader({}, { guess: { "again/stranger": 0 }, passed: { "again/stranger": true } }));
+    expect(((simple(SWING, COUPE).balance - simple(STOCK, COUPE).balance) * 100).toFixed(1)).toBe("-4.4"); expect((grouped(COUPE).from * 100).toFixed(1)).toBe("-4.5");
+    expect(open.includes("完整计算，八件全关")).toBe(true); expect(open.includes("轿跑：小模型")).toBe(true);
+    const told = open.indexOf("下面这张图是新的"), drawn = open.indexOf("轿跑的重心高（m）"); expect(told).toBeGreaterThan(0); expect(drawn).toBeGreaterThan(told); expect(open.indexOf("轿跑的重心高（m）", drawn + 1)).toBe(-1); expect(shut.includes("轿跑的重心高（m）")).toBe(false);
+    for (const say of ["七个开关和读数就出来", "要算的题就出来"]) expect(shut.includes(say)).toBe(true);
   });
 });

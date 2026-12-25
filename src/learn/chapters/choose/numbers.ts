@@ -1,9 +1,9 @@
-import { straight } from "../../../engine/index.ts";
+import { assess, straight } from "../../../engine/index.ts";
 import { num, once, pct, pts } from "../../kit/format.ts";
 import { lostIf, SHIFTS, TIGHT } from "./doubt.ts";
 import { abrupt, habit, throttle } from "./driver.ts";
-import { AWAY, sprint, TRACK } from "./lap.ts";
-import { carOf, carry, cellsOf, change, column, ends, FAST_MID, lapOf, lost, RECIPE, SLOW_IN, solution, wanted, WAYS, worth, type Set } from "./model.ts";
+import { AWAY, cornerOf, sprint, TRACK } from "./lap.ts";
+import { carOf, axles, carry, cellsOf, change, column, corner, ends, FAST_MID, lapOf, lost, RECIPE, saved, SLOW_IN, solution, wanted, WAYS, worth, type Set } from "./model.ts";
 
 const KMH = 1 / 3.6, ref = () => carOf(), light = () => carOf({}, "light");
 const ms = (x: number) => num(x, 0, "毫秒"), sec = (x: number, digits = 2) => num(x, digits, "秒"), kmh = (v: number) => num(v / KMH, 0, "km/h"), p = (x: number, digits = 1) => pts(x / 100, digits), at = (x: number, digits = 1) => pct(x / 100, digits);
@@ -13,8 +13,12 @@ export const mainStraight = once(() => {
   return { v0, a: was.start, peak: was.peak, full: was.time - sprint(ref(), v0 + KMH, v1, length).time };
 });
 const grip = once(() => worth(ref(), "grip")), part = (i: number) => { const q = grip().parts[i]!; return q.corner + q.straight; };
-/** 一圈里，先用满的是前轴（后轴）的那些格，抓地多 1% 一共值几毫秒 */
-const axle = (sign: 1 | -1, g = grip().cells, B = cellsOf(ref())) => g.reduce((t, x, i) => t + (B[i]! * sign > 0 ? x : 0), 0);
+/** 只有一根轴的抓地多 1%，重跑一圈。row 是哪种弯的三格：0 低速，1 中速，2 高速 */
+const front = once(() => worth(ref(), "front")), rear = once(() => worth(ref(), "rear")), row = ({ cells }: { cells: number[] }, r: number) => cells.slice(3 * r, 3 * r + 3).reduce((a, b) => a + b, 0);
+/** 只有一个弯的抓地多 1%，重跑一圈 */
+const only = [0, 1, 2, 3, 4, 5].map((i) => once(() => corner(i)));
+/** 高速弯开到极限时，前轴分走载荷转移的几成 */
+const share = (set: Set = {}) => { const car = carOf(set), e = ends(car, "fast"), { f, r } = assess(car, Math.min(e.f, e.r), cornerOf("fast").radius).transfer; return f / (f + r); };
 const cell = (i: number) => at(cellsOf(ref())[i]!), w = (i: number) => num(grip().cells[i]!, 0), aw = (i: number) => at(cellsOf(light())[i]!), top = (set: Set) => straight(carOf(set)).topSpeed;
 const base = once(() => ends(ref(), "fast")), way = once(() => Object.fromEntries(Object.entries(WAYS).map(([k, { set }]) => { const e = ends(carOf(set), "fast"), gain = (Math.min(e.f, e.r) / base().r - 1) * 100; return [k, { B: e.B, per: gain / (e.B - base().B) }]; })) as Record<keyof typeof WAYS, { B: number; per: number }>);
 const slower = (x: number) => `${x > 0 ? "慢" : "快"} ${Math.abs(x).toFixed(0)} 毫秒`, PAIR: Set = { "aero.r": 130, "arb.r": 6 }, more = (c: "slow" | "medium" | "fast", phase: "entry" | "mid", by: number, car = ref()) => p(habit(c, phase, by, car) - habit(c, phase, 0, car)), REAR: Set = { "brake.front": 60 };
@@ -24,10 +28,12 @@ const rush = once(() => abrupt(0.8));
 
 export const numbers = {
   lap: () => sec(lapOf(ref()).time, 1), v0: () => kmh(mainStraight().v0), a: () => num(mainStraight().a, 1, "m/s²"), peak: () => kmh(mainStraight().peak), hand: () => num(carry(KMH, mainStraight().v0, mainStraight().a, mainStraight().peak) * 1e3, 1, "毫秒"), full: () => num(mainStraight().full * 1e3, 1, "毫秒"),
-  gripAll: () => ms(grip().all), powerAll: () => ms(worth(ref(), "power").all), dragAll: () => ms(worth(ref(), "drag").all), fast5: () => ms(part(4)), medium6: () => ms(part(5)), slow1: () => ms(part(0)), corner6: () => ms(grip().parts[5]!.corner), after6: () => ms(grip().parts[5]!.straight),
+  gripAll: () => ms(grip().all), powerAll: () => ms(worth(ref(), "power").all), dragAll: () => ms(worth(ref(), "drag").all), fast5: () => ms(part(4)), after6: () => ms(grip().parts[5]!.straight),
+  only1: () => ms(only[0]!().all), only2: () => ms(only[1]!().all), only5: () => ms(only[4]!().all), only6: () => ms(only[5]!().all), exit6: () => ms(only[5]!().parts[5]!.straight),
   B0: () => cell(0), B1: () => cell(1), B2: () => cell(2), B3: () => cell(3), B4: () => cell(4), B5: () => cell(5), B6: () => cell(6), B7: () => cell(7), B8: () => cell(8),
   w0: () => w(0), w1: () => w(1), w2: () => w(2), w3: () => w(3), w4: () => w(4), w5: () => w(5), w6: () => w(6), w7: () => w(7), w8: () => w(8),
-  frontMs: () => ms(axle(1)), rearMs: () => ms(axle(-1)),
+  frontMs: () => ms(front().all), rearMs: () => ms(rear().all), outF: () => ms(front().cells[2]!), outR: () => ms(rear().cells[2]!), slowF: () => num(row(front(), 0), 0), slowR: () => ms(row(rear(), 0)), fastF: () => num(row(front(), 2), 0), fastR: () => ms(row(rear(), 2)),
+  shy: () => ms(-saved(ref(), axles(ref(), { f: 0.99, r: 0.99 })).all), lightF: () => ms(worth(light(), "front", AWAY).all), lightR: () => slower(-worth(light(), "rear", AWAY).all), lam0: () => num(share(), 2), lam1: () => num(share(WAYS.shift.set), 2),
   helpPer: () => num(way().help.per, 2), shiftPer: () => num(way().shift.per, 2), weakenPer: () => num(way().weaken.per, 2), shiftB: () => at(way().shift.B), helpT: () => slower(lost(WAYS.help.set)), shiftT: () => slower(lost(WAYS.shift.set)),
   barT: () => slower(lost({ "arb.f": 4 })), airT: () => slower(lost({ "aero.r": 110 })), brakeT: () => slower(lost({ "brake.front": 68 })), diffT: () => slower(lost({ "diff.accel": 5 })), diffStep: () => slower(lost({ "diff.accel": 30 })), recipeT: () => slower(lost(RECIPE)),
   diffLimit: () => slower(lost({ "diff.accel": 5 }, "ref", TRACK, "limit")), asks: () => num(foot().asks, 1, "m/s²"), most36: () => num(foot().most, 1, "m/s²"), most5: () => num(foot({ "diff.accel": 5 }).most, 1),

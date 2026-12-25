@@ -15,12 +15,12 @@ export const AWAY: readonly Piece[] = [
 const rowOf = (id: CornerId) => CORNERS.findIndex((c) => c.id === id);
 export const cornerOf = (id: CornerId): Corner => CORNERS.find((c) => c.id === id)!;
 
-/** 直着刹车，每个车速最多减多快 m/s²：对半找，直到有一根轴用满 */
+/** 直着刹车，每个车速最多减多快 m/s²：对半找，直到有一根轴用满。中间的车速按平方取，因为下压力和阻力都跟着车速的平方走 */
 const SPEEDS = [12, 25, 40, 55, 70, 85];
 function brakes(car: CarModel) {
   const tyres = tyresOf(car);
   const most = SPEEDS.map((v) => { let lo = 3, hi = 40; for (let i = 0; i < 16; i++) { const d = (lo + hi) / 2, now = tyres({ curvature: 0, curvatureRate: 0, v2: v * v, ax: -d }); if (Math.max(now.use("f"), now.use("r")) < 1) lo = d; else hi = d; } return lo; });
-  return (v: number) => { let i = 0; while (i < SPEEDS.length - 2 && v > SPEEDS[i + 1]!) i++; return most[i]! + ((most[i + 1]! - most[i]!) * (v - SPEEDS[i]!)) / (SPEEDS[i + 1]! - SPEEDS[i]!); };
+  return (v: number) => { let i = 0; while (i < SPEEDS.length - 2 && v > SPEEDS[i + 1]!) i++; return most[i]! + ((most[i + 1]! - most[i]!) * (v ** 2 - SPEEDS[i]! ** 2)) / (SPEEDS[i + 1]! ** 2 - SPEEDS[i]! ** 2); };
 }
 /** 直着开、油门踩到底，每个车速能加多快 m/s² */
 function pull(car: CarModel) {
@@ -44,34 +44,64 @@ export interface Lap {
  * limit：轮胎、差速器和发动机此刻能接多少，就给多少
  */
 export type Foot = "share" | "limit";
-/** 过弯的这一刻，最多能加多快 m/s²。两根轴（侧滑、内侧轮空转都算）和发动机，谁先用满就停在谁那里 */
-export function hook(car: CarModel, at: { curvature: number; curvatureRate: number; v2: number }): number {
-  const tyres = tyresOf(car), most = car.drive.push(Math.sqrt(at.v2)), ok = (ax: number) => { const now = tyres({ ...at, ax }); return now.use("r") < 1 && now.use("f") < 1 && now.push <= most; };
+/** 过弯的这一刻，最多能加多快 m/s²。两根轴（侧滑、内侧轮空转都算）和发动机，谁先用满就停在谁那里。这样加速走 ds 米，车速会变，受力按走到一半时算 */
+export function hook(car: CarModel, at: { curvature: number; curvatureRate: number; v2: number }, ds = 0, tyres = tyresOf(car)): number {
+  const most = car.drive.push(Math.sqrt(at.v2)), ok = (ax: number) => { const now = tyres({ ...at, v2: at.v2 + ax * ds, ax }); return now.use("r") < 1 && now.use("f") < 1 && now.push <= most; };
   if (!ok(0)) return 0;
   let lo = 0, hi = 16;
   for (let i = 0; i < 11; i++) { const a = (lo + hi) / 2; if (ok(a)) lo = a; else hi = a; }
   return lo;
 }
-/** 弯里的极限车速只由弯和车决定，和赛道无关：drive 开到十成，从入弯到出弯每个点的车速。drive 每一步都问过四个轮子接不接得住 */
-function ceiling(car: CarModel, shape: Corner, foot: Foot) {
-  const run = drive(car, shape, 1), { marks, curvature, curvatureRate, step } = buildPath(shape), n = Math.round((marks.end - marks.turnIn) / DS), ds = (marks.end - marks.turnIn) / n;
-  const all = Array.from({ length: n + 1 }, (_, i) => { const s = marks.turnIn + i * ds; return { v: run.find("s", s).speed, bend: curvature[Math.round(s / step)]! * shape.radius, ds, a: undefined as number | undefined }; });
-  // 每两米问一次能接多少。加速的那两米，受力按中点算
-  const PACE = 2, from = Math.ceil((marks.exit - marks.turnIn) / ds);
-  if (foot === "limit") for (let i = from; i < n; i += PACE) {
-    const m = Math.min(PACE, n - i), k = (marks.turnIn + (i + m / 2) * ds) / step, w = all[i]!.v ** 2, on = { curvature: along(curvature, k), curvatureRate: along(curvatureRate, k) };
-    const a0 = hook(car, { ...on, v2: w }), a = hook(car, { ...on, v2: w + a0 * m * ds });
-    for (let j = 0; j < m; j++) { all[i + j]!.a = a; all[i + j + 1]!.v = Math.sqrt(w + 2 * a * (j + 1) * ds); }
-  }
-  return all;
+/** 弯里一小步一小步地走，每一步的正中，用得最多的那根轴用掉几成。a、b 是这一步两头车速的平方 */
+export function strain(car: CarModel, shape: Corner, ds: number, tyres = tyresOf(car)) {
+  const { marks, curvature, curvatureRate, step } = buildPath(shape);
+  const road = (i: number) => { const k = (marks.turnIn + (i + 0.5) * ds) / step; return { curvature: along(curvature, k), curvatureRate: along(curvatureRate, k) }; };
+  // 弯心里好多步一模一样，和上一次问的相同就不再算
+  let last = { curvature: NaN, curvatureRate: NaN, a: NaN, b: NaN, used: 0 };
+  const use = (i: number, a: number, b: number) => {
+    const on = road(i); if (on.curvature === last.curvature && on.curvatureRate === last.curvatureRate && a === last.a && b === last.b) return last.used;
+    const now = tyres({ ...on, v2: (a + b) / 2, ax: (b - a) / (2 * ds) }); last = { ...on, a, b, used: Math.max(now.use("f"), now.use("r")) };
+    return last.used;
+  };
+  return { road, use };
+}
+/** 用量超过这么多才算越过极限 */
+const OVER = 1 + 1e-4;
+/** 怎么走这一圈。不写就照平常 */
+export interface How {
+  /** 每隔多少米算一个点 */
+  ds?: number;
+  /** 弯里从 drive 的车速的几倍开始往下压。大于 1，结果就只由这里的每一步决定，和 drive 切得多粗无关 */
+  from?: number;
+  /** 只有第 at 个弯，过弯的车速换成 car 的；别的弯、刹车和直道加速都不变 */
+  only?: { at: number; car: CarModel };
+}
+/**
+ * 弯里的极限车速只由弯和车决定，和赛道无关：从入弯到出弯每个点的车速。
+ * 先取 drive 开到十成的车速。它一步有好几米，只保证每一步的正中不越过极限；这里一步一米再问一遍，越过了就慢一点：
+ * 先保证匀速走得过去，再从后往前保证刹得下来，最后从前往后保证加速时撑得住
+ */
+function ceiling(car: CarModel, shape: Corner, foot: Foot, { ds: want = DS, from: high = 1 }: How) {
+  const run = drive(car, shape, 1), { marks, curvature, step } = buildPath(shape), n = Math.round((marks.end - marks.turnIn) / want), ds = (marks.end - marks.turnIn) / n, tyres = tyresOf(car), { road, use } = strain(car, shape, ds, tyres);
+  const w = Array.from({ length: n + 1 }, (_, i) => (high * run.find("s", marks.turnIn + i * ds).speed) ** 2), a = Array<number | undefined>(n + 1).fill(undefined);
+  /** 从 top 往下，找到不越过极限的最快的一个 */
+  const under = (f: (x: number) => number, low: number, top: number) => { if (f(top) <= OVER) return top; let lo = low, hi = top; for (let k = 0; k < 14; k++) { const x = (lo + hi) / 2; if (f(x) > 1) hi = x; else lo = x; } return lo; };
+  const known = w.slice(1).map((next, i) => ({ a: w[i]!, b: next, over: use(i, w[i]!, next) > OVER })), over = (i: number) => { const k = known[i]!; if (k.a !== w[i] || k.b !== w[i + 1]) known[i] = { a: w[i]!, b: w[i + 1]!, over: use(i, w[i]!, w[i + 1]!) > OVER }; return known[i]!.over; };
+  for (let i = 0; i < n; i++) if (over(i)) { const x = Math.min(w[i]!, w[i + 1]!), y = under((z) => use(i, z, z), 0.7 * x, x); if (y < x) { w[i] = Math.min(w[i]!, y); w[i + 1] = Math.min(w[i + 1]!, y); } }
+  for (let i = n - 1; i >= 0; i--) if (w[i]! > w[i + 1]! && over(i)) w[i] = under((z) => use(i, z, w[i + 1]!), w[i + 1]!, w[i]!);
+  const out = foot === "limit" ? Math.ceil((marks.exit - marks.turnIn) / ds) : n;
+  for (let i = 0; i < out; i++) if (w[i + 1]! > w[i]! && over(i)) w[i + 1] = under((z) => use(i, w[i]!, z), w[i]!, w[i + 1]!);
+  // 尽力给油的车手，出弯的每一步能接多少就给多少
+  for (let i = out; i < n; i++) { a[i] = hook(car, { ...road(i), v2: w[i]! }, ds, tyres); w[i + 1] = w[i]! + 2 * ds * a[i]!; }
+  return w.map((x, i) => ({ v: Math.sqrt(x), bend: curvature[Math.round((marks.turnIn + i * ds) / step)]! * shape.radius, ds, a: a[i] }));
 }
 /** 一圈：从每个弯的极限车速出发，往前按能加多快算，往后按能刹多快算，每个点取最慢的 */
-export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share"): Lap {
-  const up = pull(car), down = brakes(car), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, ceiling(car, c, foot)]));
+export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share", how: How = {}): Lap {
+  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, ceil = Object.fromEntries(CORNERS.map((c) => [c.id, ceiling(car, c, foot, how)]));
   // 一个点：最快能有多快，方向打了几成，到下一个点多远，是不是直道
   const at: { v: number; bend: number; ds: number; a: number | undefined; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
-  track.forEach(({ corner, after }) => {
-    const c = ceil[corner]!, n = Math.max(1, Math.round(after / DS)), from = at.length, row = 3 * rowOf(corner), { ease } = cornerOf(corner);
+  track.forEach(({ corner, after }, k) => {
+    const c = k === how.only?.at ? ceiling(how.only.car, cornerOf(corner), foot, how) : ceil[corner]!, n = Math.max(1, Math.round(after / ds)), from = at.length, row = 3 * rowOf(corner), { ease } = cornerOf(corner);
     c.slice(0, -1).forEach((p, i) => at.push({ ...p, line: false, cell: row + (i * p.ds < ease ? 0 : (c.length - 1 - i) * p.ds > ease ? 1 : 2) }));
     const mid = at.length;
     for (let i = 0; i < n; i++) at.push({ v: i ? Infinity : c.at(-1)!.v, bend: 0, ds: after / n, a: undefined, line: true, cell: row + 2 });

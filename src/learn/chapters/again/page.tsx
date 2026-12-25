@@ -4,7 +4,7 @@ import { Checks, Code, Sec, Step } from "../../kit/Prose.tsx";
 import { CAUSE } from "../../model/gap.ts";
 import { hands } from "../../state.ts";
 import { nameOf } from "../arb/index.ts";
-import { Cars, Doubts, Eight, Gap, Groups, LabLink, Order, Pairs, Retry, Stranger, Swing } from "./figures.tsx";
+import { Cars, Doubts, Eight, Gap, Groups, LabLink, Order, Pairs, Retry, Stranger, Swing, Taller } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("again"), arb = hands("arb");
 
@@ -43,9 +43,9 @@ export default function Again() {
       <Sec title="八件事，一张表">
         <p>先不看数。表里写着每件事碰了哪一项，两根轴的极限各往哪边走。用<R eq="tilt" />把平衡的正负一个个说出来：后轴减前轴，正的推头，负的甩尾。</p>
         <Eight />
-        <p>箭头为什么是这样，每一章都推过。放在一起，只剩四种办法：</p>
+        <p>升和降为什么是这样，每一章都推过。放在一起，只剩四种办法：</p>
         <ul>
-          <li><strong>换一种分法。</strong>摆臂和轮胎都让前轴少分一点载荷，{m`\vlam`} 从 <V id="arb/lam" /> 走到 <V id="realShare" />（<R eq="links/share" />、<R eq="spring/tyre" />）。前轴省下的，正是后轴多亏的，所以一头升、一头降。重心歪出去是两根轴一起多搬，几乎抵消。</li>
+          <li><strong>换一种分法。</strong>摆臂和轮胎都让前轴少分一点载荷，{m`\vlam`} 从 <V id="arb/lam" /> 走到 <V id="realShare" />（<R eq="links/share" />、<R eq="spring/tyre" />）。守恒的是载荷：前轴少搬多少，后轴就多搬多少，所以一头升、一头降。亏掉的抓地按平方涨，并不守恒：从搬得多的前轴挪走，前轴省下的比后轴多亏的多。重心歪出去是两根轴一起多搬，几乎抵消。</li>
           <li><strong>改一个轮子能出多少。</strong>外倾帮前轴多，帮后轴的外侧轮少，还拖累压得实的内侧后轮（<R eq="camber/grip" />）。推车只扣后轮的（<R eq="tyre/rear" />），前轴一点没动，所以它最偏心，也最大。</li>
           <li><strong>改要出多少。</strong>差速器让外侧后轮多推，车头被往弯里带，前轴少出、后轴多出（<R eq="diff/yaw" />）。束角也从这里进来（<R eq="toe/arm" />），只是力臂只挪几毫米。</li>
           <li><strong>两头都压重。</strong>下压力让两根轴都涨，前轴 <V id="airF" />，后轴 <V id="airR" />。动得最多的一件事，留给平衡的只是两个大数的差（<R eq="air/even" />）。</li>
@@ -67,7 +67,7 @@ export default function Again() {
       <Sec title="先算谁，不一样">
         <p>上面每个数都带着一个条件：前面几件事已经打开。<R eq="tilt" />里的 {m`c`}、{m`d`}、{m`e`}，要用此刻的载荷、此刻的推力去算。前一件事改了它们，后一件事的价钱就变了。</p>
         <p>差速器最明显。只打开它一件，是 <V id="diffAlone" />；在<R fig="gap" />里排在第六，是 <V id="diffBy" />。同一个零件，连方向都换了。</p>
-        <Experiment id="order" code={ORDER} ask={<>要让差速器这一步变成负的，至少得先打开几件别的事？</>} options={["一件", "两件", "三件以上"]} right={1}
+        <Experiment id="order" code={ORDER} ask={<>要让差速器这一步变成负的，至少得先打开几件别的事？</>} options={["一件", "两件", "三件以上"]} right={1} gate="猜一个，七个开关和读数就出来。"
           task={<>用最少的件数，让差速器往转向过度走。先看<R eq="diff/apart" />：两项打架，要让哪一项变大？它由哪几个量相乘？想好再点。</>}
           why={<><p>第一项是两轮的路不一样长，让内侧多推。第二项是压得不一样重，让外侧多推，里面是推力乘上左右的差。没有推力，第二项几乎没有；只有推力，还差一口气。前轴快用满时，两项是：</p>
             <table className="values"><thead><tr><th scope="col">先打开</th><th scope="col">路不一样长</th><th scope="col">压得不一样重</th></tr></thead><tbody>
@@ -81,7 +81,7 @@ export default function Again() {
         <Figure id="pairs" note="灰条是所有先后里最小到最大，竖线是原来的次序。表里是牵得最紧的五对。"><Pairs /></Figure>
         <p>六件事不管怎么排，方向都不变。会变号的只有差速器和“{CAUSE.lean}”。二十八对里，真正要记的是这几种：</p>
         <ul>
-          <li><strong>推车和差速器</strong>，比别的都紧得多。差速器只能分别人已经要的推力，没有人推，就没有东西可分。</li>
+          <li><strong>推车和差速器</strong>，比别的都紧得多。没有人推时，它也不闲着：初始扭矩照样拦着车头转弯，单独打开是 <V id="diffAlone" />。有人推，两个后轮就要分这份推力，压得实的外侧分得多，反过来帮车头转，而且推力越大帮得越多。所以只要推车先打开，差速器这一步就只剩 <V id="diffPush" />。</li>
           <li><strong>分载荷的事和差速器。</strong>就是你刚才找到的：谁让内侧后轮变轻，谁就让差速器更偏向甩尾。</li>
           <li><strong>摆臂和轮胎</strong>，方向相反，互相抵掉一点。轮胎一压扁，摆臂传走的那份要打折（<R eq="links/part" />里的 {m`K'/K`}），弹簧和杆又接回去一些。所以轮胎单独打开是 <V id="squashAlone" />，排在摆臂后面只剩 <V id="squashAfter" />。</li>
           <li><strong>车身歪和轮子立不直。</strong>车身一歪，四个轮子一起往弯外倒（<R eq="camber/lost" />）。后轮外倾装得少，内侧后轮又压得实，后轴亏得多。所以“{CAUSE.lean}”单独是 <V id="leanAlone" />，外倾先打开以后是 <V id="leanCamber" />。</li>
@@ -118,11 +118,11 @@ export default function Again() {
           <li>参考车代进去是 <V id="worth" />，最早的小模型实际算出来 <V id="worthModel" />。粗，但够用。</li>
         </Checks>
         <p>读一读右边：<strong>越重、重心越高、越窄的车，防倾杆越管用</strong>，而且高和窄是平方。</p>
-        <Experiment id="stranger" code={MODEL} given={<Cars />} ask={<>一辆重一点、高一点、窄一点的轿跑，和参考车一样，前杆调到最软，后杆调到最硬。和参考车比，平衡会……</>} options={["往同一边走，走得更远", "往同一边走，走得更近", "往另一边走"]} right={0}
+        <Experiment id="stranger" code={MODEL} given={<Cars />} ask={<>一辆重一点、高一点、窄一点的轿跑，和参考车一样，前杆调到最软，后杆调到最硬。和参考车比，平衡会……</>} options={["往同一边走，走得更远", "往同一边走，走得更近", "往另一边走"]} right={0} gate="猜一个，要算的题就出来。"
           task={<>设 {m`\vlam`} 变得一样多，用<R eq="worth" />算出轿跑的平衡变化是参考车的几倍（保留一位小数）。</>}
           why={<><p><R eq="worth" />说 <V id="worthTimes" /> 倍，最早的小模型算出来 <V id="swingTimesS" /> 倍，完整计算是 <V id="swingTimes" /> 倍。方向对，“更大”也对，大小又多估了。把八件事分三组，在两辆车上各打开一遍：</p>
             <Groups />
-            <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。倍数变小，主要是因为推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p></>}>
+            <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。倍数变小，主要是因为推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p><Taller /></>}>
           <Stranger />
         </Experiment>
       </Sec>
@@ -130,7 +130,7 @@ export default function Again() {
       <Sec title="什么时候它不灵">
         <p><strong>内侧轮离地以后。</strong>重心抬到 <V id="tall" />，轿跑的内侧前轮已经离地或者马上要离地，前杆从头调到尾只能让平衡动 <V id="frontTall" /> 点，而原来是 <V id="frontCoupe" /> 点。道理在<P id="whole" />就有：一根轴最多只能把内侧轮的载荷全搬走，{m`\vD`} 到了 {m`\vW/2`} 就到头了。前杆再硬，前轴也分不到更多，多出来的只能去后轴。</p>
         <p><strong>出弯给油的时候。</strong>这辆车在同一个弯的出口，平衡是 <V id="exit" />，两根杆全部用上，也只能在 <V id="exitLow" /> 到 <V id="exitHigh" /> 之间挪。后轮忙着往前推，按<R eq="tyre/rear" />，侧面已经不剩多少，差的不是那点载荷转移。</p>
-        <p><strong>想用它换来更多抓地的时候。</strong>防倾杆不产生抓地。它只能决定亏在前面还是亏在后面，让两头亏得正好一起用满。</p>
+        <p><strong>想用它换来更多抓地的时候。</strong>防倾杆不产生抓地，它只挪载荷转移。两头各搬一半时，一共亏得最少，但还是要亏；这辆车的前轴搬 <V id="realShare" />，离一半已经不远，再挪也省不下多少。它真正能做的，是让两头正好一起用满。</p>
         <p><strong>轮胎对倾斜特别挑剔的时候。</strong>杆省下的，外倾可能全数拿回去。这一条取决于一个没有实测的数，下面就算。</p>
       </Sec>
 
@@ -158,7 +158,7 @@ export default function Again() {
         <ol>
           <li><strong>它碰了哪一项？</strong>要出的力，压着的力，还是能出的力。三样都没碰，就不会动平衡。</li>
           <li><strong>哪根轴碰得多？</strong>后轴得的多，往推头走；前轴得的多，往甩尾走；一样多，只改快慢。</li>
-          <li><strong>它要靠谁才起作用？</strong>像差速器靠推力。那个“谁”变了，它的方向就要重新问。</li>
+          <li><strong>它要靠谁才起作用？</strong>像差速器，有没有推力，往哪边推就可能不一样。那个“谁”变了，它的方向就要重新问。</li>
         </ol>
         <p>这个模型回答了最早的问题：开快了，哪一头先滑。但它不知道你的时间是不是丢在这个弯里，也不会告诉你，能动同一头的那么多设定，该先动哪一个。知道每个旋钮为什么起作用以后，剩下的是怎么挑，<P id="choose" />就从这里问起。</p>
       </Sec>
