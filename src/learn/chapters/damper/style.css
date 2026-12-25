@@ -17,6 +17,10 @@
   .flow [data-on] { color: var(--text); }
   .flow output { color: var(--read); text-align: right; }
   .four { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  .vals { margin: 0 0 1.4em; }
+  .vals :is(th, td) { padding: 5px 0 5px 28px; text-align: right; border-top: 1px solid #1b1f28; }
+  .vals :is(th, td):first-child { padding-left: 0; text-align: left; }
+  .vals thead th { border-top: 0; }
   .cars { width: 100%; }
   .cars :is(th, td) { padding: 5px 0 5px 14px; text-align: right; border-top: 1px solid #1b1f28; }
   .cars th:first-child { padding-left: 0; text-align: left; }
@@ -24,5 +28,5 @@
   .cars small { display: block; line-height: 1.3; }
   .cars button { padding: 1px 10px; font-size: 14px; white-space: nowrap; }
   .play[inert] .cars { display: none; }
-  @media (width < 720px) { .four { grid-template-columns: minmax(0, 1fr); } .cars :is(th, td) { padding-left: 8px; } .cars button { padding: 1px 6px; font-size: 13px; } }
+  @media (width < 720px) { .four { grid-template-columns: minmax(0, 1fr); } .cars :is(th, td) { padding-left: 8px; } .cars button { padding: 1px 6px; font-size: 13px; } .vals :is(th, td) { padding-left: 16px; } }
 }

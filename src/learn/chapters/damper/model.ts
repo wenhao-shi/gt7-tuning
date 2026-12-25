@@ -93,6 +93,8 @@ export function lab(v: Valve, id: BumpId): BumpRun {
   if (!run) runs.set(key, (run = bump(carWith(v), caseOf(id))));
   return run;
 }
+/** 左右两侧一起压上同样的路肩：车身没有办法歪过去让开 */
+export const bothSides = (): BumpRun => { const on = caseOf("kerb"); return bump(STOCK, { ...on, road: { ...on.road, side: "both" } }); };
 /** 这一段路上，前底板平均多高 m */
 export const heightOf = (run: BumpRun) => run.frames.reduce((s, f) => s + f.ride.f, 0) / run.frames.length;
 /** 减振器处的临界阻尼 N·s/m */

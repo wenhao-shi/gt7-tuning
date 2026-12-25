@@ -7,23 +7,23 @@ import { project } from "../../three/camera.ts";
 import { checks } from "./checks.ts";
 import { eigen, hz, swings, zeta } from "./eigen.ts";
 import { ACTS, forceOf, strokes, viewOf } from "./inside.ts";
-import { calm, carWith, caseOf, CASES, ceiling, critical, crossHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, release, rollDamping, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
+import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, release, rollDamping, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, OIL, PIPE, twoLines, withValve } from "./oil.ts";
-import { alone, answer } from "./ride.ts";
+import { alone, answer, ride } from "./ride.ts";
 
 checkChapter("damper", {
   said: {
     mu: "45 kg", kt: "340 N/mm", bump: "45%", rebound: "90%", stock: "45/90", flip: "90/45", more: "30/105", slowRoad: "100 km/h", fastRoad: "180 km/h", tap: "35 下",
-    ms: "301 kg", kw: "164 N/mm", own: "3.72 Hz", stuck: "3.1 mm", face: "13.2 cm²", knee: "40 mm/s", kneeForce: "478 N", bar: "0.36 MPa", hole: "1.5 mm", pipe: "6 cm", burst: "299 kN", times: "21 倍", fitWorst: "10%", heat: "91 W",
-    i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", atHundred: "203 ms", overStock: "5.6%",
+    ms: "301 kg", kw: "164 N/mm", own: "3.72 Hz", stuck: "3.1 mm", face: "13.2 cm²", knee: "40 mm/s", kneeForce: "478 N", hole: "1.5 mm", pipe: "6 cm", times: "21 倍", fitWorst: "10%", heat: "91 W",
+    i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", atHundred: "203 ms",
     slow: "3.03 Hz", fast: "17.0 Hz", slowR: "2.33 Hz", fastR: "15.6 Hz", slowNear: "3.05 Hz", fastNear: "16.8 Hz", give: "0.67", wheelC: "9524 N·s/m", wheelAt: "68%",
-    promise: "0.68", body: "0.33", top: "0.34", topAt: "77%", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz", lockR: "4.80 Hz",
-    cross: "3.8 Hz", crossR: "3.0 Hz", long: "7.4 m", longR: "9.2 m", humpLab: "18.0%", humpOwn: "18.0%", roughLab: "17.7%", roughOwn: "18.5%", kerbLab: "31.0%", kerbOwn: "35.7%",
-    kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", sink: "0.8 mm", sinkHard: "0.9 mm",
-    roughSpeed: "42 mm/s", kerbSpeed: "1.2 m/s", roughLeft: "98%", kerbLeft: "52%", kerbStraight: "35.3%", joltStraight: "31.2", rollF: "13.7", rollR: "10.6",
+    promise: "0.68", body: "0.33", bodyR: "0.50", top: "0.34", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz",
+    cross: "3.8 Hz", long: "7.4 m", humpLab: "18.0%", humpOwn: "18.0%", roughLab: "17.7%", roughOwn: "18.5%", kerbLab: "31.0%", kerbOwn: "35.7%", kerbBoth: "35.1%", teethLab: "38.0%", teethOwn: "37.8%",
+    kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltTeeth: "14.2", joltTeethFlip: "16.9", joltRough: "5.2", joltRoughFlip: "5.5", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", sink: "0.8 mm",
+    kerbSpeed: "1.2 m/s", kerbLeft: "52%", kerbStraight: "35.3%", rollF: "13.7", rollR: "10.6",
   },
   // 45/90、30/105 只在选项题里手写，下面有一条测试看着
-  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "150%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "45/90 改成 30/105", "29%", "0.3 个百分点", "10%", "20%"],
+  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "45/90 改成 30/105", "29%", "0.3 个百分点", "10%", "20%"],
   done: { damper: { percent: 69, valve: { bump: 30, rebound: 105 } } },
 });
 
@@ -119,6 +119,27 @@ describe("减振器：接地力", () => {
   });
   test("一个角的小模型：左右一起过颠簸差不到半个百分点，粗糙路面不到 3 个；只抬一侧时偏高，方向一致", () => {
     for (const [a, x] of sides) { const i = a === "f" ? 1 : 3, gap = (id: (typeof CASES)[number]) => alone(x, a, id, 1) - lab(VALVE, id).variation[i]; expect(Math.abs(gap("hump"))).toBeLessThan(0.005); expect(gap("rough")).toBeGreaterThan(0); expect(gap("rough")).toBeLessThan(0.03); expect(gap("kerb")).toBeGreaterThan(0.03); expect(gap("kerb")).toBeLessThan(0.06); }
+  });
+});
+
+describe("减振器：小模型和整车的差距从哪里来", () => {
+  test("压上路肩：左右两侧一起压上去，车身没法歪过去让开，差距从 4 个多百分点缩到 1 个以内", () => {
+    const run = bothSides(); for (const [a, x] of sides) { const i = a === "f" ? 1 : 3, own = alone(x, a, "kerb", 1); expect(own - lab(VALVE, "kerb").variation[i]).toBeGreaterThan(0.04); expect(Math.abs(own - run.variation[i])).toBeLessThan(0.01); }
+  });
+  test("单个颠簸：点头的惯量减半，前轮就差出一个多百分点；再加上去也会差一点", () => {
+    const hump = (k: number) => bump({ ...STOCK, body: { ...STOCK.body, pitchInertia: STOCK.body.pitchInertia * k } }, caseOf("hump")).variation[1] - alone(FRONT, "f", "hump", 1);
+    expect(Math.abs(hump(1))).toBeLessThan(0.002); expect(hump(0.5)).toBeGreaterThan(0.01); expect(hump(0.5)).toBeLessThan(0.02);
+  });
+  test("孔加阀片和两段直线只在慢的时候接近，再快实验室的力偏大", () => { expect(twoLines(1.2) / withValve(1.2)).toBeGreaterThan(1.3); });
+  test("平均七成、回弹是压缩的两倍：换几十种角，两种路肩和单个颠簸离最好的都不到一成；粗糙路面上，重而软的车要更小", () => {
+    const share = [0.35, 0.5, 0.7, 1, 1.4], miss = (x: Corner, id: (typeof CASES)[number]) => {
+      const at = share.map((p) => ride(x, (v) => { const c = critical(x) * x.i ** 2 * p * (v > 0 ? 2 / 3 : 4 / 3), a = Math.abs(v); return Math.sign(v) * c * (Math.min(a, KNEE) + 0.5 * Math.max(a - KNEE, 0)); }, caseOf(id)));
+      return { by: at[2]! / Math.min(...at) - 1, less: at.indexOf(Math.min(...at)) < 2 };
+    };
+    for (const ms of [200, 300, 420]) for (const f of [2, 2.8, 3.7]) for (const kt of [250e3, 340e3]) for (const mu of [35, 55]) {
+      const x = { ms, mu, kw: ms * (2 * Math.PI * f) ** 2, kt, i: 1.375 }; for (const id of ["kerb", "teeth", "hump"] as const) expect(miss(x, id).by).toBeLessThan(0.1);
+      if (ms === 420 && f === 2) expect(miss(x, "rough")).toMatchObject({ less: true }); expect(miss(x, "rough").by).toBeLessThan(0.25);
+    }
   });
 });
 

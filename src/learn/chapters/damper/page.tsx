@@ -1,9 +1,15 @@
+import type { ReactNode } from "react";
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Aside, Checks, Sec, Step } from "../../kit/Prose.tsx";
 import { Band, Curve, Holes, Lock, Loops, Modes, Settle, Split, Ucurve, Within } from "./figures.tsx";
 
 const { m, d, q, quote, V, Eq, R, P, Figure, Experiment } = kit("damper");
+
+/** 值得放在一起比的几个数。rows 是这一行说什么，后面跟数的名字 */
+const Values = ({ head, rows }: { head: ReactNode[]; rows: [ReactNode, ...Parameters<typeof V>[0]["id"][]][] }) => (
+  <table className="vals"><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(([name, ...ids], i) => <tr key={i}><th scope="row">{name}</th>{ids.map((id) => <td key={id}><V id={id} /></td>)}</tr>)}</tbody></table>
+);
 
 /** 每个实验背后正在跑的代码 */
 const SETTLE = codeOf("learn/chapters/damper/model.ts", "critical", "release"), LOCK = codeOf("learn/chapters/damper/model.ts", "stateOf", "ratios"), SPLIT = codeOf("parts/damper/law.ts", "damperLaw");
@@ -45,15 +51,15 @@ export default function Damper() {
         <Eq id="pipe" />
         <Step kind="approx"><strong>孔很短。</strong>孔壁来不及拖住它，油只是从几乎不动加速到 {m`\vQ/\vAh`}。每立方米油要的动能是 {m`\tfrac12\vro(\vQ/\vAh)^2`}，只能由压力差来付。冲出孔以后，这股油打成漩涡，动能全变成热，一点也不还。（油流过孔口还会再缩窄一些，这里没有算。）</Step>
         <Eq id="jet" />
-        <p>细长的孔正好给出想要的正比，可是造不出来，也靠不住。阀门刚要打开时（<V id="knee" />），这支减振器的力是 <V id="kneeForce" />，压力差 <V id="bar" />。短孔直径 <V id="hole" /> 就够了；换成同样粗的长管，要 <V id="pipe" /> 长，活塞没有这么厚。而且油一热，黏度 {m`\veta`} 会掉好几倍，减振器跟着变软；密度 {m`\vro`} 却几乎不变。<strong>所以孔要做得短。</strong></p>
-        <p>短孔的麻烦是平方。压上路肩时活塞能快到 1 m/s，<R eq="jet" /> 给出 <V id="burst" />，是整车重量的 <V id="times" />。减振器等于焊死了。</p>
+        <p>细长的孔正好给出想要的正比，可是造不出来，也靠不住。阀门刚要打开时（<V id="knee" />），这支减振器的力是 <V id="kneeForce" />。要给出这么大的力，短孔直径 <V id="hole" /> 就够了；换成同样粗的长管，要 <V id="pipe" /> 长，活塞没有这么厚。（油的密度和黏度取的是常见值，不是哪一种减振器油的实测；孔径和管长都跟着它们变。）而且油一热，黏度 {m`\veta`} 会掉好几倍，减振器跟着变软；密度 {m`\vro`} 却几乎不变。<strong>所以孔要做得短。</strong></p>
+        <p>短孔的麻烦是平方。压上路肩时活塞能快到 1 m/s，照 <R eq="jet" />，力会到整车重量的 <V id="times" />。减振器等于焊死了。</p>
         <Step kind="approx">办法是让孔自己开大：在孔口压一叠<strong>薄钢片</strong>。它像一根弹簧，抬起的缝和压力差成正比，{m`\vAh \propto \vdp`}。油过缝的速度由 <R eq="jet" /> 是 {m`\propto\sqrt{\vdp}`}。两者相乘就是流量：</Step>
         <Eq id="valve" />
         <p>平方变成了三分之二次方：<strong>越快，力涨得越慢</strong>，曲线往另一边弯。</p>
         <Figure id="holes" note="油从左往右。第三格里蓝色虚线是没有压力时的阀片，红色是被油推开以后。"><Holes /></Figure>
         <Step kind="fit">真的减振器两样都有：一个一直开着的小孔管慢的，阀片管快的。实验室不去追这条曲线的细节，用两段直线代替：慢的时候斜率是 {m`\vcd`}，阀门打开以后减半。</Step>
         <Eq id="law" />
-        <Figure id="curve" note={`阀门打开以后，推出来的曲线和两段直线在 300 mm/s 以内最多差 ${quote("fitWorst")}。分界的速度和“减半”都是假设，参考了几份赛车减振器的资料，没有 GT3 的实测。`}><Curve /></Figure>
+        <Figure id="curve" note={<>阀门打开以后，两条线在 300 mm/s 以内最多差 {quote("fitWorst")}。这里有一点运气：“减半”是另外假设的，再快下去，实验室的力就越来越偏大。分界的速度也是假设：<a href="https://www.chassissim.com/wp-content/uploads/DN_Damp_guide_part_2.pdf">ChassisSim 分析的一条赛车曲线</a>在差不多的速度变缓，<a href="https://www.ohlins.eu/download/db/Ohlins_Europe_owners-manual-oehlins-automotive-ttx40--00003394.pdf">Öhlins 的手册</a>也画出了这样的一折。都不是 GT3 的实测。</>}><Curve /></Figure>
         <Aside title="旁证：为什么是油，不是空气">
           <p>空气也能过孔，但是它会先被压缩，再弹回来，又成了一根弹簧，力还总是晚到一步。油几乎压不缩，活塞一动就有力。它还把热带到筒壁上散掉：这辆车以 <V id="fastRoad" /> 开过粗糙路面，四支减振器一共要散 <V id="heat" />。弹簧还回来的能量，最后都去了那里。</p>
         </Aside>
@@ -67,23 +73,23 @@ export default function Damper() {
         {d`\vS = -\frac{\vcw}{2\vms}\pm\sqrt{\left(\frac{\vcw}{2\vms}\right)^{2}-\frac{\vkw}{\vms}}`}
         <p>根号里是负的，{m`\vS`} 有虚部，车身来回晃着停；是正的，两个实根，慢慢爬回去，不来回。正好是零的时候 {m`\vcw = 2\sqrt{\vkw\vms}`}，叫<strong>临界阻尼</strong>，前面是 <V id="cc" />，后面 <V id="ccR" />。实际的阻尼是它的几倍，叫<strong>阻尼比</strong>：</p>
         <Eq id="zeta" />
-        <p>滑块上的 100% 就是 {m`\vze = 1`}。GT7 的手册也说“以无振荡为 100%”。这辆车默认压缩 <V id="bump" />、回弹 <V id="rebound" />。来回一趟，一半时间压缩，一半时间回弹，收走的能量是两半相加，所以<strong>算能量时只看两个的平均</strong>，<V id="mean" />。</p>
+        <p>滑块上的 100% 就是 {m`\vze = 1`}。<a href="https://www.gran-turismo.com/tw/gt7/manual/carsettings/02">GT7 的手册</a>也把“无振荡”设为 100%。这辆车默认压缩 <V id="bump" />、回弹 <V id="rebound" />。来回一趟，一半时间压缩，一半时间回弹，收走的能量是两半相加，所以<strong>算能量时只看两个的平均</strong>，<V id="mean" />。</p>
         <Step kind="derive">{m`\vze < 1`} 时，每过半个来回，车身走到另一边的最远处。半个来回要 {m`\pi/(\vom\sqrt{1-\vze^2})`} 秒，其中 {m`\vom = \sqrt{\vkw/\vms}`}，这段时间里晃的大小按 {m`e^{-\vze\vom t}`} 缩小。相乘，{m`\vom`} 约掉，松手以后第一次冲过头的份额是</Step>
         <Eq id="over" />
         <Experiment id="settle" code={SETTLE} ask="100% 是刚好不来回晃。想让车身最快停进 ±5% 以内，该调到多少？" options={["就是 100%", "比 100% 小一些", "越大越快"]} right={1}
           task={<>允许它冲过头，但是正好只冲过 5%。用 <R eq="over" /> 算出这时的阻尼比，写成百分数。</>}
-          why={<p>100% 从不冲过头，可是最后一段爬得慢，要 <V id="atHundred" />；放松到 <V id="found" />，擦着 5% 的边冲过去，只要 <V id="best" />。再小就冲出去了。默认的平均是 <V id="mean" />，差不多就在这里，冲过头 <V id="overStock" />。你算出来的这个数，会带到下一个实验。</p>}>
+          why={<p>100% 从不冲过头，可是最后一段爬得慢。放松到 <V id="found" />，擦着 5% 的边冲过去，反而早一点停稳：从 <V id="atHundred" /> 缩短到 <V id="best" />。再小就冲出去了。默认的平均是 <V id="mean" />，差不多就在这里。你算出来的这个数，会带到下一个实验。</p>}>
           <Settle />
         </Experiment>
       </Sec>
 
       <Sec title="一个角上有两个质量">
-        <p>调到你算出的那个数，问题就解决了？刚才有一条假设：车轮不动。可是车轮自己有 <V id="mu" />（假设），它踩着的轮胎也是一根弹簧，刚度 {m`\vkt`} 是 <V id="kt" />，比车身底下那根还硬。</p>
+        <p>把阻尼调到刚刚好，问题就解决了？刚才有一条假设：车轮不动。可是车轮自己有 <V id="mu" />（假设），它踩着的轮胎也是一根弹簧，刚度 {m`\vkt`} 是 <V id="kt" />，比车身底下那根还硬。</p>
         <Step kind="derive">车轮也写一次牛顿第二定律。{m`\vy`} 是车轮的位置，{m`\vr`} 是路面的高度。弹簧和减振器只看两者的差 {m`\vz-\vy`}，对车身和车轮的力大小相等、方向相反；轮胎的力是 {m`\vkt(\vr-\vy)`}。两条方程写在一起：</Step>
         <Eq id="two" />
         <Step kind="derive">先把减振器拿掉，路面放平，找一种<strong>两个质量步调一致</strong>的晃：{m`\vz`} 和 {m`\vy`} 都按 {m`\cos\vom t`} 变，只是大小不同。每求两次导就多出一个 {m`-\vom^2`}，所以</Step>
         {d`\begin{pmatrix}\vkw-\vms\vom^2&-\vkw\\-\vkw&\vkw+\vkt-\vmw\vom^2\end{pmatrix}\begin{pmatrix}\vz\\\vy\end{pmatrix}=0`}
-        <p>要有不全是零的解，行列式必须是零，{m`(\vkw-\vms\vom^2)(\vkw+\vkt-\vmw\vom^2)=\vkw^2`}。这是 {m`\vom^2`} 的二次方程，也就是在求一个矩阵的特征值。两个根是 <V id="slow" /> 和 <V id="fast" />（后面的角是 <V id="slowR" /> 和 <V id="fastR" />）。代回第一行，{m`\vy/\vz = 1-\vms\vom^2/\vkw`}，就得到各自谁动得多，也就是特征向量：</p>
+        <p>要有不全是零的解，行列式必须是零，{m`(\vkw-\vms\vom^2)(\vkw+\vkt-\vmw\vom^2)=\vkw^2`}。这是 {m`\vom^2`} 的二次方程，也就是在求一个矩阵的特征值。两个根是 <V id="slow" /> 和 <V id="fast" />。代回第一行，{m`\vy/\vz = 1-\vms\vom^2/\vkw`}，就得到各自谁动得多，也就是特征向量：</p>
         <Figure id="modes" note="前面的角，不装减振器。两边都放慢十倍；上下的幅度是放大画的，旁边的数是比例，负号是方向相反。"><Modes /></Figure>
         <p>这两个数不用解方程也看得懂。</p>
         <Step kind="approx">慢的那种，车轮很轻，来不及攒什么惯性，弹簧和轮胎就像首尾相接的两根弹簧，托着车身。快的那种，车身太重，几乎不动，车轮夹在弹簧和轮胎中间，两根一起推它：</Step>
@@ -102,12 +108,14 @@ export default function Damper() {
         <Step kind="derive">要算准，就不能再分开看。把速度也当成未知数，{m`\vz`}、{m`\vy`}、{m`\dot{\vz}`}、{m`\dot{\vy}`} 从上到下排成一列，两条二阶方程就变成四条一阶的：这一列每秒的变化，等于下面的矩阵乘上它自己。</Step>
         <Eq id="state" />
         <p>试 {m`e^{\vS t}`}，{m`\vS`} 就是这个矩阵的特征值，一共四个。实部说消失得多快，虚部说来回得多快，成对出现的只画一个。阻尼比仍然是 {m`-\mathrm{Re}\,\vS/|\vS|`}。</p>
-        <Experiment id="lock" code={LOCK} ask="从你刚才算出的阻尼出发，再加一倍。车身慢晃的阻尼比会怎样？" options={["也大一倍", "几乎不变", "反而变小"]} right={2}
+        <Experiment id="lock" code={LOCK} ask={<>一个质量时，<V id="found" /> 停得最快。装上车轮，再把它加一倍，车身慢晃的阻尼比会怎样？</>} options={["也大一倍", "几乎不变", "反而变小"]} right={2}
           task={<>把滑块一直往右推，看车身那个点往哪里走。如果减振器硬到完全锁死，车还会晃吗？算出它每秒来回几次。</>}
-          why={<><p>减振器锁死，车身和车轮粘成一块，底下还剩轮胎这根弹簧，而轮胎几乎不吸收能量（实验室当作完全不吸收）。整块东西在上面弹，谁也不去收它：</p>{d`\voml^2 = \frac{\vkt}{\vms+\vmw}`}<p>前面是 <V id="lock" />，后面 <V id="lockR" />。</p></>}>
+          why={<><p>锁死以后，弹簧两端的距离不变，它出不了力。还在动的只有轮胎这根弹簧，上面压着车身和车轮：</p>{d`\voml^2 = \frac{\vkt}{\vms+\vmw}`}<p>前面的角是 <V id="lock" />。阻尼越大，车身那个点就越靠近它，也就消失得越慢。所以加了一倍，阻尼比反而从 <V id="once" /> 掉到 <V id="twice" />。</p></>}>
           <Lock />
         </Experiment>
-        <p>所以<strong>阻尼太大，等于没有阻尼</strong>，只是换了一种晃法。前轮这个角，车身的阻尼比在 <V id="topAt" /> 左右到顶，也只有 <V id="top" />：你算出的 <V id="found" /> 给 <V id="once" />，加一倍只剩 <V id="twice" />。这个上限由弹簧和轮胎谁硬决定：弹簧越硬，动得越多的是轮胎，减振器越插不上手。后面的弹簧软，上限有 <V id="topR" />。</p>
+        <p>减振器硬到锁死，车身和车轮就粘成一块，在轮胎上弹。轮胎几乎不吸收能量（实验室当作完全不吸收），谁也不去收它。所以<strong>阻尼太大，等于没有阻尼</strong>，只是换了一种晃法。</p>
+        <p>往上加，车身的阻尼比会先到顶，再往下掉。顶有多高，由弹簧和轮胎谁硬决定：弹簧越硬，动得越多的是轮胎，减振器越插不上手。后面的弹簧软，所以顶高得多：</p>
+        <Values head={["", "前面的角", "后面的角"]} rows={[["车身慢晃", "slow", "slowR"], ["车轮快跳", "fast", "fastR"], ["车身的阻尼比，默认设定", "body", "bodyR"], ["车身的阻尼比，最高能到", "top", "topR"]]} />
       </Sec>
 
       <Sec title="轮胎只认接地力">
@@ -120,7 +128,7 @@ export default function Damper() {
         <p>阻尼太小，两种晃法各有一个尖。阻尼太大，尖没有消失，而是搬到了 <V id="lock" /> 附近，就是刚才锁死的那种。中间有一大段，阻尼越大反而越差：那里车轮本来可以自己让开，减振器却把它和车身拴在一起，路面只好连车身一起推。</p>
         <Step kind="approx">从哪里开始变坏？慢的时候车轮的惯性可以不计。完全没有阻尼，车身压在串联的两根弹簧上，动的是路面的 {m`\frac{\vkst}{\vkst-\vms\vom^2}`} 倍，{m`\vkst = \frac{\vkw\vkt}{\vkw+\vkt}`}；完全锁死，只剩轮胎，是 {m`\frac{\vkt}{\vkt-\vms\vom^2}`} 倍。过了第一个尖，前一个是负的，后一个是正的。两者大小相等的地方，就是分界：</Step>
         <Eq id="cross" />
-        <p>前面 <V id="cross" />，后面 <V id="crossR" />。比它慢的起伏，加阻尼让车身更稳；比它快的，加阻尼让车身更颠。<V id="slowRoad" /> 时换成路面的波长，是前 <V id="long" />、后 <V id="longR" />。<strong>“减振器越硬，车身越稳”只对长的起伏成立</strong>，桥头的接缝、碎的颠簸都比这短得多。</p>
+        <p>前面的角是 <V id="cross" />。比它慢的起伏，加阻尼让车身更稳；比它快的，加阻尼让车身更颠。开到 <V id="slowRoad" />，它相当于每 <V id="long" /> 一个起伏。<strong>“减振器越硬，车身越稳”只对长的起伏成立</strong>，路面的接缝、碎的颠簸都比这短得多。</p>
         <p>真的路面什么波长都有。把阻尼从小到大各跑一遍，看看实验室怎么说：</p>
         <Figure id="ucurve" note="右前轮的接地力波动：标准差除以静载。越低越稳。四支减振器的力一起乘上同一个倍数。"><Ucurve /></Figure>
         <ul>
@@ -128,20 +136,24 @@ export default function Damper() {
           <li><strong>太大，三种更差</strong>：压上路肩、单个颠簸、粗糙路面都是一个浅碗，最低点在原来的一半到一倍之间，碗底很平。</li>
           <li><strong>锯齿路肩不听话。</strong><V id="slowRoad" /> 时它每秒敲 <V id="tap" />，比两种晃法都快，被敲的车轮怎么调都差不多。这时该换的是走线。</li>
         </ul>
-        <p>一个角的小模型和整车差多少？左右一起过颠簸时几乎一样：<V id="humpOwn" /> 对 <V id="humpLab" />。粗糙路面 <V id="roughOwn" /> 对 <V id="roughLab" />。压上路肩差得多，<V id="kerbOwn" /> 对 <V id="kerbLab" />，因为只有一侧被顶起来，车身可以歪过去让开，小模型却只会直着往上抬。碗底的位置都对得上。</p>
+        <p>只有一个角的小模型，和整车差多少？默认设定下，右前轮的波动是：</p>
+        <Values head={["", "小模型", "实验室的整车"]} rows={[["压上路肩", "kerbOwn", "kerbLab"], ["锯齿路肩", "teethOwn", "teethLab"], ["单个颠簸", "humpOwn", "humpLab"], ["粗糙路面", "roughOwn", "roughLab"]]} />
+        <p><strong>压上路肩，小模型偏高</strong>，因为只有一侧被顶起来，车身可以歪过去让开，小模型却只会直着往上抬。验证的办法是让实验室的左右两侧压上同样的路肩：波动升到 <V id="kerbBoth" />，差距就几乎没有了。</p>
+        <p><strong>单个颠簸对得这么准，有运气。</strong>参考车的重量前后摆得刚好，顶起前轮时后面那个角几乎不受牵连，两个角可以分开算。把车身点头的惯量减半，两者就会差出一个多百分点。</p>
       </Sec>
 
       <Sec title="为什么回弹要比压缩硬">
         <p>要收走多少能量，只看压缩和回弹的平均。那为什么不各给一半？</p>
         <Step kind="derive">看车身受的力。车轮被顶起来时，弹簧往上推车身，减振器也往上推，<strong>两个力相加</strong>。车轮落回去时，弹簧还在往上推，减振器却往下拉，<strong>两个力相减</strong>。同样多的能量，放在回弹时收，车身挨的那一下就轻一些。</Step>
-        <p>把默认的 <V id="stock" /> 反过来装成 <V id="flip" />，平均没变。压上路肩时，车身的冲击从 <V id="joltKerb" /> 变成 <V id="joltFlip" /> m/s²，单个颠簸从 <V id="joltHump" /> 变成 <V id="joltHumpFlip" />。四种路面全都更冲。</p>
+        <p>把默认的 <V id="stock" /> 反过来装成 <V id="flip" />，平均没变，四种路面上车身却都挨得更重。车身受的冲击，m/s²：</p>
+        <Values head={["", <V id="stock" />, <V id="flip" />]} rows={[["压上路肩", "joltKerb", "joltFlip"], ["锯齿路肩", "joltTeeth", "joltTeethFlip"], ["单个颠簸", "joltHump", "joltHumpFlip"], ["粗糙路面", "joltRough", "joltRoughFlip"]]} />
         <Step kind="derive">代价是车身会被越拉越低。在粗糙路面上，车轮上去多少就下来多少，所以两个方向的速度平均各占一半，可是往下拉的力更大：</Step>
         <Eq id="jack" />
-        <p>这个力要靠弹簧多压一点来平衡。默认设定在粗糙路面上，车头比两边一样硬时低 <V id="sink" />；回弹加到 150%，再低 <V id="sinkHard" />。不多，但是车底本来离地就近，下压力也跟着车高变。</p>
+        <p>这个力要靠弹簧多压一点来平衡。默认设定在粗糙路面上，车头比两边一样硬时低 <V id="sink" />，回弹再硬就再低一些。不多，但是车底本来离地就近，下压力也跟着车高变。</p>
         <p>另一个代价：车轮落回地面只能靠弹簧推，回弹把它拉住，飞起来以后就落得更晚。</p>
         <Experiment id="split" code={SPLIT} ask="平均不变，把压缩换成回弹：45/90 改成 30/105。粗糙路面上右前轮的接地力会怎样？" options={["更稳", "几乎不变", "更不稳"]} right={1}
           task={<>这辆车常压路肩，粗糙路面上的表现却不想动。找一组压缩和回弹：压上路肩时右前轮的波动降到 29% 以下，右侧车轮不离地；粗糙路面上前后轮的波动，比原来最多大 0.3 个百分点。</>}
-          why={<><p>粗糙路面上车轮不停地来回，只认平均：<V id="more" /> 是 <V id="roughMore" />，原来是 <V id="roughLab" />，反过来的 <V id="flip" /> 是 <V id="roughFlip" />。压上路肩是单方向的一下，压缩先挨着，所以看的是怎么分：<V id="kerbMore" />、<V id="kerbLab" />、<V id="kerbFlip" />。</p><p>不是白来的。过单个颠簸时，右前轮在空中多待了一会儿，从 <V id="airStock" /> 到 <V id="airMore" />，车头也更低了一点；压上路肩时车身的冲击也没有再变小。压缩减得太多，后轮还会在路肩上离地。</p></>}>
+          why={<><p>粗糙路面上车轮不停地来回，两个方向轮流出力，所以只认平均。压上路肩是单方向的一下，压缩先挨着，所以压缩越小越稳：</p><Values head={["右前轮的波动", "粗糙路面", "压上路肩"]} rows={[[<V id="more" />, "roughMore", "kerbMore"], [<V id="stock" />, "roughLab", "kerbLab"], [<V id="flip" />, "roughFlip", "kerbFlip"]]} /><p>不是白来的。回弹把车轮拉住，过单个颠簸时它在空中多待了一会儿，从 <V id="airStock" /> 变成 <V id="airMore" />。车头更低了一点，压上路肩时车身的冲击也没有再变小。压缩减得太多，后轮还会在路肩上离地。</p></>}>
           <Split />
         </Experiment>
       </Sec>
@@ -151,13 +163,15 @@ export default function Damper() {
         <ul>
           <li><strong>两种晃法还在。</strong>快慢和形状主要由质量和弹簧决定。</li>
           <li><strong>只认平均，还成立。</strong>上面的实验用的就是弯的曲线。</li>
-          <li><strong>阻尼比不再是一个数。</strong>它随动得多快而变。粗糙路面上活塞的速度大约 <V id="roughSpeed" />，刚到分界，力还有直线的 <V id="roughLeft" />；压上路肩最快 <V id="kerbSpeed" />，只剩 <V id="kerbLeft" />。所以滑块上写的那个数，路肩只看到一半左右。</li>
+          <li><strong>阻尼比不再是一个数。</strong>它随动得多快而变。粗糙路面上活塞走得慢，大多刚到分界，力几乎还在原来的直线上。压上路肩时它快到 <V id="kerbSpeed" />，力只剩直线的 <V id="kerbLeft" />。所以滑块上写的那个数，路肩只看到一半左右。</li>
         </ul>
-        <p>这正是阀片的用处。车身慢慢晃的时候要大阻尼；路肩把车轮猛地顶起来的时候，要它让开。假如阀门从不打开，压上路肩时右前轮的波动会从 <V id="kerbLab" /> 升到 <V id="kerbStraight" />，车身的冲击从 <V id="joltKerb" /> 到 <V id="joltStraight" /> m/s²。</p>
+        <p>这正是阀片的用处。车身慢慢晃的时候要大阻尼；路肩把车轮猛地顶起来的时候，要它让开。假如阀门从不打开，压上路肩时右前轮的波动会从 <V id="kerbLab" /> 升到 <V id="kerbStraight" />，车身也挨得更重。</p>
       </Sec>
 
       <Sec title="坐进 GT7 里怎么用">
-        <p>先听车说什么，再动手：</p>
+        <p>一辆没见过的车，先记这一句：<strong>平均放在七成左右，回弹给压缩的两倍；然后总量管晃和碎，分法管路肩。</strong></p>
+        <p>七成不是只对参考车好。用小模型把车重、弹簧、轮胎和车轮各换几档，凑出几十个不同的角：两种路肩和单个颠簸上，它离各自最好的设定都不到一成。例外是粗糙路面，车身重、弹簧软的车在那里应该再小一些。</p>
+        <p>从这里出发，听车说什么，再动手：</p>
         <ul>
           <li><strong>压过去以后还上下晃几下</strong>：总量不够。先加回弹。</li>
           <li><strong>碎颠簸上每个小坑都传上来，抓地发虚</strong>：总量太大。压缩和回弹一起减。</li>
