@@ -51,7 +51,9 @@ describe("平衡表", () => {
         const { balance, verdict, at } = cells[p], f = sampleAt(drive(c, corner), at);
         expect(f.s).toBeCloseTo(at, 9); expect(f.balance).toBe(balance);
         const first = f.margin.f.factor < f.margin.r.factor ? "understeer" : "oversteer";
-        if (verdict !== "neutral") expect(verdict).toBe(first); else expect(Math.abs(balance)).toBeLessThanOrEqual(NEUTRAL);
+        // 界面写到 0.1 个百分点：写出来的数在 2% 以内，就一定是中性；超出就一定不是
+        const shown = Math.abs(Math.round(balance * 1000));
+        expect(verdict).toBe(shown <= NEUTRAL * 1000 ? "neutral" : first);
       }
     }
   });

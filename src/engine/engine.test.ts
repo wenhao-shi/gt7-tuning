@@ -6,7 +6,7 @@ import {
 import { lockedShift, type DiffModel } from "./diff.ts";
 import { buildPath } from "./path.ts";
 import { steadyLimit2 } from "./profile.ts";
-import { axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf } from "./wheels.ts";
+import { axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
 
 /** 只有几个数字的假车：引擎的测试不需要零件库和资料库 */
 interface Spec {
@@ -341,6 +341,13 @@ describe("极限车速和回放", () => {
 });
 
 describe("平衡", () => {
+  test("结论和界面写出来的数一致：先取整到 0.1 个百分点，再看在不在 2% 以内", () => {
+    for (let i = -400; i <= 400; i++) {
+      const balance = i / 1e4, shown = Math.round(balance * 1000) / 10;
+      expect(verdictOf(balance)).toBe(shown > 2 ? "understeer" : shown < -2 ? "oversteer" : "neutral");
+    }
+    expect([-0.0204, 0.0204, -0.0206, 0.0206].map(verdictOf)).toEqual(["neutral", "neutral", "oversteer", "understeer"]);
+  });
   test("倍数说的是真的：车速平方乘上它，那根轴刚好用满", () => {
     for (const car of CARS) for (const c of CORNERS) {
       const run = drive(car, c), { read, curvature, curvatureRate, step } = buildPath(c), tyres = tyresOf(car);

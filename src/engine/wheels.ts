@@ -372,7 +372,13 @@ export function axleMargin(tyres: (m: Moment) => Tyres, m: Moment, now: Tyres, a
 export type Verdict = "understeer" | "neutral" | "oversteer";
 /** 前后轴的倍数相差 2% 以内算中性。2% 是假设值 */
 export const NEUTRAL = 0.02;
-export const verdictOf = (balance: number): Verdict =>
-  balance > NEUTRAL ? "understeer" : balance < -NEUTRAL ? "oversteer" : "neutral";
+/**
+ * 先取整到 0.1 个百分点再判断。界面上的平衡也只写到这一位，旁边写着“2% 以内算中性”：
+ * 不取整的话，−2.04% 会写成“−2.0%，甩尾”，和这条规则矛盾。模型本来也没有准到百分之零点几
+ */
+export function verdictOf(balance: number): Verdict {
+  const tenths = Math.round(balance * 1000), edge = Math.round(NEUTRAL * 1000);
+  return tenths > edge ? "understeer" : tenths < -edge ? "oversteer" : "neutral";
+}
 /** 唯一的平衡定义。正：前轴先用满，推头；负：后轴先用满，甩尾 */
 export const balanceOf = (m: Record<Axle, AxleMargin>) => m.r.factor / m.f.factor - 1;
