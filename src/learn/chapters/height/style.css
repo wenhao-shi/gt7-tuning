@@ -1,7 +1,11 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="height"] {
   path.best { stroke: var(--text); stroke-width: 3; }
+  /* 红线和灰线可能从字的后面穿过去：给字垫一圈底色 */
+  path.best + text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
   circle.was { fill: none; stroke: var(--a); stroke-width: 2; }
   circle.good { fill: #8791a5; }
+  /* 这一行最长，手机上缩小一点才放得下 */
+  @media (max-width: 520px) { [data-eq="height/tip"] .katex { font-size: 0.98em; } }
   .key i.good.dot { background: #8791a5; border-color: #8791a5; }
 }

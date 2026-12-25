@@ -127,7 +127,7 @@ export default function Tyre() {
           <li><strong>别指望换更软的轮胎。</strong>抓地变大，拖拽也一起变大，两头一起变快，平衡只动 <V id="softB" /> 点。</li>
           <li><strong>没见过的车，先看哪根轴在推。</strong>同一辆车假如改成前轮推，还是这几个式子，{m`\vB`} 会变成 <V id="fwd" />，匀速就严重推头。四个轮子分着推，每个只推一半，亏四分之一，两根轴加起来只亏一半。</li>
         </ul>
-        <table className="values"><thead><tr><td /><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">设定</th><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th></tr></thead><tbody>
           <tr><th scope="row">原始</th><td><V id="stockIn" /></td><td><V id="stockMid" /></td><td><V id="mid" /></td></tr>
           <tr><th scope="row">弹簧和防倾杆调到头</th><td><V id="bestIn" /></td><td><V id="bestMid" /></td><td><V id="bestOut" /></td></tr>
           <tr><th scope="row">加速灵敏度减到最小</th><td><V id="lockIn" /></td><td><V id="lockMid" /></td><td><V id="lockOut" /></td></tr>

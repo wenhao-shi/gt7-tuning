@@ -12,7 +12,7 @@ export default function Height() {
   return (
     <>
       <p className="lead">都说车身越低越快。把这辆车前后一起降 15 mm，完整计算的极限是这样变的：</p>
-      <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+      <table className="values"><thead><tr><th scope="col">车高</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
         <tr><th scope="row">前后都降 15 mm</th><td><V id="lowSlow" /></td><td><V id="lowMid" /></td><td><V id="lowFast" /></td></tr>
       </tbody></table>
       <p>慢弯快了一点，快弯反而慢了。这句老话漏掉了什么？<P id="air" />也留了一个问题：底板有一个最好的高度，那该把车调多高，前后各多高？这一页先看滑块到底动了什么，把每一样单独称一称，再合起来。</p>
@@ -42,7 +42,7 @@ export default function Height() {
 
       <Sec title="摆臂：一起降不变，只降一头才变">
         <p>车身端低了，<R eq="links/height" />里的侧倾中心也跟着低，降 15 mm 要低 <V id="hc" />，比重心还多。<P id="links" />说过后果：两头一起降，车歪的角度几乎不变。现在看分配，前轴分走的载荷转移 {m`\vlam`}：</p>
-        <table className="values"><thead><tr><td /><th scope="col">原始</th><th scope="col">都降 15 mm</th><th scope="col">只降前面</th><th scope="col">只降后面</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">前轴分走几成</th><th scope="col">原始</th><th scope="col">都降 15 mm</th><th scope="col">只降前面</th><th scope="col">只降后面</th></tr></thead><tbody>
           <tr><th scope="row">{m`\vlam`}</th><td><V id="lam0" /></td><td><V id="lamBoth" /></td><td><V id="lamNose" /></td><td><V id="lamTail" /></td></tr>
         </tbody></table>
         <p>哪一头降，哪一头就少分。中速弯的平衡，只降前面动 <V id="armsNose" /> 点，往甩尾走；只降后面动 <V id="armsTail" /> 点，往推头走。两头一起降，三个弯的极限变 <V id="armsSlow" />、<V id="armsMid" />、<V id="armsFast" />，可以不管。</p>
@@ -62,7 +62,7 @@ export default function Height() {
           task={<>前面最好的高度是 <V id="bestF" />。要在 200 km/h 时正好落在那里，停着时前面该留多高？车速拖到 200 km/h 读出 {m`\vZf`}，{m`\vkwf = ${q("kwf")}`}，{m`\vkt = ${q("kt")}`}。</>}
           why={<>
             <p>后轴分到的下压力多，弹簧又软，所以车尾沉得更快，车身越跑越平：</p>
-            <table className="values"><thead><tr><td /><th scope="col">停着</th><th scope="col">100 km/h</th><th scope="col">200 km/h</th><th scope="col">250 km/h</th></tr></thead><tbody>
+            <table className="values"><thead><tr><th scope="col">底板</th><th scope="col">停着</th><th scope="col">100 km/h</th><th scope="col">200 km/h</th><th scope="col">250 km/h</th></tr></thead><tbody>
               <tr><th scope="row">前面离地</th><td><V id="f0" /></td><td><V id="f100" /></td><td><V id="f200" /></td><td><V id="f250" /></td></tr>
               <tr><th scope="row">后面离地</th><td><V id="r0" /></td><td><V id="r100" /></td><td><V id="r200" /></td><td><V id="r250" /></td></tr>
               <tr><th scope="row">车尾高出</th><td><V id="rake0" /></td><td><V id="rake100" /></td><td><V id="rake200" /></td><td><V id="rake250" /></td></tr>
@@ -87,7 +87,7 @@ export default function Height() {
 
       <Sec title="合起来">
         <p>现在可以回答开头那张表了。前后都降 15 mm，每次只让一样东西跟着变，极限变多少：</p>
-        <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">只让它变</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
           <tr><th scope="row">重心</th><td><V id="massSlow" /></td><td><V id="massMid" /></td><td><V id="massFast" /></td></tr>
           <tr><th scope="row">摆臂</th><td><V id="armsSlow" /></td><td><V id="armsMid" /></td><td><V id="armsFast" /></td></tr>
           <tr><th scope="row">下压力的总量</th><td><V id="amountSlow" /></td><td><V id="amountMid" /></td><td><V id="amountFast" /></td></tr>
@@ -102,7 +102,7 @@ export default function Height() {
           task={<>前后车高各调多少，三个弯的极限才能都比原始高 <V id="goal" /> 以上？先用<R eq="keep" />算一个起点。</>}
           why={<>
             <p>只降前面，快弯变 <V id="foundFast" />。总量赚到的那一点，抵不过分配。按三倍算，前面降到 <V id="found" />，后面要降到 <V id="keptR" />：</p>
-            <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+            <table className="values"><thead><tr><th scope="col">车高</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
               <tr><th scope="row">只降前面 15 mm</th><td><V id="noseSlow" /></td><td><V id="noseMid" /></td><td><V id="noseFast" /></td></tr>
               <tr><th scope="row">只降后面 15 mm</th><td><V id="tailSlow" /></td><td><V id="tailMid" /></td><td><V id="tailFast" /></td></tr>
               <tr><th scope="row">按三倍降</th><td><V id="keptSlow" /></td><td><V id="keptMid" /></td><td><V id="keptFast" /></td></tr>
@@ -112,7 +112,7 @@ export default function Height() {
           <Pair />
         </Experiment>
         <p>极限只说能跑多快。人在车里感觉到的是平衡，入弯、弯中、出弯各不一样。快弯里：</p>
-        <table className="values"><thead><tr><td /><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">车高</th><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th></tr></thead><tbody>
           <tr><th scope="row">原始</th><td><V id="e0" /></td><td><V id="m0" /></td><td><V id="x0" /></td></tr>
           <tr><th scope="row">前后都降 15 mm</th><td><V id="eBoth" /></td><td><V id="mBoth" /></td><td><V id="xBoth" /></td></tr>
           <tr><th scope="row">只降前面</th><td><V id="eNose" /></td><td><V id="mNose" /></td><td><V id="xNose" /></td></tr>

@@ -61,7 +61,7 @@ export function wire({ curl, load }: Motion, n = 48, times = TIMES): Wire {
 }
 
 const VIEW: Record<Act, View> = {
-  spring: { from: [0.35, 0.3, 1], at: [0, TALL / 2 + 0.035, 0], half: [0.27, 0.265] },
+  spring: { from: [0.35, 0.3, 1], at: [0, TALL / 2 + 0.045, 0], half: [0.3, 0.3] },
   ring: { from: [0.35, 0.62, 1], at: [0, 0, 0], half: [0.1, 0.098] },
   bar: { from: [0.3, 0.6, 1], at: [0, 0, 0.02], half: [0.16, 0.1] },
 };
@@ -69,7 +69,7 @@ export const viewOf = (act: Act) => VIEW[act];
 /** 钢丝表面画线的地方：截面上从朝中线的方向转过去多少。取正对镜头的一条 */
 export const FACE = -Math.PI / 6;
 /** 拉直以后，没拧时的那条线，分成一段一段的虚线。中间不动，两头和拧了的线岔开 */
-export const DASHES: [P3, P3][] = Array.from({ length: 13 }, (_, i) => { const r = (WIRE / 2) * 1.01, x = ((i - 6) * LENGTH) / 13, y = -Math.sin(FACE) * r, z = Math.cos(FACE) * r, half = LENGTH / 13 / 3.4; return [[x - half, y, z], [x + half, y, z]]; });
+export const DASHES: [P3, P3][] = Array.from({ length: 13 }, (_, i) => { const r = (WIRE / 2) * 1.05, x = ((i - 6) * LENGTH) / 13, y = -Math.sin(FACE) * r, z = Math.cos(FACE) * r, half = LENGTH / 13 / 3.4; return [[x - half, y, z], [x + half, y, z]]; });
 /** 力的箭头画多长 m */
 export const ARROW = 0.05;
 

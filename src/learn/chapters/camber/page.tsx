@@ -43,7 +43,7 @@ export default function Camber() {
         <Step kind="derive">毛尖在前端踩住地面，以后就走直线。毛根和毛尖错开的是两者之差。前端 {m`x = \vell/2`}，用 {m`\vu`} 来写，差正好是</Step>
         {d`\frac{\sin\vc}{2\vr}\left[\frac{\vell^2}{4}-\vell^2\left(\vu-\tfrac12\right)^2\right] = \frac{\vell^2\sin\vc}{2\vr}\,\vu(1-\vu)`}
         <Eq id="arc" />
-        <Figure id="arc" note="弯曲画得比真的大得多。左：灰线是一根根歪了的刷毛。右：刷毛出的力，和地面最多给得出的力，形状一样。"><Arc /></Figure>
+        <Figure id="arc" note="弯曲画得比真的大得多。灰线是一根根歪了的刷毛。它们出的力，和地面最多给得出的力，形状一样。"><Arc /></Figure>
         <p>毛尖把毛根往倒的那边拉。所以<strong>倾斜的轮子不用侧偏角，自己就有一点侧向力，朝着它倒的方向</strong>。</p>
         <Step kind="derive">加起来是 {m`\int_0^1\vq\,\vell\,\mathrm d\vu = \vk\vell^3\sin\vc/12\vr`}。侧偏角很小时的侧向力是 {m`\tfrac12\vk\vell^2\tan\val`}（<R eq="whole/brush" />的第一条检查）。两者相比，倾斜 1° 只顶得上侧偏角 {m`\vell/6\vr`} 度。接地面按 15 cm 算，是 <V id="thrust" />，很小。</Step>
         <p>更要紧的是：<strong>最大的侧向力一点也没有多。</strong>轮子斜到整块都在滑时，每一处出的力都是 {m`\vmu\vp`}，加起来还是 {m`\vmu\vN`}，和刷毛先前怎么歪没有关系。刷毛能说明倾斜让力来得早一点，说明不了极限为什么会变高。</p>
@@ -94,7 +94,7 @@ export default function Camber() {
         <p>每个轮子最多能出的力，都乘上 <R eq="grip" /> 的倍数，放进小模型。平衡从 <V id="was" /> 变成 <V id="B" />；完整计算只多打开这一件事，动的也是 <V id="by" /> 点。</p>
         <p>原因是前后得到的好处不一样。前轴的抓地变 <V id="gainF" />，后轴反而变 <V id="gainR" />：外侧后轮离最好的角度远一点，内侧后轮又朝反方向倒着，压得还不轻。前轴占了便宜，车就少推一点头。</p>
         <p>这些数都站在两个假设上。没有 GT3 轮胎的公开数据；量过的三种大学生方程式轮胎，一种倒了更抓，一种更差，一种不变。所以把假设取到合理范围的两头，用完整计算在中速弯里重新找一遍，看哪些话还站得住：</p>
-        <table className="values"><thead><tr><th scope="col">最好的倾斜，多出几成</th><th scope="col">最好的外倾，前 / 后</th><th scope="col">都装 0°，少</th><th scope="col">原始设定，少</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">最好的倾斜，多出几成</th><th scope="col">最好的外倾，前 / 后</th><th scope="col">都装 0°，少</th><th scope="col">原始<wbr />设定，少</th></tr></thead><tbody>
           <tr><th scope="row"><data>3°，3%</data>（实验室）</th><td><V id="pMid" /></td><td><V id="zMid" /></td><td><V id="sMid" /></td></tr>
           <tr><th scope="row"><data>1.5°，3%</data></th><td><V id="pLow" /></td><td><V id="zLow" /></td><td><V id="sLow" /></td></tr>
           <tr><th scope="row"><data>5°，3%</data></th><td><V id="pHigh" /></td><td><V id="zHigh" /></td><td><V id="sHigh" /></td></tr>
@@ -112,10 +112,10 @@ export default function Camber() {
 
       <Sec title="为什么上摆臂短，又不能太短">
         <p>装歪是有代价的：内侧轮朝错的方向倒，直线上四个轮子都斜着。让摆臂在过弯时自己扳回来，两样毛病都没有，两个轮子还同时得好处。由 <R eq="lost" />，这要 {m`1/\vxO`} 大，也就是上摆臂比下摆臂更短、更斜。那为什么不做到车身歪多少就扳回多少？</p>
-        <table className="values"><thead><tr><th scope="col">瞬心离接地点多远</th><th scope="col">无穷远</th><th scope="col"><V id="xO" />，这辆车</th><th scope="col"><V id="xHalf" /></th><th scope="col"><V id="xNone" /></th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">瞬心离<wbr />接地点多远</th><th scope="col">无穷远</th><th scope="col"><V id="xO" />，这辆车</th><th scope="col"><V id="xHalf" /></th><th scope="col"><V id="xNone" /></th></tr></thead><tbody>
           <tr><th scope="row">开到极限，侧倾带走</th><td><V id="l0" /></td><td><V id="lNow" /></td><td><V id="lHalf" /></td><td><V id="lNone" /></td></tr>
-          <tr><th scope="row">车轮跳 30 mm，倾斜变</th><td><V id="j0" /></td><td><V id="jNow" /></td><td><V id="jHalf" /></td><td><V id="jNone" /></td></tr>
-          <tr><th scope="row">侧倾中心（下摆臂保持水平）</th><td><V id="h0" /></td><td><V id="hNow" /></td><td><V id="hHalf" /></td><td><V id="hNone" /></td></tr>
+          <tr><th scope="row">{"车轮跳 30\u00a0mm，倾斜变"}</th><td><V id="j0" /></td><td><V id="jNow" /></td><td><V id="jHalf" /></td><td><V id="jNone" /></td></tr>
+          <tr><th scope="row">侧倾中心（下摆臂<wbr />保持水平）</th><td><V id="h0" /></td><td><V id="hNow" /></td><td><V id="hHalf" /></td><td><V id="hNone" /></td></tr>
         </tbody></table>
         <ul>
           <li><strong>摆臂分不清侧倾和跳动。</strong>它只知道车轮抬了多少。过坎、刹车点头、被空气压低，车轮都会抬，而这些时候车身没有歪，本来不该倒。最右边一列，压一次路肩，车轮就来回倒三度半。</li>
@@ -126,8 +126,8 @@ export default function Camber() {
 
       <Sec title="坐进 GT7 里怎么用">
         <p>先看这辆车在中速弯里，只动一头会怎样。正的推头，负的甩尾：</p>
-        <table className="values"><thead><tr><th scope="col">外倾，前 / 后</th><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th><th scope="col">最多几个 g</th></tr></thead><tbody>
-          <tr><th scope="row"><V id="setF" /> / <V id="setR" />，原始</th><td><V id="a1" /></td><td><V id="a2" /></td><td><V id="a3" /></td><td><V id="aL" /></td></tr>
+        <table className="values"><thead><tr><th scope="col">外倾，前 / 后</th><th scope="col">入弯</th><th scope="col">弯中</th><th scope="col">出弯</th><th scope="col">{"最多几个\u00a0g"}</th></tr></thead><tbody>
+          <tr><th scope="row"><V id="setF" />{"\u00a0/\u00a0"}<V id="setR" />，原始</th><td><V id="a1" /></td><td><V id="a2" /></td><td><V id="a3" /></td><td><V id="aL" /></td></tr>
           <tr><th scope="row"><data>前 0°</data></th><td><V id="b1" /></td><td><V id="b2" /></td><td><V id="b3" /></td><td><V id="bL" /></td></tr>
           <tr><th scope="row"><data>前 5°</data></th><td><V id="c1" /></td><td><V id="c2" /></td><td><V id="c3" /></td><td><V id="cL" /></td></tr>
           <tr><th scope="row"><data>后 0°</data></th><td><V id="d1" /></td><td><V id="d2" /></td><td><V id="d3" /></td><td><V id="dL" /></td></tr>

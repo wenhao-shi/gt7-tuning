@@ -7,6 +7,8 @@
   .reach { stroke: #6b7385; stroke-width: 1.2; stroke-dasharray: 5 5; }
   rect.passed { fill: var(--b); }
   rect.held { fill: #a9b1c1; }
+  /* 数写在条的右边，可能正好落在别的线上：给字垫一圈底色 */
+  rect.passed ~ text, path.size + text, circle.now + text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
   .can { fill: #ffffff0f; }
   .key i.held { background: #a9b1c1; }
   .key i.soft { border-top-color: #8791a5; }

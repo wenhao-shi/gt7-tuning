@@ -25,7 +25,7 @@ export default function Diff() {
 
       <Sec title="同一个弯，两条路不一样长">
         <p>先焊死，看会出什么事。车中间走的圆半径是 {m`\vR`}，内侧后轮走的是 {m`\vR-\vT/2`}，外侧是 {m`\vR+\vT/2`}。两个轮子一起转，每一刻送出的胎面一样多，要走的路却不一样长。对不上的那一截，只能靠刷毛歪过去。</p>
-        <Figure id="paths" note={<>{m`\vR`} 从弯心量到两轮中间，{m`\vT`} 是两轮相隔多远。右边两个轮子转得一样快，刷毛歪的方向相反，地面给的力也相反。</>}><Paths /></Figure>
+        <Figure id="paths" note={<>{m`\vR`} 从弯心量到两轮中间，{m`\vT`} 是两轮相隔多远。焊在一起时，两个轮子转得一样快，刷毛歪的方向相反，地面给的力也相反。</>}><Paths /></Figure>
         <Step kind="derive">按<P id="tyre" />的定义，每送出 1 m 胎面，轮子只前进 {m`1-\vsx`} 米。两个轮子每秒都送出 {m`\vom\vrw`} 米，各自前进 {m`\vv(1\mp\vT/2\vR)`} 米：</Step>
         {d`\vsxi = 1-\frac{\vv}{\vom\vrw}\left(1-\frac{\vT}{2\vR}\right),\qquad \vsxo = 1-\frac{\vv}{\vom\vrw}\left(1+\frac{\vT}{2\vR}\right)`}
         <Step kind="approx">两式相减。{m`\vv/(\vom\vrw)`} 和 {m`1`} 只差车轮打滑的几个百分点，当作 {m`1`}：</Step>
@@ -115,7 +115,7 @@ export default function Diff() {
         <p>离合片在急弯里让车更推，在快弯里让车尾更活。20 m 的弯，平衡变 <V id="by20" /> 点；130 m 的弯，变 <V id="by130" /> 点；这里的界线在 <V id="over" />。中速弯的平衡现在是 <V id="small55" />。</p>
         <p>界线会移。车上别的几件事打开以后，后轮推得更多，界线落在 40 m 到 90 m 之间，看先后。<strong>但不管怎么排，20 m 的弯总是更推，130 m 的弯总是更甩。</strong></p>
         <p>别的事也都算上，在实验室的每一格单独关掉“{CAUSE.diff}”，变成开放式。负的是转向过度：</p>
-        <table className="values"><thead><tr><td /><th scope="col">20 m</th><th scope="col">55 m</th><th scope="col">130 m</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">差速器</th><th scope="col">20 m</th><th scope="col">55 m</th><th scope="col">130 m</th></tr></thead><tbody>
           <tr><th scope="row">入弯，开放式</th><td><V id="entryOpen20" /></td><td><V id="entryOpen55" /></td><td><V id="entryOpen130" /></td></tr>
           <tr><th scope="row">入弯，原始</th><td><V id="entryNow20" /></td><td><V id="entryNow55" /></td><td><V id="entryNow130" /></td></tr>
           <tr><th scope="row">弯中，开放式</th><td><V id="midOpen20" /></td><td><V id="midOpen55" /></td><td><V id="midOpen130" /></td></tr>
@@ -125,7 +125,7 @@ export default function Diff() {
         </tbody></table>
         <p>入弯松着油门，三格都往转向不足走，因为两项同向。弯中看弯的缓急。出弯给着油，三格都更偏转向过度，连慢弯也是：推力大，第二项赢了。</p>
         <p>出弯那三格容易误会。平衡只是两根轴的比，更负不等于后轴变差。分开看中速弯，两根轴各在横向几个 g 用满：</p>
-        <table className="values"><thead><tr><td /><th scope="col">前轴</th><th scope="col">后轴</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">差速器</th><th scope="col">前轴</th><th scope="col">后轴</th></tr></thead><tbody>
           <tr><th scope="row">匀速，开放式</th><td><V id="f0" /></td><td><V id="r0" /></td></tr>
           <tr><th scope="row">匀速，原始</th><td><V id="f0s" /></td><td><V id="r0s" /></td></tr>
           <tr><th scope="row">加速 0.5 g，开放式</th><td><V id="f5" /></td><td><V id="r5" /></td></tr>

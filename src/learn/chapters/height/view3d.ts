@@ -25,6 +25,7 @@ export function strokes(act: Act): Stroke[] {
   return [
     ...[-0.14, 0.14].map((d) => ({ at: ring([HALF + d, 0.33, 0], 0.33) })), { at: [low, top], size: 0.04 }, { at: [seat, along(0.9)], size: 0.1 },
     { at: [[seat[0] - 0.055, seat[1] - 0.012, 0], [seat[0] + 0.055, seat[1] + 0.012, 0]], as: "part", size: 0.02 },
+    ...(act === "low" ? [LOWER, UPPER].map(({ inner, out, spread }): Stroke => ({ at: [[inner[0], inner[1], -spread], [out[0], out[1], 0], [inner[0], inner[1], spread]], as: "was", size: 0.006 })) : []),
     arm(LOWER.inner, LOWER.spread, at(...LOWER.out)), arm(UPPER.inner, UPPER.spread, at(...UPPER.out)),
   ];
 }

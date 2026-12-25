@@ -59,7 +59,7 @@ export default function Air() {
         <Eq id="throat" />
         <Step kind="derive">分母的两项一个随 {m`\vH`} 变大，一个变小，加起来有一个最小值。求导，令 {m`2\vH/\vHe^2 = \vCf\vLu/\vH^2`}：</Step>
         <Eq id="best" />
-        <Figure id="throat" note="上面是车底的缝，下面是缝的高度和吸力。白点是算出来最紧的高度。"><Throat /></Figure>
+        <Figure id="throat" note="上面是车底的缝，下面是缝的高度和吸力。白点是算出来最紧的高度。灰线是整辆车测出来的，只改前面的高度。"><Throat /></Figure>
         <Checks>
           <li>单位：{m`(\mathrm{m\cdot m^2})^{1/3} = \mathrm m`}。</li>
           <li>没有摩擦（{m`\vCf = 0`}）：最好的高度是零，回到理想空气。</li>
@@ -97,7 +97,7 @@ export default function Air() {
           <li>如果摩擦系数不随载荷下降，也不算载荷转移，那么 {m`\vn = \vmu(1+\vz)`}。{m`\vz`} 又和 {m`\vn`} 成正比，半径到 <V id="endless" /> 时，抓地和要出的力一起涨，再快也不会滑。橡胶扣掉的那一项让真车到不了，极限总还是有的。</li>
         </Checks>
         <Figure id="limit" note="灰线没有空气，白实线加上下压力，都是小模型。白点线是完整计算，把别的几件事也算进来了。"><Limit /></Figure>
-        <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">空气</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
           <tr><th scope="row">有下压力</th><td><V id="limSlow" /> g</td><td><V id="limMid" /> g</td><td><V id="limFast" /> g</td></tr>
           <tr><th scope="row">关掉下压力</th><td><V id="bareSlow" /> g</td><td><V id="bareMid" /> g</td><td><V id="bareFast" /> g</td></tr>
         </tbody></table>
@@ -135,7 +135,7 @@ export default function Air() {
           <li><strong>加在没有先滑的那一头，快不了</strong>。这辆车快弯里先滑的是后轴，前面加到 140%，极限没有涨，只多了甩尾。</li>
           <li><strong>整条赛道都是快弯</strong>：前后一起加，极限涨得最多，直道也丢得最多。慢弯里几乎没有好处，所以长直道加慢弯的赛道正相反。</li>
         </ul>
-        <table className="values"><thead><tr><td /><th scope="col">快弯的平衡</th><th scope="col">快弯最多</th><th scope="col">最高车速</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">下压力</th><th scope="col">快弯的平衡</th><th scope="col">快弯最多</th><th scope="col">最高车速</th></tr></thead><tbody>
           <tr><th scope="row">原始</th><td><V id="BFast" /></td><td><V id="limFast" /> g</td><td><V id="top" /></td></tr>
           <tr><th scope="row">后面加到 140%</th><td><V id="rearB" /></td><td><V id="rearLim" /> g</td><td><V id="rearTop" /></td></tr>
           <tr><th scope="row">前面减到 60%</th><td><V id="lessB" /></td><td><V id="lessLim" /> g</td><td><V id="lessTop" /></td></tr>

@@ -13,7 +13,7 @@ const strut = once(() => merge([rod([0, -0.03, 0], [0, TALL * 0.62, 0], 0.0285),
 const seat = once(() => lathe([[-0.012, 0.029], [-0.012, 0.054], [0, 0.054], [0, 0.029], [-0.012, 0.029]], 48));
 
 /** 拉直以后，没拧时的那条线：蓝色虚线 */
-const before = once(() => merge(DASHES.map(([a, b]) => rod(a, b, 0.0006))));
+const before = once(() => merge(DASHES.map(([a, b]) => rod(a, b, 0.0011))));
 
 function Whole({ act }: { act: Act }) {
   const m = M(), spring = useMemo(() => buildSpring(SPEC, RATE), []), top = useRef<THREE.Mesh>(null), now = useRef(0), ease = useEase(), at = useMemo(() => new THREE.Vector3(), []);
@@ -34,14 +34,17 @@ function Turn({ act }: { act: Act }) {
   const { g, paint, arm } = useMemo(() => {
     const n = 2 * HALF + 1, col = new Float32Array(n * RAD * 3), red = new THREE.Color(C.b), light = new THREE.Color(C.text), idx: number[] = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < RAD; j++) {
-      ((j - MARK + RAD) % 24 < 2 ? light : red).toArray(col, (i * RAD + j) * 3);
+      ((j - MARK + RAD) % 24 < 3 ? light : red).toArray(col, (i * RAD + j) * 3);
       if (i < n - 1) { const k = (j + 1) % RAD, a = i * RAD, b = a + RAD; idx.push(a + j, a + k, b + j, a + k, b + k, b + j); }
     }
     // 两头封上
     const end = (n - 1) * RAD; for (let j = 1; j < RAD - 1; j++) idx.push(0, j + 1, j, end, end + j, end + j + 1);
     const g = new THREE.BufferGeometry(), slot = () => new THREE.BufferAttribute(new Float32Array(n * RAD * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute("position", slot()); g.setAttribute("normal", slot()); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
-    return { g, paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.32 }), arm: new THREE.CylinderGeometry(0.0032, 0.0032, 1, 16).translate(0, 0.5, 0) };
+    // 自己发的光也跟着顶点的颜色走，不然浅色的线会被染红
+    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: "#ffffff", emissiveIntensity: 0.42 });
+    paint.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance *= vColor.rgb;"); };
+    return { g, paint, arm: new THREE.CylinderGeometry(0.0032, 0.0032, 1, 16).translate(0, 0.5, 0) };
   }, []);
   useEffect(() => () => { g.dispose(); paint.dispose(); arm.dispose(); }, [g, paint, arm]);
   useFrame((_, dt) => {

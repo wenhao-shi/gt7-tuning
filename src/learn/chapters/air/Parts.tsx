@@ -15,21 +15,22 @@ const RING = 52, cap = once(() => {
   const p = wingShape.rear.moving[0]!().getAttribute("position"), at = Array.from({ length: RING }, (_, i) => new THREE.Vector2(p.getZ(6 * i), p.getY(6 * i)));
   return new THREE.ShapeGeometry(new THREE.Shape(at)).rotateY(-Math.PI / 2).translate(p.getX(0) - 0.001, 0, 0);
 });
-const force = pressed(STOCK, 200);
+/** 整辆车离得远，箭头加粗几倍才看得清；长度不变 */
+const force = pressed(STOCK, 200), BOLD = 2.6;
 
 function Body({ act }: { act: Act }) {
   const invalidate = useThree((s) => s.invalidate), m = M(), close = act === "wing" || act === "tilt";
   const paint = useMemo(() => new THREE.MeshStandardMaterial({ color: C.b, emissive: C.b, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.DoubleSide }), []);
-  const thin = useMemo(() => ({ line: new THREE.MeshBasicMaterial({ color: "#a9b1c1" }), dot: new THREE.MeshBasicMaterial({ color: C.text }), face: new THREE.MeshBasicMaterial({ color: C.b, side: THREE.DoubleSide }), ground: new THREE.MeshBasicMaterial({ color: "#3c4352" }) }), []);
+  const thin = useMemo(() => ({ line: new THREE.MeshBasicMaterial({ color: "#a9b1c1" }), dot: new THREE.MeshBasicMaterial({ color: C.text }), face: new THREE.MeshBasicMaterial({ color: C.b, side: THREE.DoubleSide }), body: new THREE.MeshStandardMaterial({ color: "#6a7180", metalness: 0.3, roughness: 0.5 }), tyre: new THREE.MeshStandardMaterial({ color: "#2b303a", roughness: 0.8 }), ground: new THREE.MeshBasicMaterial({ color: "#3c4352" }) }), []);
   const flow = useMemo(() => placed(act).map(({ at, dots }) => ({ line: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at.filter((_, i) => i % 3 === 0).map((p) => new THREE.Vector3(...p))), 120, 0.0022, 6), dots })), [act]);
-  const tips = useMemo(() => ({ f: new THREE.Vector3(0, PUSH.y.f, AXLE_Z.f), r: new THREE.Vector3(0, PUSH.y.r, AXLE_Z.r) }), []);
+  const tips = useMemo(() => ({ f: new THREE.Vector3(0, PUSH.y.f, AXLE_Z.f).divideScalar(BOLD), r: new THREE.Vector3(0, PUSH.y.r, AXLE_Z.r).divideScalar(BOLD) }), []);
   useEffect(() => { invalidate(); return () => flow.forEach((f) => f.line.dispose()); }, [flow, invalidate]);
   useEffect(() => () => { paint.dispose(); Object.values(thin).forEach((x) => x.dispose()); }, [paint, thin]);
   const all = (list: (() => THREE.BufferGeometry)[]) => list.map((g, i) => <mesh key={i} geometry={g()} material={paint} />);
   return (
     <>
-      <mesh geometry={hull()} material={m.painted} /><mesh geometry={cabin()} material={m.painted} />
-      {(["f", "r"] as const).flatMap((a) => [-1, 1].map((s) => <group key={a + s} scale={[s, 1, 1]} position={[s * HALF, 0.35, AXLE_Z[a]]}><mesh geometry={tyreShape.tire()} material={m.rubber} /><mesh geometry={tyreShape.rim()} material={m.steel} /></group>))}
+      <mesh geometry={hull()} material={thin.body} /><mesh geometry={cabin()} material={thin.body} />
+      {(["f", "r"] as const).flatMap((a) => [-1, 1].map((s) => <group key={a + s} scale={[s, 1, 1]} position={[s * HALF, 0.35, AXLE_Z[a]]}><mesh geometry={tyreShape.tire()} material={thin.tyre} /><mesh geometry={tyreShape.rim()} material={m.steel} /></group>))}
       <group position={AERO_AT.front}>{all(wingShape.front.moving)}</group>
       <group position={AERO_AT.rear}>
         {wingShape.rear.fixed.map((g, i) => <mesh key={i} geometry={g()} material={m.forged} />)}
@@ -38,7 +39,7 @@ function Body({ act }: { act: Act }) {
       </group>
       {act === "floor" && <mesh material={thin.ground} position={[PLANE.floor, -0.004, 0]}><boxGeometry args={[0.01, 0.008, 9]} /></mesh>}
       {flow.map(({ line, dots }, i) => <group key={i}><mesh geometry={line} material={thin.line} />{dots.map((p, k) => <mesh key={k} position={p} material={thin.dot}><sphereGeometry args={[0.0065, 12, 8]} /></mesh>)}</group>)}
-      {act === "where" && (["f", "r"] as const).map((a) => <ForceArrow key={a} color={C.text} tip={() => tips[a]} length={() => -force[a] / PUSH.newton} />)}
+      {act === "where" && <group scale={BOLD}>{(["f", "r"] as const).map((a) => <ForceArrow key={a} color={C.text} tip={() => tips[a]} length={() => -force[a] / PUSH.newton / BOLD} />)}</group>}
     </>
   );
 }

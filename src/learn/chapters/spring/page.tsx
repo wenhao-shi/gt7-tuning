@@ -108,7 +108,7 @@ export default function Spring() {
 
       <Sec title="重心跟着歪出去">
         <p>第二笔账。侧向力把车身推歪，重心也跟着往弯外移，重力就多出一个力矩，把它再掀过去一点。</p>
-        <Figure id="lean" note="蓝色是车身直立时，红色是歪了以后。左：轮胎这一段和弹簧这一段，歪的角度相加。右：重心移出去 hφ，重力就有了力臂。"><Lean /></Figure>
+        <Figure id="lean" note="蓝色是车身直立时，红色是歪了以后。轮胎这一段和弹簧这一段，歪的角度相加。重心移出去 hφ，重力就有了力臂。"><Lean /></Figure>
         <Step kind="derive">绕地面上车的中线取力矩（<P id="arb" />已经假设侧向力在地面的高度传给车身）。把车身掀歪的有两份：侧向力的 {m`\vn\,\vm\vg\,\vh`}，和重力的 {m`\vm\vg\cdot\vh\vph`}（角度很小，{m`\sin\vph\approx\vph`}）。扳回来的是两根轴的 {m`(\vKxf+\vKxr)\vph`}。两边相等，解出 {m`\vph`}：</Step>
         <Eq id="lean" />
         <Step kind="derive">车轮要顶住的也是这两份力矩，所以在 <R eq="whole/transfer" /> 里，{m`\vn`} 要换成 {m`\vn+\vph`}。代入上式：</Step>
@@ -132,7 +132,7 @@ export default function Spring() {
             <p>前面软了，前轴分走的从 <V id="lamX" /> 降到 <V id="softLam" />，后轴多分，小模型从 <V id="B" /> 变成 <V id="softB" />，往甩尾走。</p>
             <p>要回去，不用重新算串联和平衡：后轴没有动，前轴的 {m`\vKs+\vKb`} 和原来一样就行。弹簧从 <V id="KsF" /> 掉到 <V id="KsSoft" />，杆从 <V id="KbF" /> 加到 <V id="need" />。最硬的 D6 是 <V id="KbHard" />，刚好够，小模型回到 <V id="fixB" />。</p>
             <p>实验室的完整计算同意吗？弯中的平衡，和最多几个 g：</p>
-            <table className="values"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+            <table className="values"><thead><tr><th scope="col">设定</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
               <tr><th scope="row">原始</th><td><V id="a20" />，<V id="la20" /> g</td><td><V id="a55" />，<V id="la55" /> g</td><td><V id="a130" />，<V id="la130" /> g</td></tr>
               <tr><th scope="row">只放软前弹簧</th><td><V id="b20" />，<V id="lb20" /> g</td><td><V id="b55" />，<V id="lb55" /> g</td><td><V id="b130" />，<V id="lb130" /> g</td></tr>
               <tr><th scope="row">再把前杆拧到 D6</th><td><V id="c20" />，<V id="lc20" /> g</td><td><V id="c55" />，<V id="lc55" /> g</td><td><V id="c130" />，<V id="lc130" /> g</td></tr>
@@ -149,7 +149,7 @@ export default function Spring() {
           <tr><th scope="row">频率</th><td><V id="hzLow" /></td><td><V id="hzF" /></td><td><V id="hzHigh" /></td></tr>
           <tr><th scope="row">200 km/h，空气把车头压低</th><td><V id="sinkLow" /></td><td><V id="sinkNow" /></td><td><V id="sinkHigh" /></td></tr>
           <tr><th scope="row">刹车 1 g，车头沉下去</th><td><V id="diveLow" /></td><td><V id="diveNow" /></td><td><V id="diveHigh" /></td></tr>
-          <tr><th scope="row">粗糙路面，前轮压地的力上下波动</th><td><V id="shakeLow" /></td><td><V id="shakeNow" /></td><td><V id="shakeHigh" /></td></tr>
+          <tr><th scope="row">粗糙路面，前轮压地的力<wbr />上下波动</th><td><V id="shakeLow" /></td><td><V id="shakeNow" /></td><td><V id="shakeHigh" /></td></tr>
         </tbody></table>
         <p>刹车那一行可以和前面对上：前弹簧 <V id="ksF" /> 时，弹簧让车头沉 <V id="brakeSag" />，剩下的 <V id="brakeTyre" /> 是轮胎压扁的。</p>
         <p>中间两行说：想让车身稳稳地停在一个高度，要硬。最后一行说：想让车轮贴着路，要软。没有人一味装最硬的弹簧，原因就在最后一行。压得忽重忽轻，和左右压得不一样重是同一种亏：<R eq="whole/grip" /> 是往下弯的，平均下来总要落在曲线下面。亏多少，这个小模型说不准，只能取方向。</p>

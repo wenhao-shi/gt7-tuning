@@ -22,7 +22,7 @@ export const Three = ({ children }: { children: Record<Act, ReactNode> }) => (
     picture={(act) => { const { label } = actOf(act); return <Upright3d className="stage3d" act={act} label={label} still={<Sketch view={VIEW} label={label} strokes={strokes(act)} />} />; }}>{children}</Story>
 );
 
-const BIG = 4, AXES = { x: { min: 0, max: 1.4, ticks: [0, 0.4, 0.8, 1.2], name: "横向加速度（g）" }, y: { min: -6, max: 6, ticks: [-6, -3, 0, 3, 6], name: "倾斜（°），正的朝弯内", show: (y: number) => say(y, 0) } };
+const BIG = 4, AXES = { x: { min: 0, max: 1.4, ticks: [0, 0.4, 0.8, 1.2], name: "横向加速度（g）" }, y: { min: -9, max: 7.5, ticks: [-9, -6, -3, 0, 3, 6], name: "倾斜（°），正的朝弯内", show: (y: number) => say(y, 0) } };
 /** lean：开得越快，四个轮子各倒多少 */
 export function LeanTry() {
   const n = use((s) => s.n), front = use((s) => s.front), passed = usePassed("camber/lean"), [ref, w] = useWidth(), moved = front !== SET.f;
@@ -44,7 +44,7 @@ export function LeanTry() {
           <div key={a}><p className="key">{a === "f" ? "前轴" : `后轴，外倾 ${SET.r}°`}</p>
             <Plot label={`${a === "f" ? "前" : "后"}轴：外侧轮${toward(x.out)}，内侧轮${toward(x.in)}`} height={230} {...AXES}>
               {({ X, Y, curve }) => <><path className="mark" d={`M${X(0)} ${Y(STOCK.best / DEG)}H${X(1.4)}`} /><path className="base thin" d={`M${X(0)} ${Y(0)}H${X(1.4)}`} />{a === "f" ? <>{moved && lines("f", SET.f, "a", curve)}{lines("f", front, "b", curve)}</> : lines("r", SET.r, "", curve)}
-                <circle className={a === "f" ? "now" : "here"} cx={X(n)} cy={Y(x.out)} r={5} /><circle className={a === "f" ? "now" : "here"} cx={X(n)} cy={Y(x.in)} r={5} /><text x={X(0.1)} y={Y(0.4)}>外侧轮</text><text x={X(0.1)} y={Y(-1.4)}>内侧轮</text></>}
+                <circle className={a === "f" ? "now" : "here"} cx={X(n)} cy={Y(x.out)} r={5} /><circle className={a === "f" ? "now" : "here"} cx={X(n)} cy={Y(x.in)} r={5} /><text x={X(0.1)} y={Y(leanDeg(a, 0.1, a === "f" ? front : SET.r).out) - 10}>外侧轮</text><text x={X(0.1)} y={Y(leanDeg(a, 0.1, a === "f" ? front : SET.r).in) + 21}>内侧轮</text></>}
             </Plot></div>); })}
       </div>
       <p className="key">{moved && <><i className="a" />原始，前外倾 {SET.f}°</>}<i className="b" />现在的前轮<span>横虚线：假设的最好倾斜 {(STOCK.best / DEG).toFixed(0)}°。上图角度画大 {BIG} 倍</span></p>
@@ -104,20 +104,20 @@ function fit(values: number[], step: number) { const lo = Math.floor(Math.min(..
 export function Axles() {
   const front = use((s) => s.front), best = use((s) => s.best), more = use((s) => s.more), passed = usePassed("camber/axle"), F = most("f"), law = { best: best * DEG, more: more / 100 }, moved = front !== SET.f;
   const now = leanDeg("f", EDGE, front), was = leanDeg("f", EDGE, SET.f), curve1 = (deg: number) => times(law, deg * DEG), total = (set: number) => (axleMost("f", set, law) / (F.out + F.in)) * 100, top = bestOf("f", law.best), size = (f: number) => 3 + 8 * Math.sqrt(f / F.out);
-  const span = (f: (x: number) => number, a: number, b: number) => Array.from({ length: 31 }, (_, i) => f(a + ((b - a) * i) / 30)), y1 = fit([...span(curve1, -7.5, 6), 1.02], 0.05), y2 = fit([...span(total, 0, 6), 97, 101.5], 1);
+  const span = (f: (x: number) => number, a: number, b: number) => Array.from({ length: 31 }, (_, i) => f(a + ((b - a) * i) / 30)), c1 = span(curve1, -8.5, 6), y1 = fit([...c1, 1.02, Math.max(...c1) + 0.12 * (Math.max(...c1) - Math.min(...c1))], 0.05), y2 = fit([...span(total, 0, 6), 97, 101.5], 1);
   return (
     <>
       <div className="pair">
-        <Plot label={`抓地的倍数随倾斜变化。外侧轮${toward(now.out)}，${curve1(now.out).toFixed(3)} 倍；内侧轮${toward(now.in)}，${curve1(now.in).toFixed(3)} 倍`} height={280} x={{ min: -7.5, max: 6, ticks: [-6, -3, 0, 3, 6], name: "倾斜（°），正的朝弯内", show: (x) => say(x, 0) }} y={{ ...y1, name: "侧向力是立直时的几倍", show: (y) => y.toFixed(2) }}>
+        <Plot label={`抓地的倍数随倾斜变化。外侧轮${toward(now.out)}，${curve1(now.out).toFixed(3)} 倍；内侧轮${toward(now.in)}，${curve1(now.in).toFixed(3)} 倍`} height={280} x={{ min: -8.5, max: 6, ticks: [-6, -3, 0, 3, 6], name: "倾斜（°），正的朝弯内", show: (x) => say(x, 0) }} y={{ ...y1, name: "侧向力是立直时的几倍", show: (y) => y.toFixed(2) }}>
           {({ X, Y, curve }) => <><path className="mark" d={`M${X(best)} ${Y(y1.max)}V${Y(y1.min)}`} /><path className="line" d={curve(curve1)} />
             {moved && (["out", "in"] as const).map((k) => <circle key={k} className="was" cx={X(was[k])} cy={Y(curve1(was[k]))} r={size(F[k])} />)}{(["out", "in"] as const).map((k) => <circle key={k} className="now" cx={X(now[k])} cy={Y(curve1(now[k]))} r={size(F[k])} />)}
-            <text x={X(now.out) + (now.out > 4 ? -16 : 16)} y={Y(curve1(now.out)) + 26} textAnchor={now.out > 4 ? "end" : "start"}>外侧</text><text x={X(now.in) + 12} y={Y(curve1(now.in)) + 20}>内侧</text></>}
+            <text x={X(now.out)} y={Y(curve1(now.out)) - 17} textAnchor="middle">外侧</text><text x={X(now.in) + 6} y={Y(curve1(now.in)) + 25}>内侧</text></>}
         </Plot>
         <Plot label={`前轴一共最多能出的侧向力，是两个轮子都立直时的 ${total(front).toFixed(1)}%`} height={280} x={{ min: 0, max: 6, ticks: [0, 1, 2, 3, 4, 5, 6], name: "前轮的外倾（°）" }} y={{ ...y2, name: "整根前轴，立直时算 100", show: (y) => y.toFixed(0) }}>
           {({ X, Y, curve }) => <>{passed && <><path className="line" d={curve(total)} /><path className="mark" d={`M${X(top)} ${Y(y2.max)}V${Y(y2.min)}`} /></>}{moved && <circle className="was" cx={X(SET.f)} cy={Y(total(SET.f))} r={5} />}<circle className="now" cx={X(front)} cy={Y(total(front))} r={6} />{!passed && <text x={X(3)} y={Y(y2.min) - 14} textAnchor="middle" className="dim">算出来以后再画这条线</text>}</>}
         </Plot>
       </div>
-      <p className="key">{moved && <><i className="a dot" />原始，前外倾 {SET.f}°</>}<i className="b dot" />现在，外倾 {front.toFixed(1)}°<span>左图的点越大，这个轮子能出的力越大。极限附近，{EDGE.toFixed(2)} g</span></p>
+      <p className="key">{moved && <><i className="a dot" />原始，前外倾 {SET.f}°</>}<i className="b dot" />现在，外倾 {front.toFixed(1)}°<span>外侧和内侧，点越大力越大。极限附近，{EDGE.toFixed(2)} g</span></p>
       <div className="sliders">
         <Range name="前轮的外倾" value={front} from={SET.f} {...RANGE} show={(x) => `${x.toFixed(1)}°`} onChange={(front) => put({ front })} />
         {passed && <><Range name="假如最好的倾斜是" value={best} from={STOCK.best / DEG} min={1.5} max={5} step={0.5} show={(x) => `${x.toFixed(1)}°`} onChange={(best) => put({ best })} /><Range name="假如倒到那里多出" value={more} from={STOCK.more * 100} min={0} max={10} step={1} show={(x) => `${x}%`} onChange={(more) => put({ more })} /></>}

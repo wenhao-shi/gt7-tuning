@@ -80,7 +80,7 @@ export function floorLines(): Line[] {
   const flow = [0.17, 0.39, 0.61, 0.83];
   return flow.map((k) => {
     const at: P2[] = [], dots: P2[] = []; let clock = 0, next = 0.12;
-    for (let z = LIP.z - 0.75; z < LIP.z + 0.75; z += 0.01) { at.push([z, k * thick(z)]); clock += (0.01 * thick(z)) / FLOOR.exit; if (clock >= next) { dots.push([z, k * thick(z)]); next += 0.12; } }
+    for (let z = LIP.z - 0.75; z < LIP.z + 1.45; z += 0.01) { at.push([z, k * thick(z)]); clock += (0.01 * thick(z)) / FLOOR.exit; if (clock >= next) { dots.push([z, k * thick(z)]); next += 0.12; } }
     return { at, dots };
   });
 }
@@ -93,8 +93,8 @@ export const PLANE = { wing: -0.935, floor: -1.06 };
 /** 翼片两端比夹持的地方低一点 */
 export const DROOP = -0.0227;
 export const percentOf = (act: Act) => (act === "tilt" ? 140 : 100);
-export const viewOf = (act: Act): View => act === "where" ? { from: [-2, 0.62, -1.15], at: [0, 0.6, -0.12], half: [3.35, 1.56] }
-  : act === "floor" ? { from: [-2, 0.2, -0.75], at: [PLANE.floor, 0.21, LIP.z + 0.05], half: [0.74, 0.31] } : { from: [-2, 0, 0], at: [PLANE.wing, WING_AT[1] + 0.02, WING_AT[0] + 0.02], half: [0.72, 0.31] };
+export const viewOf = (act: Act): View => act === "where" ? { from: [-2, 0.5, -0.8], at: [0, 0.68, -0.05], half: [2.95, 1.42] }
+  : act === "floor" ? { from: [-2, 0.05, 0], at: [PLANE.floor, 0.36, LIP.z + 0.4], half: [0.95, 0.42] } : { from: [-2, 0, 0], at: [PLANE.wing, WING_AT[1] + 0.02, WING_AT[0] + 0.02], half: [0.72, 0.31] };
 /** 这一步里流线在三维里的位置 */
 export function placed(act: Act): { at: P3[]; dots: P3[] }[] {
   if (act === "where") return [];
@@ -112,7 +112,7 @@ export function strokes(act: Act, wheels: { x: number; z: Record<"f" | "r", numb
     return [...flow, { at: [...US.map((u) => put(section(u)[0], section(u)[1])), ...[...US].reverse().map((u) => put(section(u)[0], section(u)[2]))], as: "part", size: 0.006 }];
   }
   const lip = Array.from({ length: 25 }, (_, i): P3 => { const t = i / 12 - 1; return [t * 0.985, LIP.y, LIP.z + 0.3 * Math.abs(t) ** 3.2]; });
-  if (act === "floor") return [...flow, { at: [[-1.1, 0, LIP.z - 1], [-1.1, 0, LIP.z + 1]] }, { at: [[-0.985, LIP.y, LIP.z + 0.3], [-0.93, LIP.y, LIP.z + 0.54]], as: "part", size: 0.01 }, { at: lip, as: "part", size: 0.01 }];
+  if (act === "floor") return [...flow, { at: [[-1.1, 0, LIP.z - 1], [-1.1, 0, LIP.z + 1.6]] }, { at: [[-0.985, LIP.y, LIP.z + 0.3], [-0.93, LIP.y, LIP.z + 0.54]], as: "part", size: 0.01 }, { at: lip, as: "part", size: 0.01 }];
   return [
     ...(["f", "r"] as const).flatMap((a) => [-1, 1].map((s): Stroke => ({ at: ring([s * wheels.x, wheels.r, wheels.z[a]], wheels.r) }))),
     { at: [[-0.9, 0.09, 1.7], [-0.9, 0.06, -1.9], [0.9, 0.06, -1.9], [0.9, 0.09, 1.7], [-0.9, 0.09, 1.7]] },

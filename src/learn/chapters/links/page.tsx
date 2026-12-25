@@ -27,7 +27,7 @@ export default function Links() {
           <li>轮胎踩着地的那一点，跟着车轮一起动。</li>
         </ul>
         <Step kind="derive">坐在车身上看。下球头绕着销轴走圆弧，所以它此刻的速度垂直于下摆臂；上球头的速度垂直于上摆臂。平面里的刚体，每一瞬间都等于绕着某一点在转，每一点的速度都垂直于它到那一点的连线。所以车轮绕着转的那一点，既在下摆臂的延长线上，也在上摆臂的延长线上，只能是两条线的交点。它叫<strong>瞬心</strong>，记作 {m`\vO`}。</Step>
-        <Figure id="point" note="从车后面看右侧车轮，摆臂的斜度画得比真的大。左：车轮抬起时，球头和接地点都绕着 O 走。右：地面给的两个力，对 O 各有一个力臂。"><Point /></Figure>
+        <Figure id="point" note="从车后面看右侧车轮，摆臂的斜度画得比真的大。车轮抬起时，球头和接地点都绕着 O 走；地面给的两个力，对 O 各有一个力臂。"><Point /></Figure>
         <Step kind="derive">接地点也绕着 {m`\vO`} 转。从接地点量，{m`\vO`} 在车内侧 {m`\vxO`} 远、{m`\vyO`} 高的地方。车轮转过一个很小的角度，接地点升高的是 {m`\vxO`} 乘这个角度，往外挪的是 {m`\vyO`} 乘这个角度。两者相除：</Step>
         <Eq id="path" />
         <p>车轮自己也倒过了同一个角度，所以每抬 1 米要倒 {m`1/\vxO`} 弧度。后面会用到，先记下来。</p>
@@ -54,7 +54,7 @@ export default function Links() {
 
       <Sec title="两个车轮合起来，是一个高度">
         <Step kind="derive">载荷转移 {m`\vD`} 是外侧多压的，也是内侧少压的，所以等于两轮之差的一半。把<R eq="wheel" />的两个式子相减：</Step>
-        {d`\vD = \tfrac12\left(\vNout-\vNin\right) = \tfrac12\left(\vSout-\vSin\right) + \tfrac12\,\veta\left(\vFout+\vFin\right)`}
+        {d`\vD = \tfrac12\left(\vNout-\vNin\right) \qquad {}= \tfrac12\left(\vSout-\vSin\right) \qquad {}+ \tfrac12\,\veta\left(\vFout+\vFin\right)`}
         <p>最后的括号正好是这根轴的全部侧向力 {m`\vF`}，左右两个轮子各出多少都没有关系。两边乘轮距 {m`\vT`}，最后一项变成 {m`\vF`} 乘 {m`\veta\vT/2`}。</p>
         <Step kind="define">力乘 {m`\veta\vT/2`} 得到力矩，所以它是一个高度。在图上也找得到：从接地点往 {m`\vO`} 画一条线，走到车的中线时，正好升到这么高。左右对称，另一侧的线也在这里穿过中线。这个点叫<strong>侧倾中心</strong>：</Step>
         <Eq id="height" />
@@ -128,7 +128,7 @@ export default function Links() {
           <tr><th scope="row">1 g 时车身歪</th><td><V id="roll0" /></td><td><V id="roll" /></td><td><V id="rollHigh" /></td><td><V id="rollTop" /></td></tr>
           <tr><th scope="row">两根杆能把 λ 挪动</th><td><V id="swing0" /></td><td><V id="swingNow" /></td><td><V id="swingHigh" /></td><td><V id="swingTop" /></td></tr>
           <tr><th scope="row">极限时车尾被抬高</th><td><V id="rise0" /></td><td><V id="riseNow" /></td><td><V id="riseHigh" /></td><td><V id="riseTop" /></td></tr>
-          <tr><th scope="row">后轮跳 30 mm，横着蹭</th><td><V id="scrub0" /></td><td><V id="scrubNow" /></td><td><V id="scrubHigh" /></td><td><V id="scrubTop" /></td></tr>
+          <tr><th scope="row">{"后轮跳 30\u00a0mm，横着蹭"}</th><td><V id="scrub0" /></td><td><V id="scrubNow" /></td><td><V id="scrubHigh" /></td><td><V id="scrubTop" /></td></tr>
         </tbody></table>
         <p>最右边一列车还是会歪一点，那是轮胎被压扁，摆臂管不着。</p>
         <p>那就放到地面以下？{m`\vhc`} 变成负数，摆臂倒过来帮着掀车，弹簧和杆要扛的比全部还多，车歪得更厉害：低 50 mm 时是 <V id="rollLow" />。所以一般放在离地不高的地方，剩下的侧倾交给弹簧和杆，它们可以调。</p>
@@ -141,9 +141,9 @@ export default function Links() {
         <p>设计摆臂，就是挑 {m`\vO`} 放在哪里。它有两个坐标，正好管两件事：{m`\vyO/\vxO`} 决定侧倾中心多高，{m`1/\vxO`} 决定车轮抬起时倒多快。</p>
         <p><strong>为什么上面短、下面长，还不平行。</strong>两根一样长又平行，{m`\vO`} 永远在无穷远，车轮就永远和车身平行，车身往外歪多少，车轮也跟着往外歪多少。上面短一点、斜一点，车轮抬起时顶部就往车内倒，抵掉一部分。</p>
         <p><strong>为什么不能太短。</strong>车身上下动的时候，摆臂的斜度跟着变，{m`\vO`} 也就跟着跑。臂越短，同样的高度变化转过的角度越大，跑得越远。这辆车的车身每降 1 mm，侧倾中心要降 <V id="perMm" /> mm：</p>
-        <table className="values"><thead><tr><th scope="col">车身</th><th scope="col">低 20 mm</th><th scope="col">默认</th><th scope="col">高 20 mm</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">车身</th><th scope="col">{"低 20\u00a0mm"}</th><th scope="col">默认</th><th scope="col">{"高 20\u00a0mm"}</th></tr></thead><tbody>
           <tr><th scope="row">侧倾中心（由这套摆臂算）</th><td><V id="low20" /></td><td><V id="drawn" /></td><td><V id="up20" /></td></tr>
-          <tr><th scope="row">车轮每抬 10 mm，倒多少</th><td><V id="tiltLow" /></td><td><V id="tiltWas" /></td><td><V id="tiltUp" /></td></tr>
+          <tr><th scope="row">{"车轮每抬 10\u00a0mm，倒多少"}</th><td><V id="tiltLow" /></td><td><V id="tiltWas" /></td><td><V id="tiltUp" /></td></tr>
         </tbody></table>
         <p>想让它稳，臂要长；可是车身里面还要放发动机和变速箱，长不到哪里去。</p>
         <p><strong>凭什么说摆臂是硬的。</strong>对两个球头取力矩，外侧前轮的下摆臂要沿着自己顶 <V id="force" />，比侧向力还大，因为地面在它下面，像一根杠杆。力沿着臂走，钢只被压短，不被扳弯。就算每条腿只有 1 平方厘米的钢，也只短 <V id="short" />；同一时刻，车轮的行程是 <V id="travel" />。所以当它不变形，没有问题。A 字形的两条腿也是为了这个：让力都沿着腿走，臂才能又轻又硬。</p>

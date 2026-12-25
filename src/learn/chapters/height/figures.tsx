@@ -16,7 +16,7 @@ const { m } = kit("height"), { use, put } = hands("height");
 const View = live(() => import("./Corner.tsx"));
 const mm = (x: number) => `${x.toFixed(0)} mm`;
 
-const NOTE: Record<Act, string> = { collar: "右前轮的悬挂，从车里往外看。红色的是座圈。", low: "车身降了十五毫米，按真实比例。看摆臂的斜度，还有车轮上面的空隙。", stop: "红色的是缓冲块，套在活塞杆上，下面是减振器筒的上口。弹簧画成半透明。" };
+const NOTE: Record<Act, string> = { collar: "右前轮的悬挂，从车里往外看。红色的是座圈。", low: "车身降了十五毫米，按真实比例。蓝色虚线是原来两根摆臂的位置：车轮这一头没有动，车身那一头低了，斜度就变了。", stop: "红色的是缓冲块，套在活塞杆上，下面是减振器筒的上口。弹簧画成半透明。" };
 /** part：座圈往下拧，车身跟着下来 */
 export const Collar = ({ children }: { children: Record<Act, ReactNode> }) => (
   <Story id="height/part" acts={ACTS} note={(act) => NOTE[act]} picture={(act) => { const { label } = ACTS.find((a) => a.id === act)!; return <View className="stage3d" act={act} label={label} still={<Sketch view={viewOf(act)} label={label} strokes={strokes(act)} />} />; }}>{children}</Story>
@@ -29,7 +29,7 @@ export function Level() {
     <>
       <Plot label={`时速 ${speed} 公里：底板前面离地 ${H.f.toFixed(0)} 毫米，后面 ${H.r.toFixed(0)} 毫米`} height={300} x={{ min: -0.12, max: 1.12, ticks: [0, 1], name: "", show: (x) => (x ? "后轴" : "前轴") }} y={{ min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100], name: "底板离地（mm）" }}>
         {({ X, Y }) => { const line = (f: number, r: number) => { const at = (x: number) => Y(f + (r - f) * x); return `M${X(-0.08)} ${at(-0.08)}L${X(1.08)} ${at(1.08)}`; }; return <>
-          <path className="line soft" d={line(h.f, h.r)} /><text x={X(0.3)} y={Y(h.f + (h.r - h.f) * 0.3) - 12} className="dim">停着</text>
+          <path className="line soft" d={line(h.f, h.r)} /><text x={X(0.85)} y={Y(h.f + (h.r - h.f) * 0.85) - 15} textAnchor="middle" className="dim">停着</text>
           {park !== STOCK.f && <path className="line a" d={line(was.f, was.r)} />}
           <path className="line b" d={line(H.f, H.r)} />
           {([[0, BEST.f], [1, BEST.r]] as const).map(([x, y]) => <g key={x}><path className="best" d={`M${X(x) - 9} ${Y(y)}h18`} /><text x={X(x)} y={Y(y) + 26} textAnchor="middle">最好 {y.toFixed(0)}</text></g>)}
@@ -65,7 +65,7 @@ const NAME = { 20: "慢弯", 55: "中速弯", 130: "快弯" } as Record<number, 
 const GRID = Array.from({ length: 11 }, (_, i) => RANGE.f[0] + 5 * i).flatMap((f) => Array.from({ length: 13 }, (_, i) => ({ f, r: RANGE.r[0] + 5 * i })));
 /** pair：前后车高，和三个弯的极限 */
 export function Pair() {
-  const ride = use((s) => s.ride), passed = usePassed("height/pair"), clip = (x: number) => Math.min(3.8, Math.max(-3.8, x * 100)), cells = lab(ride).table[2]!.cells, was = lab(STOCK).table[2]!.cells;
+  const ride = use((s) => s.ride), passed = usePassed("height/pair"), cells = lab(ride).table[2]!.cells, was = lab(STOCK).table[2]!.cells;
   return (
     <>
       <Plot label={`前车高 ${ride.f}，后车高 ${ride.r}`} height={310} x={{ min: 38, max: 92, ticks: [40, 50, 60, 70, 80, 90], name: "前车高（mm）" }} y={{ min: 57, max: 123, ticks: [60, 75, 90, 105, 120], name: "后车高（mm）" }}>
@@ -76,9 +76,9 @@ export function Pair() {
         </>}
       </Plot>
       <p className="key"><i className="a dot" />原始<i className="b dot" />现在{passed && <><i className="good dot" />三个弯都比原始快的地方</>}</p>
-      <Rows label={CORNERS.map((R) => `${NAME[R]}的极限变了 ${pct(change(ride, R).limit)}`).join("，")} min={-4} max={4} sides={["变慢", "变快"]} rows={CORNERS.map((R) => { const x = change(ride, R).limit; return { id: String(R), name: `${NAME[R]} ${R} m`, from: 0, to: clip(x), say: pct(x) }; })} />
+      <Rows label={CORNERS.map((R) => `${NAME[R]}的极限变了 ${pct(change(ride, R).limit)}`).join("，")} min={-5.5} max={3} sides={["变慢", "变快"]} rows={CORNERS.map((R) => { const x = change(ride, R).limit; return { id: String(R), name: `${NAME[R]} ${R} m`, from: 0, to: x * 100, say: pct(x) }; })} />
       <div className="sliders">{(["f", "r"] as const).map((a) => <Range key={a} name={a === "f" ? "前车高" : "后车高"} value={ride[a]} from={STOCK[a]} min={RANGE[a][0]} max={RANGE[a][1]} step={1} show={mm} onChange={(x) => put({ ride: { ...ride, [a]: x } })} />)}</div>
-      <Reads>{([["entry", "快弯入弯的平衡"], ["mid", "弯中"], ["exit", "出弯"]] as const).map(([k, name]) => <Read key={k} name={name} was={pct(was[k].balance)}>{pct(cells[k].balance)}</Read>)}</Reads>
+      <Reads>{([["entry", "快弯入弯的平衡"], ["mid", "弯中"], ["exit", "出弯"]] as const).map(([k, name]) => <Read key={k} name={name} was={`原来 ${pct(was[k].balance)}`}>{pct(cells[k].balance)}</Read>)}</Reads>
     </>
   );
 }

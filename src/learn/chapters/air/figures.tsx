@@ -83,7 +83,7 @@ export function Throat() {
         {({ X, Y, curve }) => { const ideal = (H: number) => ((FLOOR.exit / H) ** 2 - 1) / PEAK, from = FLOOR.exit / Math.sqrt(1 + 1.6 * PEAK); return <>
           <path className="line faint" d={curve(ideal, from, 0.12)} /><text x={X(from) + 18} y={Y(1.5)} className="dim">没有摩擦</text>
           <path className="line" d={curve((H) => Math.max(0, (narrowing(Math.max(H, 1e-5)) - 1) / PEAK), 0, 0.12, 160)} /><text x={X(0.076)} y={Y(0.24)} textAnchor="end">算上摩擦</text>
-          <path className="line soft" d={curve((H) => nearness(H, best.r), 0.02, 0.09)} /><text x={X(0.12)} y={Y(0.88)} textAnchor="end" className="dim">整辆车测出来的（只改前面）</text>
+          <path className="line soft" d={curve((H) => nearness(H, best.r), 0.02, 0.09)} /><text x={X(0.018)} y={Y(1) - 13} className="dim">整车测出来的</text>
           <circle className="here" cx={X(H0)} cy={Y(1)} r={5} />
         </>; }}
       </Plot>
@@ -130,9 +130,9 @@ export function Limit() {
     <Plot label="没有空气时极限是一条平线；有下压力，弯越大极限越高" height={300} x={{ min: 20, max: 140, ticks: [20, 55, 90, 130], name: "弯的半径（m）" }} y={{ min: 1.2, max: 2, ticks: [1.2, 1.4, 1.6, 1.8, 2], name: "最多几个 g", show: (x) => x.toFixed(1) }}>
       {({ X, Y }) => <>
         <path className="line faint" d={poly(X, Y, plain, RS.filter((R) => R <= 110))} /><text x={X(94)} y={Y(1.93)} textAnchor="end" className="dim">如果 μ 不随载荷下降</text>
-        <path className="line soft" d={poly(X, Y, (R) => simple(STOCK, R, false).limit)} /><text x={X(138)} y={Y(simple(STOCK, 130, false).limit) + 20} textAnchor="end" className="dim">小模型，没有空气</text>
+        <path className="line soft" d={poly(X, Y, (R) => simple(STOCK, R, false).limit)} /><text x={X(138)} y={Y(simple(STOCK, 130, false).limit) + 20} textAnchor="end" className="dim">没有空气</text>
         <path className="line" d={poly(X, Y, (R) => simple(STOCK, R).limit)} /><path className="line dotted" d={poly(X, Y, (R) => full(STOCK, R).limit)} />
-        <text x={X(100)} y={Y(simple(STOCK, 100).limit) - 34} textAnchor="end">两条线：小模型和完整计算</text>
+        <text x={X(100)} y={Y(simple(STOCK, 100).limit) - 14} textAnchor="end">有空气</text>
       </>}
     </Plot>
   );
@@ -144,7 +144,7 @@ export function Both() {
     const [none, down, all] = [full(STOCK, R, ["down", "drag"]).balance, full(STOCK, R, ["drag"]).balance, full(STOCK, R).balance], spot = (id: string, text: string, b: number, gap = false) => ({ id: id + R, name: text, from: b * 100, to: b * 100, say: pct(b), tone: "line" as const, gap });
     return [spot("no", `${name}，没有空气`, none, i > 0), { id: `down${R}`, name: "加上下压力", from: none * 100, to: down * 100, say: pts(down - none) }, { id: `drag${R}`, name: "再加上阻力", from: down * 100, to: all * 100, say: pts(all - down) }, spot("all", "两样都有", all)];
   });
-  return <Rows label={rows.map((r) => `${r.name} ${r.say}`).join("，")} min={-8} max={3} sides={["后轴先滑", "前轴先滑"]} rows={rows} />;
+  return <Rows label={rows.map((r) => `${r.name} ${r.say}`).join("，")} min={-8} max={3} sides={["后轴先滑", "前轴先滑"]} rows={rows} joined aimed />;
 }
 
 const SOME = [SLOW, 30, 40, RADIUS, 75, 100, FAST];
@@ -163,8 +163,8 @@ export function Split() {
       <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b" />现在 {nameOf(now)}</p>
       <div className="sliders">{([["front", "前下压力", STOCK.f], ["rear", "后下压力", STOCK.r]] as const).map(([k, name, from]) => <Range key={k} name={name} value={k === "front" ? front : rear} from={from} {...RANGE} step={1} show={(x) => `${x}%`} onChange={(x) => put(k === "front" ? { front: x } : { rear: x })} />)}</div>
       <Reads>
-        <Read name="中速弯的平衡" was={pct(B(STOCK))}>{pct(B(now))}</Read><Read name="快弯的平衡" was={pct(B(STOCK, FAST))}>{pct(B(now, FAST))}</Read>
-        <Read name="快弯最多几个 g" was={full(STOCK, FAST).limit.toFixed(3)}>{full(now, FAST).limit.toFixed(3)}</Read><Read name="最高车速" was={top(STOCK).toFixed(0)}>{top(now).toFixed(0)} km/h</Read>
+        <Read name="中速弯的平衡" was={`原来 ${pct(B(STOCK))}`}>{pct(B(now))}</Read><Read name="快弯的平衡" was={`原来 ${pct(B(STOCK, FAST))}`}>{pct(B(now, FAST))}</Read>
+        <Read name="快弯最多几个 g" was={`原来 ${full(STOCK, FAST).limit.toFixed(3)}`}>{full(now, FAST).limit.toFixed(3)}</Read><Read name="最高车速" was={`原来 ${top(STOCK).toFixed(0)}`}>{top(now).toFixed(0)} km/h</Read>
       </Reads>
     </>
   );

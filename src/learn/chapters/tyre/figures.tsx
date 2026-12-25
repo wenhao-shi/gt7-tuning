@@ -78,14 +78,14 @@ export function Scrub() {
           <Arrow x1={X + (i * T) / 2} y1={front} x2={X + (i * T) / 2 - 62 * Math.cos(st)} y2={front + 62 * Math.sin(st)} className="soft" /><Arrow x1={X + (i * T) / 2} y1={rear} x2={X + (i * T) / 2 - 66} y2={rear} className="soft" /><Arrow x1={X + (i * T) / 2} y1={rear} x2={X + (i * T) / 2} y2={rear - 58} /></g>)}
         <Arrow x1={X - 24} y1={front + 50} x2={X - 24} y2={front + 88} />
         <text x={X - 14} y={front + 72}>空气 <I sub="a">F</I></text><text x={X + T / 2 + 14} y={rear - 42}>每个后轮推 <I>P</I>/2</text>
-        <text x={X - T / 2 - 70} y={front + 14} textAnchor="end">前轮的力</text><text x={X - T / 2 - 70} y={front + 32} textAnchor="end" className="dim">有一点朝后</text>
+        <text x={Math.max(67, X - T / 2 - 70)} y={front + 14} textAnchor="end">前轮的力</text><text x={Math.max(67, X - T / 2 - 70)} y={front + 32} textAnchor="end" className="dim">有一点朝后</text>
       </svg>
     </div>
   );
 }
 
 /** 滑块最多到这里，前轴差一点用满；曲线一直画到前轴用满 */
-const LIMIT = 1.345, MOST = 7700;
+const LIMIT = 1.345, MOST = 8700;
 /** 三条曲线上的点，只算一次。快到头时很陡，多取一些 */
 const climb = once(() => { const end = edge(0, "f") - 1e-4; return [...Array.from({ length: 40 }, (_, i) => 0.4 + (0.9 * i) / 40), ...Array.from({ length: 41 }, (_, i) => 1.3 + ((end - 1.3) * i) / 40)].map((n) => wheels(n)); });
 /** steady 左：四个轮子各自的圆；右：一共要推多少 */

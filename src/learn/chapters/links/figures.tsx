@@ -4,7 +4,7 @@ import { degree } from "../../kit/format.ts";
 import { live } from "../../kit/Live.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
 import { Story } from "../../kit/Story.tsx";
-import { G, REF, WHEELBASE } from "../../model/reference.ts";
+import { G, REF } from "../../model/reference.ts";
 import { hands, usePassed } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import { STEPS, SWING } from "../arb/index.ts";
@@ -98,32 +98,33 @@ const AXLE = { f: "前轴", r: "后轴" };
 /** height：两个侧倾中心放多高，各传走多少，车身还歪多少 */
 export function Height() {
   const hc = use((s) => s.hc), passed = usePassed("links/height"), [ref, w] = useWidth(), now = splitOf(hc), was = splitOf(STOCK), set = (x: Partial<Heights>) => put({ hc: { ...hc, ...x } }), moved = hc.f !== STOCK.f || hc.r !== STOCK.r;
-  const h = 238, base = 208, wide = w > 640, L = wide ? 104 : 56, Xa = { f: L, r: w - L }, Y = (u: number) => base - u * 300, cg = { x: Xa.f + (Xa.r - Xa.f) * (1 - REF.frontWeight), y: Y(REF.cgHeight) }, axis = hc.f * REF.frontWeight + hc.r * (1 - REF.frontWeight), rx = wide ? 0.33 * 300 : (0.33 * (Xa.r - Xa.f)) / WHEELBASE;
-  const left = 44, zero = left + 26, scale = (w - zero - 78) / 2500, lam = (l: number) => left + ((l - 0.44) / 0.2) * (w - left - 16), none = withoutArms(), lone = weight("f") / (REF.mass * G);
+  const wide = w > 640, tall = wide ? 300 : 190, base = wide ? 208 : 150, h = base + 46, L = wide ? 104 : 66, Xa = { f: L, r: w - L }, Y = (u: number) => base - u * tall, cg = { x: Xa.f + (Xa.r - Xa.f) * (1 - REF.frontWeight), y: Y(REF.cgHeight) }, axis = hc.f * REF.frontWeight + hc.r * (1 - REF.frontWeight);
+  // 零线和两头留的地方，装得下滑块能拖到的每一个数
+  const left = 44, scale = (w - left - 60) / 2850, zero = left + 8 + 220 * scale, lam = (l: number) => left + ((l - 0.34) / 0.4) * (w - left - 16), none = withoutArms(), lone = weight("f") / (REF.mass * G);
   return (
     <>
       <div ref={ref}>
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从侧面看，前轴的侧倾中心离地 ${(hc.f * 1000).toFixed(0)} 毫米，后轴 ${(hc.r * 1000).toFixed(0)} 毫米，重心离地 ${REF.cgHeight * 1000} 毫米`}>
-          <path className="thin" d={`M0 ${base}H${w}`} />{(["f", "r"] as const).map((a) => <ellipse key={a} className="tyre" cx={Xa[a]} cy={Y(0.33)} rx={rx} ry={0.33 * 300} />)}
+          <path className="thin" d={`M0 ${base}H${w}`} />{(["f", "r"] as const).map((a) => <ellipse key={a} className="tyre" cx={Xa[a]} cy={Y(0.33)} rx={0.33 * tall} ry={0.33 * tall} />)}
           <path className="line a" d={`M${Xa.f} ${Y(STOCK.f)}L${Xa.r} ${Y(STOCK.r)}`} /><path className="line b" d={`M${Xa.f} ${Y(hc.f)}L${Xa.r} ${Y(hc.r)}`} />
           {cg.y < Y(axis) - 14 && <><path className="size" d={`M${cg.x} ${cg.y + 8}V${Y(axis)}`} /><text x={cg.x + 10} y={(cg.y + Y(axis)) / 2 + 5}>力臂 {((REF.cgHeight - axis) * 1000).toFixed(0)} mm</text></>}
           <circle className="here" cx={cg.x} cy={cg.y} r={6} /><text x={cg.x + 12} y={cg.y - 6}>重心</text>
-          {(["f", "r"] as const).map((a) => <g key={a}><circle className="was" cx={Xa[a]} cy={Y(STOCK[a])} r={5} /><circle className="now" cx={Xa[a]} cy={Y(hc[a])} r={6} /><text x={Xa[a]} y={Y(hc[a]) - 13} textAnchor="middle">{(hc[a] * 1000).toFixed(0).replace("-", "−")}</text><text x={Xa[a]} y={h - 2} textAnchor="middle" className="dim">{AXLE[a]}</text></g>)}
+          {(["f", "r"] as const).map((a) => <g key={a}><circle className="was" cx={Xa[a]} cy={Y(STOCK[a])} r={5} /><circle className="now" cx={Xa[a]} cy={Y(hc[a])} r={6} /><text x={Xa[a] + (a === "f" ? -13 : 13)} y={Y(hc[a]) + 5} textAnchor={a === "f" ? "end" : "start"}>{(hc[a] * 1000).toFixed(0).replace("-", "−")}</text><text x={Xa[a]} y={h - 2} textAnchor="middle" className="dim">{AXLE[a]}</text></g>)}
         </svg>
         <svg className="below" width={w} height={138} viewBox={`0 0 ${w} 138`} role="img" aria-label={(["f", "r"] as const).map((a) => `${AXLE[a]}：摆臂传走 ${now.arms[a].toFixed(0)} N，弹簧和杆 ${(now.moved[a] - now.arms[a]).toFixed(0)} N`).join("；")}>
           <text x={left} y={12} className="dim">1 g 时，每根轴的载荷转移（N）</text>
           {(["f", "r"] as const).map((a, i) => { const y = 28 + i * 56, arm = zero + now.arms[a] * scale, end = zero + now.moved[a] * scale, blue = zero + was.moved[a] * scale, held = now.moved[a] - now.arms[a]; return (
             <g key={a}><text x={0} y={y + 22}>{AXLE[a]}</text><path className="mark" d={`M${zero} ${y - 4}v42`} />
               <rect className="passed" x={Math.min(zero, arm)} y={y} width={Math.max(1, Math.abs(arm - zero))} height={14} /><rect className="held" x={Math.min(arm, end)} y={y + 18} width={Math.abs(end - arm)} height={14} />
-              <path className="line a" d={`M${blue} ${y - 3}v40`} /><text x={Math.max(zero, arm) + 8} y={y + 12}>摆臂 {now.arms[a].toFixed(0).replace("-", "−")}</text><text x={Math.max(end, blue, zero) + 8} y={y + 30}>{held.toFixed(0).replace("-", "−")}</text></g>); })}
+              <path className="line a" d={`M${blue} ${y - 3}v40`} /><text x={Math.max(zero, arm) + 8} y={y + 12}>摆臂 {now.arms[a].toFixed(0).replace("-", "−")}</text><text x={Math.max(arm, end, blue, zero) + 8} y={y + 30}>{held.toFixed(0).replace("-", "−")}</text></g>); })}
         </svg>
         <svg width={w} height={92} viewBox={`0 0 ${w} 92`} role="img" aria-label={`前轴分走的比例${passed ? ` ${now.share.toFixed(3)}` : "，过了检查再显示"}，摆臂不传时是 ${none.toFixed(3)}`}>
-        <text x={left} y={12} className="dim">前轴分走几成 λ{passed ? "" : "：现在是多少，过了检查再显示"}</text><path className="base thin" d={`M${lam(0.44)} 52H${lam(0.64)}`} />
-        <path className="line soft" d={`M${lam(none)} 42v20`} /><text x={lam(none)} y={82} textAnchor="middle" className="dim">只按刚度 {none.toFixed(3)}</text><path className="line soft" d={`M${lam(lone)} 42v20`} /><text x={lam(lone)} y={82} textAnchor="middle" className="dim">只按重量 {lone.toFixed(2)}</text>
+        <text x={left} y={12} className="dim">前轴分走几成 λ{passed ? "" : "：现在是多少，过了检查再显示"}</text><path className="base thin" d={`M${lam(0.34)} 52H${lam(0.74)}`} />
+        <path className="line soft" d={`M${lam(none)} 42v20`} /><text x={lam(none) - 4} y={82} className="dim">只按刚度 {none.toFixed(3)}</text><path className="line soft" d={`M${lam(lone)} 42v20`} /><text x={lam(lone) + 4} y={82} textAnchor="end" className="dim">只按重量 {lone.toFixed(2)}</text>
         <path className="line a" d={`M${lam(was.share)} 38v28`} />{passed && <><circle className="now" cx={lam(now.share)} cy={52} r={6} /><text x={lam(now.share)} y={34} textAnchor="middle">{now.share.toFixed(3)}</text></>}
       </svg>
       </div>
-      <p className="key"><i className="a" />原始：前 {STOCK.f * 1000}，后 {STOCK.r * 1000} mm<i className="b box" />{moved ? "侧倾中心，和摆臂直接传走的" : "摆臂直接传走的"}<i className="held box" />弹簧和防倾杆{!wide && <span>侧面图横着压窄了</span>}</p>
+      <p className="key"><i className="a" />原始：前 {STOCK.f * 1000}，后 {STOCK.r * 1000} mm<i className="b box" />{moved ? "侧倾中心，和摆臂直接传走的" : "摆臂直接传走的"}<i className="held box" />弹簧和防倾杆{!wide && <span>侧面图里，前后轮画近了</span>}</p>
       <div className="sliders">
         {(["f", "r"] as const).map((a) => <Range key={a} name={`${AXLE[a]}的侧倾中心`} value={Math.round(hc[a] * 1000)} from={STOCK[a] * 1000} min={-50} max={430} step={STEP} show={(x) => `${String(x).replace("-", "−")} mm`} onChange={(x) => set({ [a]: x / 1000 })} />)}
       </div>

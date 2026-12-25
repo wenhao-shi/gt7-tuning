@@ -24,7 +24,7 @@ export function points(lift: number): { low: P3; high: P3; foot: P3 } {
 /** 球头走过的一段弧 */
 export const trace = (which: "low" | "high", n = 24): P3[] => Array.from({ length: n + 1 }, (_, i) => points(-LIFT * 1.3 + (i / n) * 2.6 * LIFT)[which]);
 
-const SIDE: View = { from: [-0.62, 0.42, 1.25], at: [0.6, 0.355, 0], half: [0.52, 0.39] }, ABOVE: View = { from: [-0.12, 1.5, 0.16], at: [0.6, 0.3, 0], half: [0.5, 0.37] };
+const SIDE: View = { from: [-0.62, 0.42, 1.25], at: [0.6, 0.4, 0], half: [0.62, 0.48] }, ABOVE: View = { from: [-0.12, 1.5, 0.16], at: [0.6, 0.3, 0], half: [0.6, 0.45] };
 export const viewOf = (act: Act) => (act === "top" ? ABOVE : SIDE);
 
 /** 同一样东西的线条版 */

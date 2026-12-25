@@ -11,7 +11,7 @@ import { GOAL, trace, viewOf, type Act } from "./view3d.ts";
 /* 右前轮和它的悬挂，零件和位置都是实验室车上的那一份。坐在车身上看，所以车身不动、车轮上下走 */
 const RED = new Set(["下叉臂", "上叉臂"]), parts = once(() => cornerParts("f")), frame = once(() => bodyParts.filter((p) => p.name.endsWith(" f")));
 /** 两个球头走过的圆弧 */
-const arcs = once(() => merge((["low", "high"] as const).map((w) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trace(w).map(([x, y]) => new THREE.Vector3(x, y, 0.045))), 40, 0.0032, 8); g.deleteAttribute("uv"); return g; })));
+const arcs = once(() => merge((["low", "high"] as const).map((w) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trace(w).map(([x, y]) => new THREE.Vector3(x, y, 0.045))), 40, 0.006, 10); g.deleteAttribute("uv"); return g; })));
 
 function Parts({ act }: { act: Act }) {
   const invalidate = useThree((s) => s.invalidate), ease = useEase(), m = M(), frames = useMemo(newFrames, []), lift = useRef(GOAL[act]), all = useRef<THREE.Group>(null), spring = useMemo(() => buildSpring(GT3.spring.value, DEFAULT_SETUP["spring.f"] * 1000), []);
