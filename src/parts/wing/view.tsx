@@ -15,7 +15,7 @@ const SIZE = 0.5;
 const WING_Y = 0.62, LIP_Y = 0.16;
 const G = 9.81;
 /** 箭头长度：每 N 多少 m。下压力和阻力用同一把尺子 */
-const PER_N = 1 / 13000;
+const PER_N = 1 / 20000;
 
 const stands = {
   r: once(() => {
@@ -72,7 +72,7 @@ export function wingView(spec: WingSpec): PartView<"wing"> {
   return {
     Rig, magnified: false,
     // 从侧前方看：翼片的角度、前唇的伸出量和往后的阻力都看得见。镜头在车头一侧，所以 +x 在画面左边
-    camera: { from: [-1.85, 1.15, -1.85], at: [0, 0.27, 0] },
+    camera: { from: [-1.85, 1.15, -1.85], at: [0, 0.32, 0] },
     place: { a: [0.4, 0, -0.4], b: [-0.4, 0, 0.4] },
     tag: { a: [-0.26, -0.02, -0.3], b: [-0.26, -0.02, -0.3] },
   };

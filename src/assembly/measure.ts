@@ -22,6 +22,7 @@ const MEASURE: Record<MeasureId, (x: Solved) => number> = {
   "diff.initial": ({ car }) => car.drive.diff.preload, "diff.accel": ({ car }) => car.drive.diff.power * 100, "diff.brake": ({ car }) => car.drive.diff.coast * 100,
   "power": ({ setup }) => { const { engine } = settingOf("gearbox", setup, "r"); let most = 0; for (let n = 1000; n <= engine.redline; n += 100) most = Math.max(most, engine.power(n)); return most / 1000; },
   "topSpeed": ({ straight }) => straight.topSpeed * KMH, "accel": ({ straight }) => straight.time(100 / KMH, 200 / KMH),
+  "accel.50": ({ straight }) => straight.time(50 / KMH, 100 / KMH), "accel.100": ({ straight }) => straight.time(100 / KMH, 150 / KMH), "accel.150": ({ straight }) => straight.time(150 / KMH, 200 / KMH),
   "limit.slow": limit(0), "limit.medium": limit(1), "limit.fast": limit(2),
   "variation": (x) => right(x.bump(0).variation) * 100, "airborne": (x) => right(x.bump(0).airborne) * 1000,
   "settle": (x) => x.bump(0).settle ?? 0, "jolt": (x) => x.bump(0).jolt / G,
