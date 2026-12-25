@@ -10,21 +10,23 @@ import { checkChapter } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, benchView } from "./bench.ts";
 import { turnBalance } from "./corner.ts";
+import { checks } from "./checks.ts";
 import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, safeShare, STOCK, TILT, WET } from "./model.ts";
+import { start } from "./start.ts";
 import { skid } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
-checkChapter("brake", { 
+checkChapter("brake", {
   said: {
-    apart: "14.5", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", dFast: "1.11 g", dSlow: "0.72 g", disc: "8 kg",
-    drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast50: "−23.0%", fast70: "−4.3%",
-    fast85: "+5.9%", half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
-    labSlow: "69%", mid50: "−14.2%", mid70: "+4.6%", mid85: "+10.9%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
-    noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeFast: "−1.8%", safeSlow: "+11.4%", slow50: "−10.2%", slow70: "+10.2%",
-    slow85: "+16.4%", smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", tilt: "16.3", times: "21",
-    warm: "160", wetBest: "60.9%", wetD: "0.89 g", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%", wetStock: "0.75 g",
+    apart: "14.5", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", dFast: "1.11 g", dMid: "0.84 g", dSlow: "0.72 g", disc: "8 kg",
+    drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast70: "−4.3%",
+    half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
+    labSlow: "69%", mid70: "+4.6%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
+    noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeSlow: "+11.4%", slow70: "+10.2%",
+    smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", tilt: "16.3", times: "21",
+    warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
-  given: ["GT7", "R13-H", "0.15", "0.8 g", "70%", "60%", "80%", "30%", "50%", "85%", "−2%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
+  given: ["GT7", "13-H", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "30%", "−2%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
   done: { brake: { d: 1.35, rain: 61, turn: 72 } } });
 
 const ALL = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i), DEG = Math.PI / 180;
@@ -108,6 +110,12 @@ describe("制动平衡：带着刹车入弯", () => {
     const still = (f: number) => solve({ ...DEFAULT_SETUP, "brake.front": f }).table.flatMap((r) => [r.cells.mid.balance, r.cells.exit.balance]);
     still(50).forEach((x, i) => expect(x).toBeCloseTo(still(85)[i]!, 6));
   });
+  test("不管滑块从雨天的比例还是默认的 70% 开始，都还没到，都要往前挪；到了以后高速弯刚好守住", () => {
+    const safe = safeShare(), wet = Math.round(bestShare(WET).beta * 100); expect(safe).toBeGreaterThan(STOCK); expect(STOCK).toBeGreaterThan(wet);
+    for (const rain of [STOCK, wet]) { expect(checks.corner({ ...start, rain })).not.toBe(""); expect(checks.corner({ ...start, rain, turn: safe })).toBe(""); }
+    expect(entry(safe)[2]).toBeGreaterThanOrEqual(-0.0205); expect(entry(safe - 1)[2]).toBeLessThan(-0.0205);
+  });
+  test("高速弯入弯的减速度比低速弯大一半，搬走的重量也是", () => { const [slow, , fast] = [0, 1, 2].map((i) => moment(STOCK, i).d); expect(fast! / slow!).toBeGreaterThan(1.4); expect(fast! / slow!).toBeLessThan(1.6); });
   test("小模型在中速弯多估大约一半，三个弯几乎一样", () => {
     const mine = (f: number, i: number) => { const { d, n } = moment(f, i); return turnBalance(f / 100, d, n); };
     const ratio = (mine(85, 1) - mine(50, 1)) / (entry(85)[1]! - entry(50)[1]!); expect(ratio).toBeGreaterThan(1.4); expect(ratio).toBeLessThan(1.8);

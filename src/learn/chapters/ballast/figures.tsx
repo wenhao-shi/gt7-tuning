@@ -67,7 +67,7 @@ export function Move() {
     <>
       <ScalesView className="scales3d" position={position} still={<Sketch view={SCALES_VIEW} label="整车停在前后两个秤上，左边是车头" strokes={scaleStrokes(position)} />} />
       <p className="weights"><span>前轴压着 <output>{front.toFixed(0)} kg</output></span><span>后轴压着 <output>{(car.mass - front).toFixed(0)} kg</output></span></p>
-      <p className="key"><i className="b box" />100 kg 配重，画面上一块是 20 kg<span>箭头是秤把车托住的力，左边是车头</span></p>
+      <p className="key"><i className="b box" />100 kg 配重，画面上一块是 20 kg<span>白色箭头是秤把车托住的力，左边是车头</span></p>
       <Range name="配重位置" value={position} from={0} min={-50} max={50} step={5} show={where} onChange={(position) => put({ position })} />
       <Reads><Read name="前轴占" was={`正中时 ${(mid.frontWeight * 100).toFixed(1)}%`}>{(car.frontWeight * 100).toFixed(1)}%</Read><Read name="前轴比正中时多压">{num((kg(car, true) - kg(mid, true)) * 9.81, 0, "N")}</Read>
         <Read name="平衡">{passed ? pct(small(car).balance) : "过了检查再显示"}</Read></Reads>

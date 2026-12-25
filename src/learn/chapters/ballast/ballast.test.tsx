@@ -9,25 +9,25 @@ import { checkChapter } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { withBars, EVERY } from "../arb/index.ts";
 import { checks } from "./checks.ts";
-import { backOf, brakeFollows, byHand, effect, full, fullSwing, GROUPS, HEIGHT, labCar, LAM, LUMP, pull, put, small, smallSwing, table, withYaw, YAW } from "./lab.ts";
+import { backOf, brakeFollows, byHand, effect, full, fullSwing, GROUPS, HEIGHT, labCar, LAM, LUMP, pull, put, small, smallSwing, steps, table, withYaw, YAW } from "./lab.ts";
 import { ARM, evenHeight, laden, loss, turnForce, yawOf } from "./model.ts";
 import { scaleStrokes, SCALES_VIEW } from "./scales.ts";
 
 checkChapter("ballast", {
   said: {
     lf: "1.37 m", fwas: "48.0%", fFore: "51.1%", fAft: "45.2%", gap: "0.36", own: "0.20", uneven: "0.16", etaF: "0.89", part: "6.9%", guess: "0.025",
-    real: "0.020", limit0: "1.349", limit1: "1.329", t0: "6.26 s", t1: "6.69 s", t2: "7.13 s", even: "0.21 m", costSmall: "1.5%", costLow: "0.5%",
-    backSmall: "66%", backFull: "33%", costSlow: "1.7%", costFull: "2.1%", costFast: "3.2%", lowMid: "1.4%", dW: "895 N", eF: "0.85", eR: "0.50", b: "5.95",
-    nMid: "1.34", hand: "+2.0", smallBy: "+1.8", foreHalf: "+0.5", aftHalf: "+1.5", fullSlow: "+1.7", fullMid: "+2.1", fullFast: "+5.8", chores: "−3.1",
-    before: "+0.1", airSlow: "+0.9", airMid: "+2.6", airFast: "+6.9", kinkA: "+3.2%", kinkB: "+2.8%", kinkC: "+1.8%", lump: "0.97", yaw: "2400 kg·m²",
-    two: "2486 kg·m²", yawFore: "2547", yawMore: "6%", carPart: "147", spin: "0.36 rad/s²", extra: "328 N", rMid: "3.4%", bSlow: "+12.7", bMid: "+6.5",
-    bFast: "+2.8", ySlow: "+10.6", yMid: "+6.0", yFast: "+2.2", yExit: "−8.2", apart: "1.55 m", apartMore: "6%", iSlow: "+0.7", iMid: "+0.3",
-    split: "70%", midIn: "+4.4%", foreIn: "+2.6%", aftIn: "+7.0%", foreMid: "−1.0%", aftMid: "−3.1%", foreB: "+5.1%", aftB: "+4.8%", one: "29 mm",
-    stackS: "29 cm", stackW: "12 cm", midS: "14 cm", midW: "6 cm", shove: "1402 N", b0: "−2.5%", b200: "+0.1%", lim200: "1.405", lim0: "1.460",
-    barLow: "−4.6%", barHigh: "+0.3%", reach: "1.2 m",
+    real: "0.020", t0: "6.26 s", t1: "6.69 s", even: "0.21 m",
+    backSmall: "66%", backFull: "33%", costSlow: "1.7%", costFast: "3.2%", eF: "0.85", eR: "0.50", b: "5.95",
+    nMid: "1.34", hand: "+2.0", smallBy: "+1.8", aftHalf: "+1.5", fullSlow: "+1.7", fullMid: "+2.1", fullFast: "+5.8",
+    choreSlow: "−3.4", choreMid: "−3.1", choreFast: "−2.5", airSlow: "+1.9", airMid: "+2.0", airFast: "+5.1", lump: "0.97", yaw: "2400 kg·m²",
+    two: "2486 kg·m²", yawMore: "6%", carPart: "147", rMid: "3.4%", bSlow: "+12.7", bMid: "+6.5",
+    bFast: "+2.8", ySlow: "+10.6", yMid: "+6.0", yFast: "+2.2", yExit: "−8.2", apart: "1.55 m", iSlow: "+0.7",
+    split: "70%", inGapB: "0.3", foreIn: "+2.6%", aftIn: "+7.0%", foreMid: "−1.0%", aftMid: "−3.1%", one: "29 mm",
+    midS: "14 cm", midW: "6 cm", shove: "1402 N", lim200: "1.405", lim0: "1.460",
+    reach: "1.2 m",
   },
   given: [
-    "100 kg", "200 kg", "50 kg", "10 kg", "1440 kg", "100 加到 200 km/h", "100 km/h", "0.43 m", "0.1 m", "39 m", "2.4 m", "2.63 m", "2400", "GT7", "GT3", "前 30", "0.94 到 1.24",
+    "100 kg", "200 kg", "50 kg", "10 kg", "1440 kg", "100 加到 200 km/h", "0.43 m", "0.1 m", "39 m", "2.4 m", "2.63 m", "2400", "GT7", "GT3", "前 30", "0.94 到 1.24",
     "第 257A 条", "2024 年版", "250 × 180 mm", "M12", "2026 年 10 月的 1.72 版",
   ],
   done: { ballast: { height: 0.21, position: -50, apart: 1.55, s: 90 } },
@@ -89,6 +89,12 @@ describe("配重：弯中", () => {
     const air = RADII.map((r) => fullSwing(r, ["air"]) - none); expect(air[0]).toBeGreaterThan(0); expect(rising(air)).toBe(true);
     const first = GROUPS[0]!.on, both = [...first, ...GROUPS[1]!.on], chore = RADII.map((r) => fullSwing(r, both) - fullSwing(r, first)); expect(rising(chore)).toBe(true); expect(Math.max(...chore)).toBeLessThan(0);
     expect(GROUPS.flatMap((g) => g.on)).toEqual(CAUSES);
+    // 正文里的表：和图一样的次序，也是活越来越小、帮忙越来越大
+    const by = (i: number) => RADII.map((r) => { const { from, to } = steps(r).rows[i]!; return to - from; }); expect(rising(by(1))).toBe(true); expect(Math.max(...by(1))).toBeLessThan(0); expect(rising(by(2))).toBe(true); expect(by(2)[0]).toBeGreaterThan(0);
+  });
+  test("小模型每个弯都一样，完整计算弯越快作用越大；慢弯和中速弯碰巧对得准", () => {
+    const by = RADII.map((r) => fullSwing(r)); expect(rising(by)).toBe(true);
+    for (const x of by.slice(0, 2)) expect(Math.abs(x - smallSwing())).toBeLessThan(0.004); expect(by[2]! / smallSwing()).toBeGreaterThan(3);
   });
 });
 
@@ -96,6 +102,7 @@ describe("配重：入弯和出弯", () => {
   const mid = labCar(100), fore = labCar(100, -50), aft = labCar(100, 50), t = [mid, fore, aft].map(table);
   test("横摆惯量只在入弯、出弯起作用，入弯推头、出弯甩尾；弯中不变", () => {
     const more = table(withYaw(mid, YAW * 1.1)); more.forEach((row, i) => { expect(row.mid).toBeCloseTo(t[0]![i]!.mid, 5); expect(row.entry).toBeGreaterThan(t[0]![i]!.entry); expect(row.exit).toBeLessThan(t[0]![i]!.exit); });
+    const front = table(withYaw(mid, fore.body.yawInertia)).map((row, i) => row.entry - t[0]![i]!.entry); expect(Math.max(...front)).toBe(front[0]!);
   });
   test("推到后面，每个弯入弯都更推头；刹车跟着重量挪，中速弯前后只差一点，慢弯剩不到三成，快弯反过来", () => {
     for (const i of [0, 1, 2]) expect(t[2]![i]!.entry).toBeGreaterThan(t[1]![i]!.entry);
@@ -113,7 +120,7 @@ describe("配重：入弯和出弯", () => {
 
 describe("配重：用法和画面", () => {
   test("加 200 kg 推到最前，这辆车弯中正好中性，可是极限低了一大截；防倾杆不加重量也调得到", () => {
-    const heavy = full(put(-50, 200, H)); expect(Math.abs(heavy.balance)).toBeLessThan(0.0025); expect(Math.max(...EVERY.map((b) => engine(withBars(b)).balance))).toBeGreaterThan(0);
+    const heavy = full(put(-50, 200, H)); expect(Math.abs(heavy.balance)).toBeLessThan(0.0025); expect(full(REF).balance).toBeLessThan(-0.02); expect(Math.min(...EVERY.map((b) => Math.abs(engine(withBars(b)).balance)))).toBeLessThan(0.0025); expect(Math.max(...EVERY.map((b) => engine(withBars(b)).balance))).toBeGreaterThan(0);
     expect(Math.min(...EVERY.map((b) => engine(withBars(b)).limit))).toBeGreaterThan(heavy.limit);
   });
   test("照正文给的数手算、四舍五入以后也能过", () => {

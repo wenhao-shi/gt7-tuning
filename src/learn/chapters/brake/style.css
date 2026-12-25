@@ -9,5 +9,9 @@
   .tyre.locked { fill: var(--ink); stroke: var(--warn); stroke-width: 1.5; }
   .trace { stroke: #596172; stroke-dasharray: 2 4; }
   .band { fill: #ffffff14; }
+  .told { width: 100%; margin: 20px 0; }
+  .told caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
+  .told :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid #1b1f28; }
+  .told thead th { border-top: 0; font-size: 13px; }
   .moved { stroke: var(--b); stroke-width: 3; }
 }
