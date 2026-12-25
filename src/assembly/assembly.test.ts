@@ -199,11 +199,15 @@ const LEANING: [string, Partial<Setup>][] = [
   ["外倾角 0°", { "camber.f": 0, "camber.r": 0, "spring.f": 160, "spring.r": 160 }],
   ["外倾角 6°、车身最低", { "camber.f": 6, "camber.r": 6, "ride.f": 40, "ride.r": 60 }],
 ];
-test.each(LEANING)("车轮按真实角度摆，%s：过弯和过颠簸时零件互不穿插", (_, p) => {
+const peak = <F extends Pose>(frames: readonly F[], of: (f: F) => number) => frames.reduce((a, b) => (of(b) > of(a) ? b : a));
+const MOMENTS: [string, (x: ReturnType<typeof solve>) => Pose[]][] = [
+  ["过弯侧倾最大", (x) => CORNERS.map((_, i) => peak(x.run(i).frames, (f) => f.roll))],
+  ["过颠簸收得最多", (x) => BUMPS.map((_, i) => peak(x.bump(i).frames, (f) => f.wheels[1].travel))],
+  ["过颠簸伸得最长", (x) => BUMPS.map((_, i) => peak(x.bump(i).frames, (f) => -f.wheels[1].travel))],
+];
+test.each(LEANING.flatMap(([name, p]) => MOMENTS.map(([when, of]) => [name, when, p, of] as const)))("车轮按真实角度摆，%s，%s：零件互不穿插", (_, __, p, of) => {
   const setup: Setup = { ...DEFAULT_SETUP, "toe.f": 0.5, "toe.r": 0.5, ...p }, x = solve(setup), by = magnify(setup), fit = { f: alignmentOf(setup, "f"), r: alignmentOf(setup, "r") };
-  const peak = <F extends Pose>(frames: readonly F[], of: (f: F) => number) => frames.reduce((a, b) => (of(b) > of(a) ? b : a));
-  const runs = [...CORNERS.map((_, i) => peak(x.run(i).frames, (f) => f.roll)), ...BUMPS.flatMap((_, i) => [peak(x.bump(i).frames, (f) => f.wheels[1].travel), peak(x.bump(i).frames, (f) => -f.wheels[1].travel)])];
-  for (const pose of runs) {
+  for (const pose of of(x)) {
     const at = stance(pose, setup, by), frames = WHEELS.map(newFrames);
     poseWheels(at, pose.steer, fit, { f: setup["toe.f"] * DEG, r: setup["toe.r"] * DEG }, frames);
     WHEELS.forEach(({ side, axle }, i) => expect(clashes(assemble(axle, { phi: (side * at.roll) / DEG, heave: at.heave[i] * 1000 }, false, frames[i], frames[i ^ 1].bar))).toEqual([]));
