@@ -68,7 +68,7 @@ export default function Toe() {
           <li>{m`\sin 0.2^\circ`} 乘 <V id="track" />，后轴只“挪”了 <V id="slid" />。和 {m`\vlr`} 相比，值 <V id="byArm" /> 点。</li>
         </Checks>
         <p>真正得到的更少。内束让压得重的轮子斜得更多，轮胎往后拖得多一点，后轮要多推一点，按 <R eq="tyre/rear" /> 又还回去一些。两样都放进小模型，原始的后束角 0.2° 值 <V id="bySmall" /> 点，完整计算只打开推车和束角这两件，也是 <V id="byReal" />。再加上别的几件事，就剩下<P id="again" />那张图里的零点一。</p>
-        <table className="cars"><thead><tr><th scope="col">弯中的平衡</th><th scope="col">慢弯</th><th scope="col">中速弯</th><th scope="col">快弯</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">弯中的平衡</th><th scope="col">慢弯</th><th scope="col">中速弯</th><th scope="col">快弯</th></tr></thead><tbody>
           <tr><th scope="row">后轮外束 0.5°</th><td><V id="aS" /></td><td><V id="aM" /></td><td><V id="aF" /></td></tr>
           <tr><th scope="row">原始，内束 0.2°</th><td><V id="bS" /></td><td><V id="bM" /></td><td><V id="bF" /></td></tr>
           <tr><th scope="row">后轮内束 0.5°</th><td><V id="cS" /></td><td><V id="cM" /></td><td><V id="cF" /></td></tr>
@@ -85,7 +85,7 @@ export default function Toe() {
         <Experiment id="back" code={BACK} ask="载荷搬完以后，后轮内束 0.2° 让后轴的力只多百分之一二。回正的力矩会多多少？" options={["也是百分之一二", "一成左右", "四成多"]} right={2}
           task={<>后束角 0.2°，接着<R fig="pair" />。载荷已经搬完，后轴歪 1°，用 <R eq="gain" /> 算出后轴多出多少侧向力。两个轮子最多能出的力在读数里。</>}
           why={<><p>后轴的力只多 <V id="rise" />，回正的力矩却多 <V id="riseM" />，因为原来的力矩是减剩下的一点点。各件事折算成后轴多出的力（N）：</p>
-            <table className="cars"><thead><tr><th scope="col">后轮内束</th><th scope="col">0.2°</th><th scope="col">0.5°</th></tr></thead><tbody>
+            <table className="values"><thead><tr><th scope="col">后轮内束</th><th scope="col">0.2°</th><th scope="col">0.5°</th></tr></thead><tbody>
               <tr><th scope="row">外侧轮压得重</th><td><V id="l2" /></td><td><V id="l5" /></td></tr>
               <tr><th scope="row">曲线是弯的</th><td><V id="b2" /></td><td><V id="b5" /></td></tr>
               <tr><th scope="row">力臂变长</th><td><V id="r2" /></td><td><V id="r5" /></td></tr>
@@ -99,12 +99,12 @@ export default function Toe() {
 
       <Sec title="刚打方向的那一下">
         <p>都说前轮外束让车更肯入弯。用同一套算法试试：前轮刚打过 1°，后轮还没有动静，前轴能出多少侧向力（N）？</p>
-        <table className="cars"><thead><tr><th scope="col">前轮</th><th scope="col">外束 0.2°</th><th scope="col">平行</th><th scope="col">内束 0.2°</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">前轮</th><th scope="col">外束 0.2°</th><th scope="col">平行</th><th scope="col">内束 0.2°</th></tr></thead><tbody>
           <tr><th scope="row">载荷还没搬</th><td><V id="tOut" /></td><td><V id="t0" /></td><td><V id="tIn" /></td></tr>
           <tr><th scope="row">载荷搬完</th><td><V id="tOutLate" /></td><td><V id="t0Late" /></td><td><V id="tInLate" /></td></tr>
         </tbody></table>
         <p>第一行，内束外束一样，都亏一点点，这就是 <R eq="gain" /> 的第二项。第二行，外束让压得重的外侧前轮少斜，力反而更小。<strong>在这个模型里，前轮外束从头到尾都没有让车头更灵。</strong>在<R fig="back" /> 里拖前束角也看得到：前轮外束，回正的力矩变大，车更稳；前轮内束，力矩几乎没了，车更敏感。</p>
-        <p>这和流行的说法相反，我们不能就此说流行的说法错了。算的时候有三件事没有放进去：弯很急时，内侧前轮走的圆更小，本来就该多转一点，外束正好补上；转向的杆件会让，左右让得不一样；车手的手感来自方向盘上的力，不是来自侧向力。能说的是：<strong>“轮胎早就绷着”这个理由不成立，要相信外束更灵，得靠别的理由，或者自己试。</strong></p>
+        <p>这和流行的说法相反，实验室里讲束角的文字也是照流行的说法写的。我们不能就此说它错了。算的时候有三件事没有放进去：弯很急时，内侧前轮走的圆更小，本来就该多转一点，外束正好补上；转向的杆件会让，左右让得不一样；车手的手感来自方向盘上的力，不是来自侧向力。能说的是：<strong>“轮胎早就绷着”这个理由不成立，要相信外束更灵，得靠别的理由，或者自己试。</strong></p>
       </Sec>
 
       <Sec title="实验室为什么永远看不见">
@@ -117,7 +117,7 @@ export default function Toe() {
           <li><strong>高速上被颠一下、轻轻动一下方向，车尾就晃着不肯回来</strong>：后轮加内束。压得重的外侧后轮多斜一点，把车尾拉回来。代价是直道上一直拖着。</li>
           <li><strong>加到 0.2° 左右先停下</strong>。再多，回正的好处涨得很慢，拖拽却按平方涨，车刚歪过去的那一下也更差：</li>
         </ul>
-        <table className="cars"><thead><tr><th scope="col">后轮</th><th scope="col">外束 0.2°</th><th scope="col">平行</th><th scope="col">内束 0.2°</th><th scope="col">内束 0.5°</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">后轮</th><th scope="col">外束 0.2°</th><th scope="col">平行</th><th scope="col">内束 0.2°</th><th scope="col">内束 0.5°</th></tr></thead><tbody>
           <tr><th scope="row">回正力矩，刚歪过去（N·m）</th><td><V id="mOut" /></td><td><V id="m0" /></td><td><V id="m2" /></td><td><V id="m5" /></td></tr>
           <tr><th scope="row">回正力矩，载荷搬完（N·m）</th><td><V id="mOutLate" /></td><td><V id="m0Late" /></td><td><V id="m2Late" /></td><td><V id="m5Late" /></td></tr>
         </tbody></table>
@@ -136,7 +136,7 @@ export default function Toe() {
           <li>这一页只算了两个时刻：还没搬，和搬完。中间要多久，车头转起来以后又怎样，要等讲过渡过程的一章。</li>
           <li>杆件和衬套会让。如果左右让得一样，它和束角一样会抵消；刹车和加油时让得不一样，后轮就自己转了方向。实验室没有算。</li>
         </ul>
-        <p>留给以后查问题用的一句话：<strong>毛病出在路上，还没到极限，找束角；毛病出在极限上，找别处。</strong></p>
+        <p>留给以后查问题用的一句话：<strong>没到极限就不稳，找束角；到了极限才先滑一头，找别处。</strong></p>
       </Sec>
     </>
   );

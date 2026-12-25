@@ -22,7 +22,7 @@ checkChapter("links", {
     swing0: "0.080", swingHigh: "0.043", swingNow: "0.068", swingTop: "0.000", tiltLow: "0.22°", tiltNow: "0.32°", tiltUp: "0.14°", tiltWas: "0.18°", top: "430 mm", travel: "14 mm", up20: "73 mm", upR: "512 N", weightF: "0.48", xO: "3.18 m", yO: "0.17 m",
     z130: "−4.8%", z20: "+3.4%", z55: "−0.7%",
   },
-  given: ["GT7", "1 g", "10 mm", "20 mm", "50 mm", "1 米", "1°", "1 mm", "1 平方厘米", "1 N", "0.1 个点"],
+  given: ["GT7", "20 m", "55 m", "130 m", "30 mm", "1 g", "10 mm", "20 mm", "50 mm", "1 米", "1°", "1 mm", "1 平方厘米", "1 N", "0.1 个点"],
   done: { links: { pivot: 445, hc: { f: 0.145, r: 0.08 } } },
 });
 

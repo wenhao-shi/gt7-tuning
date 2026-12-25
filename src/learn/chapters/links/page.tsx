@@ -103,7 +103,7 @@ export default function Links() {
             {d`\frac{\vhcf}{\vhcr} = \frac{\vKf/\vWf}{\vKr/\vWr}`}
             <p>右边是每压 1 N 重量，各有多硬。前轴硬得多，侧倾中心就要高出差不多一倍，到 <V id="even" />。所以<strong>前后一样高，并不等于不偏</strong>。这辆车前低后高，离这个条件更远，摆臂就把载荷往后轴推。</p>
             <p>完整计算同意吗？弯中的平衡：</p>
-            <table className="cars"><thead><tr><th scope="col">侧倾中心</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
+            <table className="values"><thead><tr><th scope="col">侧倾中心</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
               <tr><th scope="row">都在地面，摆臂不传</th><td><V id="z20" /></td><td><V id="z55" /></td><td><V id="z130" /></td></tr>
               <tr><th scope="row">这辆车</th><td><V id="s20" /></td><td><V id="s55" /></td><td><V id="s130" /></td></tr>
               <tr><th scope="row">前轴抬到算出来的高度</th><td><V id="e20" /></td><td><V id="e55" /></td><td><V id="e130" /></td></tr>
@@ -124,7 +124,7 @@ export default function Links() {
         <Eq id="jack" />
         <p>外侧轮压得重，出的侧向力也大，所以只要侧倾中心在地面以上，{m`\vU`} 就总是往上。这叫<strong>抬升</strong>。用这辆车的数，开到极限时后轴被抬 <V id="upR" />，车尾升高 <V id="riseNow" />，前面更少。实验室没有算这一项，所以在那里你看不到它。</p>
         <p><strong>第三个代价：过坎时轮胎横着蹭地。</strong>车轮上下跳，接地点就按 {m`\veta`} 左右挪。侧倾中心越高，挪得越多，轮胎凭空多出一点侧偏角，抓地跟着忽大忽小，胎也磨得快。放在一起看：</p>
-        <table className="cars"><thead><tr><th scope="col">前后侧倾中心</th><th scope="col">在地面</th><th scope="col">这辆车</th><th scope="col">都是 <V id="high" /></th><th scope="col">重心，<V id="top" /></th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">前后侧倾中心</th><th scope="col">在地面</th><th scope="col">这辆车</th><th scope="col">都是 <V id="high" /></th><th scope="col">重心，<V id="top" /></th></tr></thead><tbody>
           <tr><th scope="row">1 g 时车身歪</th><td><V id="roll0" /></td><td><V id="roll" /></td><td><V id="rollHigh" /></td><td><V id="rollTop" /></td></tr>
           <tr><th scope="row">两根杆能把 λ 挪动</th><td><V id="swing0" /></td><td><V id="swingNow" /></td><td><V id="swingHigh" /></td><td><V id="swingTop" /></td></tr>
           <tr><th scope="row">极限时车尾被抬高</th><td><V id="rise0" /></td><td><V id="riseNow" /></td><td><V id="riseHigh" /></td><td><V id="riseTop" /></td></tr>
@@ -141,7 +141,7 @@ export default function Links() {
         <p>设计摆臂，就是挑 {m`\vO`} 放在哪里。它有两个坐标，正好管两件事：{m`\vyO/\vxO`} 决定侧倾中心多高，{m`1/\vxO`} 决定车轮抬起时倒多快。</p>
         <p><strong>为什么上面短、下面长，还不平行。</strong>两根一样长又平行，{m`\vO`} 永远在无穷远，车轮就永远和车身平行，车身往外歪多少，车轮也跟着往外歪多少。上面短一点、斜一点，车轮抬起时顶部就往车内倒，抵掉一部分。</p>
         <p><strong>为什么不能太短。</strong>车身上下动的时候，摆臂的斜度跟着变，{m`\vO`} 也就跟着跑。臂越短，同样的高度变化转过的角度越大，跑得越远。这辆车的车身每降 1 mm，侧倾中心要降 <V id="perMm" /> mm：</p>
-        <table className="cars"><thead><tr><th scope="col">车身</th><th scope="col">低 20 mm</th><th scope="col">默认</th><th scope="col">高 20 mm</th></tr></thead><tbody>
+        <table className="values"><thead><tr><th scope="col">车身</th><th scope="col">低 20 mm</th><th scope="col">默认</th><th scope="col">高 20 mm</th></tr></thead><tbody>
           <tr><th scope="row">侧倾中心（由这套摆臂算）</th><td><V id="low20" /></td><td><V id="drawn" /></td><td><V id="up20" /></td></tr>
           <tr><th scope="row">车轮每抬 10 mm，倒多少</th><td><V id="tiltLow" /></td><td><V id="tiltWas" /></td><td><V id="tiltUp" /></td></tr>
         </tbody></table>

@@ -82,8 +82,8 @@ export function Pivot() {
         </svg>
       </div>
       <p className="key">{moved && <><i className="a" />原来的上摆臂</>}<i className="b" />现在的两根摆臂</p>
-      <table className="cars"><thead><tr><th scope="col">右侧（mm）</th><th scope="col">离接地点多远</th><th scope="col">离地多高</th></tr></thead><tbody>
-        {([["下摆臂，球头", lower.ball], ["下摆臂，车身端", lower.pivot], ["上摆臂，球头", upper.ball], ["上摆臂，车身端", upper.pivot]] as const).map(([name, p]) => <tr key={name}><th scope="row">{name}</th><td>{Math.round(p.across * 1000)}</td><td>{Math.round(p.up * 1000)}</td></tr>)}
+      <table className="values"><thead><tr><th scope="col">右侧（mm）</th><th scope="col">离接地点多远</th><th scope="col">离地多高</th></tr></thead><tbody>
+        {([["下摆臂，球头", lower.ball], ["下摆臂，车身端", lower.pivot], ["上摆臂，球头", upper.ball], ["上摆臂，车身端", upper.pivot]] as const).map(([name, p]) => <tr key={name}><th scope="row">{name}</th><td><data>{Math.round(p.across * 1000)}</data></td><td><data>{Math.round(p.up * 1000)}</data></td></tr>)}
       </tbody></table>
       <Range name="上摆臂的车身端离地" value={mm} from={PIVOT} min={420} max={520} step={5} show={(x) => `${x} mm`} onChange={(pivot) => put({ pivot })} />
       <Reads>
