@@ -20,13 +20,13 @@ function Beam({ a, b }: { a: number; b: number }) {
     </span>
   );
 }
-function Cell({ a, b, ...rest }: { a: BalanceCell; b: BalanceCell } & React.ComponentProps<"button">) {
+function Cell({ where, a, b, ...rest }: { /** 读屏用：哪个弯、哪个阶段 */ where: string; a: BalanceCell; b: BalanceCell } & React.ComponentProps<"button">) {
   const { toward, by } = shiftOf(a.balance, b.balance), [verdict, how] = cellWords(b).split("，");
   return (
     <button className="cell" {...rest}>
-      <strong>{verdict}</strong>{how && <em>{how}</em>}
+      <span className="sr-only">{where}，</span><strong>{verdict}</strong>{how && <em>{how}</em>}
       <Beam a={a.balance} b={b.balance} />
-      <span className="shift">{toward === "none" ? "几乎不变" : <>{toward === "understeer" ? "车头" : "车尾"}更易滑 <b>{num(by, 1)}</b></>}</span>
+      <span className="shift">{toward === "none" ? "几乎不变" : <>{toward === "understeer" ? "车头" : "车尾"}<span className="wordy">更易滑</span> <b>{num(by, 1)}</b></>}</span>
     </button>
   );
 }
@@ -70,12 +70,13 @@ export function Table() {
             {ROWS.map((i) => (
               <tr key={CORNERS[i].id}>
                 <th scope="row">{CORNERS[i].name.replace("弯", "")}<em>{num(sampleAt(base.run(i), base.table[i].cells.mid.at).speed * 3.6)} km/h</em></th>
-                {PHASES.map((p) => <td key={p}><Cell a={base.table[i].cells[p]} b={now.table[i].cells[p]} aria-pressed={mode === "corner" && corner === i && phase === p} onClick={() => show(i, p)} /></td>)}
+                {PHASES.map((p) => <td key={p}><Cell where={`${CORNERS[i].name}${PHASE[p]}`} a={base.table[i].cells[p]} b={now.table[i].cells[p]} aria-pressed={mode === "corner" && corner === i && phase === p} onClick={() => show(i, p)} /></td>)}
               </tr>
             ))}
           </tbody>
         </table>
         <p className="ends"><span>靠左，车头先滑</span><span>靠右，车尾先滑</span></p>
+        <p className="ends brief" aria-hidden="true"><span>数字：这一头更易滑了多少</span></p>
         {mode === "corner" && phase === "exit" && (
           <details className="explain">
             <summary>{EXIT_WHY.title}</summary>
