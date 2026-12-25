@@ -2,7 +2,7 @@ import type { CarModel } from "../../../engine/index.ts";
 import { GT3 } from "../../../library/index.ts";
 import { tyre } from "../../../parts/index.ts";
 import { carOf, lapOf, type Set, type Who } from "./model.ts";
-import { TRACK, type Piece } from "./lap.ts";
+import { TRACK, type Foot, type Piece } from "./lap.ts";
 
 /** 换掉一个没有实测的数 */
 export type Shift = (c: CarModel) => CarModel;
@@ -36,4 +36,4 @@ export function shifted(by: Shift, set: Set = {}, who: Who = "ref"): CarModel {
   return car;
 }
 /** 换了假设以后，这一套让一圈慢几毫秒，负的是快了 */
-export const lostIf = (by: Shift, set: Set, who: Who = "ref", track: readonly Piece[] = TRACK) => (lapOf(shifted(by, set, who), track).time - lapOf(shifted(by, {}, who), track).time) * 1e3;
+export const lostIf = (by: Shift, set: Set, who: Who = "ref", track: readonly Piece[] = TRACK, foot: Foot = "share") => (lapOf(shifted(by, set, who), track, foot).time - lapOf(shifted(by, {}, who), track, foot).time) * 1e3;

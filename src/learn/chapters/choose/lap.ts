@@ -28,6 +28,7 @@ function pull(car: CarModel) {
   return (v: number) => { const x = (v - v0) / dv, i = Math.min(Math.max(Math.floor(x), 0), last - 1); return x >= last ? 0 : frames[i]!.ax + (frames[i + 1]!.ax - frames[i]!.ax) * (x - i); };
 }
 
+const along = (a: Float64Array, k: number) => { const i = Math.floor(k); return a[i]! + (a[i + 1]! - a[i]!) * (k - i); };
 /** 每隔多少米算一个点 */
 export const DS = 1;
 export interface Lap {
@@ -38,25 +39,46 @@ export interface Lap {
   /** 每一小步算在九格里的哪一格：弯的次序 × 3 + 阶段。直道上加速算前一个弯的出弯，刹车算后一个弯的入弯 */
   cell: Uint8Array;
 }
-/** 弯里的极限车速只由弯和车决定，和赛道无关：drive 开到十成，从入弯到出弯每个点的车速 */
-function ceiling(car: CarModel, shape: Corner) {
-  const run = drive(car, shape, 1), { marks, curvature, step } = buildPath(shape), n = Math.round((marks.end - marks.turnIn) / DS), ds = (marks.end - marks.turnIn) / n;
-  return Array.from({ length: n + 1 }, (_, i) => { const s = marks.turnIn + i * ds; return { v: run.find("s", s).speed, bend: curvature[Math.round(s / step)]! * shape.radius, ds }; });
+/**
+ * 出弯怎么给油。share：实验室的车手，方向回掉几成就给几成油，轮胎接不住就少给。
+ * limit：轮胎、差速器和发动机此刻能接多少，就给多少
+ */
+export type Foot = "share" | "limit";
+/** 过弯的这一刻，最多能加多快 m/s²。两根轴（侧滑、内侧轮空转都算）和发动机，谁先用满就停在谁那里 */
+export function hook(car: CarModel, at: { curvature: number; curvatureRate: number; v2: number }): number {
+  const tyres = tyresOf(car), most = car.drive.push(Math.sqrt(at.v2)), ok = (ax: number) => { const now = tyres({ ...at, ax }); return now.use("r") < 1 && now.use("f") < 1 && now.push <= most; };
+  if (!ok(0)) return 0;
+  let lo = 0, hi = 16;
+  for (let i = 0; i < 11; i++) { const a = (lo + hi) / 2; if (ok(a)) lo = a; else hi = a; }
+  return lo;
+}
+/** 弯里的极限车速只由弯和车决定，和赛道无关：drive 开到十成，从入弯到出弯每个点的车速。drive 每一步都问过四个轮子接不接得住 */
+function ceiling(car: CarModel, shape: Corner, foot: Foot) {
+  const run = drive(car, shape, 1), { marks, curvature, curvatureRate, step } = buildPath(shape), n = Math.round((marks.end - marks.turnIn) / DS), ds = (marks.end - marks.turnIn) / n;
+  const all = Array.from({ length: n + 1 }, (_, i) => { const s = marks.turnIn + i * ds; return { v: run.find("s", s).speed, bend: curvature[Math.round(s / step)]! * shape.radius, ds, a: undefined as number | undefined }; });
+  // 每两米问一次能接多少。加速的那两米，受力按中点算
+  const PACE = 2, from = Math.ceil((marks.exit - marks.turnIn) / ds);
+  if (foot === "limit") for (let i = from; i < n; i += PACE) {
+    const m = Math.min(PACE, n - i), k = (marks.turnIn + (i + m / 2) * ds) / step, w = all[i]!.v ** 2, on = { curvature: along(curvature, k), curvatureRate: along(curvatureRate, k) };
+    const a0 = hook(car, { ...on, v2: w }), a = hook(car, { ...on, v2: w + a0 * m * ds });
+    for (let j = 0; j < m; j++) { all[i + j]!.a = a; all[i + j + 1]!.v = Math.sqrt(w + 2 * a * (j + 1) * ds); }
+  }
+  return all;
 }
 /** 一圈：从每个弯的极限车速出发，往前按能加多快算，往后按能刹多快算，每个点取最慢的 */
-export function lap(car: CarModel, track: readonly Piece[] = TRACK): Lap {
-  const up = pull(car), down = brakes(car), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, ceiling(car, c)]));
+export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share"): Lap {
+  const up = pull(car), down = brakes(car), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, ceiling(car, c, foot)]));
   // 一个点：最快能有多快，方向打了几成，到下一个点多远，是不是直道
-  const at: { v: number; bend: number; ds: number; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
+  const at: { v: number; bend: number; ds: number; a: number | undefined; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
   track.forEach(({ corner, after }) => {
     const c = ceil[corner]!, n = Math.max(1, Math.round(after / DS)), from = at.length, row = 3 * rowOf(corner), { ease } = cornerOf(corner);
     c.slice(0, -1).forEach((p, i) => at.push({ ...p, line: false, cell: row + (i * p.ds < ease ? 0 : (c.length - 1 - i) * p.ds > ease ? 1 : 2) }));
     const mid = at.length;
-    for (let i = 0; i < n; i++) at.push({ v: i ? Infinity : c.at(-1)!.v, bend: 0, ds: after / n, line: true, cell: row + 2 });
+    for (let i = 0; i < n; i++) at.push({ v: i ? Infinity : c.at(-1)!.v, bend: 0, ds: after / n, a: undefined, line: true, cell: row + 2 });
     spans.push([from, mid, at.length]);
   });
   const N = at.length, w = Float64Array.from(at, (p) => Math.min(p.v, 95) ** 2), next = (i: number) => (i + 1) % N;
-  for (let i = 0; i < 2 * N; i++) { const k = i % N, p = at[k]!, a = (1 - p.bend) * up(Math.sqrt(w[k]!)); w[next(k)] = Math.min(w[next(k)]!, w[k]! + 2 * p.ds * Math.max(a, 0)); }
+  for (let i = 0; i < 2 * N; i++) { const k = i % N, p = at[k]!, a = p.a ?? (1 - p.bend) * up(Math.sqrt(w[k]!)); w[next(k)] = Math.min(w[next(k)]!, w[k]! + 2 * p.ds * Math.max(a, 0)); }
   for (let i = 2 * N - 1; i >= 0; i--) { const k = i % N, p = at[k]!; if (p.line) w[k] = Math.min(w[k]!, w[next(k)]! + 2 * p.ds * down(Math.sqrt(w[next(k)]!))); }
   const v = w.map(Math.sqrt), dt = Float64Array.from(at, (p, i) => (2 * p.ds) / (v[i]! + v[next(i)]!)), sum = (a: number, b: number) => dt.subarray(a, b).reduce((x, y) => x + y, 0);
   const cell = Uint8Array.from(at, (p) => p.cell);

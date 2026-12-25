@@ -6,7 +6,7 @@ import { Arrow, Plot } from "../../kit/plot.tsx";
 import { Rows } from "../../kit/Rows.tsx";
 import { hands, usePassed } from "../../state.ts";
 import { AWAY, cornerOf, road, TRACK, type Piece } from "./lap.ts";
-import { type Better, BETTER, carOf, cellsOf, change, column, ends, FAST_IN, FAST_MID, GOAL, lapOf, MOVES, predict, saved, type Set, SLOW_IN, trial, WAYS, worth } from "./model.ts";
+import { type Better, BETTER, carOf, cellsOf, change, column, ends, FAST_IN, FAST_MID, GOAL, LIGHT, lapOf, MOVES, predict, saved, type Set, SLOW_IN, trial, WAYS, worth } from "./model.ts";
 import type { Hands } from "./start.ts";
 import "./style.css";
 
@@ -151,33 +151,41 @@ export function Trust() {
 }
 
 const PHASE = ["入弯", "弯中", "出弯"], CORNER = ["slow", "medium", "fast"] as const;
-/** 轿跑的九格。算过一套以后，旁边写上现在是多少 */
+/** 小跑车的九格。算过一套以后，旁边写上现在是多少 */
 function Nine({ now }: { now?: Set }) {
-  const was = cellsOf(carOf({}, "coupe")), is = now && cellsOf(carOf(now, "coupe")), N = ({ v }: { v: number }) => <data value="cell">{pct(v / 100)}</data>;
+  const was = cellsOf(carOf({}, "light")), is = now && cellsOf(carOf(now, "light")), N = ({ v }: { v: number }) => <data value="cell">{pct(v / 100)}</data>;
   return (
     <table className="values nine"><thead><tr><th scope="col">平衡</th>{PHASE.map((p) => <th key={p} scope="col">{p}</th>)}</tr></thead>
       <tbody>{CORNER.map((c, r) => <tr key={c}><th scope="row">{NAME[c]}</th>{PHASE.map((p, i) => <td key={p}><N v={was[3 * r + i]!} />{is && <span> → <N v={is[3 * r + i]!} /></span>}</td>)}</tr>)}</tbody>
     </table>
   );
 }
-/** 猜之前就要看的：赛道、这辆车在这里的抓地值多少、九格的平衡 */
+/** 小跑车的数据，和参考车并排 */
+function Body() {
+  const { body } = carOf(), rows: [string, string, string][] = [
+    ["质量", `${LIGHT.mass} kg`, `${body.mass} kg`], ["前轴分到的重量", `${LIGHT.frontWeight * 100}%`, `${body.frontWeight * 100}%`], ["重心高", `${LIGHT.cgHeight} m`, `${body.cgHeight} m`], ["轴距，轮距", `${LIGHT.wheelbase}，${LIGHT.track} m`, `${body.wheelbase}，${body.track} m`],
+    ["横摆惯量", `${LIGHT.yawInertia} kg·m²`, `${body.yawInertia} kg·m²`], ["发动机的力", `${LIGHT.power * 100}%`, "100%"], ["前、后下压力", `${LIGHT.down.f * 100}%，${LIGHT.down.r * 100}%`, "100%，100%"],
+  ];
+  return <table className="values"><caption>小跑车的数都是假设的</caption><thead><tr><td /><th scope="col">小跑车</th><th scope="col">参考车</th></tr></thead><tbody>{rows.map(([name, a, b]) => <tr key={name}><th scope="row">{name}</th><td><data value="light">{a}</data></td><td><data value="ref">{b}</data></td></tr>)}</tbody></table>;
+}
+/** 猜之前就要看的：这辆车的数据、赛道、这辆车在这里的抓地值多少、九格的平衡 */
 export function Given() {
-  const { each, parts } = worth(carOf({}, "coupe"), "grip", AWAY);
-  return <><Track track={AWAY} each={each} parts={parts} tall={360} label="轿跑的抓地多 1%，每个弯连同后面的直道省几毫秒" /><p className="key">这辆轿跑的抓地多 1%：带子越宽，那一段路省得越多。数字是一个弯连同后面的直道省几毫秒</p></>;
+  const { each, parts } = worth(carOf({}, "light"), "grip", AWAY);
+  return <><Body /><Track track={AWAY} each={each} parts={parts} tall={360} label="小跑车的抓地多 1%，每个弯连同后面的直道省几毫秒" /><p className="key">这辆小跑车的抓地多 1%：带子越宽，那一段路省得越多。数字是一个弯连同后面的直道省几毫秒</p></>;
 }
 const STEPS = [["前轴制动力", "brake.front", 3, "%"], ["前防倾杆", "arb.f", 1, " 档"], ["后防倾杆", "arb.r", 1, " 档"], ["加速灵敏度", "diff.accel", -6, " 级"]] as const;
-/** 轿跑自己的列，只写高速弯入弯这一行 */
+/** 小跑车自己的列，只写高速弯入弯这一行 */
 function Steps() {
   return (
-    <table className="values"><thead><tr><th scope="col">轿跑，动一步</th><th scope="col">高速弯入弯</th></tr></thead>
-      <tbody>{STEPS.map(([name, id, by, unit]) => <tr key={id}><th scope="row">{name} <data value="step">{pts(by / 100, 0)}{unit}</data></th><td><data value="column">{pts(change(id, by, "coupe")[FAST_IN]! / 100)}</data></td></tr>)}</tbody>
+    <table className="values"><thead><tr><th scope="col">小跑车，动一步</th><th scope="col">高速弯入弯</th></tr></thead>
+      <tbody>{STEPS.map(([name, id, by, unit]) => <tr key={id}><th scope="row">{name} <data value="step">{pts(by / 100, 0)}{unit}</data></th><td><data value="column">{pts(change(id, by, "light")[FAST_IN]! / 100)}</data></td></tr>)}</tbody>
     </table>
   );
 }
 const same = (a: Set, b: Set) => JSON.stringify(a) === JSON.stringify(b);
 /** stranger：四个滑块，先照列加出一格，再让完整计算跑一圈 */
 export function Stranger() {
-  const set = use((s) => s.set), tries = use((s) => s.tries), last = tries.at(-1), bet = use((s) => s.bet), [text, setText] = useState(""), field = useId(), typed = Number(text.replace(/[−－]/g, "-").replace(/[%\s+]/g, "")), mine = text.trim() && Number.isFinite(typed) ? typed : null, won = last && saved(carOf({}, "coupe"), carOf(last, "coupe"), AWAY), move = (id: keyof Setup) => (v: number) => put({ set: { ...set, [id]: v } }), stock = (id: keyof Setup) => ({ value: set[id]!, from: DEFAULT_SETUP[id], onChange: move(id) });
+  const set = use((s) => s.set), tries = use((s) => s.tries), last = tries.at(-1), bet = use((s) => s.bet), [text, setText] = useState(""), field = useId(), typed = Number(text.replace(/[−－]/g, "-").replace(/[%\s+]/g, "")), mine = text.trim() && Number.isFinite(typed) ? typed : null, won = last && saved(carOf({}, "light"), carOf(last, "light"), AWAY), move = (id: keyof Setup) => (v: number) => put({ set: { ...set, [id]: v } }), stock = (id: keyof Setup) => ({ value: set[id]!, from: DEFAULT_SETUP[id], onChange: move(id) });
   const by = PHASE.map((_, i) => (won ? won.cells[i]! + won.cells[3 + i]! + won.cells[6 + i]! : 0)), say = (v: number) => pts(v / 100, 0), most = Math.max(60, ...by.map(Math.abs));
   return (
     <>
@@ -189,7 +197,7 @@ export function Stranger() {
       <Steps />
       <div className="bet"><label htmlFor={field}>高速弯入弯，我算是</label><input id={field} autoComplete="off" value={text} onChange={(e) => setText(e.currentTarget.value)} /><span>%</span>
         <button type="button" disabled={last ? same(last, set) : mine === null} onClick={() => { put({ tries: [...tries.filter((t) => !same(t, set)), set], bet: mine }); setText(""); }}>用完整计算跑一圈</button></div>
-      <Reads><Read name="原来一圈">{lapOf(carOf({}, "coupe"), AWAY).time.toFixed(2)} 秒</Read><Read name="这一套">{won ? `${won.all >= 0 ? "快" : "慢"} ${Math.abs(won.all).toFixed(0)} 毫秒` : "还没有跑"}</Read>{last && bet !== null && <Read name="高速弯入弯" was={`你算的 ${pct(bet / 100)}`}>{pct(cellsOf(carOf(last, "coupe"))[FAST_IN]! / 100)}</Read>}</Reads>
+      <Reads><Read name="原来一圈">{lapOf(carOf({}, "light"), AWAY).time.toFixed(2)} 秒</Read><Read name="这一套">{won ? `${won.all >= 0 ? "快" : "慢"} ${Math.abs(won.all).toFixed(0)} 毫秒` : "还没有跑"}</Read>{last && bet !== null && <Read name="高速弯入弯" was={`你算的 ${pct(bet / 100)}`}>{pct(cellsOf(carOf(last, "light"))[FAST_IN]! / 100)}</Read>}</Reads>
       {won && <Rows label={PHASE.map((p, i) => `${p}省 ${by[i]!.toFixed(0)} 毫秒`).join("，")} min={-most * 1.25} max={most * 1.25} sides={["慢了", "快了"]} rows={["刹车和入弯", "弯中", "出弯和直道"].map((name, i) => ({ id: name, name, from: 0, to: by[i]!, say: `${say(by[i]!)} 毫秒` }))} />}
     </>
   );
