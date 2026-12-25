@@ -1,9 +1,9 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
+import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, stanceOf, type Phase } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type Setup, type SetupKey, type TuningItem } from "../library/index.ts";
 import { benchOf, buildCar, measure, PARTS, settingOf, solve } from "./index.ts";
-import { stanceOf } from "../engine/stance.ts";
 import { MOTION_RATIO } from "./linkage.ts";
+import { LIMIT, magnify } from "./stance.ts";
 
 // 要扫几百套设定，电脑忙的时候默认的 5 秒不够
 setDefaultTimeout(60_000);
@@ -148,11 +148,14 @@ describe("平衡表", () => {
       expect(b[i].cells.entry.balance).toBeGreaterThan(a[i].cells.entry.balance); expect(b[i].cells.exit.balance).toBeLessThan(a[i].cells.exit.balance);
     });
   });
-  test("悬挂的最大侧倾和转向在装配测试检查过的范围里", () => {
-    // assembly.test.ts 用 10.6° 侧倾（画面放大 9 倍）和 10.4° 转向。连杆只看车轮相对车身动了多少，轮胎压扁的那份侧倾不经过它们
+  test("最大侧倾和转向在装配测试检查过的范围里", () => {
+    // assembly.test.ts 检查到 LIMIT.roll 的侧倾和 10.4° 的转向。连杆只看车轮相对车身动了多少，轮胎压扁的那份侧倾不经过它们。
+    // 画面画的是整车侧倾：默认设定放大后还在范围里；弹簧和防倾杆都最软时有 1.56°，放大后超出，会被 stance.ts 截住
+    const of = (s: Partial<Setup>) => CORNERS.flatMap((c) => drive(build(s), c).frames), by = magnify(DEFAULT_SETUP).roll;
     const deg = SETUPS.concat({ "arb.f": 1, "arb.r": 1, "spring.f": 160, "spring.r": 160 }).flatMap((s) =>
-      CORNERS.map((c) => drive(build(s), c).frames.map(({ steer, wheels: [a, b, c, d] }) => [Math.max(b.travel - a.travel, d.travel - c.travel) / car.body.track / DEG, Math.abs(steer) / DEG])).flat());
-    expect(Math.max(...deg.map((x) => x[0])) * 9).toBeLessThan(10.6);
+      of(s).map(({ steer, wheels: [a, b, c, d] }) => [Math.max(b.travel - a.travel, d.travel - c.travel) / car.body.track / DEG, Math.abs(steer) / DEG]));
+    expect(Math.max(...of({}).map((f) => f.roll)) * by).toBeLessThan(LIMIT.roll);
+    expect(Math.max(...deg.map((x) => x[0])) * by).toBeLessThan(LIMIT.roll / DEG);
     expect(Math.max(...deg.map((x) => x[1]))).toBeLessThan(10.4);
   });
 });

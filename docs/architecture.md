@@ -131,7 +131,7 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 
 **零件 `Part`**（`src/parts/types.ts`）：`model(轴, 设定)` 交给引擎，`bench(轴, 设定)` 返回这个设定下试验台要画的一切（标签、滑块、曲线、对比表），界面不认识具体零件。每个零件的设定和交给引擎的东西是什么类型，都列在 `PartTypes`。
 轮胎由外倾角和束角共用，但两项要看的不是同一件事，所以它的 `bench` 多带一张 `byItem.toe`：界面先取 `bench.byItem?.[调校项] ?? bench`，再把同一个调校项传给台架的 `item` 和 `follow` 的最后一个参数。
-**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。
+**零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。 台架上的小字写在 `labels`，是网页文字，跟着读数走的写成函数；不要把字画进三维画面，会又小又糊。
 **调校项 `TuningItem`**（`src/library/items/types.ts`）：名称、GT7 的叫法、滑块、预设、讲它时哪些零件发光（`glow`）、打开时停在哪一刻（`start`）、讲解文字。
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
@@ -139,6 +139,8 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 **`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。
 
 **界面状态 `useLab`**（`src/ui/lab.ts`）：设定、当前调校项、看哪个弯或哪种颠簸。**播放 `playback.ts`**：时钟在 React 之外，时间按改后的车走，原始的车取同一里程，所以两辆车永远在路上的同一处比。三维场景 `ui/scene/Stage.tsx` 和试验台 `ui/bench/BenchView.tsx` 都不收参数，从这两处读。
+
+**主画面**（`src/ui/scene/`）：引擎的姿态先经过 `assembly/stance.ts` 变成画出来的姿态。侧倾画成 6 倍，颠簸的起伏画成 2 倍，外倾角或车高很极端时自动少放大一点，倍数写在画面左下角。零件画到哪里都不超过 `stance.ts` 的 `LIMIT` 和 `droopLimit`，`assembly.test.ts` 查的就是这个范围。`Render.tsx` 先画零件，再让玻璃车身折射这张图，最后加光晕；手机和窄屏直接画，没有折射和光晕。画面只在有东西变化时才重画。播放太慢时 `Stage.tsx` 的 `Pace` 会降低清晰度，停下来就恢复。
 
 ## 新增一个零件和调校项
 

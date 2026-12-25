@@ -19,10 +19,12 @@ export const engine = (spec: EngineSpec): Part<"engine"> => ({
       tag: { title: `最大 ${(full / 1000).toFixed(0)} kW`, detail: `输出 ${setting.output}%　限制器 ${setting.restrictor}%` },
       load: { label: "转速", unit: "转/分", min: IDLE, max: redline, step: 100, start: 6000 },
       manual: (rpm) => rpm,
+      hint: { manual: "立着的圆板是放大的限制器，孔越小进的空气越少。箭头是扭矩，扭矩乘转速就是功率。", follow: "转速取自回放里的此刻，和回放同步。" },
+      note: (rpm) => (choked && rpm >= choked ? "空气过不来，功率被限住" : "空气够用"),
       curves: [{ law: power }],
       chart: {
         title: "每个转速下，油门踩到底有多少功率", caption: "转速（转/分），纵轴为功率（kW）",
-        x: { max: redline, tick: 1500, unit: "转/分", scale: 1 }, y: { max: 400, tick: 100, unit: "kW", scale: 1e-3 },
+        x: { max: redline, tick: 1500, unit: "转/分", scale: 1 }, y: { name: "功率", max: 400, tick: 100, unit: "kW", scale: 1e-3 },
       },
       // 低、高转速分开列：输出调整每个转速都减，限制器只减高转速
       facts: [

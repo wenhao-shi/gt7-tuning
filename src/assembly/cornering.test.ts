@@ -1,8 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { DEG, drive, downforce, G, PHASES, sampleAt, type Frame } from "../engine/index.ts";
-import { simulate } from "../engine/bump.ts";
-import { stanceOf } from "../engine/stance.ts";
-import { tyresOf } from "../engine/wheels.ts";
+import { DEG, drive, downforce, G, PHASES, sampleAt, simulate, stanceOf, tyresOf, type Frame } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type MeasureId, type Setup, type TuningItem } from "../library/index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 import { buildCar, measure, solve } from "./index.ts";

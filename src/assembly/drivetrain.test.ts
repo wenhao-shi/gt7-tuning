@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { downforce, G, sampleAt, straight, type CarModel } from "../engine/index.ts";
-import { straightDrag } from "../engine/wheels.ts";
+import { downforce, G, sampleAt, straight, straightDrag, type CarModel } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEMS, type Setup } from "../library/index.ts";
 import { buildCar, measure, settingOf, solve, type Solved } from "./index.ts";
 
