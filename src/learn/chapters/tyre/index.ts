@@ -21,4 +21,4 @@ export default chapter({
 });
 export { both, pull } from "./bristle.ts";
 export { wheels } from "./drive.ts";
-export { airDrag, dragArea, pushNeeded, sideLeft, slipFor, termFor, total } from "./model.ts";
+export { airDrag, dragArea, pushNeeded, sideLeft, slipFor, termFor, total, wider } from "./model.ts";

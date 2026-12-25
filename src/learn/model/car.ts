@@ -23,6 +23,11 @@ export interface Terms {
   share: (n: number) => number;
   /** 压着 N 牛的一个轮子，最多能出多少侧向力。side 是内侧还是外侧 */
   grip: (axle: "f" | "r", side: "in" | "out", N: number, n: number) => number;
+  /**
+   * 同一个轮子最多能往前推、往后刹多少，不写就等于 grip。
+   * 轮子朝弯内倒，往侧面多抓一点，往前却少抓一点；朝弯外倒，两样都少，侧面少得更多。两个数就不一样了。往前的那一半没有测量过，实验室用的是假设
+   */
+  along?: Terms["grip"];
 }
 
 /** 最简单的写法，一项一句话。share 是假设的 λ */

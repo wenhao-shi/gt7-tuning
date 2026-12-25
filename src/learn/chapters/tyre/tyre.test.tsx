@@ -3,13 +3,16 @@ import { G, tyresOf } from "../../../engine/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
 import { mark } from "../../kit/Experiment.tsx";
 import { radian } from "../../kit/format.ts";
-import { balance, limits } from "../../model/car.ts";
+import { balance, limits, type Terms } from "../../model/car.ts";
 import { at, CAUSES, carWith, engine, type At } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { RADIUS, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import { checkChapter, integral } from "../../testing.tsx";
 import arb, { EVERY } from "../arb/index.ts";
+import camber from "../camber/index.ts";
+import links from "../links/index.ts";
+import spring from "../spring/index.ts";
 import { both, pull } from "./bristle.ts";
 import { checks } from "./checks.ts";
 import { coastEdge, coasting, edge, spare, wheels } from "./drive.ts";
@@ -67,6 +70,17 @@ describe("轮胎：匀速要推多少", () => {
       for (const f of [40, 90]) for (const r of [60, 120]) near(at({ "ride.f": f, "ride.r": r }, REF, radius));
       for (const mass of [1200, 1640]) for (const cgHeight of [0.38, 0.5]) for (const frontWeight of [0.44, 0.54]) near(at({}, { ...REF, mass, cgHeight, frontWeight }, radius));
     }
+  });
+  test("轮子倒着时按椭圆扣：外倾的全部范围、三个弯都和引擎对得上，按圆就对不上；没有说往前能推多少，就是原来的圆", () => {
+    const parts = [arb.model!, spring.model!, links.model!, camber.model!], circle = { ...term, replace: (m: Terms, where: At) => term.replace({ ...m, along: undefined }, where) };
+    let round = 0;
+    for (const radius of [20, 55, 130]) for (const f of [0, 3, 6]) for (const r of [0, 2.5, 6]) {
+      const where = at({ "camber.f": f, "camber.r": r }, REF, radius), real = engine(where, ["squash", "lean", "links", "camber", "push"]).balance, off = (t: typeof term) => Math.abs(balance(limits(grow([...parts, t], where))) - real);
+      expect(off(term)).toBeLessThan(0.001); round = Math.max(round, off(circle));
+    }
+    expect(round).toBeGreaterThan(0.005);
+    const where = at(), plain = grow([arb.model!], where), same = term.replace(plain, where), told = term.replace({ ...plain, along: plain.grip }, where);
+    for (const N of [0, 500, 3000, 6000]) expect(told.grip!("r", "out", N, 1.2)).toBe(same.grip!("r", "out", N, 1.2));
   });
   test("不管哪个次序，推车都是最大的一项，也总是往转向过度走", () => {
     const n = CAUSES.length, all = 1 << n, B = Array.from({ length: all }, (_, set) => engine(at(), CAUSES.filter((_, i) => (set >> i) & 1)).balance), me = CAUSES.indexOf("push");

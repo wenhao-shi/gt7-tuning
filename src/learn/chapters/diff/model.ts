@@ -6,7 +6,7 @@ import { grow } from "../../model/grow.ts";
 import { REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
-import { airDrag, dragArea, pushNeeded, sideLeft, slipFor, total } from "../tyre/index.ts";
+import { airDrag, dragArea, pushNeeded, sideLeft, slipFor, total, wider } from "../tyre/index.ts";
 import { clutch, gap, STIFFER, welded } from "./axle.ts";
 
 /** 离合片最多能扛住左右差多少 N（在轮子处），P 是发动机一共推多少，往回拖是负的 */
@@ -32,18 +32,20 @@ export interface Rear {
   /** 两根轴各要出多少侧向力，各用掉几成 */
   F: Record<Axle, number>; use: Record<Axle, number>;
 }
+/** 压着 N 的一个后轮，朝一个方向最多能出多少力。circle 是往侧面，along 是往前；轮子立直时两样一样 */
+type Most = (N: number, side: "in" | "out", n: number) => number;
 /** 后轮斜多少、一共推多少、左右差多少，三样互相牵着，反复代入，直到不再变 */
-export function rearAxle(m: Terms, where: At, { hold = holdOf(where), stiffer = STIFFER, speedUp = 0, circle = (N: number, _side: "in" | "out", _n: number) => grip(TYRE, N) } = {}) {
+export function rearAxle(m: Terms, where: At, { hold = holdOf(where), stiffer = STIFFER, speedUp = 0, circle = (N) => grip(TYRE, N), along = circle }: { hold?: Hold; stiffer?: number; speedUp?: number; circle?: Most; along?: Most } = {}) {
   const { radius: R, car: { track: T } } = where, area = dragArea(where);
   return (n: number, ask: Ask = "now"): Rear => {
-    const N = loads(m, n), most = { in: circle(N.ri, "in", n), out: circle(N.ro, "out", n) }, front = m.grip("f", "in", N.fi, n) + m.grip("f", "out", N.fo, n), air = airDrag(area, n * G * R);
+    const N = loads(m, n), most = { in: circle(N.ri, "in", n), out: circle(N.ro, "out", n) }, ahead = { in: along(N.ri, "in", n), out: along(N.ro, "out", n) }, front = m.grip("f", "in", N.fi, n) + m.grip("f", "out", N.fo, n), air = airDrag(area, n * G * R);
     let P = air, Pd = 0, al = ask === "r" ? TYRE.full : 0.02, last!: Rear;
     for (let i = 0; i < 400; i++) {
       // [diff/yaw] 左右推得不一样，两根轴的侧向力就要重新分
       const F = { f: m.demand("f", n) + (Pd * T) / (2 * WHEELBASE), r: m.demand("r", n) - (Pd * T) / (2 * WHEELBASE) }, alf = ask === "f" ? TYRE.full : slipFor(F.f / front);
       const push = F.f * Math.sin(alf) + F.r * Math.sin(al) + air + speedUp, bent = slipUse(TYRE, al); // [tyre/push]
-      const weld = welded(push, most, gap(T, R, al, stiffer), bent), apart = clutch(weld, hold(push));
-      const room = { in: sideLeft(most.in, (push + apart) / 2), out: sideLeft(most.out, (push - apart) / 2) }, use = { f: F.f / front, r: F.r / (room.in + room.out) };
+      const weld = welded(push, ahead, gap(T, R, al, stiffer), bent), apart = clutch(weld, hold(push));
+      const room = { in: sideLeft(most.in, ((push + apart) / 2) * wider(most.in, ahead.in)), out: sideLeft(most.out, ((push - apart) / 2) * wider(most.out, ahead.out)) }, use = { f: F.f / front, r: F.r / (room.in + room.out) };
       const lean = ask === "r" ? TYRE.full : Math.min(Math.max(slipFor(use.r), 1e-4), ask === "f" ? CALM * TYRE.full : TYRE.full);
       last = { P: push, Pd: apart, weld, al, most, side: { in: room.in * bent, out: room.out * bent }, F, use };
       if (Math.abs(push - P) + Math.abs(apart - Pd) + 1e4 * Math.abs(lean - al) < 1e-4) break;
@@ -58,12 +60,14 @@ export const termFor = (stiffer = STIFFER, hold?: Hold): Term => ({
   covers: ["diff"], needs: ["push"], within: 0.001,
   replace: (before, where) => {
     // 前一章按左右各推一半扣过一次。先还回去，才知道两个圆本来多大
-    const need = pushNeeded(before, where), half = remember((n) => total(need(n)) / 2), circle = (N: number, side: "in" | "out", n: number) => { const left = before.grip("r", side, N, n); return left > 0 ? Math.hypot(left, half(n)) : Math.min(half(n), grip(where.car.tyre, N)); };
+    const need = pushNeeded(before, where), half = remember((n) => total(need(n)) / 2), circle = (N: number, side: "in" | "out", n: number) => { const left = before.grip("r", side, N, n), a = before.along?.("r", side, N, n); return left > 0 ? (a ? left / Math.sqrt(1 - (half(n) / a) ** 2) : Math.hypot(left, half(n))) : Math.min(half(n), grip(where.car.tyre, N)); };
+    // 轮子倒着时扣的是椭圆，还的时候也按椭圆还，见 Terms 的 along
+    const along = before.along && ((N: number, side: "in" | "out", n: number) => before.along!("r", side, N, n));
     // 内侧轮轻到连那一半都推不出时，前一章扣成了零，还不回去，只好按 [whole/grip] 重算
-    const solve = rearAxle(before, where, { hold, stiffer, circle }), f = remember((n) => solve(n, "f")), r = remember((n) => solve(n, "r"));
+    const solve = rearAxle(before, where, { hold, stiffer, circle, along }), f = remember((n) => solve(n, "f")), r = remember((n) => solve(n, "r"));
     return {
       demand: (axle, n) => (axle === "f" ? f(n) : r(n)).F[axle],
-      grip: (axle, side, N, n) => { if (axle === "f") return before.grip(axle, side, N, n); const { P, Pd } = r(n); return sideLeft(circle(N, side, n), (side === "in" ? P + Pd : P - Pd) / 2); },
+      grip: (axle, side, N, n) => { if (axle === "f") return before.grip(axle, side, N, n); const { P, Pd } = r(n), most = circle(N, side, n); return sideLeft(most, ((side === "in" ? P + Pd : P - Pd) / 2) * wider(most, along?.(N, side, n))); },
     };
   },
 });
