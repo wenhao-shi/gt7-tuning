@@ -16,10 +16,11 @@ export const antiRollBar = (spec: Record<Axle, ArbSpec>): Part<"arb"> => ({
       tag: { title: `D${step}　${nmm(k)} N/mm` },
       load: { label: "两端反向位移", unit: "mm", min: -15, max: 15, step: 0.5, start: 10 },
       manual: (mm) => mm / 1000,
+      hint: { manual: "两根杆的两端移动同样的距离，看谁更费力。", follow: "两根杆各按自己那辆车的左右车轮高低差受力，和回放同步。" },
       curves: [{ law: (x) => k * x }],
       chart: {
         title: "线越陡，零件越硬", caption: "杆端位移（mm），纵轴为杆端受力（kN）",
-        x: { max: 20, tick: 5, unit: "mm", scale: 1e3 }, y: { max: 5, tick: 1, unit: "kN", scale: 1e-3 },
+        x: { max: 20, tick: 5, unit: "mm", scale: 1e3 }, y: { name: "杆端受力", max: 5, tick: 1, unit: "kN", scale: 1e-3 },
       },
       facts: [
         { name: "刀片角度", value: `${((bladeAngle(s, step) * 180) / Math.PI).toFixed(0)}°` },

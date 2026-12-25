@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { Axle } from "../../engine/index.ts";
 import { ForceArrow } from "../kit/force.tsx";
 import { bolt, box, merge, once, rod } from "../kit/geometry.ts";
-import { M } from "../kit/materials.ts";
+import { glow as neon, M } from "../kit/materials.ts";
 import type { PartView, RigProps } from "../view.ts";
 import type { ArbSpec } from "./law.ts";
 import { barShape } from "./shape.ts";
@@ -13,17 +13,19 @@ import { barShape } from "./shape.ts";
  * 防倾杆本体：扭力管、夹头、刀片。原点在杆轴中点。
  * angles 每帧返回左右两端的总转角；整车和单件试验台用的是同一个组件。
  */
-export function Bar({ spec, step, color, angles, ghost = false }: {
-  spec: ArbSpec; step: number; color: string; angles: () => [number, number]; ghost?: boolean;
+export function Bar({ spec, step, color, angles, ghost = false, glow = false }: {
+  spec: ArbSpec; step: number; color: string; angles: () => [number, number]; ghost?: boolean; /** 正在讲它 */ glow?: boolean;
 }) {
   const bar = barShape(spec);
   const tube = useMemo(() => bar.buildTube(color), [bar, color]);
   const blades = useMemo(() => [bar.buildBlade(step), bar.buildBlade(step)], [bar, step]);
   const mat = useMemo(() => {
+    // 管身的颜色在顶点上：白线要保持白色，所以管身只给一点底光
+    if (glow) return { tube: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: color, emissiveIntensity: 0.45, envMapIntensity: 0.8 }), blade: neon(color) };
     // 哑光漆：高光太强会和白线混淆
     const base = { roughness: 0.72, metalness: 0, envMapIntensity: 0.55, transparent: ghost, opacity: ghost ? 0.5 : 1 };
     return { tube: new THREE.MeshStandardMaterial({ ...base, vertexColors: true }), blade: new THREE.MeshStandardMaterial({ ...base, color }) };
-  }, [color, ghost]);
+  }, [color, ghost, glow]);
   useEffect(() => () => tube.g.dispose(), [tube]);
   useEffect(() => () => blades.forEach((b) => b.g.dispose()), [blades]);
   useEffect(() => () => { mat.tube.dispose(); mat.blade.dispose(); }, [mat]);
@@ -88,7 +90,7 @@ export function arbView(spec: Record<Axle, ArbSpec>): PartView<"arb"> {
       <>
         <mesh geometry={base()} material={m.painted} castShadow receiveShadow />
         <group position={[0, RIG_Y, 0]}>
-          <Bar spec={s} step={setting} color={color} angles={() => { const a = angle(); return [-a, a]; }} />
+          <Bar glow spec={s} step={setting} color={color} angles={() => { const a = angle(); return [-a, a]; }} />
         </group>
         {[0, 1].map((i) => <ForceArrow key={i} color={color} tip={tip(i)} length={() => ((i ? 1 : -1) * read().force) / 9000} />)}
       </>

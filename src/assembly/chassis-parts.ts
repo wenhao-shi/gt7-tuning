@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {
-  ball, bellows, bolt, box, engineShape, forged, lathe, merge, once, rod, type P3,
-  type MaterialId,
+  ball, bellows, bolt, both, box, CRANK_Y, damperShape, diffShape, engineShape, forged, gearboxShape, lathe, merge, once, pin, rod, sleeve,
+  type MaterialId, type P3,
 } from "../parts/shape.ts";
 import type { Axle } from "../engine/index.ts";
 import type { GlowId } from "../library/index.ts";
@@ -22,16 +22,9 @@ export interface Part {
 }
 export interface CornerPart extends Part { frame: FrameId }
 
-const both = <T,>(f: (s: 1 | -1) => T[]): T[] => [...f(1), ...f(-1)];
-/** 沿 z 的销轴：杆身贯穿，两头是螺栓头和螺母 */
-const pin = (x: number, y: number, z: number, half: number, r: number): Geo[] => [
-  rod([x, y, z - half], [x, y, z + half], r, r, 16),
-  bolt([x, y, z + half], [0, 0, 1], r * 1.5), bolt([x, y, z - half], [0, 0, -1], r * 1.5),
-];
-/** 沿 z 的套管（空心），给衬套留出位置 */
-const sleeve = (x: number, y: number, z: number, half: number, r0: number, r1: number): Geo =>
-  lathe([[-half, r0], [-half, r1 - 0.002], [-half + 0.002, r1], [half - 0.002, r1], [half, r1 - 0.002], [half, r0], [-half, r0]], 32)
-    .rotateX(Math.PI / 2).translate(x, y, z);
+/* 减振器、差速器和变速箱的外形在各自的零件文件夹里，试验台用的是同一份。支座高度由悬挂几何决定，从这里传进去 */
+export const DAMPER_SEATS = { perch: PERCH, topSeat: TOP_SEAT };
+const damper = damperShape(DAMPER_SEATS);
 
 /* ---------- 叉臂 ---------- */
 const EYE = { lower: { r: 0.024, half: 0.021, pin: 0.0075 }, upper: { r: 0.018, half: 0.016, pin: 0.006 } };
@@ -90,60 +83,6 @@ const upperBall = once(() => merge([ball([0, 0, 0], 0.012), rod([0, 0, 0], [0, -
 const lowerBoot = once(() => bellows([0, 0.0125, 0], [0, 0.03, 0], 0.0228, 0.0105, 3));
 const upperBoot = once(() => bellows([0, -0.012, 0], [0, -0.03, 0], 0.0185, 0.0095, 3));
 
-/* ---------- 减振器 ---------- */
-const damperGeo = (axle: Axle) => {
-  const perch = PERCH[axle], top = axle === "f" ? perch + 0.1 : perch + 0.15;
-  const base = axle === "f" ? 0.026 : 0.158;
-  const body = once(() => {
-    const t0 = axle === "f" ? 0.09 : base + 0.034;
-    const thread: [number, number][] = [[t0, 0.0245]];
-    for (let y = t0 + 0.002; y < top - 0.014; y += 0.005) thread.push([y, 0.0272], [y + 0.0025, 0.0248]);
-    thread.push([top - 0.013, 0.0272], [top - 0.005, 0.0272], [top - 0.001, 0.022], [top, 0.0084]);
-    return merge([
-      ...(axle === "f"
-        ? [sleeve(0, 0, 0, 0.0195, 0.0125, 0.02), lathe([[0.0165, 0.01], [0.026, 0.021], [0.036, 0.0235], [0.09, 0.0245]], 40)]
-        : [lathe([[base, 0.0001], [base, 0.021], [base + 0.003, 0.0245], [t0, 0.0245]], 40)]),
-      lathe(thread, 40, 0.3),
-    ]);
-  });
-  const collars = once(() => {
-    const ring = (y: number, r: number, h: number) => merge([
-      lathe([[y, 0.0255], [y, r - 0.002], [y + 0.002, r], [y + h - 0.002, r], [y + h, r - 0.002], [y + h, 0.0255]], 48),
-      ...Array.from({ length: 8 }, (_, i) =>
-        box([0, y + h / 2, r], [0.011, h * 0.98, 0.006], 0.0015).rotateY((i / 8) * Math.PI * 2)),
-    ]);
-    return merge([ring(perch - 0.029, 0.034, 0.011), ring(perch - 0.017, 0.037, 0.012),
-      lathe([[perch - 0.0055, 0.0255], [perch - 0.0055, 0.052], [perch, 0.0535], [perch, 0.0292], [perch + 0.01, 0.0286], [perch + 0.01, 0.0255]], 48)]);
-  });
-  return { body, collars };
-};
-const damper = { f: damperGeo("f"), r: damperGeo("r") };
-/** 后减振器的叉形下端：上面抱住筒身，两条腿跨过半轴，夹在下摆臂单耳两侧 */
-const damperFork = once(() => {
-  const legs = both((s): Geo[] => {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.012, 0.012).lineTo(-0.014, 0.15).lineTo(0.014, 0.15).lineTo(0.012, 0.012);
-    shape.absarc(0, 0, 0.017, 0.75, Math.PI - 0.75, true).closePath();
-    return [new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, curveSegments: 20 })
-      .translate(0, 0, s * 0.0315 - 0.003)];
-  });
-  return merge([
-    ...legs,
-    box([0, 0.152, 0], [0.036, 0.016, 0.076], 0.005),
-    lathe([[0.15, 0.0238], [0.15, 0.029], [0.154, 0.031], [0.182, 0.031], [0.186, 0.029], [0.186, 0.0238]], 40),
-    // 抱箍的开口凸耳
-    ...both((s) => [box([-0.036, 0.168, s * 0.0065], [0.02, 0.026, 0.006], 0.002)]),
-  ]);
-});
-const damperPin = { f: once(() => merge([...pin(0, 0, 0, 0.0275, 0.006)])), r: once(() => merge([...pin(0, 0, 0, 0.036, 0.006), ...pin(-0.039, 0.168, 0, 0.0095, 0.0032)])) };
-const damperBush = once(() => rod([0, 0, -0.0205], [0, 0, 0.0205], 0.0128, 0.0128, 28));
-const damperRod = { f: once(() => rod([0, -0.405, 0], [0, 0.022, 0], 0.0085, 0.0085, 24)), r: once(() => rod([0, -0.335, 0], [0, 0.022, 0], 0.0085, 0.0085, 24)) };
-const springSeat = once(() => merge([
-  lathe([[-TOP_SEAT - 0.01, 0.0286], [-TOP_SEAT, 0.0292], [-TOP_SEAT, 0.0535], [-TOP_SEAT + 0.006, 0.0535], [-0.03, 0.03], [-0.024, 0.026], [-0.024, 0.0083]], 48),
-]));
-const bumpStop = once(() => lathe([[-0.1, 0.0083], [-0.099, 0.0155], [-0.096, 0.0175], [-0.09, 0.0155], [-0.08, 0.021], [-0.072, 0.017], [-0.06, 0.023], [-0.03, 0.024], [-0.026, 0.0083]], 32));
-const topNut = once(() => bolt([0, 0.012, 0], [0, 1, 0], 0.0095));
-
 /* ---------- 转向节和轮毂 ---------- */
 /** 以下零件按轮距 1.52 m 的位置写成，整体外移到 GT3 的宽度 */
 const KNUCKLE = 0.06, TX = TIE.outer[0] - KNUCKLE;
@@ -200,16 +139,16 @@ export const cornerParts = (axle: Axle): CornerPart[] => [
   { name: "下球头防尘套", frame: "lower", geo: lowerBoot, mat: "rubber" },
   { name: "上球头", frame: "upper", geo: upperBall, mat: "zinc" },
   { name: "上球头防尘套", frame: "upper", geo: upperBoot, mat: "rubber" },
-  { name: "减振器筒", frame: "damper", geo: damper[axle].body, mat: "painted", part: "damper" },
-  { name: "弹簧下座", frame: "damper", geo: damper[axle].collars, mat: "forged" },
-  { name: "减振器下销", frame: "damper", geo: damperPin[axle], mat: "zinc" },
+  { name: "减振器筒", frame: "damper", geo: damper.body[axle], mat: "painted", part: "damper" },
+  { name: "弹簧下座", frame: "damper", geo: damper.collars[axle], mat: "forged" },
+  { name: "减振器下销", frame: "damper", geo: damper.pin[axle], mat: "zinc" },
   ...(axle === "f"
-    ? [{ name: "减振器衬套", frame: "damper", geo: damperBush, mat: "rubber" } as const]
-    : [{ name: "减振器叉", frame: "damper", geo: damperFork, mat: "forged", part: "damper" } as const]),
-  { name: "减振器活塞杆", frame: "damperTop", geo: damperRod[axle], mat: "steel", part: "damper" },
-  { name: "缓冲块", frame: "damperTop", geo: bumpStop, mat: "rubber", part: "damper" },
-  { name: "弹簧上座", frame: "damperTop", geo: springSeat, mat: "cast" },
-  { name: "活塞杆螺母", frame: "damperTop", geo: topNut, mat: "zinc" },
+    ? [{ name: "减振器衬套", frame: "damper", geo: damper.bush, mat: "rubber" } as const]
+    : [{ name: "减振器叉", frame: "damper", geo: damper.fork, mat: "forged", part: "damper" } as const]),
+  { name: "减振器活塞杆", frame: "damperTop", geo: damper.rod[axle], mat: "steel", part: "damper" },
+  { name: "缓冲块", frame: "damperTop", geo: damper.stop, mat: "rubber", part: "damper" },
+  { name: "弹簧上座", frame: "damperTop", geo: damper.seat, mat: "cast" },
+  { name: "活塞杆螺母", frame: "damperTop", geo: damper.nut, mat: "zinc" },
   { name: "转向节", frame: "knuckle", geo: upright, mat: "cast" },
   { name: "轮毂轴承", frame: "knuckle", geo: bearing, mat: "steel" },
   { name: "拉杆内球头", frame: "tie", geo: tieInner, mat: "zinc" },
@@ -231,7 +170,6 @@ export { hubAxle };
 
 /* ---------- 车身一侧 ---------- */
 const RAIL = { x: 0.225, y: 0.165, w: 0.046, h: 0.044 };
-const RAIL_TOP = RAIL.y + RAIL.h / 2;
 
 /** 副车架：纵梁、横梁、叉臂支座、减振器塔、防倾杆座 */
 const subframe = (axle: Axle) => once(() => {
@@ -306,40 +244,9 @@ const rackBolts = once(() => merge([
   }),
 ]));
 
-/** 差速器：主减速器壳、散热后盖、两侧输出法兰 */
-const diff = once(() => merge([
-  ball([0, 0, 0], 0.1).applyMatrix4(new THREE.Matrix4().makeScale(0.94, 0.9, 1)).translate(0, 0.33, 0.004),
-  rod([-0.14, 0.33, 0], [0.14, 0.33, 0], 0.05, 0.05, 40),
-  rod([0, 0.33, -0.065], [0, 0.33, -0.18], 0.066, 0.036, 36),
-  rod([0, 0.33, 0.07], [0, 0.33, 0.1], 0.086, 0.083, 40),
-  ...Array.from({ length: 7 }, (_, i) => box([0, 0.33 + (i - 3) * 0.019, 0.108], [i % 6 ? 0.13 : 0.1, 0.0045, 0.03], 0.002)),
-  ...both((s) => [rod([s * 0.138, 0.33, 0], [s * 0.1625, 0.33, 0], 0.044, 0.044, 36), box([s * 0.07, 0.236, -0.05], [0.034, 0.075, 0.04], 0.008)]),
-  // 后吊耳落在后横梁上
-  box([0, 0.232, 0.16], [0.05, 0.03, 0.13], 0.008), box([0, 0.206, 0.214], [0.05, 0.05, 0.036], 0.006),
-]));
-const diffRubber = once(() => merge([
-  ...both((s) => [rod([s * 0.07, RAIL_TOP - 0.004, -0.05], [s * 0.07, 0.2, -0.05], 0.021, 0.021, 28)]),
-]));
-const diffBolts = once(() => merge([
-  ...Array.from({ length: 10 }, (_, i) => {
-    const a = ((i + 0.5) / 10) * Math.PI * 2;
-    return bolt([Math.cos(a) * 0.076, 0.33 + Math.sin(a) * 0.076, 0.0995], [0, 0, 1], 0.005);
-  }),
-]));
-
 /* 动力总成：发动机在前轴之后，变速箱、传动轴一直连到差速器 */
-const CRANK_Y = 0.335;
 /** 发动机缸体正中的位置，在前轴之后 */
 const ENGINE_Z = -0.53;
-const gearbox = once(() => merge([
-  rod([0, CRANK_Y, -0.31], [0, CRANK_Y, -0.285], 0.148, 0.148, 48),
-  rod([0, CRANK_Y, -0.286], [0, CRANK_Y, -0.13], 0.143, 0.092, 48),
-  rod([0, CRANK_Y, -0.135], [0, CRANK_Y, 0.2], 0.092, 0.084, 8),
-  ...Array.from({ length: 5 }, (_, i) => rod([0, CRANK_Y, -0.1 + i * 0.065], [0, CRANK_Y, -0.088 + i * 0.065], 0.1, 0.1, 8)),
-  rod([0, CRANK_Y, 0.195], [0, CRANK_Y, 0.36], 0.07, 0.042, 32),
-  rod([0, CRANK_Y, 0.35], [0, CRANK_Y, 0.385], 0.034, 0.034, 32),
-  box([0, 0.252, 0.13], [0.07, 0.04, 0.05], 0.008),
-]));
 /** 传动轴：两端十字轴万向节 */
 const REAR_FLANGE = AXLE_Z.r - 0.18;
 const propshaft = once(() => {
@@ -364,7 +271,6 @@ const rails = once(() => {
     box([0, 0.19, 0.13], [0.48, 0.022, 0.06], 0.006), box([0, RAIL.y, 0.72], [0.44, 0.03, 0.05], 0.008),
   ]);
 });
-const gearboxRubber = once(() => rod([0, 0.198, 0.13], [0, 0.235, 0.13], 0.024, 0.024, 28));
 const engineRubber = once(() => merge([
   ...both((s) => [rod([s * 0.225, 0.18, -0.53], [s * 0.225, 0.232, -0.53], 0.0185, 0.0185, 28)]),
 ]));
@@ -378,13 +284,13 @@ export const bodyParts: (Part & { z: number })[] = [
   ]),
   { name: "转向机", z: AXLE_Z.f, geo: rack, mat: "cast" },
   { name: "转向机螺栓", z: AXLE_Z.f, geo: rackBolts, mat: "zinc" },
-  { name: "差速器", z: AXLE_Z.r, geo: diff, mat: "cast", part: "diff" },
-  { name: "差速器胶垫", z: AXLE_Z.r, geo: diffRubber, mat: "rubber" },
-  { name: "差速器螺栓", z: AXLE_Z.r, geo: diffBolts, mat: "zinc" },
+  { name: "差速器", z: AXLE_Z.r, geo: diffShape.case, mat: "cast", part: "diff" },
+  { name: "差速器胶垫", z: AXLE_Z.r, geo: diffShape.rubber, mat: "rubber" },
+  { name: "差速器螺栓", z: AXLE_Z.r, geo: diffShape.bolts, mat: "zinc" },
   { name: "纵梁", z: 0, geo: rails, mat: "painted" },
   { name: "传动轴", z: 0, geo: propshaft, mat: "steel" },
-  { name: "变速箱", z: 0, geo: gearbox, mat: "cast", part: "gearbox" },
-  { name: "变速箱胶垫", z: 0, geo: gearboxRubber, mat: "rubber" },
+  { name: "变速箱", z: 0, geo: gearboxShape.case, mat: "cast", part: "gearbox" },
+  { name: "变速箱胶垫", z: 0, geo: gearboxShape.rubber, mat: "rubber" },
   { name: "发动机胶垫", z: 0, geo: engineRubber, mat: "rubber" },
   { name: "发动机", z: ENGINE_Z, geo: engineShape.block, mat: "cast", part: "engine" },
   { name: "气门室盖", z: ENGINE_Z, geo: engineShape.cover, mat: "painted", part: "engine" },
