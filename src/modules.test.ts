@@ -12,10 +12,12 @@ const ALLOWED: Record<string, Record<string, "any" | "type">> = {
   library: { engine: "type", parts: "type" },
   assembly: { engine: "any", parts: "any", library: "any" },
   ui: { engine: "any", parts: "any", library: "any", assembly: "any" },
+  // 原理和零件的正文。和 ui 互相不认识，只用网址来往
+  learn: { engine: "any", parts: "any", library: "any", assembly: "any" },
 };
 const ENTRY = /^(index|shape|view)\.ts$/;
 /** 计算部分不得引入画面依赖 */
-const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part|best)\.ts|assembly\/(index|assemble|geometry|ballast|solve|measure)\.ts)/;
+const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|part|best)\.ts|assembly\/(index|assemble|geometry|ballast|solve|measure)\.ts|learn\/(sim\/|(gap|car|numbers|symbols|equations|checks|reader)\.ts))/;
 
 /** 一个文件引用了谁。单双引号、只引入不取名、import() 都算，注释里的不算 */
 function importsOf(src: string): { path: string; type: boolean }[] {
