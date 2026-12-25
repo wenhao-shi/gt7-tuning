@@ -7,5 +7,7 @@ export { solve } from "./solve.ts";
 export type { Solved } from "./solve.ts";
 export { actual, channel, follow, measure, place } from "./measure.ts";
 export { AXLE_Z, HALF } from "./linkage.ts";
+export { LOWER, solveCorner, UPPER } from "./linkage.ts";
+export { camberGainAt } from "./geometry.ts";
 export { floorEdge, magnify, stance, WHEELS } from "./stance.ts";
 export type { Magnify, Stance } from "./stance.ts";
