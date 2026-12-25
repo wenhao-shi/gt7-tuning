@@ -8,6 +8,7 @@ export { antiRollBar } from "./arb/part.ts";
 export { arbPair, arbRate, arbState, bladeAngle } from "./arb/law.ts";
 export type { ArbSpec } from "./arb/law.ts";
 export { coilSpring } from "./spring/part.ts";
+export { springState, wireOf } from "./spring/law.ts";
 export type { SpringSpec } from "./spring/law.ts";
 export { damper } from "./damper/part.ts";
 export { bumpStop } from "./damper/law.ts";
