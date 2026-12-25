@@ -9,7 +9,7 @@ import { axleGrip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
 import { bestGap, nearness } from "./floor.ts";
 import { around, foilLines, OVER, UNDER } from "./flow.ts";
-import { FAST, full, pressed, relative, SLOW, simple, STOCK, top, WEIGHT, type Wings } from "./model.ts";
+import { ceiling, FAST, full, pressed, relative, SLOW, simple, STOCK, top, WEIGHT, type Wings } from "./model.ts";
 
 const { dragCost, best, fade } = GT3.wing.value, all = REF.mass * G, Z = pressed(STOCK, 200), A = (Z.f + Z.r) / (0.5 * AIR_DENSITY * (200 / 3.6) ** 2), Ar = Z.r / (0.5 * AIR_DENSITY * (200 / 3.6) ** 2);
 const step = once(() => ladder(at())), air = () => { const { steps } = step(), i = steps.findIndex((s) => s.id === "air"); return { by: steps[i]!.by, before: steps[i - 1]!.limit, after: steps[i]!.limit }; };
@@ -29,7 +29,7 @@ export const numbers = {
   mach250: () => "250 km/h", mach: () => share(0.5 * (250 / 3.6 / 340) ** 2), under: () => share(beside(UNDER, Math.max) - 1), over: () => share(1 - beside(OVER, Math.min)),
   gap: () => num(bestGap() * 1000, 0, "mm"), gapLow: () => num(bestGap({ exit: 0.08, long: 1, rub: 0.003 }) * 100, 0), gapHigh: () => num(bestGap({ exit: 0.15, long: 3, rub: 0.006 }) * 100, 0, "cm"),
   bestF: () => num(best.f * 1000, 0, "mm"), bestR: () => num(best.r * 1000, 0, "mm"), halfF: () => num(1000 / Math.sqrt(fade.f), 0, "mm"), stand: () => share(nearness(0.06, 0.09)),
-  A: () => num(A, 1, "m²"), Ad: () => num(GT3.wing.value.dragArea, 2, "m²"), Zf: () => num(Z.f, 0, "N"), Zr: () => num(Z.r, 0, "N"), part: () => share((Z.f + Z.r) / all), grip: () => share(flat(Z.f, Z.r) / flat(0, 0) - 1), ceiling: () => num(Math.sqrt(all / (0.5 * AIR_DENSITY * A)) * 3.6, 0, "km/h"), top: () => fastest(STOCK),
+  A: () => num(A, 1, "m²"), Ad: () => num(GT3.wing.value.dragArea, 2, "m²"), Zf: () => num(Z.f, 0, "N"), Zr: () => num(Z.r, 0, "N"), part: () => share((Z.f + Z.r) / all), grip: () => share(flat(Z.f, Z.r) / flat(0, 0) - 1), ceiling: () => num(ceiling(), 0, "km/h"), top: () => fastest(STOCK),
   ratio: () => num(relative(STOCK), 2),
   endless: () => num((2 * all) / (AIR_DENSITY * A * G * TYRE.mu0), 0, "m"), limSlow: () => lim(STOCK, SLOW), limMid: () => lim(STOCK), limFast: () => lim(STOCK, FAST), bareSlow: () => lim(STOCK, SLOW, ["down"]), bareMid: () => lim(STOCK, RADIUS, ["down"]), bareFast: () => lim(STOCK, FAST, ["down"]),
   frontPart: () => share(Z.f / (Z.f + Z.r)), frontWeight: () => share(REF.frontWeight), even: () => `${EVEN.f}%`, smallBy: () => pts(simple(STOCK).balance - simple(STOCK, RADIUS, false).balance), realBy: () => pts(engine(at(), ["air"]).balance - engine(at(), []).balance), ladderBy: () => pts(air().by), 

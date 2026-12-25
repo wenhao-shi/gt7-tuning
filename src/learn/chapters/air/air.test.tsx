@@ -14,12 +14,12 @@ import arb from "../arb/index.ts";
 import { checks } from "./checks.ts";
 import { bestGap, downAreas, FLOOR, narrowing, nearness } from "./floor.ts";
 import { ACTS, around, DROOP, floorLines, foilLines, LIP, OVER, placed, section, strokes, tiltOf, UNDER, viewOf, WING_AT } from "./flow.ts";
-import { FAST, full, GOAL, left, perG, pressed, RANGE, relative, simple, SLOW, STOCK, term, top, WEIGHT, withWings, type Wings } from "./model.ts";
+import { ceiling, FAST, full, GOAL, left, perG, pressed, RANGE, relative, simple, SLOW, STOCK, term, top, WEIGHT, withWings, type Wings } from "./model.ts";
 
 checkChapter("air", {
   said: {
     mass: "1.35", more: "1.23", mach250: "250 km/h", mach: "2%", under: "41%", over: "31%", gap: "39 mm", gapLow: "2", gapHigh: "6 cm", bestF: "37 mm", bestR: "68 mm",
-    halfF: "115 mm", stand: "95%", A: "3.4 m²", Ad: "1.15 m²", Zf: "2734 N", Zr: "3620 N", part: "45%", grip: "36%", ceiling: "298 km/h", top: "274 km/h", ratio: "1.22",
+    halfF: "115 mm", stand: "95%", A: "3.4 m²", Ad: "1.15 m²", Zf: "2734 N", Zr: "3620 N", part: "45%", grip: "36%", ceiling: "301 km/h", top: "274 km/h", ratio: "1.22",
     endless: "466 m", limSlow: "1.35", limMid: "1.46", limFast: "1.60", bareSlow: "1.33", bareMid: "1.33", bareFast: "1.29", frontPart: "43%", frontWeight: "48%",
     even: "122%", smallBy: "+3.5", realBy: "+3.5", ladderBy: "+2.6", evenFast: "+0.5", stockFast: "+5.0", spread: "2.8 m²",
     dragR: "0.336", dragN: "1442 N", downMid: "+2.6", dragMid: "−2.7", dragFast: "−6.5", BSlow: "+2.8%", BFast: "−6.8%", evenB: "−11.6%", 
@@ -78,6 +78,10 @@ describe("下压力：车底", () => {
   });
   test("车速加倍，比四倍多一点；底板跑快了会更接近最好的高度", () => {
     const Z = (v: number) => { const x = pressed(STOCK, v); return x.f + x.r; }; expect(Z(200) / Z(100)).toBeGreaterThan(4); expect(Z(200) / Z(100)).toBeLessThan(4.3); expect(nearness(0.0476, 0.0646)).toBeGreaterThan(nearness(0.06, 0.09));
+  });
+  test("空气压得和车一样重：按那时的车高算；路翻过来，轮子上一点压力也不剩，前轴还先离开；车到不了那么快", () => {
+    const Z = pressed(STOCK, ceiling()), all = WEIGHT.f + WEIGHT.r; expect(Z.f + Z.r).toBeCloseTo(all, 0); expect(Z.f).toBeLessThan(WEIGHT.f - 100); expect(top(STOCK)).toBeLessThan(ceiling() - 20);
+    const slow = pressed(STOCK, 200); expect(ceiling() - 200 * Math.sqrt(all / (slow.f + slow.r))).toBeGreaterThan(2);
   });
 });
 
