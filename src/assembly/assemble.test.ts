@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { assess, balanceTable, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, TRACKS, type Setup, type SetupKey } from "../library/index.ts";
+import { CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS, type Setup, type SetupKey } from "../library/index.ts";
 import { buildCar, PARTS } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 
@@ -17,8 +17,8 @@ test("默认设定落在资料给出的 GT3 范围里", () => {
   // 前轴侧倾刚度占比应比前轴重量占比（48%）高 5 个百分点左右
   expect(frontRollShare).toBeGreaterThan(0.5); expect(frontRollShare).toBeLessThan(0.57);
 });
-test("每个收录的弯都过得完：时间和里程一直增加，没有轮胎超出摩擦圆", () => {
-  for (const c of [...CORNERS, ...TRACKS.flatMap((t) => t.corners)]) {
+test("每个代表弯都过得完：时间和里程一直增加，没有轮胎超出摩擦圆", () => {
+  for (const c of CORNERS) {
     const { frames } = drive(car, c, 1);
     for (let i = 1; i < frames.length; i++) {
       expect(frames[i].t).toBeGreaterThan(frames[i - 1].t); expect(frames[i].s).toBeGreaterThan(frames[i - 1].s);

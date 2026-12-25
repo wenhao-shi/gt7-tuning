@@ -1,5 +1,26 @@
-import type { Assessment, Axle } from "../engine/index.ts";
-import { ITEM_IDS, ITEMS, type Control, type ItemId, type Setup } from "../library/index.ts";
+import type { Assessment, Axle, BalanceCell } from "../engine/index.ts";
+import { ITEM_IDS, ITEMS, REASON, VERDICT, type Control, type ItemId, type Setup } from "../library/index.ts";
+
+/** 平衡换成百分点，留一位小数。先取整再相减，表里的三个数才对得上 */
+export const points = (balance: number) => Math.round(balance * 1000) / 10;
+export const signed = (balance: number) => {
+  const p = points(balance);
+  return `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)}%`;
+};
+/** 改后比原始往哪边移了多少个百分点 */
+export function shiftOf(a: number, b: number): { toward: "understeer" | "oversteer" | "none"; by: number } {
+  const d = Math.round((points(b) - points(a)) * 10) / 10;
+  return { toward: d > 0 ? "understeer" : d < 0 ? "oversteer" : "none", by: Math.abs(d) };
+}
+/**
+ * 总表一格的说法。侧滑就是一般的推头、甩尾，不另说；抱死要说明是哪根轴。
+ * 后轮空转不是车尾甩出去，所以不写甩尾
+ */
+export function cellWords({ verdict, reason }: Pick<BalanceCell, "verdict" | "reason">, full = true): string {
+  if (verdict === "neutral" || reason === "slide") return VERDICT[verdict];
+  const how = `${verdict === "understeer" ? "前" : "后"}轮${REASON[reason]}`;
+  return reason === "spin" || !full ? how : `${VERDICT[verdict]}，${how}`;
+}
 
 /** 对比用的固定横向加速度 g */
 export const REF_G = 1.2;

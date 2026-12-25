@@ -11,7 +11,7 @@ import { Key, Timeline } from "./Timeline.tsx";
 import { TrackPane } from "./TrackPane.tsx";
 
 const VIEWS: { id: View; name: string }[] = [
-  { id: "part", name: "零件" }, { id: "motion", name: "动态" }, { id: "track", name: "赛道" },
+  { id: "part", name: "零件" }, { id: "motion", name: "动态" }, { id: "track", name: "转向特性总表" },
 ];
 /** 已经做好的调校项，按名称查 */
 const READY = Object.fromEntries(ITEM_IDS.map((i) => [ITEMS[i].name, i]));
@@ -69,7 +69,7 @@ function StageControls({ view }: { view: View }) {
       <span className="ml-auto rounded bg-ink/80 px-2 py-1.5 text-xs">
         {view === "motion" ? `两车走同一条路线，车速平方都是各自极限的 ${PACE * 100}%`
           : onBench ? (bench.follow ? text.bench.follow : text.bench.manual)
-          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷，轮胎变黄表示接近极限"}
+          : focus === "corner" ? "只显示改后的设定，可拖动旋转、滚轮缩放" : focus !== "car" ? text.stage : "箭头长度表示车轮载荷"}
       </span>
       {(!onBench || magnified) && <Chip on={exaggerate || onBench} disabled={onBench} onClick={() => set({ exaggerate: !exaggerate })}>
         {onBench ? `变形放大 ×${BENCH_SCALE}` : exaggerate ? `侧倾放大 ×${ROLL_SCALE}` : "侧倾真实比例"}
