@@ -148,7 +148,7 @@ const CLAIMS: Claim[] = [
   text("power", "cost", "每条直道都更慢", () => ({ "加速": times({ "power.output": 90 }, "accel") > 1.03, "最高车速": m({ "power.output": 90 }, "topSpeed") < m({}, "topSpeed") })),
   text("power", "turn", "先调差速器", () => ({ "差速器对出弯的作用更大": all(IDS.map((c) => shift({ "diff.accel": 5 }, c, "exit") - shift({ "power.output": 70 }, c, "exit")), (x) => x > 1) })),
   preset("power", "功率减到 70%", "加速和最高车速都变低，弯中不变", (b) => ({ "加速": times(b, "accel") > 1.1, "最高车速": m(b, "topSpeed") < m({}, "topSpeed") - 10, "弯中": all(shifts(b, "mid"), same) })),
-  preset("power", "两项都减", "叠在一起", (b) => ({ "比只减一项慢": m(b, "accel") > m({ "power.output": 80 }, "accel") * 1.05 && m(b, "accel") > m({ "power.restrictor": 80 }, "accel") * 1.05 })),
+  preset("power", "限制器 70%", "低速弯出弯不变，直道变慢", (b) => ({ "低速弯出弯": same(shift(b, "slow", "exit")), "加速": times(b, "accel") > 1.1, "最高车速": m(b, "topSpeed") < m({}, "topSpeed") - 10 })),
 
   // 配重
   text("ballast", "change", "车在弯里和直道都变慢", () => { const b = { "ballast.mass": 100 }; return { "弯": all(LIMITS.map((l) => times(b, l)), (x) => x < 0.99), "直道": times(b, "accel") > 1.03 }; }),

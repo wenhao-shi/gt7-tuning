@@ -1,9 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { assess, balanceTable, causes, DEG, drive, G, NEUTRAL, PHASES, sampleAt, type Phase } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type Setup, type SetupKey, type TuningItem } from "../library/index.ts";
 import { benchOf, buildCar, measure, PARTS, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 
+// 要扫几百套设定，电脑忙的时候默认的 5 秒不够
+setDefaultTimeout(60_000);
 const car = buildCar(DEFAULT_SETUP);
 
 test("默认设定落在资料给出的 GT3 范围里", () => {

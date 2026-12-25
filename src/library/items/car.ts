@@ -77,7 +77,7 @@ export const gears: TuningItem = {
     { name: "短齿比", b: { "gear.top": 230 }, lesson: "加速更快，但很早就到最高转速" },
     { name: "长齿比", b: { "gear.top": 340 }, lesson: "加速变慢，最高挡用不满" },
   ],
-  start: { corner: "medium", phase: "exit" }, measures: ["topSpeed", "accel"], chart: "rpm",
+  start: { corner: "medium", phase: "exit" }, measures: ["topSpeed", "accel.50", "accel.100", "accel.150"], chart: "rpm",
   text: {
     change: "最高速度调低，每个挡都变短：加速更快，但更早到顶。单独调一个挡，只改变用到那个挡的那段车速。",
     why: "齿比越大，发动机转得越快，推车轮的力也越大。但转速有上限，到了就得换挡。",
@@ -93,9 +93,9 @@ export const power: TuningItem = {
   controls: [{ ...share, key: "power.output", name: "输出调整" }, { ...share, key: "power.restrictor", name: "动力限制器" }],
   presets: [
     { name: "功率减到 70%", b: { "power.output": 70 }, lesson: "加速和最高车速都变低，弯中不变" },
-    { name: "两项都减", b: { "power.output": 80, "power.restrictor": 80 }, lesson: "两项的效果叠在一起，加速慢得更多" },
+    { name: "限制器 70%", b: { "power.restrictor": 70 }, lesson: "只压低高转速的功率：低速弯出弯不变，直道变慢" },
   ],
-  start: { corner: "slow", phase: "exit" }, measures: ["power", "topSpeed", "accel"],
+  start: { corner: "slow", phase: "exit" }, measures: ["power", "topSpeed", "accel.50", "accel"],
   text: {
     change: "减小发动机的功率。加速变慢，最高车速变低，弯中的抓地和平衡不变。",
     why: "车速越高，空气阻力越大。功率刚好全用来抵消阻力时，车就不再加速。",
