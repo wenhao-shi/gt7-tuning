@@ -90,12 +90,15 @@ export const GT3: CarSheet = {
     r: sourced<ArbSpec>({ od: 0.03, wall: 0.003, length: 1.19, mount: 0.35, arm: 0.21, width: 0.03, thick: 0.009, steps: 7 }, arbOrigin),
   },
   spring: sourced<SpringSpec>({ id: 0.06, active: 8, turns: 10 }, { id: "assumed", active: "assumed", turns: "assumed" }),
-  // 分界速度和高低速之比见 docs/tyre-aero-damper.md：40 mm/s（25–90），高速斜率约为低速的一半
+  // 分界速度和高低速之比见 docs/tyre-aero-damper.md 的“减振器”：40 mm/s（各资料 25–90），过了分界，斜率约为之前的一半。没有 GT3 的实测曲线
   damper: sourced<DamperSpec>({ knee: 0.04, fast: 0.5 }, { knee: "assumed", fast: "assumed" }),
+  // 间隙和刚度都在减振器处量，没有查到 GT3 的数字。这样取的效果：默认设定过弯碰不到，压上 50 mm 路肩时前轮轻轻碰一下（约 450 N）；
+  // 碰到以后比只有弹簧时硬一倍多。真的缓冲块越压越硬，这里当作直线
   bumpStop: { f: sourced<StopSpec>({ gap: 0.025, rate: 400e3 }, { gap: "assumed", rate: "assumed" }), r: sourced<StopSpec>({ gap: 0.035, rate: 400e3 }, { gap: "assumed", rate: "assumed" }) },
   tyre: sourced<TyreSpec>(
     { mu0: 1.5, fz0: (1440 * 9.81) / 4, sensitivity: 0.14, slipPeak: (8 * Math.PI) / 180, slipRatio: 0.1,
-      // 倍耐力 GT3 轮胎 2.0 bar 时 315–360 N/mm，见 docs/tyre-aero-damper.md。阻尼没有数据，影响很小，先不计
+      // 倍耐力 GT3 轮胎 2.0 bar 时 315–360 N/mm，见 docs/tyre-aero-damper.md。阻尼没有 GT3 的数据，而且车速越高越小，先不计。
+      // 按 IndyCar 论文的 2000 N·s/m 算，压路肩和粗糙路面的结果变化不超过一成半，锯齿路肩的离地时间会多一半
       verticalRate: 340e3, verticalDamping: 0 },
     { mu0: "assumed", fz0: "assumed", sensitivity: "assumed", slipPeak: "assumed", slipRatio: "assumed", verticalRate: "inferred:pirelli-igtc-2018", verticalDamping: "assumed" },
   ),
