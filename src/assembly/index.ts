@@ -6,4 +6,6 @@ export { benchOf, buildCar, PARTS, settingOf } from "./assemble.ts";
 export { solve } from "./solve.ts";
 export type { Solved } from "./solve.ts";
 export { channel, follow, measure, place } from "./measure.ts";
-export { AXLE_Z, ROLL_AXIS_Y } from "./linkage.ts";
+export { AXLE_Z, HALF, ROLL_AXIS_Y } from "./linkage.ts";
+export { magnify, stance, WHEELS } from "./stance.ts";
+export type { Magnify, Stance } from "./stance.ts";

@@ -19,8 +19,6 @@ export const VIEWS: { [K in PartId]: PartView<K> } = {
   engine: engineView(GT3.engine.value),
   ballast: ballastView(GT3.ballast.value),
 };
-export { AntiRollBar } from "./anti-roll-bar.tsx";
-export { LoadArrows } from "./arrows.tsx";
-export { Shell } from "./shell.tsx";
-export { Chassis, Sprung } from "./suspension.tsx";
-export { CORNERS, Wheel } from "./wheel.tsx";
+export { Car, type CarPose } from "./car.tsx";
+export { GLASS_LAYER, glassInput } from "./glass.ts";
+export { AERO_AT, floorLine } from "./body-shape.ts";
