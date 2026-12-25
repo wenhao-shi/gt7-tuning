@@ -55,6 +55,8 @@ function answer(car: CarModel, radius: number): Answer {
   const { balance, limit } = assess(car, 1, radius), { load: [fi, fo, ri, ro] } = stanceOf(car)(limit * G * radius, 0, limit * G);
   return { balance, limit, share: (fo - fi) / (fo - fi + ro - ri), inner: fi };
 }
+/** 只打开 on 里几件事的整车，给要看四个轮子的测试用 */
+export const carWith = (where: At, on: readonly CauseId[]): CarModel => CAUSES.filter((c) => !on.includes(c)).reduce((c, id) => ALL[id].off(c), carOf(where));
 const known = new Map<string, Answer>();
 /** 完整计算，但是只打开 on 里的几件事。全部打开就是实验室弯中那一格 */
 export function engine(where: At, on: readonly CauseId[] = CAUSES): Answer {

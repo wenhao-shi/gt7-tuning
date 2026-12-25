@@ -8,6 +8,8 @@ export interface RigProps<K extends PartId> {
   axle: Axle;
   setting: Setting<K>;
   color: string;
+  /** 受力箭头的颜色，不给就和零件一样。同一个力压着两套台架时用中性色 */
+  force?: string;
   /** 每帧调用，返回此刻的变形和受力 */
   read: () => Reading;
   /** 正在讲哪个调校项。只有几项共用的零件（轮胎）需要，和 Bench.byItem 一致 */

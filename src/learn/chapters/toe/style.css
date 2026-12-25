@@ -1,0 +1,9 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="toe"] {
+  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
+  .aim { stroke: var(--read); }
+  .grey { fill: #596172; }
+  .now { fill: var(--b); }
+  /* 窄屏上从减号前面断行，宽屏上看不出断开过 */
+  [data-eq$="gain"] { column-gap: 0.3em; }
+}

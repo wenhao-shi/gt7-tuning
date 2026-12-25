@@ -1,0 +1,10 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="diff"] {
+  .ring { stroke: #8791a5; stroke-width: 1.5; }
+  .cross { stroke: #1b1f28; }
+  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
+  .road { stroke: #596172; stroke-width: 1.5; }
+  .gear { stroke: #8791a5; stroke-width: 1.5; fill: #ffffff08; }
+  .hub { fill: #a9b1c1; }
+  .lines p + p { margin-top: 16px; }
+}

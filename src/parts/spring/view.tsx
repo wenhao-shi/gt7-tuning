@@ -24,7 +24,7 @@ const springPlate = once(() => merge([
 const SEAT = 0.032;
 
 export function springView(spec: SpringSpec): PartView<"spring"> {
-  function Rig({ setting, color, read }: RigProps<"spring">) {
+  function Rig({ setting, color, force = color, read }: RigProps<"spring">) {
     const spring = useMemo(() => buildSpring(spec, setting * 1000), [setting]);
     useEffect(() => () => spring.g.dispose(), [spring]);
     const mat = useMemo(() => glow(color), [color]);
@@ -47,7 +47,7 @@ export function springView(spec: SpringSpec): PartView<"spring"> {
           <torusGeometry args={[0.078, 0.0012, 8, 64]} /><meshBasicMaterial color={C.steel} />
         </mesh>
         {[0.075, -0.075].map((x) => (
-          <ForceArrow key={x} color={color} length={() => -read().force / 80000} tip={() => at.set(x, SEAT + length() + 0.02, 0)} />
+          <ForceArrow key={x} color={force} length={() => -read().force / 80000} tip={() => at.set(x, SEAT + length() + 0.02, 0)} />
         ))}
       </>
     );

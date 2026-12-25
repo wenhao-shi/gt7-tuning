@@ -53,7 +53,7 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
     test("正文里没有手写的数字", () => {
       const used = new Set<string>(), bad = new Set<string>();
       for (const s of [first, last, opened]) {
-        let text = strip(s, "svg", "pre", "span class=\"m\"", "span class=\"part\"", "span class=\"no\"", "data", "button", "output", "dl", "nav", "p class=\"key\"", "table class=\"cars\"").replace(/<[^>]*>/g, "\u0001");
+        let text = strip(s, "svg", "pre", "span class=\"m\"", "span class=\"part\"", "span class=\"no\"", "data", "button", "output", "dl", "nav", "p class=\"key\"", "table class=\"cars\"").replace(/<[^>]*>/g, "\u0001").replaceAll("\u00a0", " ");
         for (const g of [...given].sort((x, y) => y.length - x.length)) { if (text.includes(g)) used.add(g); text = text.replaceAll(g, ""); }
         // 图注和标题里的编号；选项原样抄回来的那句
         text = text.replace(/图 \d+\.\d+/g, "").replace(/(你猜的是“[^”]*”，实际是|答案是)“[^”]*”/g, "");

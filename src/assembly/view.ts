@@ -21,3 +21,8 @@ export const VIEWS: { [K in PartId]: PartView<K> } = {
 };
 export { Car, type CarPose } from "./car.tsx";
 export { GLASS_LAYER, glassInput } from "./glass.ts";
+/* 学习部分画“前唇和尾翼装在哪里”时用 */
+export { AERO_AT, cabin, hull } from "./body-shape.ts";
+/** 一个车轮周围的悬挂零件，和它们每一刻的位置。讲摆臂的那一章直接用车上的这一份 */
+export { bodyParts, cornerParts } from "./chassis-parts.ts";
+export { newFrames, solveFrames, springLength } from "./linkage.ts";
