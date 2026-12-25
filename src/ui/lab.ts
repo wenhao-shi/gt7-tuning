@@ -2,6 +2,8 @@ import { create } from "zustand";
 import type { Axle, Phase } from "../engine/index.ts";
 import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, type ItemId, type Setup, type SetupKey } from "../library/index.ts";
 import { solve, type Solved } from "../assembly/index.ts";
+import { line } from "./background.ts";
+import { revive } from "./job.ts";
 
 /*
  * 新界面的全部状态。三维画面、图表、表格和试验台都只从这里读，互相不认识。
@@ -9,7 +11,7 @@ import { solve, type Solved } from "../assembly/index.ts";
  */
 export type Mode = "corner" | "bump";
 export interface Lab {
-  /** 滑块的位置。以后把计算移出主线程，它会比 now 早一点 */
+  /** 滑块的位置。看颠簸时在后台计算，它会比 now 早一点 */
   setup: Setup;
   /** 原始。永远是默认设定 */
   base: Solved;
@@ -45,8 +47,19 @@ const startOf = (item: ItemId): Pick<Lab, "mode" | "phase"> & Partial<Pick<Lab, 
   return "bump" in start ? { mode: "bump", phase: undefined, bump: BUMPS.findIndex((b) => b.id === start.bump) }
     : { mode: "corner", phase: start.phase, corner: CORNERS.findIndex((c) => c.id === start.corner) };
 };
+/** 把后台算好的一段颠簸放进结果里，其余照旧用到才算 */
+const withRun = (x: Solved, index: number, run: ReturnType<Solved["bump"]>): Solved =>
+  Object.create(x, { bump: { value: (i: number) => (i === index ? run : x.bump(i)) } });
+
 export const useLab = create<Lab>((set, get) => {
-  const base = solve(DEFAULT_SETUP), put = (setup: Setup) => set({ setup, now: solve(setup) });
+  const base = solve(DEFAULT_SETUP), runs = line("run");
+  const put = (setup: Setup) => {
+    const { mode, bump } = get();
+    // 过弯够快，当场算完；颠簸慢得多，滑块先动，结果随后到
+    if (mode === "corner") { runs.drop(); return set({ setup, now: solve(setup) }); }
+    set({ setup });
+    runs.ask({ setup, bump }, (run) => set({ now: withRun(solve(setup), bump, revive(run)) }));
+  };
   const visit = (p: Partial<Lab>) => set({ ...p, visit: get().visit + 1 });
   return {
     visit: 0, setup: DEFAULT_SETUP, base, now: base, item: "spring", mode: "corner", corner: 1, bump: 0, phase: "mid", hideBody: false,

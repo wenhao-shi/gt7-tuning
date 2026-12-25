@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from "bun:test";
 import { buildPath, DEG } from "../engine/index.ts";
 import { BUMPS, CORNERS, DEFAULT_SETUP, ITEM_IDS, ITEMS } from "../library/index.ts";
+import { compute, revive, type Jobs } from "./job.ts";
+import { solve } from "../assembly/index.ts";
 import { useLab } from "./lab.ts";
 import { advance, clock, duration, onFrame, play, seek, shown } from "./playback.ts";
 
@@ -48,4 +50,17 @@ test("开始播放就不再停在格子上；暂停也会通知一次，按钮�
   play(true); expect(lab().phase).toBeUndefined(); expect(clock.playing).toBe(true); advance(0);
   const stop = onFrame(() => { n++; });
   play(false); advance(0); expect(n).toBe(1); expect(clock.playing).toBe(false); stop();
+});
+test("后台算好传回来的一段颠簸，和当场算的查到同样的状态", () => {
+  const setup = { ...DEFAULT_SETUP, "bump.f": 80 }, there = compute({ kind: "run", setup, bump: 0 }) as Jobs["run"]["out"];
+  const back = revive(structuredClone(there)), direct = solve(setup).bump(0), end = direct.frames.at(-1)!;
+  for (const k of [0, 0.123, 0.5, 0.77, 1]) {
+    expect(back.find("t", k * end.t)).toEqual(direct.find("t", k * end.t));
+    expect(back.find("s", k * end.s)).toEqual(direct.find("s", k * end.s));
+  }
+});
+test("看颠簸时改设定，表和回放一起换成新的", () => {
+  lab().showBump(0); lab().change({ "spring.f": 200 });
+  expect(lab().now.setup["spring.f"]).toBe(200); expect(lab().now.table[1].cells.mid.balance).not.toBe(lab().base.table[1].cells.mid.balance);
+  expect(lab().now.bump(0).jolt).toBe(solve(lab().setup).bump(0).jolt);
 });

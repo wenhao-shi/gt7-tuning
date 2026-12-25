@@ -41,9 +41,11 @@ export function advance(dt: number) {
   for (const f of listeners) f();
 }
 
-/** 停到平衡表选中的那一刻；颠簸从头开始 */
+/** 系统设了“减少动态效果”，就只在用户自己按播放时才动 */
+const still = () => typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** 停到平衡表选中的那一刻；颠簸从头开始，自己播放 */
 function goto(lab: Lab) {
-  clock.playing = false;
+  clock.playing = lab.mode === "bump" && !still();
   seek(lab.phase ? sampleAt(lab.now.run(lab.corner), buildPath(CORNERS[lab.corner]).read[lab.phase]).t : 0);
 }
 useLab.subscribe((lab, old) => {
