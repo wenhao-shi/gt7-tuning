@@ -8,4 +8,5 @@ export { default as ballast } from "./chapters/ballast/index.ts";
 export { default as damper } from "./chapters/damper/index.ts";
 export { default as brake } from "./chapters/brake/index.ts";
 export { default as power } from "./chapters/power/index.ts";
+export { default as gearbox } from "./chapters/gearbox/index.ts";
 export { default as again } from "./chapters/again/index.ts";

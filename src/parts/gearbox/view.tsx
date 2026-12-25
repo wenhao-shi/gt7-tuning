@@ -50,7 +50,7 @@ const spokes = once(() => merge([rod([-0.055, 0, 0], [0.056, 0, 0], 0.018), ...A
 const mark = once(() => box([0, 0, 0], [0.0035, 0.026, 0.002], 0.0006));
 
 export function gearboxView(spec: GearboxSpec): PartView<"gearbox"> {
-  function Rig({ setting, other, color, read }: RigProps<"gearbox">) {
+  function Rig({ setting, other, color, force = color, read }: RigProps<"gearbox">) {
     const m = M(), mat = useMemo(() => glow(color), [color]), key = setting.ratios.join();
     useEffect(() => () => mat.dispose(), [mat]);
     const law = useMemo(() => gearing(spec, setting), [setting]);
@@ -90,7 +90,7 @@ export function gearboxView(spec: GearboxSpec): PartView<"gearbox"> {
           <mesh ref={bigIn} geometry={pairs[0].a} material={m.mark} position={[0, IN, 0]} /><mesh ref={bigOut} geometry={pairs[0].b} material={mat} position={[0, OUT, 0]} />
         </group>
         {/* 推力：后轮把车往前推，箭头朝车头 */}
-        <group position={[0.12, 0.05, WHEEL_Z]} rotation={[-Math.PI / 2, 0, 0]}><ForceArrow color={color} length={len} tip={() => tip.set(0, len() + 0.045, 0)} /></group>
+        <group position={[0.12, 0.05, WHEEL_Z]} rotation={[-Math.PI / 2, 0, 0]}><ForceArrow color={force} length={len} tip={() => tip.set(0, len() + 0.045, 0)} /></group>
       </>
     );
   }
