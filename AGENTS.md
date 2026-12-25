@@ -41,7 +41,7 @@ bun run dev          # http://127.0.0.1:5177，换端口：PORT=5178 bun run dev
 - 五个模块，依赖方向和跨模块入口由 `src/modules.test.ts` 强制
 - 引擎内单位一律 SI；界面单位的换算由零件自己做
 - 每个数值都要有出处，没有就标 `assumed`，并且在界面和文档里说明是假设
-- 动画的数字直接写进 DOM，播放时钟在 React 之外（`src/ui/store.ts` 的 `clock`）；每帧 `setState` 会拖垮帧率
+- 动画的数字直接写进 DOM，播放时钟在 React 之外（`src/ui/playback.ts` 的 `clock`）；每帧 `setState` 会拖垮帧率
 
 ## 该读哪份文档
 
