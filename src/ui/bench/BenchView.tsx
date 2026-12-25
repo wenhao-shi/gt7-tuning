@@ -2,7 +2,7 @@ import "./bench.css";
 import { useEffect, useRef } from "react";
 import { VIEWS } from "../../assembly/view.ts";
 import type { Axle } from "../../engine/index.ts";
-import type { Bench, PartId } from "../../parts/index.ts";
+import type { Bench, ChartAxis, PartId } from "../../parts/index.ts";
 import { useLab } from "../lab.ts";
 import { Chart, Steps } from "./Chart.tsx";
 import { Rigs } from "./Rigs.tsx";
