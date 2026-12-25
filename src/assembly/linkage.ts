@@ -67,6 +67,8 @@ export interface Corner {
   camber: number;
   lower: number;
   upper: number;
+  /** 上叉臂此刻多长 m */
+  arm: number;
 }
 
 /** 车轮外倾为 g 时，两个外球头在哪里 */
@@ -82,12 +84,16 @@ function outer(g: number, li: readonly [number, number]) {
 /** 车身侧倾 phi、升高 heave 时，叉臂、车轮的平面位置。upper 是上叉臂的长度，调外倾角改的就是它 */
 export function solveCorner(phi: number, heave = 0, upper = UPPER_LEN): Corner {
   const li = rollPoint(...LOWER.inner, phi, heave), ui = rollPoint(...UPPER.inner, phi, heave);
-  const camber = root((g) => { const p = outer(g, li); return Math.hypot(p.ux - ui[0], p.uy - ui[1]) - upper; });
-  const p = outer(camber, li);
+  return cornerAt(root((g) => { const p = outer(g, li); return Math.hypot(p.ux - ui[0], p.uy - ui[1]) - upper; }), phi, heave);
+}
+/** 车轮已经知道倒多少时，叉臂在哪里。上叉臂要多长就多长 */
+function cornerAt(camber: number, phi: number, heave: number): Corner {
+  const li = rollPoint(...LOWER.inner, phi, heave), ui = rollPoint(...UPPER.inner, phi, heave), p = outer(camber, li);
   return {
     ball: [p.x, p.y], camber,
     lower: Math.atan2(p.y - li[1], p.x - li[0]),
     upper: Math.atan2(p.uy - ui[1], p.ux - ui[0]),
+    arm: Math.hypot(p.ux - ui[0], p.uy - ui[1]),
   };
 }
 
@@ -151,20 +157,33 @@ export function align(camber: number, toe: number, height = 0): Alignment {
 }
 
 /**
- * 求出一个车轮周围全部坐标系。steer 为绕主销的转角。
+ * 车轮的朝向由算出来的结果直接给定，不由杆长推出来。lean 是顶部朝车身中线倒多少 rad，相对路面；pitch 是整车点头多少 rad。
+ * 画面把侧倾放大了几倍，杆长不变的话车轮会跟着多倒几倍，看上去正好倒向另一边，所以改由上叉臂和后束角拉杆伸缩来凑
+ */
+export interface Held { lean: number; pitch: number }
+const X = new THREE.Vector3(1, 0, 0);
+/** 车轮绕主销转了 steer、整车点头 pitch 以后，要相对路面倒 lean，绕 z 轴该转多少 */
+function tiltFor({ lean, pitch }: Held, steer: number) {
+  // 车轮轴线先绕主销转，再绕 z 轴转 g，最后跟着整车点头。它朝上抬多少，就是车轮倒多少
+  const a = X.clone().applyAxisAngle(KING, steer);
+  return Math.asin((Math.sin(lean) + a.z * Math.sin(pitch)) / Math.cos(pitch) / Math.hypot(a.x, a.y)) - Math.atan2(a.y, a.x);
+}
+
+/**
+ * 求出一个车轮周围全部坐标系。steer 为绕主销的转角，后轴只在给了 held 时才用它。
  * heave 是车身比参考车高多少 m，从这个车轮的接地点量起：车轮往上收就是负的。
  * 车身点头不在这里：叉臂的销轴固定在车身上，所以车轮和悬挂整个跟着车身点头，由父级一起转
  */
-export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames, heave = 0, fit: Alignment = STOCK): Frames {
-  const c = solveCorner(phi, heave, fit.upper);
+export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames, heave = 0, fit: Alignment = STOCK, held?: Held): Frames {
+  const c = held ? cornerAt(tiltFor(held, steer), phi, heave) : solveCorner(phi, heave, fit.upper);
   const flat = (m: THREE.Matrix4, x: number, y: number, a: number) =>
     m.makeRotationZ(a).setPosition(x, y, 0);
   out.body.makeRotationZ(-phi).setPosition(0, ROLL_AXIS_Y + heave, 0).multiply(tmp.makeTranslation(0, -ROLL_AXIS_Y, 0));
   flat(out.lower, ...c.ball, c.lower);
   const up = rollPoint(...UPPER.inner, phi, heave);
   // 上叉臂的长度可调，画面上沿杆长方向略微伸缩
-  flat(out.upper, up[0] + fit.upper * Math.cos(c.upper), up[1] + fit.upper * Math.sin(c.upper), c.upper)
-    .multiply(tmp.makeScale(fit.upper / UPPER_LEN, 1, 1));
+  flat(out.upper, up[0] + c.arm * Math.cos(c.upper), up[1] + c.arm * Math.sin(c.upper), c.upper)
+    .multiply(tmp.makeScale(c.arm / UPPER_LEN, 1, 1));
 
   const place = (a: number) => placeKnuckle(out.knuckle, c.ball, c.camber, a);
   // 拉杆长度固定时，内球头相对静止位置要横移多少
@@ -174,7 +193,7 @@ export function solveFrames(axle: Axle, phi: number, steer: number, out: Frames,
     return q.x - Math.sqrt(fit.tie ** 2 - (q.y - TIE.inner[1]) ** 2 - (q.z - TIE.inner[2]) ** 2) - TIE.inner[0];
   };
   // 前轴：齿条带着内球头横移。后轴：内球头固定，车轮自己转出一点束角
-  if (axle === "r") steer = root((a) => { place(a); return slide(); });
+  if (axle === "r" && !held) steer = root((a) => { place(a); return slide(); });
   place(steer);
   const d = axle === "f" ? slide() : 0;
 

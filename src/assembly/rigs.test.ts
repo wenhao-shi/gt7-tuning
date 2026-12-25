@@ -92,3 +92,9 @@ test("轮胎零件的半径和悬挂几何用的相同", () => {
   g.computeBoundingBox();
   expect(g.boundingBox!.max.y).toBeCloseTo(WHEEL_R, 4);
 });
+
+test("动力限制器：转速很高时发动机自己的功率已经掉到上限以下，就不再说空气过不来", () => {
+  const now = benchOf("engine", { ...DEFAULT_SETUP, "power.restrictor": 90 }, "r"), free = benchOf("engine", DEFAULT_SETUP, "r"), power = (b: typeof now, n: number) => b.curves[0].law(n);
+  expect(power(now, 6500)).toBeLessThan(power(free, 6500) * 0.95); expect(now.note!(6500)).toContain("被限住");
+  expect(power(now, 7800)).toBe(power(free, 7800)); expect(now.note!(7800)).toBe("空气够用");
+});

@@ -41,12 +41,15 @@ export type Setting<K extends PartId> = PartTypes[K]["setting"];
 
 /**
  * 试验台的一个读数。x 是主曲线的自变量，force 是主曲线在这里的值，单位都和 Bench 的曲线一致。
- * 只有空力在跟随回放时例外：刹车、加速、侧倾也会改变车身高度，force 取那一刻真实的下压力，可以不在曲线上
+ * 有两个零件在跟随回放时例外，force 取那一刻真实的值，可以不在曲线上：
+ * 空力的车身高度还跟着刹车、加速和侧倾变；差速器的曲线是左右最多能差多少，真正差多少由两个车轮决定，内侧轮多为正
  */
 export interface Reading {
   x: number; force: number;
   /** x 是速度的零件（减振器）：此刻离中间位置多远 m，压缩为正。只用来摆画面，受力和它无关 */
   place?: number;
+  /** force 是回放里这一刻真实的值，不是从主曲线读的 */
+  actual?: boolean;
 }
 /** 图表的一根轴。scale 把 SI 换成显示单位，min 默认 0 */
 export interface ChartAxis { /** 这个量叫什么，写在读数前面。x 只在单看数字会弄错时才写 */ name?: string; min?: number; max: number; tick: number; unit: string; scale: number }
@@ -65,6 +68,8 @@ export interface Bench {
   hint?: { manual: string; follow?: string };
   /** 跟着读数走的一句补充，例如现在是几挡 */
   note?(x: number): string;
+  /** 读数是回放里真实的值时（Reading.actual），这个数改叫什么、改补充哪一句。主曲线是上限的零件才需要 */
+  actual?: { name: string; note(x: number, force: number): string };
   /**
    * 图上的曲线，自变量和值都用 SI（发动机的自变量是 rpm）。第一条是主曲线，圆点和读数都读它。
    * 弹簧、防倾杆、减振器画的就是交给引擎的 Law，必须过原点、单调不减；功率、推力这类曲线不必

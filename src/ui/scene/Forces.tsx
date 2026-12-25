@@ -1,10 +1,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { downforce } from "../../engine/index.ts";
 import { AXLE_Z, HALF, WHEELS } from "../../assembly/index.ts";
 import { useLab } from "../lab.ts";
-import { live, NEAR } from "./live.ts";
+import { live, NEAR, pressing } from "./live.ts";
 import { flat, INK, paint } from "./paint.ts";
 
 /** 地面上 1 m 代表多少 N：椭圆和力的箭头用同一把尺子，箭头碰到椭圆就是到了极限 */
@@ -119,7 +118,7 @@ function Downforce() {
     return [-0.6, 0, 0.6].map((at) => ({ axle, which, at, x }));
   })), []);
   useFrame(() => {
-    const { base, now } = useLab.getState(), force = [downforce(base.car, live.now.a.speed), downforce(now.car, live.now.b.speed)];
+    const { base, now } = useLab.getState(), force = [pressing(base.car, live.now.a), pressing(now.car, live.now.b)];
     list.forEach(({ axle, which, x, at }, i) => {
       if (at === 0) x.set(Math.max(0.02, force[which][axle] / N_PER_M_DOWN), 0.016, true);
       const o = group.current!.children[i];

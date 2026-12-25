@@ -11,6 +11,8 @@ interface Props extends ComponentPropsWithoutRef<"section"> {
 const BENDS = typeof navigator !== "undefined" && /Chrom(e|ium)\//.test(navigator.userAgent);
 /** 位移图按一半的分辨率画，看不出差别 */
 const SCALE = 0.5;
+/** 大小停住多久才重画位移图 ms。画一张要十几毫秒，拖动滑块时标题一换行，面板就变高变矮；这段时间先把旧的那张拉伸着用 */
+const REST = 150;
 
 /** 位移图：红、绿两个通道是每个像素往哪边借画面，128 是不动。越靠近边缘借得越远，像玻璃的圆边 */
 function rim(w: number, h: number, radius: number, bend: number): string {
@@ -41,17 +43,20 @@ export function Glass({ as: Tag = "section", radius = 26, bend = 24, className =
   const [map, setMap] = useState<{ w: number; h: number; url: string }>();
   useLayoutEffect(() => {
     if (!BENDS) return;
-    let w = 0, h = 0;
+    let w = 0, h = 0, url: string | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    const draw = () => { url = rim(w, h, radius, bend); setMap({ w, h, url }); };
     const make = () => {
       const { offsetWidth, offsetHeight } = el.current!;
       if (!offsetWidth || !offsetHeight || (offsetWidth === w && offsetHeight === h)) return;
       w = offsetWidth; h = offsetHeight;
-      setMap({ w, h, url: rim(w, h, radius, bend) });
+      if (!url) return draw();
+      setMap({ w, h, url });
+      clearTimeout(timer); timer = setTimeout(draw, REST);
     };
     make();
     const watch = new ResizeObserver(make);
     watch.observe(el.current!);
-    return () => watch.disconnect();
+    return () => { watch.disconnect(); clearTimeout(timer); };
   }, [radius, bend]);
   return (
     <Tag {...rest} ref={el as React.RefObject<HTMLDivElement>} className={`glass ${className}`}

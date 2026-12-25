@@ -56,6 +56,8 @@ type SourceId = keyof typeof SOURCES;
  * inferred:出处：原文没有这个数，是用原文的数字推断出来的，推断过程写在数值旁和 docs 里
  */
 type Origin = SourceId | `inferred:${SourceId}` | "assumed";
+/** 每个数值各写一个出处；前后轴成对、来处又不同的数，两个分开写 */
+type Origins<T> = { [K in keyof T]: Origin | (T[K] extends { f: number; r: number } ? { f: Origin; r: Origin } : never) };
 /** 一组数值和它们的出处。漏标任何一个都无法通过类型检查 */
-export interface Sourced<T> { value: T; origin: Record<keyof T, Origin> }
-export const sourced = <T extends object>(value: T, origin: Record<keyof T, Origin>): Sourced<T> => ({ value, origin });
+export interface Sourced<T> { value: T; origin: Origins<T> }
+export const sourced = <T extends object>(value: T, origin: Origins<T>): Sourced<T> => ({ value, origin });

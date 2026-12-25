@@ -55,7 +55,7 @@ const CLAIMS: Claim[] = [
   text("ride", "change", "想让高速弯也变快，车尾要降得更多", () => ({ "车头降 10、车尾降 20": times({ "ride.f": 50, "ride.r": 70 }, "limit.fast") > 1.003 })),
   text("ride", "why", "车头低，前轮分到的下压力多；车尾低，后轮分到的多", () => { const front = (b: B) => m(b, "down.f") / (m(b, "down.f") + m(b, "down.r")); return { "车头低": front({ "ride.f": 45 }) > front({}), "车尾低": front({ "ride.r": 70 }) < front({}) }; }),
   text("ride", "why", "太低时空气过不去，下压力反而变小", () => { const all = (b: B) => m(b, "down.f") + m(b, "down.r"); return { "前后加起来": all({ "ride.f": 40, "ride.r": 60 }) < all({}) }; }),
-  text("ride", "cost", "弹簧会压到底，冲击变大", () => ({ "碰到缓冲块": stop({ "ride.f": 40, "ride.r": 60 }) > 2 * stop({}), "车身冲击": times({ "ride.f": 40, "ride.r": 60 }, "jolt") > 1.1 })),
+  text("ride", "cost", "悬挂会重重顶到缓冲块，冲击变大", () => ({ "碰到缓冲块": stop({ "ride.f": 40, "ride.r": 60 }) > 2 * stop({}), "车身冲击": times({ "ride.f": 40, "ride.r": 60 }, "jolt") > 1.1 })),
   text("ride", "cost", "再加上软弹簧和大下压力，过高速弯时车底还会刮地", () => {
     const floor = (b: B) => Math.max(...car(b).run(row("fast")).frames.map((f) => Math.max(f.floor.f, f.floor.r))), low = { "ride.f": 40, "ride.r": 60 };
     return { "只是低": floor(low) === 0, "再加软弹簧和大下压力": floor({ ...low, "spring.f": 160, "spring.r": 160, "aero.f": 140, "aero.r": 140 }) > 500 };
@@ -66,7 +66,7 @@ const CLAIMS: Claim[] = [
   preset("ride", "整车升高", "下压力变小，中速弯和高速弯慢一点，压路肩也没有更柔和", (b) => ({ "下压力": m(b, "down.f") + m(b, "down.r") < m({}, "down.f") + m({}, "down.r"), "中速弯、高速弯": times(b, "limit.medium") < 0.995 && times(b, "limit.fast") < 0.995, "冲击差不多": Math.abs(times(b, "jolt") - 1) < 0.02 })),
   preset("ride", "只降车头", "高速弯更容易转向过度，也更慢", (b) => ({ "弯中": over(shift(b, "fast", "mid")), "极限": times(b, "limit.fast") < 0.995 })),
   preset("ride", "只降车尾", "高速弯的转向过度变轻，也更快", (b) => ({ "弯中": under(shift(b, "fast", "mid")) && cell(b, "fast", "mid") < 0, "极限": times(b, "limit.fast") > 1.005 })),
-  preset("ride", "低到底", "弹簧压到底，冲击变大", (b) => ({ "碰到缓冲块": stop(b) > 2 * stop({}), "冲击": times(b, "jolt") > 1.1 })),
+  preset("ride", "低到底", "悬挂重重顶到缓冲块，冲击变大", (b) => ({ "碰到缓冲块": stop(b) > 2 * stop({}), "冲击": times(b, "jolt") > 1.1 })),
 
   // 防倾杆
   text("arb", "change", "哪根轴的防倾杆加硬，哪根轴就更容易先滑", () => ({ "前": all(PHASES.flatMap((p) => shifts({ "arb.f": 6 }, p)), under), "后": all(PHASES.flatMap((p) => shifts({ "arb.r": 7 }, p)), (x) => x < 0) })),
@@ -87,10 +87,10 @@ const CLAIMS: Claim[] = [
   text("damping", "change", "不改变稳定过弯时的平衡", () => ({ "整张表一格不动": all(PHASES.flatMap((p) => [...shifts({ "bump.f": 150, "bump.r": 10, "rebound.f": 10, "rebound.r": 150 }, p)]), (x) => x === 0) })),
   text("damping", "cost", "太硬，压路肩更冲", () => ({ "冲击": times({ "bump.f": 120, "bump.r": 120, "rebound.f": 150, "rebound.r": 150 }, "jolt") > 1.1 })),
   text("damping", "cost", "车晃得久", () => ({ "晃完": times({ "bump.f": 20, "bump.r": 20, "rebound.f": 40, "rebound.r": 40 }, "settle") > 1.5 })),
-  text("damping", "cost", "弹簧还可能压到底", () => ({ "碰到缓冲块更深": stop({ "bump.f": 15, "bump.r": 15 }) > 1.2 * stop({}) })),
+  text("damping", "cost", "还会更重地顶到缓冲块", () => ({ "碰到缓冲块更深": stop({ "bump.f": 15, "bump.r": 15 }) > 1.2 * stop({}) })),
   text("damping", "cost", "回弹太大，粗糙路面上车轮压得更不稳", () => { const rough = BUMPS.findIndex((b) => b.id === "rough"), hard = car({ "rebound.f": 150, "rebound.r": 150 }).bump(rough).variation; return { "四个车轮的接地力波动": hard.every((x, i) => x > car().bump(rough).variation[i] * 1.05) }; }),
   text("damping", "turn", "加回弹", () => ({ "更快停下": m({ "rebound.f": 40, "rebound.r": 40 }, "settle") > m({}, "settle") })),
-  text("damping", "turn", "减压缩，但减过头弹簧会压到底，反而更冲", () => { const hit = (n: number) => m({ "bump.f": n, "bump.r": n }, "jolt"); return { "冲击更小": m({}, "jolt") < hit(100), "减过头更冲": hit(10) > m({}, "jolt") * 1.1 }; }),
+  text("damping", "turn", "减压缩，但减过头会重重顶到缓冲块，反而更冲", () => { const hit = (n: number) => m({ "bump.f": n, "bump.r": n }, "jolt"); return { "冲击更小": m({}, "jolt") < hit(100), "减过头更冲": hit(10) > m({}, "jolt") * 1.1 }; }),
   preset("damping", "都太软", "车晃很久才停", (b) => ({ "晃完": times(b, "settle") > 2 })),
   preset("damping", "都太硬", "不会晃很久，但冲击大，车轮还会离开地面一下", (b) => ({ "冲击": times(b, "jolt") > 1.1, "离地": m({}, "airborne") === 0 && m(b, "airborne") > 0, "不会晃得更久": times(b, "settle") < 1.1 })),
   preset("damping", "只加压缩", "冲击变大", (b) => ({ "冲击": times(b, "jolt") > 1.1 })),

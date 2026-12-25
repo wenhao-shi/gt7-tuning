@@ -4,6 +4,7 @@ import { BUMPS, CORNERS, DEFAULT_SETUP, ITEMS, type ItemId, type Setup, type Set
 import { solve, type Solved } from "../assembly/index.ts";
 import { line } from "./background.ts";
 import { revive } from "./job.ts";
+import { queue } from "./turns.ts";
 
 /*
  * 新界面的全部状态。三维画面、图表、表格和试验台都只从这里读，互相不认识。
@@ -11,12 +12,14 @@ import { revive } from "./job.ts";
  */
 type Mode = "corner" | "bump";
 export interface Lab {
-  /** 滑块的位置。看颠簸时在后台计算，它会比 now 早一点 */
+  /** 滑块的位置。滑块先动，结果随后到，所以拖动时它会比 now 早一点 */
   setup: Setup;
   /** 原始。永远是默认设定 */
   base: Solved;
   /** 改后。画面正在显示的结果 */
   now: Solved;
+  /** 换了一套设定，它的第一个结果还没算好。这时 now 还是上一套的，界面要让人看得出来。拖着同一个滑块不算换 */
+  waiting: boolean;
   item: ItemId;
   mode: Mode;
   /** 第几个代表弯、第几种颠簸 */
@@ -31,8 +34,8 @@ export interface Lab {
   /** 正在看哪根轴的试验台，不看就是 undefined */
   bench?: Axle;
   hideBody: boolean;
-  /** 改一个或几个滑块，预设也用它 */
-  change(p: Partial<Setup>): void;
+  /** 改一个或几个滑块，预设也用它。drag 表示正拖着一个滑块，途中的结果也值得显示 */
+  change(p: Partial<Setup>, drag?: boolean): void;
   /** 恢复一项；不写就全部恢复 */
   reset(item?: ItemId): void;
   /** 换调校项，并停到变化最明显的地方 */
@@ -56,18 +59,31 @@ const withRun = (x: Solved, index: number, run: ReturnType<Solved["bump"]>): Sol
   Object.create(x, { bump: { value: (i: number) => (i === index ? run : x.bump(i)) } });
 
 export const useLab = create<Lab>((set, get) => {
-  const base = solve(DEFAULT_SETUP), runs = line("run");
-  const put = (setup: Setup) => {
-    const { mode, bump } = get();
-    // 过弯够快，当场算完；颠簸慢得多，滑块先动，结果随后到
-    if (mode === "corner") { runs.drop(); return set({ setup, now: solve(setup) }); }
-    set({ setup });
-    runs.ask({ setup, bump }, (run) => set({ now: withRun(solve(setup), bump, revive(run)) }));
+  const base = solve(DEFAULT_SETUP), runs = line("run"), inTurns = queue();
+  /** 第几套设定。拖着同一个滑块时一直是同一套；点预设、恢复、换画面都算新的一套，上一套还没到的结果就不要了 */
+  let turn = 0, held: string | undefined;
+  /** 表、回放和曲线要用的都先算好，再一起换上。界面用到时是现成的，不会全挤在一帧里算 */
+  const ready = (x: Solved, mine: number) => inTurns({
+    parts: [...CORNERS.map((_, i) => () => x.run(i)), () => x.table, () => x.run(get().corner).frames],
+    done: () => { if (mine === turn) set({ now: x, waiting: false }); },
+  });
+  const put = (setup: Setup, holding?: string) => {
+    const { mode, bump } = get(), same = holding !== undefined && holding === held;
+    if (!same) turn++;
+    held = holding;
+    const mine = turn;
+    set(same ? { setup } : { setup, waiting: true });
+    if (mode === "corner") { runs.drop(); return ready(solve(setup), mine); }
+    runs.ask({ setup, bump }, (run) => { if (mine === turn) ready(withRun(solve(setup), bump, revive(run)), mine); });
   };
-  const visit = (p: Partial<Lab>) => set({ ...p, visit: get().visit + 1 });
+  const visit = (p: Partial<Lab>) => {
+    set({ ...p, visit: get().visit + 1 });
+    // 结果还没到就换了画面：按新画面要的重新算，不拿上一套的结果顶着
+    if (get().now.setup !== get().setup) put(get().setup);
+  };
   return {
-    visit: 0, setup: DEFAULT_SETUP, base, now: base, item: "spring", mode: "corner", corner: 1, bump: 0, phase: "mid", hideBody: false,
-    change: (p) => put({ ...get().setup, ...p }),
+    visit: 0, setup: DEFAULT_SETUP, base, now: base, waiting: false, item: "spring", mode: "corner", corner: 1, bump: 0, phase: "mid", hideBody: false,
+    change: (p, drag) => put({ ...get().setup, ...p }, drag ? Object.keys(p).join() : undefined),
     reset(item) {
       const keys: SetupKey[] | undefined = item && ITEMS[item].controls.map((c) => c.key);
       put(keys ? { ...get().setup, ...Object.fromEntries(keys.map((k) => [k, DEFAULT_SETUP[k]])) } : DEFAULT_SETUP);

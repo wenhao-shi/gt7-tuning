@@ -2,6 +2,7 @@ import { buildPath, sample, sampleAt, type BumpFrame, type Frame, type Replay } 
 import { CORNERS } from "../library/index.ts";
 import type { Solved } from "../assembly/index.ts";
 import { useLab, type Lab } from "./lab.ts";
+import { turns } from "./turns.ts";
 
 /*
  * 播放时钟，放在 React 之外：每帧 setState 会拖垮帧率。
@@ -59,6 +60,6 @@ export function start(): () => void {
   let id = 0, last = performance.now();
   const tick = (now: number) => { advance(Math.min((now - last) / 1000, 0.05)); last = now; id = requestAnimationFrame(tick); };
   goto(useLab.getState());
-  id = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(id);
+  id = requestAnimationFrame(tick); turns.on = true;
+  return () => { cancelAnimationFrame(id); turns.on = false; };
 }

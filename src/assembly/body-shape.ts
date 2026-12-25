@@ -119,7 +119,7 @@ export const floorLine = once(() => {
   const side = (s: number) => zs.map((z) => new THREE.Vector3(s * (sill(z) - 0.09), floor(z), z));
   return [...side(1), ...side(-1).reverse()];
 });
-/** 门槛下沿的线，两根轮拱之间，左右各一条：玻璃侧面几乎看不见，这条线交代车身到哪里为止。和玻璃一起画，不然会被折射出第二条 */
+/** 门槛下沿的线，两根轮拱之间，左右各一条：玻璃侧面几乎看不见，讲空力时用这条线交代车身到哪里为止。和玻璃一起画，不然会被折射出第二条 */
 export const sillLines = once(() => [-1, 1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => {
   const z = F + ARCH.r + 0.03 + ((R - F - 2 * ARCH.r - 0.06) * i) / 20;
   return new THREE.Vector3(s * (sill(z) + 0.004), floor(z) + 0.06, z);

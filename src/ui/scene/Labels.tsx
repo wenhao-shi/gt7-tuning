@@ -2,7 +2,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { G, type Axle } from "../../engine/index.ts";
-import { AXLE_Z, HALF, WHEELS } from "../../assembly/index.ts";
+import { AXLE_Z, floorEdge, HALF, WHEELS } from "../../assembly/index.ts";
 import { useLab } from "../lab.ts";
 import { LIFT, N_PER_M, N_PER_M_UP, UP } from "./Forces.tsx";
 import { BAR_X, BAR_Z, GAUGE } from "./Gauges.tsx";
@@ -32,6 +32,7 @@ export function Labels({ layer }: { layer: RefObject<HTMLDivElement | null> }) {
           <div data-note className="font-semibold text-warn" />
         </div>
       ))}
+      {item === "ride" && <div data-edge className="absolute left-0 top-0 whitespace-pre leading-tight text-[13px] font-semibold text-warn [text-shadow:0_0_3px_#000,0_0_12px_#000]" />}
       <p data-scale className="absolute left-0 top-0 whitespace-nowrap text-[13px] text-white/75 [text-shadow:0_0_3px_#000,0_0_8px_#000] max-sm:text-[11px]" />
     </div>
   );
@@ -44,7 +45,8 @@ const bounds = (p: P[]): Box => { const x = p.map((o) => o[0]), y = p.map((o) =>
 function scaleText(item: string, mode: string) {
   const { by } = live, times = (n: number) => String(Number(n.toFixed(1)));
   return [
-    item === "ride" ? "车身按真实比例" : mode === "corner" ? by.roll > 1 && `侧倾放大 ${times(by.roll)} 倍` : by.bounce > 1 && `路面和车的起伏放大 ${times(by.bounce)} 倍`,
+    item === "ride" ? "车身按真实比例" : mode === "corner" ? by.roll > 1 && `侧倾放大 ${times(by.roll)} 倍${item === "aero" ? "，前唇和车底的边会画到路面下面" : ""}` : by.bounce > 1 && `路面和车的起伏放大 ${times(by.bounce)} 倍`,
+    (item === "camber" || item === "toe") && "车轮按真实角度", item === "ballast" && "配重放在重心的高度算，画在底板上只是示意",
     item === "ride" && `车高标线放大 ${GAUGE.ride} 倍`, item === "camber" && `倾角线放大 ${GAUGE.camber} 倍`, item === "toe" && `束角线放大 ${GAUGE.toe} 倍`,
   ].filter(Boolean).join(" · ");
 }
@@ -116,7 +118,9 @@ export function LabelSync({ layer, host }: { layer: RefObject<HTMLDivElement | n
       e.style.textAlign = flush ? "right" : "left"; e.style.width = `${w}px`;
       place(e, at.x, at.y);
       write(e.querySelector("[data-b]"), kg(b.load)); write(e.querySelector("[data-a]"), kg(now.a.wheels[i].load));
-      write(e.querySelector("[data-note]"), b.load <= 0 ? "车轮离地" : b.stop > 0 ? "顶到缓冲块" : now.mode === "corner" && now.b.wheels[i].use >= NEAR.from ? "快到极限" : "");
+      const note = b.load <= 0 ? "车轮离地" : b.stop > 0 ? "顶到缓冲块" : now.mode === "corner" && now.b.wheels[i].use >= NEAR.from ? "快到极限" : "";
+      write(e.querySelector("[data-note]"), note);
+      if (note) taken.push([at.x, at.y + h, at.x + w, at.y + h + 16]); // 多出来的这一行也占地方
     });
     for (const a of ["f", "r"] as Axle[]) {
       const e = root.querySelector<HTMLElement>(`[data-axle=${a}]`)!, touch = now.b.ride[a] <= 0;
@@ -135,6 +139,12 @@ export function LabelSync({ layer, host }: { layer: RefObject<HTMLDivElement | n
         place(e, at.x, at.y);
       }
       write(e.querySelector("[data-note]"), touch ? "底板擦地" : "");
+    }
+    const edge = root.querySelector<HTMLElement>("[data-edge]");
+    if (edge) {
+      const low = floorEdge(live.b), under = low.y < 0;
+      if (under) { const [x, y] = screen(low.x, 0, low.z), wide = 160, at = settle(edge, wide, 36, [[x - wide / 2, y + 12], [x + 14, y - 16], [x - wide - 14, y - 16], [x - wide / 2, y - 52]]); place(edge, at.x, at.y); }
+      write(edge, under ? "底板的边低于路面\n计算只看轴正中，没有算它" : "");
     }
     const s = root.querySelector<HTMLElement>("[data-scale]")!;
     write(s, scaleText(item, mode)); place(s, lim.x0 + 8, lim.y1 + 6);

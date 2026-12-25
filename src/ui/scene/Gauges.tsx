@@ -37,10 +37,8 @@ function Height({ axle }: { axle: Axle }) {
 function Camber({ index }: { index: number }) {
   const { side, axle } = WHEELS[index], g = useRef<THREE.Group>(null);
   useFrame(() => {
-    const { base, now } = useLab.getState(), shown = live.now;
-    const lean = (k: "a" | "b") => shown.mode === "corner" ? shown[k].wheels[index].lean : side * (k === "a" ? base : now).car.axle[axle].camber;
-    // lean 是顶部朝弯内（左）倒，画面上就是逆着 z 轴看往左
-    g.current!.children[1].rotation.z = lean("a") * GAUGE.camber; g.current!.children[2].rotation.z = lean("b") * GAUGE.camber;
+    // 和画出来的车轮是同一个角度，只是线放大了。live 里朝车身中线倒为正，换成朝左倒，画面上就是逆着 z 轴看往左
+    [live.a, live.b].forEach((x, i) => { g.current!.children[1 + i].rotation.z = side * x.lean[index] * GAUGE.camber; });
   });
   return (
     <group ref={g} position={[side * HALF, 0.02, AXLE_Z[axle] - 0.37]}>

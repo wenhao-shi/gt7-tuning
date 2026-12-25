@@ -14,13 +14,14 @@ export const engine = (spec: EngineSpec): Part<"engine"> => ({
     const { power, redline } = powerCurve(spec, setting), kw = (rpm: number) => `${(power(rpm) / 1000).toFixed(0)} kW`;
     let peak = IDLE;
     for (let n = IDLE; n <= redline; n += 50) if (power(n) > power(peak) + 1e-6) peak = n;
-    const full = power(peak), choked = chokedFrom(spec, setting);
+    const full = power(peak), choked = chokedFrom(spec, setting), free = powerCurve(spec, { ...setting, restrictor: 100 });
     return {
       tag: { title: `最大 ${(full / 1000).toFixed(0)} kW`, detail: `输出 ${setting.output}%　限制器 ${setting.restrictor}%` },
       load: { label: "转速", unit: "转/分", min: IDLE, max: redline, step: 100, start: 6000 },
       manual: (rpm) => rpm,
       hint: { manual: "立着的圆板是放大的限制器，孔越小进的空气越少。箭头是扭矩，扭矩乘转速就是功率。", follow: "转速取自回放里的此刻。功率和扭矩是这个转速下油门踩到底能有的，不是车手此刻用掉的。" },
-      note: (rpm) => (choked && rpm >= choked ? "空气过不来，功率被限住" : "空气够用"),
+      // 转速很高时，发动机自己的功率已经往下掉，掉到限制器的上限以下，限制器就又不碍事了
+      note: (rpm) => (power(rpm) < free.power(rpm) * 0.999 ? "空气过不来，功率被限住" : "空气够用"),
       curves: [{ law: power }],
       chart: {
         title: "每个转速下，油门踩到底有多少功率", caption: "转速（转/分），纵轴为功率（kW）",

@@ -7,7 +7,7 @@ import { clear, glow, M } from "../kit/materials.ts";
 import { C } from "../kit/palette.ts";
 import type { PartView, RigProps } from "../view.ts";
 import { diffModel, type DiffSpec } from "./law.ts";
-import { split } from "./part.ts";
+import { atLimit, split } from "./part.ts";
 import { diffShape } from "./shape.ts";
 
 /** 差速器的形状沿用整车坐标，轴心在 0.33 高；台架把它抬高一点 */
@@ -52,13 +52,16 @@ export function diffView(spec: DiffSpec): PartView<"diff"> {
     const m = M(), mat = useMemo(() => glow(color), [color]), sides = useRef<(THREE.Group | null)[]>([]), spin = useRef<(THREE.Group | null)[]>([]);
     useEffect(() => () => mat.dispose(), [mat]);
     const { preload, power, coast } = diffModel(spec, setting), at = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
-    const now = () => { const { x } = read(), hold = preload + (x > 0 ? power : -coast) * x; return { hold, ...split(x, hold) }; };
-    useFrame(({ clock }) => {
-      const squeeze = Math.min(now().hold / FULL, 1), gap = LOOSE + (TIGHT - LOOSE) * Math.sqrt(squeeze);
+    // 左边是内侧。手动加载时 force 就是上限，左边算慢的一侧；跟随回放时是真实的左右差，外侧分得多就是负的
+    const now = () => { const { x, force } = read(), hold = preload + (x > 0 ? power : -coast) * x; return { hold, force, ...split(x, force) }; };
+    useFrame((_, delta) => {
+      const { hold, force } = now(), squeeze = Math.min(hold / FULL, 1), gap = LOOSE + (TIGHT - LOOSE) * Math.sqrt(squeeze);
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       // 最外面一片靠着壳体不动，其余被压盘推过去
       for (const g of sides.current) g?.children.forEach((o, i) => o.position.setX(0.096 - (PLATE + gap) * (i < PLATES ? i : PLATES - 1) - (i < PLATES ? 0 : 0.0085)));
-      if (!still) spin.current.forEach((g, i) => { if (g) g.rotation.x = -clock.elapsedTime * Math.PI * 2 * (i ? SPIN.fast : SPIN.slow); });
+      // 离合片没打滑，两个后轮就锁在一起转，快慢一样；打滑时，分到得少的那一侧转得快
+      const speed = (i: number) => (!atLimit(force, hold) ? (SPIN.slow + SPIN.fast) / 2 : (i === 0) === force > 0 ? SPIN.slow : SPIN.fast);
+      if (!still) spin.current.forEach((g, i) => { if (g) g.rotation.x -= Math.min(delta, 0.1) * Math.PI * 2 * speed(i); });
     });
     /** 尖端随扭矩离开 0 刻度，尾巴留在 0 上 */
     const len = (i: number) => (i ? now().fast : now().slow) * PER_NM;
@@ -91,8 +94,8 @@ export function diffView(spec: DiffSpec): PartView<"diff"> {
     place: { a: [0, 0.62, -0.12], b: [0, 0, 0.12] },
     beside: { a: [-0.5, 0, 0], b: [0.5, 0, 0] },
     tag: { a: [0, Y + 0.17, 0], b: [0, Y + 0.17, 0] },
-    labels: [{ text: "慢轮", at: [-DRUM, Y - 0.13, 0.05] }, { text: "快轮", at: [DRUM, Y - 0.13, 0.05] }],
-    caveat: "箭头是每个后轮分到的扭矩：往上是往前推，往下是往后拖，一格 1000 N·m。离合片的间隙和两轮的转速是示意",
+    labels: [{ text: ({ actual }) => (actual ? "内侧后轮" : "慢轮"), at: [-DRUM, Y - 0.13, 0.05] }, { text: ({ actual }) => (actual ? "外侧后轮" : "快轮"), at: [DRUM, Y - 0.13, 0.05] }],
+    caveat: "箭头是差速器分给每个后轮的扭矩，不含刹车：往上是往前推，往下是往后拖，一格 1000 N·m。离合片的间隙和两轮的转速是示意",
   };
 }
 

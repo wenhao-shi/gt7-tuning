@@ -57,6 +57,9 @@ export function sourceLine(item: ItemId, setup: Setup): string | undefined {
   return all.length === 1 ? `这一项没改，变化来自${names}` : `${names}都改了，这是合起来的结果`;
 }
 
+/** 预设的那句话是在其他项都没改时核对的。改了别的，就要说清楚，不然可能和表里的数字对不上 */
+export const lessonLine = (item: ItemId, lesson: string, setup: Setup) => (changedItems(setup).some((i) => i !== item) ? `其他项都没改时：${lesson}` : lesson);
+
 /** 只在压路肩时才有的数字，按第一种路面算 */
 export const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
 /** 变了不到这个比例的数字，不值得放进标题。看颠簸时要求高一些，离地差一两毫秒不值得说 */

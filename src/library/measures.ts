@@ -21,7 +21,7 @@ export type MeasureId = keyof typeof MEASURES;
 /** 随回放变化的量，画成曲线。怎么读在 assembly/measure.ts */
 export const CHANNELS = {
   steer: info("方向盘", "°", 0), speed: info("车速", "km/h", 0),
-  gripF: info("前轮抓地", "%", 0), gripR: info("后轮抓地", "%", 0), loadOuter: info("外侧前轮载荷", "kg", 0),
+  gripF: info("前轮已用抓地", "%", 0), gripR: info("后轮已用抓地", "%", 0), loadOuter: info("外侧前轮载荷", "kg", 0),
   downforce: info("下压力", "kg", 0), rpm: info("发动机转速", "rpm", 0),
   // 压到颠簸的那一侧（右侧）
   contactF: info("前轮接地力", "kg", 0), contactR: info("后轮接地力", "kg", 0),

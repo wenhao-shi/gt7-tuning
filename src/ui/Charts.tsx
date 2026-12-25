@@ -129,11 +129,11 @@ function Sweep() {
 
 /** 下面一排图。过弯和过颠簸用同一套，只是曲线不同 */
 export function Charts() {
-  const { base, now, item, mode, corner, bump } = useLab(), { chart } = ITEMS[item] as TuningItem;
+  const { base, now, waiting, item, mode, corner, bump } = useLab(), { chart } = ITEMS[item] as TuningItem;
   if (mode === "bump") {
     const a = base.bump(bump), b = now.bump(bump);
-    return <div className="charts"><Figures a={a} b={b} />{item === "damping" && <Sweep />}{CHARTS.bump.map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
+    return <div className="charts" aria-busy={waiting}><Figures a={a} b={b} />{item === "damping" && <Sweep />}{CHARTS.bump.map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
   }
   const a = base.run(corner), b = now.run(corner);
-  return <div className="charts">{[...CHARTS.corner, ...(chart ? [chart] : [])].map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
+  return <div className="charts" aria-busy={waiting}>{[...CHARTS.corner, ...(chart ? [chart] : [])].map((id) => <Chart key={id} id={id} a={a} b={b} />)}</div>;
 }

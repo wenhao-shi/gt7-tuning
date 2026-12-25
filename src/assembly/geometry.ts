@@ -4,7 +4,7 @@ import { bumpStop } from "../parts/index.ts";
 import { ARB_TRAVEL, HALF, LOWER, MOTION_RATIO, solveCorner, UPPER } from "./linkage.ts";
 
 /** 这根轴比默认车高高多少 m */
-const raised = (s: Setup, a: Axle) => (s[`ride.${a}`] - DEFAULT_SETUP[`ride.${a}`]) / 1000;
+export const raised = (s: Setup, a: Axle) => (s[`ride.${a}`] - DEFAULT_SETUP[`ride.${a}`]) / 1000;
 
 /**
  * 车身比默认高 up m 时，由叉臂的位置算出的侧倾中心高 m。
@@ -18,7 +18,7 @@ function rollCenterAt(up: number): number {
 }
 const DESIGN = rollCenterAt(0), STEP = 1e-4;
 /** 车身在这个高度时，车轮每向上收 1 m，外倾角增加多少 rad。车身越低，叉臂越往上斜，加得越快 */
-const camberGainAt = (up: number) => (solveCorner(0, up - STEP).camber - solveCorner(0, up + STEP).camber) / (2 * STEP);
+export const camberGainAt = (up: number) => (solveCorner(0, up - STEP).camber - solveCorner(0, up + STEP).camber) / (2 * STEP);
 
 /**
  * 车高、外倾、束角决定的那一部分悬挂。

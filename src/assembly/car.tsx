@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { Axle } from "../engine/index.ts";
+import { DEG, type Axle } from "../engine/index.ts";
 import { GT3, type GlowId, type Setup } from "../library/index.ts";
 import { barShape, box, buildSpring, C, once, splitterReach, wingShape, wingTilt } from "../parts/shape.ts";
 import { PARTS, settingOf } from "./assemble.ts";
@@ -10,8 +10,8 @@ import { bodyParts, cornerParts, hubAxle } from "./chassis-parts.ts";
 import { linkParts } from "./drop-link.ts";
 import { glow, glowOf, join, lit, outline, plain, type Piece } from "./finish.ts";
 import { GLASS_LAYER, glasses } from "./glass.ts";
-import { AXLE_Z, BAR, HALF, newFrames, ROLL_AXIS_Y, solveFrames, springLength, WHEEL_R, type FrameId, type Frames } from "./linkage.ts";
-import { alignmentOf, WHEELS, type Stance } from "./stance.ts";
+import { AXLE_Z, BAR, HALF, newFrames, ROLL_AXIS_Y, springLength, WHEEL_R, type FrameId, type Frames } from "./linkage.ts";
+import { alignmentOf, carMatrix, cornerMatrix, poseWheels, WHEELS, type Stance } from "./stance.ts";
 import { wheelParts as W } from "./wheel-geometry.ts";
 
 /** 每帧要知道的：车怎么摆、方向打多少、走了多远 */
@@ -46,6 +46,8 @@ const wheel = once(() => {
 
 /** 和求解结果共用同一个矩阵对象，零件之间不会各算各的 */
 const share = (m: THREE.Matrix4) => (o: THREE.Object3D | null) => { if (o) o.matrix = m; };
+/** 直接写矩阵，摆法和测试用的是同一份 */
+const move = (o: THREE.Object3D, write: (m: THREE.Matrix4) => void) => { write(o.matrix); o.matrixWorldNeedsUpdate = true; };
 const glass = (o: THREE.Object3D | null) => { o?.layers.set(GLASS_LAYER); };
 
 function Groups({ list, lit: on }: { list: Group[]; lit: (part?: GlowId) => boolean }) {
@@ -53,19 +55,18 @@ function Groups({ list, lit: on }: { list: Group[]; lit: (part?: GlowId) => bool
 }
 
 function Corner({ index, frames, setup, simple, on, read }: { index: number; frames: Frames; setup: Setup; simple: boolean; on: (part?: GlowId) => boolean; read: () => CarPose }) {
-  const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), spin = useRef<THREE.Group>(null);
+  const { axle } = WHEELS[index], group = useRef<THREE.Group>(null), spin = useRef<THREE.Group>(null);
   const rate = setup[`spring.${axle}`] * 1000, spring = useMemo(() => buildSpring(GT3.spring.value, rate), [rate]);
   useEffect(() => () => spring.g.dispose(), [spring]);
   useFrame(() => {
     const { stance, s } = read();
-    // 车轮在车身下面往上收多少，这一角就整个升高多少
-    group.current!.position.y = -stance.heave[index];
+    move(group.current!, (m) => cornerMatrix(stance, index, m));
     spin.current!.rotation.x = -s / WHEEL_R;
     spring.set(springLength(axle, frames));
   });
   const parts = CORNER[axle](), w = wheel();
   return (
-    <group ref={group} scale={[side, 1, 1]} position={[0, 0, AXLE_Z[axle]]}>
+    <group ref={group} matrixAutoUpdate={false}>
       {parts.map((g, i) => <mesh key={i} geometry={g.geo} material={on(g.part) ? glowOf(g.part) : plain()} ref={share(frames[g.frame])} matrixAutoUpdate={false} frustumCulled={false} />)}
       <mesh geometry={spring.g} ref={share(frames.spring)} matrixAutoUpdate={false} material={on("spring") ? glow() : springMetal()} frustumCulled={false} />
       <group ref={share(frames.knuckle)} matrixAutoUpdate={false}>
@@ -126,9 +127,10 @@ function Aero({ setup, bright, simple }: { setup: Setup; bright: boolean; simple
   const draw = (list: (() => THREE.BufferGeometry)[], m = pane) => list.map((g, i) => <mesh key={i} geometry={g()} material={m} ref={simple ? undefined : glass} />);
   return (
     <>
-      <group position={AERO_AT.front}><group position={[0, 0, -splitterReach(f)]}>
+      {/* 前唇伸在车头外面，平时只看得见一条悬空的细线，所以讲空力时才画 */}
+      {bright && <group position={AERO_AT.front}><group position={[0, 0, -splitterReach(f)]}>
         {draw(wingShape.front.moving)}<mesh geometry={wingShape.front.edge()} material={line} />
-      </group></group>
+      </group></group>}
       <group position={AERO_AT.rear}>
         {draw(wingShape.rear.fixed, small)}
         <group rotation={[wingTilt(r), 0, 0]}>{draw(wingShape.rear.moving)}<mesh geometry={wingShape.rear.edge()} material={line} /></group>
@@ -152,15 +154,16 @@ const floorTube = once(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(f
 export function Car({ setup, glows, hidden, simple, read }: Props) {
   const all = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
   const frames = useMemo(() => WHEELS.map(newFrames), []), fit = useMemo(() => ({ f: alignmentOf(setup, "f"), r: alignmentOf(setup, "r") }), [setup]);
+  const toe = { f: setup["toe.f"] * DEG, r: setup["toe.r"] * DEG };
   const on = (part?: GlowId) => part !== undefined && glows.includes(part);
   useFrame(() => {
-    const { stance: { roll, pitch, y, heave }, steer } = read();
-    all.current!.position.y = y; all.current!.rotation.x = pitch; body.current!.rotation.z = -roll;
-    WHEELS.forEach(({ side, axle }, i) => solveFrames(axle, side * roll, axle === "f" ? side * steer : 0, frames[i], heave[i], fit[axle]));
+    const { stance, steer } = read();
+    move(all.current!, (m) => carMatrix(stance, m)); body.current!.rotation.z = -stance.roll;
+    poseWheels(stance, steer, fit, toe, frames);
   }, -1);
   const skin = glasses()[simple ? "simple" : "full"], layer = simple ? undefined : glass;
   return (
-    <group ref={all}>
+    <group ref={all} matrixAutoUpdate={false}>
       {WHEELS.map((_, i) => <Corner key={i} index={i} frames={frames[i]} setup={setup} simple={simple} on={on} read={read} />)}
       <group ref={body} position={[0, ROLL_AXIS_Y, 0]}><group position={[0, -ROLL_AXIS_Y, 0]}>
         <Groups list={sprung()} lit={on} />
@@ -169,7 +172,8 @@ export function Car({ setup, glows, hidden, simple, read }: Props) {
         {!hidden && <>
           <mesh geometry={hull()} material={skin.hull} ref={layer} /><mesh geometry={cabin()} material={skin.pane} ref={layer} />
           {mirrors().map((g, i) => <mesh key={i} geometry={g} material={skin.small} ref={layer} />)}
-          {sillLines().map((g, i) => <mesh key={i} geometry={g} material={outline()} ref={layer} />)}
+          {/* 门槛的线离玻璃的亮边太远，平时看着像车外的一根线，和前唇一起只在讲空力时画 */}
+          {on("wing") && sillLines().map((g, i) => <mesh key={i} geometry={g} material={outline()} ref={layer} />)}
         </>}
         {(!hidden || on("wing")) && <Aero setup={setup} bright={on("wing")} simple={simple} />}
         {on("floor") && <mesh geometry={floorTube()} material={lit()} />}

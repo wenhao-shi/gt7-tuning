@@ -1,4 +1,4 @@
-import { assess, DEG, downforce, G, AIR_DENSITY, partMotion, type Frame, type BumpFrame, type Axle, type CarModel, type Pose } from "../engine/index.ts";
+import { assess, DEG, downforce, G, AIR_DENSITY, partMotion, type Frame, type Axle, type CarModel, type Pose } from "../engine/index.ts";
 import { GT3, type ChannelId, type MeasureId } from "../library/index.ts";
 import type { PartId } from "../parts/index.ts";
 import { settingOf } from "./assemble.ts";
@@ -60,8 +60,13 @@ const FOLLOW: { [K in PartId]?: (car: CarModel, f: Pose, a: Axle, item?: string)
 };
 /** item 是正在讲的调校项，只有几项共用的零件（轮胎）要看它。没有意义的零件返回 undefined，试验台就只留手动加载 */
 export const follow = (id: PartId, car: CarModel, f: Pose, a: Axle, item?: string) => FOLLOW[id]?.(car, f, a, item);
-/** 空力此刻真实的下压力 N。车身高度除了车速还跟着刹车、加速和侧倾变，主曲线只按直线匀速算，所以不能从曲线上读。过颠簸时没有这个数 */
-const ACTUAL: { [K in PartId]?: (f: Pose, a: Axle) => number | undefined } = { wing: (f, a) => (f as Partial<Frame>).downforce?.[a] };
+/** 过颠簸时都没有这个数 */
+const ACTUAL: { [K in PartId]?: (f: Pose, a: Axle) => number | undefined } = {
+  // 此刻真实的下压力 N。车身高度除了车速还跟着刹车、加速和侧倾变，主曲线只按直线匀速算，所以不能从曲线上读
+  wing: (f, a) => (f as Partial<Frame>).downforce?.[a],
+  // 内侧（左）后轮比外侧多分到多少扭矩 N·m。主曲线是离合片最多能扛住多少，没打滑时到不了。刹车左右一样大，相减就没有了
+  diff: (f) => { const { wheels: [, , l, r] } = f as Frame; return l.fx === undefined ? undefined : (l.fx - r.fx) * GT3.gearbox.value.wheelRadius; },
+};
 /** 跟随回放时读数不在主曲线上的零件，此刻真实的值；其余零件返回 undefined，照主曲线读 */
 export const actual = (id: PartId, f: Pose, a: Axle) => ACTUAL[id]?.(f, a);
 /** 主曲线的 x 是速度的零件，此刻的位置 m：减振器比静止时多压了多少。见 Reading.place */

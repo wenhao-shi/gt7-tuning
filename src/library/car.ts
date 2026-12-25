@@ -62,8 +62,8 @@ export const GT3: CarSheet = {
     dragCost: { f: 0.1, r: 0.336 },
   }, {
     downforceArea: "inferred:polimi-296-gt3", dragArea: "inferred:polimi-296-gt3", measuredAt: "polimi-296-gt3",
-    best: "inferred:iracing-amg-gt3", fade: "inferred:polimi-296-gt3", frontShare: "iracing-mustang-gt3", shareAt: "inferred:iracing-amg-gt3",
-    shareRate: "inferred:polimi-296-gt3", dragCost: "inferred:polito-civic-tcr",
+    best: "inferred:iracing-amg-gt3", fade: { f: "inferred:polimi-296-gt3", r: "assumed" }, frontShare: "iracing-mustang-gt3", shareAt: "inferred:iracing-amg-gt3",
+    shareRate: "inferred:polimi-296-gt3", dragCost: { f: "assumed", r: "inferred:polito-civic-tcr" },
   }),
   // 6.2 升发动机收油后每转的阻力约 120 N·m（没有出处），乘以一二挡的总速比（约 10 和 7.5）。
   // 真车挡位越低、转速越高拖得越重。没找到能用的实测，所以这里当作不变

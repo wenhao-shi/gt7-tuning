@@ -1,4 +1,5 @@
-import { magnify, stance, type Magnify, type Stance } from "../../assembly/index.ts";
+import { downforce, type Axle, type CarModel, type Pose } from "../../engine/index.ts";
+import { actual, magnify, stance, type Magnify, type Stance } from "../../assembly/index.ts";
 import { useLab } from "../lab.ts";
 import { shown, type Shown } from "../playback.ts";
 
@@ -17,5 +18,13 @@ export function refresh() {
   live.by = item === "ride" ? TRUE : magnify(now.setup);
   live.a = stance(live.now.a, base.setup, live.by, live.a); live.b = stance(live.now.b, now.setup, live.by, live.b);
 }
+/**
+ * 此刻压在前、后轴上的下压力 N，箭头按它画。过弯用这一刻真实的：刹车、加速、侧倾都会改变车身高度，前后分配跟着变。
+ * 过颠簸的计算里没有这个数，按匀速直行算
+ */
+export const pressing = (car: CarModel, pose: Pose): Record<Axle, number> => {
+  const plain = downforce(car, pose.speed);
+  return { f: actual("wing", pose, "f") ?? plain.f, r: actual("wing", pose, "r") ?? plain.r };
+};
 /** 用到抓地极限的几成开始变琥珀色，到几成全变 */
 export const NEAR = { from: 0.92, to: 0.98 };

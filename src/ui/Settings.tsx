@@ -1,29 +1,33 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Axle } from "../engine/index.ts";
 import { BUMPS, DEFAULT_SETUP, ITEMS, MEASURES, sameSetup, type Control, type ItemId, type MeasureId, type TuningItem } from "../library/index.ts";
-import { measure, type Solved } from "../assembly/index.ts";
+import { measure, solve, type Solved } from "../assembly/index.ts";
 import { roomForAdvice } from "./advice.ts";
 import { Glass } from "./Glass.tsx";
 import { headlineOf, START } from "./headline.ts";
 import { useLab } from "./lab.ts";
 import { presetOf, settingsOf } from "./presets.ts";
 import { link } from "./share.ts";
-import { KERB, minus, num, sourceLine } from "./words.ts";
+import { KERB, lessonLine, minus, num, sourceLine } from "./words.ts";
 
 const read = (x: Solved, id: MeasureId) => num(measure(x, id), MEASURES[id].digits);
+
+/** 有的数字只在某个车速下成立，资料里写在名字的括号里 */
+const whenOf = (id: MeasureId) => { const at = MEASURES[id].name.match(/（(.+)）/)?.[1]; return at ? `，${at} 时` : ""; };
 
 /** 一句话结论，下面一行说还该看哪里 */
 function Result() {
   const lab = useLab(), { title, below } = headlineOf(lab), source = sourceLine(lab.item, lab.setup);
-  return <div className="result" role="status"><h2>{title}</h2>{below && <p>{below}</p>}{title !== START && source && <p>{source}</p>}</div>;
+  return <div className="result" role="status" aria-busy={lab.waiting}><h2>{title}</h2>{below && <p>{below}</p>}{title !== START && source && <p>{source}</p>}</div>;
 }
 
 /** 一个滑块。大字是 GT7 的单位，小字是真实的量。蓝色竖线是原始的位置，红色一段是改了多少 */
 function Slider({ c }: { c: Control }) {
-  const { setup, base, now, change } = useLab(), value = setup[c.key], from = DEFAULT_SETUP[c.key];
+  const { setup, base, change } = useLab(), ahead = useMemo(() => solve(setup), [setup]), value = setup[c.key], from = DEFAULT_SETUP[c.key];
   const at = (v: number) => (v - c.min) / (c.max - c.min), unit = c.lead ? MEASURES[c.lead].unit : c.unit;
-  const [was, is] = c.lead ? [read(base, c.lead), read(now, c.lead)] : [minus(c.format(from)), minus(c.format(value))];
-  const small = c.lead ? `${c.format(value)} ${c.unit}` : c.real && `${read(now, c.real)} ${MEASURES[c.real].unit}`;
+  const [was, is] = c.lead ? [read(base, c.lead), read(ahead, c.lead)] : [minus(c.format(from)), minus(c.format(value))];
+  // 只跟滑块有关的数字，按滑块此刻的位置算，不等回放算完
+  const small = c.lead ? `${c.format(value)} ${c.unit}${whenOf(c.lead)}` : c.real && `${read(ahead, c.real)} ${MEASURES[c.real].unit}`;
   const idle = c.needs && setup[c.needs.key] === 0 ? c.needs.why : undefined;
   return (
     <label className="slider">
@@ -33,7 +37,7 @@ function Slider({ c }: { c: Control }) {
       </span>
       <span className="track" style={{ "--from": at(from), "--low": Math.min(at(from), at(value)), "--moved": Math.abs(at(value) - at(from)) } as React.CSSProperties}>
         <i className="moved" /><i className="origin" />
-        <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-valuetext={`${is} ${unit}`} onChange={(e) => change({ [c.key]: e.target.valueAsNumber })} />
+        <input type="range" min={c.min} max={c.max} step={c.step} value={value} aria-valuetext={`${is} ${unit}`} onChange={(e) => change({ [c.key]: e.target.valueAsNumber }, true)} />
       </span>
     </label>
   );
@@ -77,7 +81,7 @@ function useAdvice(item: ItemId) {
 }
 /** 左边：结论、滑块、预设、派生的数字和讲解 */
 export function Settings() {
-  const { setup, base, now, item, mode, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
+  const { setup, base, now, waiting, item, mode, bench, change, reset, set } = useLab(), info: TuningItem = ITEMS[item], { text } = info;
   const { left, open, asked, toggle } = useAdvice(item);
   const chosen = presetOf(info, setup), untouched = sameSetup(setup, DEFAULT_SETUP);
   const own = info.controls.every((c) => setup[c.key] === DEFAULT_SETUP[c.key]);
@@ -88,7 +92,7 @@ export function Settings() {
       <Result />
       <Glass className="settings" aria-label={info.name} data-many={info.controls.length > 4 || undefined}>
         {figures.length > 0 && (
-          <dl className="measures pinned">
+          <dl className="measures pinned" aria-busy={waiting}>
             {figures.some((id) => KERB[id]) && <p>{BUMPS[0].name}时</p>}
             {figures.map((id) => <div key={id}><dt>{MEASURES[id].name}</dt><dd><s>{read(base, id)}</s><b>{read(now, id)}</b>{Number.isFinite(measure(now, id)) && <em>{MEASURES[id].unit}</em>}</dd></div>)}
           </dl>
@@ -98,7 +102,7 @@ export function Settings() {
         <div className="presets" role="group" aria-label="预设">
           {info.presets.map((p) => <button key={p.name} className="pill filled" aria-pressed={p === chosen} onClick={() => change(settingsOf(info, p))}>{p.name}</button>)}
         </div>
-        {chosen && <p>{chosen.lesson}</p>}
+        {chosen && <p>{lessonLine(item, chosen.lesson, setup)}</p>}
         <div className="row tight">
           <button className="pill" aria-disabled={own} onClick={() => reset(item)}>重置这一项</button>
           <button className="pill" aria-disabled={untouched} onClick={() => reset()}>全部重置</button>

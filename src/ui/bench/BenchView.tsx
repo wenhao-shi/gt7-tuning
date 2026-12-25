@@ -17,11 +17,11 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
   useTick(() => SIDES.forEach((k) => {
     const el = out.current[k];
     if (!el) return;
-    const bench = k === "a" ? a : b, { x, force } = readNow(k, part, axle), { chart: { sides, x: X, y: Y } } = bench;
+    const bench = k === "a" ? a : b, { x, force, actual } = readNow(k, part, axle), real = actual ? bench.actual : undefined, { chart: { sides, x: X, y: Y } } = bench;
     const side = sides && Math.abs(x * X.scale) > X.max / 500 ? `${sides[x < 0 ? 0 : 1]} ` : "", digits = X.max >= 200 ? 0 : X.max < 10 ? 2 : 1;
     // 分两侧起了名字的（回弹、压缩）用名字表示方向，没起名字的写负号
     const show = (v: number, { min = 0, scale }: ChartAxis, d: number) => ((min < 0 && !sides ? v : Math.abs(v)) * scale).toFixed(d).replace(/^-(0\.?0*)$/, "$1").replace("-", "−");
-    const text = [show(force, Y, Y.unit === "%" ? 1 : Y.max >= 100 ? 0 : 2), `${X.name ? `${X.name} ` : ""}${side}${show(x, X, digits)}${X.unit === "°" ? "" : " "}${X.unit}`, minus(bench.note?.(x) ?? "")];
+    const text = [real?.name ?? Y.name ?? "", show(force, Y, Y.unit === "%" ? 1 : Y.max >= 100 ? 0 : 2), `${X.name ? `${X.name} ` : ""}${side}${show(x, X, digits)}${X.unit === "°" ? "" : " "}${X.unit}`, minus((real ? real.note(x, force) : bench.note?.(x)) ?? "")];
     el.querySelectorAll("[data-out]").forEach((n, i) => { if (n.textContent !== text[i]) n.textContent = text[i]; });
   }));
   return (
@@ -31,7 +31,7 @@ function Readout({ part, axle, a, b }: { part: PartId; axle: Axle; a: Bench; b: 
         return (
           <div key={k} data-which={k} ref={(n) => { out.current[k] = n; }}>
             <h3><b>{NAME[k]}</b> <span className="bench-title">{tag.title}</span></h3>{tag.detail && <span>{tag.detail}</span>}
-            <p>{y.name && <span>{y.name}</span>} <span className="bench-force"><b data-out /> {y.unit}</span></p><span data-out /><span data-out />
+            <p><span data-out /> <span className="bench-force"><b data-out /> {y.unit}</span></p><span data-out /><span data-out />
           </div>
         );
       })}

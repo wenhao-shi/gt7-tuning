@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { MeshBVH } from "three-mesh-bvh/src/index.js";
-import type { Axle } from "../engine/index.ts";
-import { GT3 } from "../library/index.ts";
+import type { Axle, Pose } from "../engine/index.ts";
+import { BUMPS, CORNERS, DEFAULT_SETUP, GT3, type Setup } from "../library/index.ts";
 import { barShape, buildSpring } from "../parts/shape.ts";
 import { linkParts } from "./drop-link.ts";
-import { droopLimit, LIMIT } from "./stance.ts";
+import { solve } from "./solve.ts";
+import { alignmentOf, droopLimit, LIMIT, magnify, poseWheels, stance, WHEELS } from "./stance.ts";
 import {
   align, AXLE_Z, BAR, HALF, LINK_LEN, LOWER, newFrames, solveBar, solveCorner, solveFrames, springLength, TIE, UPPER, UPPER_LEN, WHEEL_R,
   type FrameId,
@@ -38,8 +39,8 @@ interface At { phi?: number; steer?: number; heave?: number; camber?: number; to
 const framesAt = (axle: Axle, { phi = 0, steer = 0, heave = 0, camber = 0, toe = 0 }: At) =>
   solveFrames(axle, phi * DEG, steer * DEG, newFrames(), heave / 1000, align(camber * DEG, toe * DEG));
 /** 一根轴的右侧车轮，加上全部车身件和防倾杆 */
-function assemble(axle: Axle, at_: At, hard: boolean): Solid[] {
-  const f = framesAt(axle, at_), phi = (at_.phi ?? 0) * DEG, heave = (at_.heave ?? 0) / 1000;
+function assemble(axle: Axle, at_: At, hard: boolean, f = framesAt(axle, at_)): Solid[] {
+  const phi = (at_.phi ?? 0) * DEG, heave = (at_.heave ?? 0) / 1000;
   const shift = (m: THREE.Matrix4, x: number, y: number, z: number) =>
     m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
   const wheel = shift(f.knuckle, HALF, WHEEL_R, 0), at = shift(f.body, 0, BAR.y, BAR.z);
@@ -180,5 +181,23 @@ test("调外倾角、束角和车高：静止时车轮正好摆成设定的角�
     expect(Math.asin(out.y) / DEG).toBeCloseTo(camber, 1);
     if (axle === "r") expect(Math.atan2(-out.z, out.x) / DEG).toBeCloseTo(toe, 1);
     expect(f.body.elements[13] - newFrames().body.elements[13]).toBeCloseTo(height, 9);
+  }
+});
+
+/** 侧倾放大了、车轮仍按真实角度摆，车身和车轮的相对位置就和上面的姿态不同。这里用真的回放，最容易倾、最容易伸到头的几套设定 */
+const LEANING: [string, Partial<Setup>][] = [
+  ["默认", {}],
+  ["最软、下压力最大", { "spring.f": 160, "spring.r": 160, "arb.f": 1, "arb.r": 1, "aero.f": 140, "aero.r": 140 }],
+  ["外倾角 0°", { "camber.f": 0, "camber.r": 0, "spring.f": 160, "spring.r": 160 }],
+  ["外倾角 6°、车身最低", { "camber.f": 6, "camber.r": 6, "ride.f": 40, "ride.r": 60 }],
+];
+test.each(LEANING)("车轮按真实角度摆，%s：过弯和过颠簸时零件互不穿插", (_, p) => {
+  const setup: Setup = { ...DEFAULT_SETUP, "toe.f": 0.5, "toe.r": 0.5, ...p }, x = solve(setup), by = magnify(setup), fit = { f: alignmentOf(setup, "f"), r: alignmentOf(setup, "r") };
+  const peak = <F extends Pose>(frames: readonly F[], of: (f: F) => number) => frames.reduce((a, b) => (of(b) > of(a) ? b : a));
+  const runs = [...CORNERS.map((_, i) => peak(x.run(i).frames, (f) => f.roll)), ...BUMPS.flatMap((_, i) => [peak(x.bump(i).frames, (f) => f.wheels[1].travel), peak(x.bump(i).frames, (f) => -f.wheels[1].travel)])];
+  for (const pose of runs) {
+    const at = stance(pose, setup, by), frames = WHEELS.map(newFrames);
+    poseWheels(at, pose.steer, fit, { f: setup["toe.f"] * DEG, r: setup["toe.r"] * DEG }, frames);
+    WHEELS.forEach(({ side, axle }, i) => expect(clashes(assemble(axle, { phi: (side * at.roll) / DEG, heave: at.heave[i] * 1000 }, false, frames[i]))).toEqual([]));
   }
 });
