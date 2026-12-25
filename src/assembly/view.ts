@@ -21,3 +21,5 @@ export const VIEWS: { [K in PartId]: PartView<K> } = {
 };
 export { Car, type CarPose } from "./car.tsx";
 export { GLASS_LAYER, glassInput } from "./glass.ts";
+/* 学习部分画“前唇和尾翼装在哪里”时用 */
+export { AERO_AT, cabin, hull } from "./body-shape.ts";
