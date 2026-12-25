@@ -181,7 +181,7 @@ export function Lock() {
             {passed && <><path className="line" d={line("body", X, Y)} /><path className="line soft" d={line("wheel", X, Y)} /><text x={X(150)} y={Y(all.at(-1)!.body) - 12} textAnchor="end">车身慢晃</text></>}
             <circle className="was" cx={X(MEAN)} cy={Y(was.body)} r={5.5} /><circle className="was" cx={X(MEAN)} cy={Y(was.wheel)} r={5.5} />
             <circle className="now" cx={X(percent)} cy={Y(now.body)} r={5} /><circle className="now" cx={X(percent)} cy={Y(now.wheel)} r={5} />
-            <text x={X(MEAN) + (percent > MEAN ? -10 : 10)} y={Y(was.wheel) + 18} textAnchor={percent > MEAN ? "end" : "start"} className="dim">车轮快跳</text>{!passed && <text x={X(MEAN)} y={Y(was.body) + 22} textAnchor="middle" className="dim">车身慢晃</text>}
+            <text x={X(MEAN) + 12} y={Y(1) - 10} className="dim">车轮快跳</text>{!passed && <text x={X(MEAN)} y={Y(was.body) + 22} textAnchor="middle" className="dim">车身慢晃</text>}
           </>}
         </Plot>
       </div>
@@ -201,7 +201,7 @@ export function Band() {
         {({ X, Y, curve }) => <>
           <path className="mark" d={`M${X(cross)} ${Y(0)}V${Y(top)}`} />
           <path className="line faint" d={curve((hz) => Math.min(per(0.15)(hz), top), 0.5, 25, 300)} /><path className="line" d={curve(per(1.5), 0.5, 25, 300)} /><path className="line a" d={curve(per(MEAN / 100), 0.5, 25, 300)} />
-          <text x={X(5.9)} y={Y(790)}>150%：锁成一块，在轮胎上弹</text><text x={X(17.6)} y={Y(per(0.15)(17.6)) - 10} textAnchor="middle" className="dim">15%：车轮跳</text><text x={X(cross) + 7} y={Y(0) - 9} className="dim">{num(cross, 1)} Hz</text>
+          <text x={X(6.4)} y={Y(790)}>150%：锁成一块，在轮胎上弹</text><text x={X(17.6)} y={Y(per(0.15)(17.6)) - 10} textAnchor="middle" className="dim">15%：车轮跳</text><text x={X(cross) + 7} y={Y(0) - 9} className="dim">{num(cross, 1)} Hz</text>
         </>}
       </Plot>
       <p className="key"><i className="a" />原始 {MEAN}%<i />150%<i className="faint" />15%</p>

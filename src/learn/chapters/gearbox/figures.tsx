@@ -39,9 +39,9 @@ export function Six() {
       <Plot label={`六个挡的推力曲线都碰着同一条双曲线。红色的挡齿比 ${ratio.toFixed(2)}，在每小时 ${best.toFixed(0)} 公里处碰到它`} height={360} x={V_AXIS} y={{ min: 0, max: 20e3, ticks: [0, 5e3, 10e3, 15e3, 20e3], name: "后轮推力（kN）", show: (x) => `${x / 1e3}` }}>
         {({ X, Y, curve }) => <>
           <path className="mark" d={`M${X(0)} ${Y(hookAt(0, 0))}H${X(300)}`} /><text x={X(298)} y={Y(hookAt(0, 0)) - 8} textAnchor="end" className="dim">后轮最多接住这么多</text>
-          <path className="line" d={curve((v) => (WHEEL * 3.6) / v, 61, 300)} /><text x={X(92)} y={Y((WHEEL * 3.6) / 89) + 2}>功率一直最大</text>
+          <path className="line" d={curve((v) => (WHEEL * 3.6) / v, 61, 300)} /><text x={X(114)} y={Y((WHEEL * 3.6) / 111)}>功率一直最大</text>
           {STOCK_BOX.map((t, k) => <g key={k}><path className="line soft" d={path(curveOf(t).map(([v, f]) => [X(v), Y(f)]))} /><text x={X(t)} y={Y(push(t, t * 0.9999)) + 17} textAnchor="middle" className="dim">{k + 1}</text></g>)}
-          <path className="line b" d={path(curveOf(tip).map(([v, f]) => [X(v), Y(f)]))} /><circle className="now" cx={X(best)} cy={Y(push(tip, best))} r={5} />
+          <path className="line b" d={path(curveOf(tip).filter(([v]) => v <= 300).map(([v, f]) => [X(v), Y(f)]))} /><circle className="now" cx={X(best)} cy={Y(push(tip, best))} r={5} />
         </>}
       </Plot>
       <p className="key"><i />功率一直最大<i className="grey" />六个挡<i className="b" />你手里的挡</p>
@@ -86,7 +86,7 @@ export function Steps() {
         {({ X, Y }) => { const draw = (b: Box) => path(shape(b).filter(([, s]) => s >= 0.86).map(([v, s]) => [X(v), Y(s)])); return <><path className="line a" d={draw(spread(0))} /><path className="line b" d={draw(box)} />{box.slice(0, 5).map((t, i) => <g key={i}><path className="mark" d={`M${X(t)} ${Y(1.005)}V${Y(0.86)}`} /><text x={X(t)} y={Y(1.009)} textAnchor="middle" className="dim">{t.toFixed(0)}</text></g>)}</>; }}
       </Plot>
       <p className="key"><i className="a" />每步倍数一样<i className="b" />现在<span>竖虚线和上面的数，是 1 到 5 挡到红线的车速</span></p>
-      <Range name="从倍数一样，挪到车速差一样，再往前" value={even} from={0} min={0} max={1.5} step={0.05} show={(x) => (x === 0 ? "倍数一样" : x === 1 ? "车速差一样" : x < 1 ? `走了 ${share(x)}` : `再往前 ${share(x - 1)}，高挡更密`)} onChange={(even) => put({ even })} />
+      <Range name="中间四个挡怎么分" value={even} from={0} min={0} max={1.5} step={0.05} show={(x) => (x === 0 ? "倍数一样" : x === 1 ? "车速差一样" : x < 1 ? `走了 ${share(x)}` : `再往前 ${share(x - 1)}，高挡更密`)} onChange={(even) => put({ even })} />
       <Reads><Read name="100 → 250 km/h">{passed ? `${pct(more / sprint(spread(0), 100, 250), 2)}` : LATER}</Read>{passed && <Read name="也就是">{num(more, 3)} 秒</Read>}</Reads>
     </>
   );
@@ -110,7 +110,7 @@ export function Final() {
       <Range name="最高速度" value={top} from={TOP} min={220} max={340} step={5} show={(x) => `${x} km/h`} onChange={(top) => put({ top })} />
       <Reads><Read name={`跑完 ${STRAIGHT} m，比最好的慢`}>{lost.toFixed(2)} 秒</Read><Read name="直道末端">{r.end.toFixed(0)} km/h</Read><Read name={`${r.gear} 挡，发动机`}>{turns(r.rpm)}</Read></Reads>
       {passed && <><Plot label="最高速度定低了，亏得很快；定高了，几乎不亏。直道越长，要定得越高" height={260} x={{ min: 220, max: 340, ticks: [220, 250, 280, 310, 340], name: "最高速度（km/h）" }} y={{ min: 0, max: 1, ticks: [0, 0.5, 1], name: "比最好的慢几秒", show: (t) => t.toFixed(1) }}>
-        {({ X, Y }) => <>{LENGTHS.map((m) => { const at = TOPS.map((t, i): [number, number] => [t, lostBy(m)[i]!]), seen = at.filter(([, t]) => t <= 1); return <g key={m}><path className={m === STRAIGHT ? "line" : "line soft"} d={path(seen.map(([t, y]) => [X(t), Y(y)]))} />{m !== 500 && <text x={X(seen[0]![0]) + 10} y={Y(seen[0]![1]) + 10}>{m} m</text>}</g>; })}<text x={X(221)} y={Y(0.05) - 5}>500 m</text><path className="mark" d={`M${X(top)} ${Y(0)}V${Y(0.96)}`} /></>}
+        {({ w, X, Y }) => <>{LENGTHS.map((m) => { const at = TOPS.map((t, i): [number, number] => [t, lostBy(m)[i]!]), seen = at.filter(([, t]) => t <= 1); return <g key={m}><path className={m === STRAIGHT ? "line" : "line soft"} d={path(seen.map(([t, y]) => [X(t), Y(y)]))} />{m !== 500 && <text x={X(seen[0]![0]) + (w > 560 ? 24 : 7)} y={Y(seen[0]![1]) + 10}>{m} m</text>}</g>; })}<text x={X(221)} y={Y(0.05) - 5}>500 m</text><path className="mark" d={`M${X(top)} ${Y(0)}V${Y(0.96)}`} /></>}
       </Plot></>}
     </>
   );
@@ -125,7 +125,7 @@ function cog(x: number, y: number, r: number, teeth: number, tall: number, turn:
 /** tooth：一对齿轮，一个放大的齿，和齿根的应力 */
 export function Tooth() {
   const gear = use((s) => s.gear), gap = use((s) => s.gap), wide = use((s) => s.wide), [ref, w] = useWidth(), side = w > 560, ratio = RATIOS[gear - 1]!, t = tooth(ratio, gap / 1e3, wide / 1e3);
-  const px = 1180, r1 = t.r * px, r2 = (gap / 1e3 - t.r) * px, half = side ? w / 2 : w, cx = half / 2, top = 18, y1 = top + r1 + 6, y2 = y1 + r1 + r2, tall = 2.25 * t.module * px, many = Math.round(TEETH * ratio), arrow = (t.force / 36e3) * 84, H = 304;
+  const px = 1180, r1 = t.r * px, r2 = (gap / 1e3 - t.r) * px, half = side ? w / 2 : w, cx = half / 2, top = 18, y1 = top + r1 + 6, y2 = y1 + r1 + r2, tall = 2.25 * t.module * px, many = Math.round(TEETH * ratio), arrow = (t.force / 36e3) * 84, H = side ? 322 : 304;
   // 力的大小写在两个齿轮之间的空当里：离咬合处够远，字才碰不到齿
   const clear = Math.max(arrow + 8, Math.sqrt(2 * Math.max(r1, r2) * (10 + tall / 2)) + 6);
   // 放大的一个齿：h_t 和 t_t 的比例是真的

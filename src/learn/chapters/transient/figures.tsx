@@ -37,7 +37,7 @@ export function Rod() {
         <text x={x1 + 92 * k} y={y1 - 92 * k * Math.sin(rad(24)) + 4}>α 前</text><text x={x0 + 92 * k} y={y0 - 92 * k * Math.sin(rad(1)) + 4}>α 后</text>
         <text x={ray(x1, y1, steer, 134).x2 - 8} y={ray(x1, y1, steer, 134).y2 - 8} textAnchor={wide ? "start" : "end"} className="dim">前轮朝着</text>
         <text x={wide ? x1 + 60 : w - 4} y={y1 + (wide ? 24 : 30)} textAnchor={wide ? "start" : "end"} className="dim">车头正往这边走</text><text x={x0 + 40 * k} y={y0 + 46 * k} className="dim">车尾正往这边走</text>
-        <text x={ray(x1, y1, steer + 90, F).x2} y={ray(x1, y1, steer + 90, F).y2 - 8} textAnchor="middle">前轴的侧向力</text><text x={ray(x0, y0, nose + 90, F).x2} y={ray(x0, y0, nose + 90, F).y2 - 8} textAnchor="middle">后轴的侧向力</text>
+        <text x={ray(x1, y1, steer + 90, F).x2} y={ray(x1, y1, steer + 90, F).y2 - 8} textAnchor="middle">前轴的侧向力</text><text x={Math.max(42, ray(x0, y0, nose + 90, F).x2)} y={ray(x0, y0, nose + 90, F).y2 - 8} textAnchor="middle">后轴的侧向力</text>
       </svg>
     </div>
   );

@@ -53,8 +53,8 @@ export function Top() {
             {passed && <path className="line faint" d={path(delivered(cut).map(([k, w]) => [X(k), Y(w)]))} />}
             <path className="line soft" d={`M${X(0)} ${Y(0)}L${X(WHEEL / slope)} ${Y(WHEEL)}`} /><path className="line" d={curve(drag, 0, 296)} />
             <path className="line a" d={`M${X(0)} ${Y(WHEEL)}H${X(300)}`} /><path className="line b" d={`M${X(0)} ${Y(power)}H${X(300)}`} />
-            <text x={X(200)} y={Y(drag(200)) + 26}>空气收走的</text><text x={X(38)} y={Y(38 * slope) + 26}>后轮接得住的</text>
             {passed && <><path className="mark" d={`M${X(top)} ${Y(power)}V${Y(0)}`} /><circle className="now" cx={X(top)} cy={Y(power)} r={5} /></>}
+            <text x={X(200)} y={Y(drag(200)) + 26}>空气收走的</text><text x={X(38)} y={Y(38 * slope) + 26}>后轮接得住的</text>
           </>;
         }}
       </Plot>
@@ -88,13 +88,13 @@ export function Edge() {
       </div>
       <Reads><Read name="真正推得出来的">{kn(Math.min(engine, tyre))}</Read><Read name="谁说了算">{engine < tyre ? "发动机" : "后轮"}</Read></Reads>
       {passed && <><Plot label="分界线：横向加速度越大，要到越高的车速发动机才说了算" height={330} x={{ min: 40, max: 240, ticks: [50, 100, 150, 200], name: "车速（km/h）" }} y={{ min: 0, max: 1.5, ticks: [0, 0.5, 1, 1.5], name: "横向几个 g", show: (x) => x.toFixed(1) }}>
-        {({ X, Y }) => <>
+        {({ X, Y }) => { const seam = X(now.find(([, y]) => y >= 0.1)?.[0] ?? 0); return <>
           {[20, 55, 130].map((r) => { const most = Math.sqrt(cornerG(0) * G * r) * 3.6, p: [number, number][] = []; for (let k = 40; k < most; k += 2) p.push([X(k), Y((k / 3.6) ** 2 / (G * r))]); p.push([X(most), Y(cornerG(0))]); return p.length > 1 && <g key={r}><path className="road" d={path(p)} /><text x={X(most)} y={Y(cornerG(0)) - 8} textAnchor="middle" className="dim">{r} m</text></g>; })}
           <path className="line faint" d={path(inLab().map(([k, y]) => [X(k), Y(y)]))} />
           <path className="line a" d={path(was.map(([k, y]) => [X(k), Y(y)]))} /><path className="line b" d={path(now.filter(([k]) => k >= 40).map(([k, y]) => [X(k), Y(y)]))} />
-          <text x={X(44)} y={Y(0.12)}>后轮说了算</text><text x={X(236)} y={Y(0.12)} textAnchor="end">发动机说了算</text>
+          {seam - X(40) > 56 && <text textAnchor="end" y={Y(0.18)}><tspan x={seam - 16}>后轮</tspan><tspan x={seam - 16} dy={18}>说了算</tspan></text>}<text x={X(236)} y={Y(0.12)} textAnchor="end">发动机说了算</text>
           <circle className="here" cx={X(v)} cy={Y(n)} r={5} />
-        </>}
+        </>; }}
       </Plot><p className="key"><i className="a" />分界线，满功率<i className="b" />现在，{cut}%<span>虚的细线是实验室的完整计算，满功率。灰线是半径 20、55、130 m 的三种弯，从弯里出来时横向变小，点就往下走</span></p></>}
     </>
   );
@@ -137,8 +137,8 @@ export function Trade() {
       <Range name="弯后面的直道有多长" value={straight} min={100} max={1500} step={10} show={(x) => `${x} m`} onChange={(straight) => put({ straight })} />
       <Reads><Read name="减功率多花">{rows[0]!.all.toFixed(3)} 秒</Read><Read name="加配重多花">{rows[1]!.all.toFixed(3)} 秒</Read></Reads>
       {passed && <><Plot label="直道越长，减功率亏得越快，加配重亏得慢一些，两条线相交" height={280} x={{ min: 0, max: 1500, ticks: [0, 500, 1000, 1500], name: "直道多长（m）" }} y={{ min: 0, max: 0.7, ticks: [0, 0.2, 0.4, 0.6], name: "多花几秒", show: (t) => t.toFixed(1) }}>
-        {({ X, Y }) => <>{losses().map(({ mine, lab }, i) => <g key={i}><path className="line faint" d={path(lab.map((t, j) => [X(LENGTHS[j]!), Y(t)]))} /><path className={i ? "line soft" : "line"} d={path(mine.map((t, j) => [X(LENGTHS[j]!), Y(t)]))} /></g>)}
-          <text x={X(1240)} y={Y(losses()[0]!.mine[12]!) - 8} textAnchor="end">减功率</text><text x={X(1300)} y={Y(losses()[1]!.mine[12]!) + 26} className="dim">加配重</text><path className="mark" d={`M${X(straight)} ${Y(0)}V${Y(0.66)}`} /></>}
+        {({ X, Y }) => <><path className="mark" d={`M${X(straight)} ${Y(0)}V${Y(0.66)}`} />{losses().map(({ mine, lab }, i) => <g key={i}><path className="line faint" d={path(lab.map((t, j) => [X(LENGTHS[j]!), Y(t)]))} /><path className={i ? "line soft" : "line"} d={path(mine.map((t, j) => [X(LENGTHS[j]!), Y(t)]))} /></g>)}
+          <text x={X(1240)} y={Y(losses()[0]!.mine[12]!) - 8} textAnchor="end">减功率</text><text x={X(1300)} y={Y(losses()[1]!.mine[12]!) + 26} className="dim">加配重</text></>}
       </Plot><p className="key">实线是这一章的小模型，虚的细线是实验室的完整计算</p></>}
     </>
   );
