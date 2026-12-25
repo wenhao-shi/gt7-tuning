@@ -4,7 +4,7 @@ import { Checks, Code, Sec, Step } from "../../kit/Prose.tsx";
 import { CAUSE } from "../../model/gap.ts";
 import { hands } from "../../state.ts";
 import { nameOf } from "../arb/index.ts";
-import { Cars, Doubts, Eight, Gap, Groups, LabLink, Order, Pairs, Retry, Stranger, Swing } from "./figures.tsx";
+import { Cars, Doubts, Eight, Gap, Groups, LabLink, Order, Pairs, Retry, Stranger, Swing, Taller } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("again"), arb = hands("arb");
 
@@ -43,7 +43,7 @@ export default function Again() {
       <Sec title="八件事，一张表">
         <p>先不看数。表里写着每件事碰了哪一项，两根轴的极限各往哪边走。用<R eq="tilt" />把平衡的正负一个个说出来：后轴减前轴，正的推头，负的甩尾。</p>
         <Eight />
-        <p>箭头为什么是这样，每一章都推过。放在一起，只剩四种办法：</p>
+        <p>升和降为什么是这样，每一章都推过。放在一起，只剩四种办法：</p>
         <ul>
           <li><strong>换一种分法。</strong>摆臂和轮胎都让前轴少分一点载荷，{m`\vlam`} 从 <V id="arb/lam" /> 走到 <V id="realShare" />（<R eq="links/share" />、<R eq="spring/tyre" />）。守恒的是载荷：前轴少搬多少，后轴就多搬多少，所以一头升、一头降。亏掉的抓地按平方涨，并不守恒：从搬得多的前轴挪走，前轴省下的比后轴多亏的多。重心歪出去是两根轴一起多搬，几乎抵消。</li>
           <li><strong>改一个轮子能出多少。</strong>外倾帮前轴多，帮后轴的外侧轮少，还拖累压得实的内侧后轮（<R eq="camber/grip" />）。推车只扣后轮的（<R eq="tyre/rear" />），前轴一点没动，所以它最偏心，也最大。</li>
@@ -67,7 +67,7 @@ export default function Again() {
       <Sec title="先算谁，不一样">
         <p>上面每个数都带着一个条件：前面几件事已经打开。<R eq="tilt" />里的 {m`c`}、{m`d`}、{m`e`}，要用此刻的载荷、此刻的推力去算。前一件事改了它们，后一件事的价钱就变了。</p>
         <p>差速器最明显。只打开它一件，是 <V id="diffAlone" />；在<R fig="gap" />里排在第六，是 <V id="diffBy" />。同一个零件，连方向都换了。</p>
-        <Experiment id="order" code={ORDER} ask={<>要让差速器这一步变成负的，至少得先打开几件别的事？</>} options={["一件", "两件", "三件以上"]} right={1}
+        <Experiment id="order" code={ORDER} ask={<>要让差速器这一步变成负的，至少得先打开几件别的事？</>} options={["一件", "两件", "三件以上"]} right={1} gate="猜一个，七个开关和读数就出来。"
           task={<>用最少的件数，让差速器往转向过度走。先看<R eq="diff/apart" />：两项打架，要让哪一项变大？它由哪几个量相乘？想好再点。</>}
           why={<><p>第一项是两轮的路不一样长，让内侧多推。第二项是压得不一样重，让外侧多推，里面是推力乘上左右的差。没有推力，第二项几乎没有；只有推力，还差一口气。前轴快用满时，两项是：</p>
             <table className="values"><thead><tr><th scope="col">先打开</th><th scope="col">路不一样长</th><th scope="col">压得不一样重</th></tr></thead><tbody>
@@ -118,11 +118,11 @@ export default function Again() {
           <li>参考车代进去是 <V id="worth" />，最早的小模型实际算出来 <V id="worthModel" />。粗，但够用。</li>
         </Checks>
         <p>读一读右边：<strong>越重、重心越高、越窄的车，防倾杆越管用</strong>，而且高和窄是平方。</p>
-        <Experiment id="stranger" code={MODEL} given={<Cars />} ask={<>一辆重一点、高一点、窄一点的轿跑，和参考车一样，前杆调到最软，后杆调到最硬。和参考车比，平衡会……</>} options={["往同一边走，走得更远", "往同一边走，走得更近", "往另一边走"]} right={0}
+        <Experiment id="stranger" code={MODEL} given={<Cars />} ask={<>一辆重一点、高一点、窄一点的轿跑，和参考车一样，前杆调到最软，后杆调到最硬。和参考车比，平衡会……</>} options={["往同一边走，走得更远", "往同一边走，走得更近", "往另一边走"]} right={0} gate="猜一个，要算的题就出来。"
           task={<>设 {m`\vlam`} 变得一样多，用<R eq="worth" />算出轿跑的平衡变化是参考车的几倍（保留一位小数）。</>}
           why={<><p><R eq="worth" />说 <V id="worthTimes" /> 倍，最早的小模型算出来 <V id="swingTimesS" /> 倍，完整计算是 <V id="swingTimes" /> 倍。方向对，“更大”也对，大小又多估了。把八件事分三组，在两辆车上各打开一遍：</p>
             <Groups />
-            <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。倍数变小，主要是因为推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p></>}>
+            <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。倍数变小，主要是因为推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。一辆没见过的车，只靠四个数就能说到这个程度。</p><p>下面这张图是新的：把轿跑的重心继续抬高。按公式，前杆应该越来越管用。一开始确实如此，到某个高度以后却突然不灵了。看看内侧前轮压着多少。</p><Taller /></>}>
           <Stranger />
         </Experiment>
       </Sec>

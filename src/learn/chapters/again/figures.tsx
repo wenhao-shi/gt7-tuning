@@ -14,7 +14,7 @@ import { Sliders } from "../arb/view.tsx";
 import { COUPE, doubted, DOUBTS, full, grouped, grown, HARD, ledger, pull, SETS, span } from "./model.ts";
 import "./style.css";
 
-const { m, pageName } = kit("again"), { use, put } = hands("again"), arb = hands("arb");
+const { m } = kit("again"), { use, put } = hands("again"), arb = hands("arb");
 const useBars = () => arb.use((s) => s.bars), setBars = (bars: Bars) => arb.put({ bars });
 
 /** 一件一件地算，算一小段歇一下，页面不会卡住。start 为真才开始；返回算完了几件 */
@@ -26,16 +26,16 @@ function useSlices(start: boolean, count: number, work: (i: number) => void, eac
 
 /** 八件事各碰了小模型五项里的哪一项 */
 const TOUCH: Record<CauseId, string> = { links: "前轴分几成", squash: "前轴分几成", lean: "一共搬多少", camber: "能出多少", push: "能出多少", diff: "要出多少", air: "压着多少", toe: "要出多少" };
-/** 极限变高、变低，或者几乎没动。两根轴往同一边走时，动得多的那根画两个箭头 */
-function arrow(x: number, other: number) { const small = 0.0005; if (Math.abs(x) < small) return "—"; const one = x > 0 ? "↑" : "↓"; return x * other > 0 && Math.abs(other) > small && Math.abs(x) > Math.abs(other) ? one + one : one; }
+/** 极限变高、变低，或者几乎没动。两根轴往同一边走时，动得多的那根画两个。高的实心朝上，低的空心朝下，不用看清尖头也分得开 */
+function Way({ x, other }: { x: number; other: number }) { const small = 0.0005; if (Math.abs(x) < small) return <>—</>; const more = x * other > 0 && Math.abs(other) > small && Math.abs(x) > Math.abs(other); return <span className="way" role="img" aria-label={(x > 0 ? "升" : "降") + (more ? "得更多" : "")}>{(x > 0 ? "▲" : "▽").repeat(more ? 2 : 1)}</span>; }
 /** 一本账：每件事碰了哪一项，两根轴的极限各往哪边走。先只给方向，读者自己说出正负，再看数 */
 export function Eight() {
   const [open, setOpen] = useState(false), rows = useMemo(() => ledger(), []), N = ({ children }: { children: string }) => <data value="ledger">{children}</data>;
   return (
     <>
-      <table className="values eight"><caption>箭头是这根轴的极限往上还是往下，两个箭头表示动得更多。平衡那一列由你来说：后轴减前轴，是正还是负？</caption>
+      <table className="values eight"><caption>{open ? "两根轴的极限各变百分之几。后轴减前轴，差不多就是平衡动的点数：正的推头，负的甩尾。" : "▲ 是这根轴的极限升高，▽ 是降低，两个表示动得更多。平衡那一列由你来说：后轴减前轴，是正还是负？"}</caption>
         <thead><tr><th scope="col">多算的一件事</th><th scope="col">碰了<wbr />哪一项</th><th scope="col">前轴<wbr />极限</th><th scope="col">后轴<wbr />极限</th><th scope="col">平衡<wbr />动几点</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.id}><th scope="row">{CAUSE[r.id]}<small><Owner causes={[r.id]}>还没有讲到</Owner></small></th><td>{TOUCH[r.id]}</td><td>{open ? <N>{pct(r.f)}</N> : arrow(r.f, r.r)}</td><td>{open ? <N>{pct(r.r)}</N> : arrow(r.r, r.f)}</td><td>{open ? <N>{pts(r.by)}</N> : "？"}</td></tr>)}</tbody>
+        <tbody>{rows.map((r) => <tr key={r.id}><th scope="row">{CAUSE[r.id]}<small><Owner causes={[r.id]}>还没有讲到</Owner></small></th><td>{TOUCH[r.id]}</td><td>{open ? <N>{pct(r.f)}</N> : <Way x={r.f} other={r.r} />}</td><td>{open ? <N>{pct(r.r)}</N> : <Way x={r.r} other={r.f} />}</td><td>{open ? <N>{pts(r.by)}</N> : "？"}</td></tr>)}</tbody>
       </table>
       <p className="turn"><button type="button" aria-pressed={open} onClick={() => setOpen(!open)}>{open ? "收起数，再说一遍" : "八个正负都说完了，看数"}</button></p>
     </>
@@ -48,8 +48,8 @@ export function Gap({ terms = BOOK.terms }: { terms?: typeof BOOK.terms }) {
   const { from, steps } = useMemo(() => ladder(withBars(bars)), [bars]), end = steps.at(-1)!.balance, spot = (id: string, name: string, b: number) => ({ id, name, from: b * 100, to: b * 100, say: pct(b), tone: "line" as const });
   return (
     <>
-      {!sameBars(mine, STOCK) && <div className="play"><div className="pick" role="group" aria-label="看哪一对防倾杆"><button type="button" aria-pressed={!own} onClick={() => setOwn(false)}>原始 {nameOf(STOCK)}</button><button type="button" aria-pressed={own} onClick={() => setOwn(true)}>你在{pageName("arb")}留下的 {nameOf(mine)}</button></div></div>}
-      <Rows label={`平衡从 ${pct(from.balance)} 走到 ${pct(end)}：${steps.map((s) => `${CAUSE[s.id]} ${pts(s.by)}`).join("，")}`} min={-8} max={11} sides={["后轴先滑", "前轴先滑"]} joined
+      {!sameBars(mine, STOCK) && <div className="play"><div className="pick" role="group" aria-label="看哪一对防倾杆"><button type="button" aria-pressed={!own} onClick={() => setOwn(false)}>原始 {nameOf(STOCK)}</button><button type="button" aria-pressed={own} onClick={() => setOwn(true)}>你留下的 {nameOf(mine)}</button></div></div>}
+      <Rows label={`平衡从 ${pct(from.balance)} 走到 ${pct(end)}：${steps.map((s) => `${CAUSE[s.id]} ${pts(s.by)}`).join("，")}`} min={-8} max={11} sides={["后轴先滑", "前轴先滑"]} joined aimed tied
         rows={[spot("from", "小模型", from.balance), ...steps.map((s) => ({ id: s.id, name: CAUSE[s.id], from: (s.balance - s.by) * 100, to: s.balance * 100, say: pts(s.by) })), spot("to", "完整计算", end)]} />
       <Told terms={terms} bars={bars} />
     </>
@@ -83,9 +83,9 @@ export function Order() {
   const spot = (id: string, name: string, b: number) => ({ id, name, from: b * 100, to: b * 100, say: pct(b), tone: "line" as const });
   return (
     <>
-      <div className="pick" role="group" aria-label="在差速器之前先打开哪几件">{CAUSES.filter((c) => c !== "diff").map((c) => <button key={c} type="button" aria-pressed={on.includes(c)} onClick={() => put({ on: on.includes(c) ? on.filter((x) => x !== c) : [...on, c] })}>{CAUSE[c]}</button>)}</div>
-      <Rows label={`先打开 ${on.length} 件，再打开差速器，平衡动 ${pts(last.by)} 点，走到 ${pct(last.balance)}`} min={-8} max={16} sides={["后轴先滑", "前轴先滑"]} joined
-        rows={[spot("from", "小模型", from.balance), ...steps.map((s) => ({ id: s.id, name: CAUSE[s.id], from: (s.balance - s.by) * 100, to: s.balance * 100, say: pts(s.by) })), spot("to", "走到", last.balance)]} />
+      <div className="pick switch" role="group" aria-label="在差速器之前先打开哪几件"><span>先打开这几件，再看差速器：</span>{CAUSES.filter((c) => c !== "diff").map((c) => <button key={c} type="button" aria-pressed={on.includes(c)} onClick={() => put({ on: on.includes(c) ? on.filter((x) => x !== c) : [...on, c] })}>{CAUSE[c]}</button>)}</div>
+      <Rows label={`先打开 ${on.length} 件，再打开差速器，平衡动 ${pts(last.by)} 点，走到 ${pct(last.balance)}`} min={-8} max={16} sides={["后轴先滑", "前轴先滑"]} joined aimed tied
+        rows={[spot("from", "小模型", from.balance), ...steps.map((s) => ({ id: s.id, name: CAUSE[s.id], from: (s.balance - s.by) * 100, to: s.balance * 100, say: pts(s.by), tone: s.id === "diff" ? "b" as const : undefined })), spot("to", "走到", last.balance)]} />
       <Reads><Read name="先打开了">{on.length} 件</Read><Read name="差速器这一步">{pts(last.by)} 点</Read><Read name="往哪边">{last.by < 0 ? "转向过度" : "转向不足"}</Read></Reads>
     </>
   );
@@ -138,7 +138,7 @@ export function Swing() {
 }
 /** 同一个改动放到两辆车上：小模型说多少，八件事分三组各改掉多少，最后剩多少 */
 export function Groups() {
-  const [a, b] = useMemo(() => [grouped(REF), grouped(COUPE)], []), rows = [{ name: "八件都没算", x: a.from, y: b.from }, ...a.by.map((r, i) => ({ name: r.name, x: r.by, y: b.by[i]!.by })), { name: "完整计算", x: a.to, y: b.to }];
+  const [a, b] = useMemo(() => [grouped(REF), grouped(COUPE)], []), rows = [{ name: "完整计算，八件全关", x: a.from, y: b.from }, ...a.by.map((r, i) => ({ name: r.name, x: r.by, y: b.by[i]!.by })), { name: "完整计算", x: a.to, y: b.to }];
   return <table className="values"><caption>前杆调到最软，后杆调到最硬，平衡动几点</caption><thead><tr><th scope="col">算到哪里</th><th scope="col">参考车</th><th scope="col">轿跑</th></tr></thead><tbody>{rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td><data value="groups">{pts(r.x)}</data></td><td><data value="groups">{pts(r.y)}</data></td></tr>)}</tbody></table>;
 }
 /** 没有实测的几个数换到合理范围的一头，两个结论各变成什么样 */
@@ -167,13 +167,16 @@ export function Retry() {
         {({ X, Y }) => <>
           <rect className="goal" x={X(-4)} width={X(4) - X(-4)} y={Y(want + 0.25)} height={Y(want - 0.25) - Y(want + 0.25)} />
           <path className="mark" d={`M${X((now.balance - zero) * 100)} ${Y(-4)}V${Y(4)}`} />
-          <text x={X(-4) + 6} y={Y(want + 0.25) - 6} className="dim">要到这一条里</text>
-          <path className="line faint" d={`M${X(-4)} ${Y(-4)}L${X(4)} ${Y(4)}`} /><text x={X(-3.3)} y={Y(-3.7)} className="dim">如果完全一样</text>
+          <text x={(now.balance - zero) * 100 < -1.5 && X((now.balance - zero) * 100) < X(-4) + 92 ? X((now.balance - zero) * 100) + 8 : X(-4) + 6} y={Y(want + 0.25) - 6} className="dim">要到这一条里</text>
+          <path className="line faint" d={`M${X(-4)} ${Y(-4)}L${X(4)} ${Y(4)}`} /><text x={X(4)} y={Y(4) - 6} textAnchor="end" className="dim">如果完全一样</text>
           {passed && shown.map((b) => { const { x, y } = dot(b); return <circle key={nameOf(b)} className="all" cx={X(x)} cy={Y(y)} r={3}><title>{nameOf(b)}</title></circle>; })}
           {passed && shown.map((b) => <circle key={`g${nameOf(b)}`} className="grown" cx={X((grownAt(b) - grownAt(STOCK)) * 100)} cy={Y(dot(b).y)} r={3.5}><title>{nameOf(b)}</title></circle>)}
-          <circle className="was" cx={X(0)} cy={Y(0)} r={5} /><text x={X(0) + 10} y={Y(0) + 16}>{nameOf(STOCK)}</text>
-          {/* 点都挨着斜线，左上方是空的。只写最近一次的名字，试多了也不会叠在一起 */}
-          {tries.map((b) => { const { x, y } = dot(b), left = x < -2.4; return <g key={nameOf(b)}><circle className="now" cx={X(x)} cy={Y(y)} r={5}><title>{nameOf(b)}</title></circle>{b === last && !sameBars(b, STOCK) && <text x={X(x) + (left ? 9 : -9)} y={Y(y) + (left ? 18 : -9)} textAnchor={left ? "start" : "end"}>{nameOf(b)}</text>}</g>; })}
+          <circle className="was" cx={X(0)} cy={Y(0)} r={5} />{(() => { const line = X((now.balance - zero) * 100) - X(0), left = line > -4 || line < -66; return <text x={X(0) + (left ? -10 : 10)} y={Y(0) + (left ? -10 : 18)} textAnchor={left ? "end" : "start"}>{nameOf(STOCK)}</text>; })()}
+          {/* 点都挨着斜线，左上方和右下方是空的。名字放在那里，用一根细线连着；竖线挡在左边就放右边。只写最近一次的，试多了也不会叠在一起 */}
+          {tries.map((b) => {
+            const { x, y } = dot(b), cx = X(x), cy = Y(y), line = X((now.balance - zero) * 100), left = cx - 86 > X(-4) && !(line > cx - 86 && line < cx - 6), side = left ? -1 : 1;
+            return <g key={nameOf(b)}>{b === last && !sameBars(b, STOCK) && <><path className="thin tied" d={`M${cx} ${cy}l${side * 20} ${side * 22}`} /><text x={cx + side * 24} y={cy + (left ? -24 : 30)} textAnchor={left ? "end" : "start"}>{nameOf(b)}</text></>}<circle className="now" cx={cx} cy={cy} r={5}><title>{nameOf(b)}</title></circle></g>;
+          })}
         </>}
       </Plot>
       {passed && <p className="key"><i className="dot all" />最早的小模型<i className="dot grown" />八件事都换进来以后<span>每种颜色 {EVERY.length} 个点，一种档位一个</span></p>}
@@ -184,13 +187,13 @@ export function Retry() {
 const HS = Array.from({ length: 21 }, (_, i) => Math.round((0.46 + i * 0.01) * 100) / 100);
 const reach = (h: number) => { const car = { ...COUPE, cgHeight: h }, soft = full({ f: 1, r: STOCK.r }, car), hard = full({ f: STEPS.f, r: STOCK.r }, car); return { by: (hard.balance - soft.balance) * 100, inner: hard.inner }; };
 /** stranger 的后半：把重心一点点抬高，看前杆还能管多少 */
-function Taller() {
+export function Taller() {
   const cg = use((s) => s.cg), [ready, setReady] = useState(0), now = reach(cg);
   // 每次只算一个点，不卡住页面
   useEffect(() => { if (ready >= HS.length) return; const t = setTimeout(() => { reach(HS[ready]!); setReady(ready + 1); }, 12); return () => clearTimeout(t); }, [ready]);
   return (
     <>
-      <Plot label={`重心高 ${cg.toFixed(2)} 米时，前杆从最软到最硬能让平衡动 ${now.by.toFixed(1)} 点`} height={250} x={{ min: 0.46, max: 0.66, ticks: [0.46, 0.5, 0.54, 0.58, 0.62, 0.66], name: "轿跑的重心高（m）", show: (x) => x.toFixed(2) }} y={{ min: 0, max: 5, ticks: [0, 1, 2, 3, 4, 5], name: "前杆从 D1 到 D6，平衡动几点" }}>
+      <Plot label={`重心高 ${cg.toFixed(2)} 米时，前杆从最软到最硬能让平衡动 ${now.by.toFixed(1)} 点`} height={250} x={{ min: 0.45, max: 0.66, ticks: [0.46, 0.5, 0.54, 0.58, 0.62, 0.66], name: "轿跑的重心高（m）", show: (x) => x.toFixed(2) }} y={{ min: 0, max: 5, ticks: [0, 1, 2, 3, 4, 5], name: "前杆从 D1 到 D6，平衡动几点" }}>
         {({ X, Y }) => <><path className="line" d={HS.slice(0, ready).map((h, i) => `${i ? "L" : "M"}${X(h)} ${Y(reach(h).by)}`).join("")} /><circle className="now" cx={X(cg)} cy={Y(now.by)} r={6} /></>}
       </Plot>
       <Range name="把重心抬高" value={cg} from={COUPE.cgHeight} min={0.46} max={0.66} step={0.01} show={(x) => `${x.toFixed(2)} m`} onChange={(cg) => put({ cg })} />
@@ -219,7 +222,6 @@ export function Stranger() {
     <>
       <p className="key">前杆 D{STOCK.f} → D{SWING.f}，后杆 D{STOCK.r} → D{SWING.r}，平衡变几点。{rows.some((r) => r.say === "？") && "轿跑的两条，算出来再显示"}</p>
       <Rows label="同样的改动，两辆车的平衡各变多少" min={-5} max={0} rows={rows} />
-      {passed && <Taller />}
     </>
   );
 }

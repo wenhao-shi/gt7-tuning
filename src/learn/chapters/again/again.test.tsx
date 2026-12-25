@@ -185,4 +185,11 @@ describe("回到整体：说法", () => {
     expect(checks.retry({ ...start, tries: [SWING] })).not.toBe(""); expect(mark(checks.stranger, 1.7).ok).toBe(true);
     expect(await render("again", reader({ arb: { bars: { f: 6, r: 3 } } }))).toContain("arb.f=6&amp;arb.r=3");
   });
+  test("轿跑那两个只差一点的数，来自两份代码，名字写得清楚；重心抬高的图跟在“下面这张图”后面；开关不叫滑块", async () => {
+    const shut = await render("again"), open = await render("again", reader({}, { guess: { "again/stranger": 0 }, passed: { "again/stranger": true } }));
+    expect(((simple(SWING, COUPE).balance - simple(STOCK, COUPE).balance) * 100).toFixed(1)).toBe("-4.4"); expect((grouped(COUPE).from * 100).toFixed(1)).toBe("-4.5");
+    expect(open.includes("完整计算，八件全关")).toBe(true); expect(open.includes("轿跑：小模型")).toBe(true);
+    const told = open.indexOf("下面这张图是新的"), drawn = open.indexOf("轿跑的重心高（m）"); expect(told).toBeGreaterThan(0); expect(drawn).toBeGreaterThan(told); expect(open.indexOf("轿跑的重心高（m）", drawn + 1)).toBe(-1); expect(shut.includes("轿跑的重心高（m）")).toBe(false);
+    for (const say of ["七个开关和读数就出来", "要算的题就出来"]) expect(shut.includes(say)).toBe(true);
+  });
 });
