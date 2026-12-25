@@ -2,13 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { GT3 } from "../../../library/index.ts";
 import { arbRate } from "../../../parts/index.ts";
 import { mark } from "../../kit/Experiment.tsx";
+import { used } from "../../model/car.ts";
 import { engine } from "../../model/gap.ts";
+import { grow } from "../../model/grow.ts";
 import { checkChapter, integral, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, BENCH_VIEW } from "./bench.ts";
 import { checks } from "./checks.ts";
 import { ACTS, GOAL, pose, strokes, viewOf } from "./mechanism.ts";
-import { barK, barRate, EVERY, shareOf, simple, springK, STEPS, STOCK, SWING, withBars } from "./model.ts";
+import { barK, barRate, EVERY, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
 
 checkChapter("arb", {
   said: {
@@ -38,6 +40,13 @@ describe("防倾杆：说法", () => {
   test("两头一起硬一倍，λ 不变；只靠两根杆，到不了两头同时用满的地方", () => {
     const f = springK("f") + barK("f", STOCK.f), r = springK("r") + barK("r", STOCK.r); expect((2 * f) / (2 * f + 2 * r)).toBeCloseTo(shareOf(STOCK), 12);
     for (const s of EVERY) { expect(shareOf(s)).toBeGreaterThanOrEqual(shareOf(SWING)); expect(simple(s).balance).toBeGreaterThan(0); }
+  });
+  test("内侧轮都踩着地时，哪头调硬，哪头就用掉得更多，另一头更少；离了地就没有用；分得多的那头不一定先滑", () => {
+    const at = (b: typeof STOCK, n: number) => used(grow([term], withBars(b)), n);
+    for (const b of EVERY) for (const a of ["f", "r"] as const) if (b[a] < STEPS[a]) { const o = a === "f" ? "r" : "f", up = { ...b, [a]: b[a] + 1 }, was = at(b, 1.2), now = at(up, 1.2); expect(now[a]).toBeGreaterThan(was[a]); expect(now[o]).toBeLessThan(was[o]); }
+    expect(at({ f: 6, r: 1 }, 1.44)).toEqual(at({ f: 5, r: 1 }, 1.44));
+    // 完整计算里，前轴分得多、亏得也多，先滑的却是后轴
+    expect(engine(withBars(STOCK)).balance).toBeLessThan(0); expect(shareOf(STOCK)).toBeGreaterThan(0.6);
   });
   test("按正文给的数手算、四舍五入以后也能过；想要的 λ 来自读者前面调出来的", async () => {
     expect(mark(checks.bench, 2.4).ok && mark(checks.share, 0.576).ok).toBe(true);
