@@ -77,10 +77,10 @@ export const MOVES: readonly Move[] = [
   { id: "spring.f", name: "前弹簧", step: 20, unit: "N/mm" }, { id: "spring.r", name: "后弹簧", step: 10, unit: "N/mm" },
   { id: "ride.f", name: "前车高", step: 5, unit: "mm" }, { id: "ride.r", name: "后车高", step: 5, unit: "mm" },
   { id: "aero.f", name: "前下压力", step: 10, unit: "%" }, { id: "aero.r", name: "后下压力", step: 10, unit: "%" },
-  { id: "brake.front", name: "制动分配", step: 3, unit: "%" }, { id: "diff.brake", name: "减速锁定", step: 5, unit: "" },
+  { id: "brake.front", name: "前轴制动力", step: 3, unit: "%" }, { id: "diff.brake", name: "减速灵敏度", step: 5, unit: "" },
 ];
 /** 两个抱怨在九格里的位置：低速弯入弯，高速弯弯中 */
-export const SLOW_IN = 0, FAST_MID = 7;
+export const SLOW_IN = 0, FAST_MID = 7, FAST_IN = 6;
 /** 滑块动 k 步以后，九格各变几点 */
 export function change(id: keyof Setup, by: number, who: Who = "ref") {
   const was = cellsOf(carOf({}, who)), now = cellsOf(carOf({ [id]: DEFAULT_SETUP[id] + by }, who));

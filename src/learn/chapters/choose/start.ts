@@ -12,8 +12,10 @@ export interface Hands {
   size: number;
   /** 轿跑上现在摆着的四个滑块，和已经算过的每一套（stranger） */
   set: Set; tries: Set[];
+  /** 跑之前自己加出来的：高速弯入弯会是百分之几。只记最近一次跑的，没有填就是空的 */
+  bet: number | null;
 }
 export const start: Hands = {
   what: "grip", family: "bars", aero: DEFAULT_SETUP["aero.r"], bar: DEFAULT_SETUP["arb.r"], size: 0.1,
-  set: { "brake.front": DEFAULT_SETUP["brake.front"], "arb.f": DEFAULT_SETUP["arb.f"], "arb.r": DEFAULT_SETUP["arb.r"], "diff.accel": DEFAULT_SETUP["diff.accel"] }, tries: [],
+  set: { "brake.front": DEFAULT_SETUP["brake.front"], "arb.f": DEFAULT_SETUP["arb.f"], "arb.r": DEFAULT_SETUP["arb.r"], "diff.accel": DEFAULT_SETUP["diff.accel"] }, tries: [], bet: null,
 };

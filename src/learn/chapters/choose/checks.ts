@@ -5,7 +5,7 @@ import { mainStraight } from "./numbers.ts";
 import type { Hands } from "./start.ts";
 
 /** 轿跑一圈至少要快几毫秒 */
-export const ENOUGH = 120;
+export const ENOUGH = 100;
 const KMH = 1 / 3.6, ms = 1e3;
 // 答案要先跑过赛道才知道，所以用到才算：读别的章时不必等
 const where: Sum = {
@@ -25,12 +25,12 @@ const pair: Sum = {
   get slips() {
     const air = column("aero.r"), bar = column("arb.r"), k = -air[SLOW_IN]! / bar[SLOW_IN]!;
     return [
-      { value: (wanted() / air[FAST_MID]!) * 10, say: "这只算了下压力自己。后防倾杆在快弯里往反方向拉，下压力要多加一些才补得回来。" },
+      { value: (wanted() / air[FAST_MID]!) * 10, say: "这只算了下压力自己。后防倾杆在高速弯里往反方向拉，下压力要多加一些才补得回来。" },
       { value: solution().x, say: "这是几步。一步是 10%，题目问的是百分之几。" },
       { value: (wanted() / (air[FAST_MID]! - bar[FAST_MID]! * k)) * 10, say: "后防倾杆那一列是负的，检查一下代进去的正负号。" },
     ];
   },
-  hint: "先由慢弯那一行得到 y 是 x 的几倍，再代进快弯那一行。也可以直接用[pair]。",
+  hint: "先由低速弯那一行得到 y 是 x 的几倍，再代进高速弯那一行。也可以直接用[pair]。",
   then: () => ({ aero: 130, bar: 6 }),
 };
 /** 算过的一套，离目标差在哪 */
