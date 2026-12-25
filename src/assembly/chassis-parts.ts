@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {
-  ball, bellows, bolt, box, forged, lathe, merge, once, rod, type P3,
+  ball, bellows, bolt, box, engineShape, forged, lathe, merge, once, rod, type P3,
   type MaterialId,
 } from "../parts/shape.ts";
 import type { Axle } from "../engine/index.ts";
@@ -329,26 +329,8 @@ const diffBolts = once(() => merge([
 
 /* 动力总成：发动机在前轴之后，变速箱、传动轴一直连到差速器 */
 const CRANK_Y = 0.335;
-const engine = once(() => merge([
-  box([0, 0.25, -0.53], [0.24, 0.09, 0.42], 0.018), box([0, 0.4, -0.53], [0.29, 0.24, 0.45], 0.014),
-  ...both((s) => Array.from({ length: 5 }, (_, i) => box([s * 0.146, 0.4, -0.7 + i * 0.085], [0.014, 0.2, 0.014], 0.004))),
-  box([0, 0.565, -0.53], [0.25, 0.1, 0.43], 0.012), box([0, 0.36, -0.762], [0.22, 0.3, 0.022], 0.008),
-  // 进气歧管
-  ...[0, 1, 2, 3].map((i) => rod([-0.118, 0.575, -0.69 + i * 0.105], [-0.232, 0.63, -0.69 + i * 0.105], 0.0185, 0.0185, 20)),
-  rod([-0.238, 0.635, -0.75], [-0.238, 0.635, -0.33], 0.037, 0.037, 28),
-  rod([-0.238, 0.635, -0.75], [-0.238, 0.635, -0.79], 0.028, 0.03, 28),
-  // 支承臂
-  ...both((s) => [box([s * 0.192, 0.27, -0.53], [0.12, 0.09, 0.07], 0.01)]),
-]));
-const cover = once(() => merge([
-  box([0, 0.642, -0.53], [0.225, 0.06, 0.41], 0.016),
-  ...[-0.05, 0.05].map((x) => box([x, 0.672, -0.53], [0.055, 0.012, 0.37], 0.005)),
-]));
-const pulleys = once(() => merge([
-  lathe([[0, 0.0001], [0, 0.056], [0.004, 0.06], [0.009, 0.052], [0.014, 0.06], [0.018, 0.056], [0.02, 0.03], [0.02, 0.0001]], 40)
-    .rotateX(-Math.PI / 2).translate(0, CRANK_Y, -0.771),
-  ...[-0.05, 0.05].map((x) => rod([x, 0.51, -0.771], [x, 0.51, -0.785], 0.036, 0.036, 36)),
-]));
+/** 发动机缸体正中的位置，在前轴之后 */
+const ENGINE_Z = -0.53;
 const gearbox = once(() => merge([
   rod([0, CRANK_Y, -0.31], [0, CRANK_Y, -0.285], 0.148, 0.148, 48),
   rod([0, CRANK_Y, -0.286], [0, CRANK_Y, -0.13], 0.143, 0.092, 48),
@@ -404,9 +386,9 @@ export const bodyParts: (Part & { z: number })[] = [
   { name: "变速箱", z: 0, geo: gearbox, mat: "cast", part: "gearbox" },
   { name: "变速箱胶垫", z: 0, geo: gearboxRubber, mat: "rubber" },
   { name: "发动机胶垫", z: 0, geo: engineRubber, mat: "rubber" },
-  { name: "发动机", z: 0, geo: engine, mat: "cast", part: "engine" },
-  { name: "气门室盖", z: 0, geo: cover, mat: "painted", part: "engine" },
-  { name: "皮带轮", z: 0, geo: pulleys, mat: "forged", part: "engine" },
+  { name: "发动机", z: ENGINE_Z, geo: engineShape.block, mat: "cast", part: "engine" },
+  { name: "气门室盖", z: ENGINE_Z, geo: engineShape.cover, mat: "painted", part: "engine" },
+  { name: "皮带轮", z: ENGINE_Z, geo: engineShape.pulleys, mat: "forged", part: "engine" },
 ];
 /** 特写时可以不画的动力总成 */
 export const DRIVETRAIN = new Set(["发动机", "发动机胶垫", "气门室盖", "皮带轮"]);
