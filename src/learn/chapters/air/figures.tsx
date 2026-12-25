@@ -36,7 +36,7 @@ export function Flow() {
         <path className="line soft" d={edge(-1)} /><path className="line soft" d={edge(1)} />
         <path className="body" d={`M${a} ${cy - at(a)}V${cy + at(a)}L${b} ${cy + at(b)}V${cy - at(b)}Z`} />
         <Arrow x1={a - 62} y1={cy} x2={a - 4} y2={cy} /><Arrow x1={b + 44} y1={cy} x2={b + 4} y2={cy} />
-        <text x={a - 40} y={cy - 10}><I>P</I></text><text x={b + 14} y={cy - 10}><I>P</I> + d<I>P</I></text><text x={(a + b) / 2} y={cy + 5} textAnchor="middle"><I>S</I>，<I>w</I></text>
+        <text x={a - 40} y={cy - 10}><I>p</I></text><text x={b + 14} y={cy - 10}><I>p</I> + d<I>p</I></text><text x={(a + b) / 2} y={cy + 5} textAnchor="middle"><I>S</I>，<I>w</I></text>
         <text x={12} y={h - 8} className="dim">后面推得比前面顶得重，它才会变快</text>
       </svg>
       <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="空气沿着圆弧走，圆心在上面。外侧压强比内侧高，把它往圆心推">
@@ -46,7 +46,7 @@ export function Flow() {
         <path className="size" d={`M${ox} ${oy + 4}L${ox - 112 * Math.sin(0.62)} ${oy + 112 * Math.cos(0.62)}`} /><text x={ox - 52} y={oy + 44} textAnchor="end"><I>r</I><Sub>c</Sub></text>
         <rect className="body" x={ox - 17} y={oy + 99} width={34} height={26} />
         <Arrow x1={ox} y1={oy + 172} x2={ox} y2={oy + 128} /><Arrow className="soft" x1={ox} y1={oy + 64} x2={ox} y2={oy + 97} />
-        <text x={ox + 10} y={oy + 164}><I>P</I> 高</text><text x={ox + 10} y={oy + 67}><I>P</I> 低</text>
+        <text x={ox + 10} y={oy + 164}><I>p</I> 高</text><text x={ox + 10} y={oy + 67}><I>p</I> 低</text>
         <text x={12} y={h - 8} className="dim">外侧推得比内侧重，它才会拐弯</text>
       </svg>
     </div>
