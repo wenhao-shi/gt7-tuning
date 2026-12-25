@@ -78,7 +78,7 @@ export function Price() {
           <circle className="was" cx={X(b0)} cy={Y(n0)} r={5} />
         </>}
       </Plot>
-      <p className="key"><i className="a dot" />原始设定<i className="b" />后下压力从 100% 加到 140%<i />防倾杆从 D3 / D4 拧到 D6 / D1<i style={{ borderColor: "#8791a5" }} />前下压力从 100% 减到 60%<span>两条虚的细线是照式子算的：每治好一点，极限高 1%，或者半个 1%</span></p>
+      <p className="key"><i className="a dot" />原始设定<i className="b" />后下压力从 100% 加到 140%<i />防倾杆从 D3 / D4 拧到 D6 / D1<i style={{ borderColor: "#8791a5" }} />前下压力从 100% 减到 60%<span>两条虚的细线是照式子算的：每治好一点，极限高 1%，或者半个 1%。后一条只在两头各搬一半、只挪一点时才准</span></p>
     </>
   );
 }

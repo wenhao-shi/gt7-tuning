@@ -48,18 +48,34 @@ export const BETTER = {
   drag: (c: CarModel): CarModel => ({ ...c, aero: { ...c.aero, areas: (f, r) => { const a = c.aero.areas(f, r); return { ...a, drag: 0.99 * a.drag }; } } }),
 };
 export type Better = keyof typeof BETTER;
-const better = new WeakMap<CarModel, Partial<Record<Better, CarModel>>>();
+/** 前轮的外倾角加上这么多 rad 当记号。真的车轮倒不到 1 rad，所以看见倒了好几弧度，就知道问的是前轮 */
+const MARK = 8;
+/**
+ * 两根轴的抓地各变成几倍。
+ * 引擎问轮胎能出多少力时，只说压着多少、倒多少，不说是哪根轴。所以给前轮的外倾角加一个不可能的大数，在这里认出来，减掉，再去问原来的规律。
+ * 外倾角只进这两条抓地的规律，别处用不到，所以车的其余部分一点不变。做了记号的车只用来跑圈，不要拿去读外倾角
+ */
+export const axles = (c: CarModel, times: { f: number; r: number }): CarModel => {
+  const of = (law: (N: number, lean: number) => number) => (N: number, lean: number) => (Math.abs(lean) > MARK / 2 ? times.f * law(N, lean - Math.sign(lean) * MARK) : times.r * law(N, lean));
+  return { ...c, axle: { ...c.axle, f: { ...c.axle.f, camber: c.axle.f.camber + MARK } }, tyre: { ...c.tyre, gripX: of(c.tyre.gripX), gripY: of(c.tyre.gripY) } };
+};
+/** 只有一根轴的抓地多 1% */
+const ONE = { front: (c: CarModel) => axles(c, { f: 1.01, r: 1 }), rear: (c: CarModel) => axles(c, { f: 1, r: 1.01 }) }, ALL = { ...BETTER, ...ONE };
+const better = new WeakMap<CarModel, Partial<Record<keyof typeof ALL, CarModel>>>();
 /** 从 a 换到 b，每一小步省下几毫秒，每一格省下几毫秒，一共省下几毫秒 */
-export function saved(a: CarModel, b: CarModel, track: Track = TRACK) {
-  const was = lapOf(a, track), now = lapOf(b, track), each = was.dt.map((t, i) => (t - now.dt[i]!) * 1e3), cells = Array<number>(9).fill(0);
+export const saved = (a: CarModel, b: CarModel, track: Track = TRACK) => gain(lapOf(a, track), lapOf(b, track));
+function gain(was: Lap, now: Lap) {
+  const each = was.dt.map((t, i) => (t - now.dt[i]!) * 1e3), cells = Array<number>(9).fill(0);
   each.forEach((t, i) => { cells[was.cell[i]!]! += t; });
   return { each, cells, all: (was.time - now.time) * 1e3, parts: was.parts.map((p, i) => ({ corner: (p.corner - now.parts[i]!.corner) * 1e3, straight: (p.straight - now.parts[i]!.straight) * 1e3 })) };
 }
-/** [choose/lap] 某一样东西好 1%，这一圈省在哪里 */
-export function worth(car: CarModel, what: Better, track: Track = TRACK) {
+/** [choose/lap] 某一样东西好 1%，这一圈省在哪里。front、rear 是只有那根轴的抓地好 1% */
+export function worth(car: CarModel, what: keyof typeof ALL, track: Track = TRACK) {
   let known = better.get(car); if (!known) better.set(car, (known = {}));
-  return saved(car, (known[what] ??= BETTER[what](car)), track);
+  return saved(car, (known[what] ??= ALL[what](car)), track);
 }
+/** 只有第 at 个弯的抓地多 1%，别的弯、刹车和直道都不变 */
+export const corner = (at: number, car: CarModel = carOf(), track: Track = TRACK) => gain(lapOf(car, track), lap(car, track, "share", { only: { at, car: BETTER.grip(car) } }));
 
 /** [choose/carry] 出弯快了 dv，后面的直道省几秒：v0 是出弯的车速，a 是那一刻的加速度，peak 是直道上最快的车速 */
 export const carry = (dv: number, v0: number, a: number, peak: number) => (dv / a) * (1 - v0 / peak);
@@ -99,7 +115,7 @@ export const GOAL = -2;
 export const wanted = () => GOAL - cellsOf(carOf())[FAST_MID]!;
 export const solution = () => pair([column("aero.r")[SLOW_IN]!, column("aero.r")[FAST_MID]!], [column("arb.r")[SLOW_IN]!, column("arb.r")[FAST_MID]!], [0, wanted()]);
 
-/** 只在一个阶段动手的两样，参考车的答案 */
+/** 参考车的答案。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
 export const RECIPE: Set = { "brake.front": 68, "diff.accel": 5 };
 /** 三种办法治同一个毛病：高速弯弯中后轴先用满 */
 export const WAYS = {
