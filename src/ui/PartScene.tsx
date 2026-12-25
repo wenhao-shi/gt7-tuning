@@ -96,7 +96,7 @@ export function Studio() {
 export function PartScene({ main }: { main: boolean }) {
   const bench = useLab((s) => s.focus === "bench") && main;
   return (
-    <Canvas flat shadows={main} camera={{ position: SHOTS.car.from, fov: 32, near: 0.05 }} dpr={[1, main ? 2 : 1.5]}>
+    <Canvas flat shadows={main && "percentage"} camera={{ position: SHOTS.car.from, fov: 32, near: 0.05 }} dpr={[1, main ? 2 : 1.5]}>
       <Studio />
       <directionalLight position={[2.5, 6, -2.5]} intensity={1.5} castShadow shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004} shadow-normalBias={0.012}>
