@@ -11,7 +11,7 @@ const AREAS = codeOf("learn/chapters/air/floor.ts", "nearness", "downAreas"), MO
 export default function Air() {
   return (
     <>
-      <p className="lead"><P id="arb" />的零件不产生抓地，只决定亏在哪一头。想要更多的抓地，就得把轮子压得更重。可是压得更重的东西，自己也要跟着拐弯。</p>
+      <p className="lead"><P id="arb" />的零件不产生抓地，只决定两头各亏多少。想要更多的抓地，就得把轮子压得更重。可是压得更重的东西，自己也要跟着拐弯。</p>
       <p>能不能只加压力，不加质量？<P id="whole" />说过，碰得到车的只有地面和空气。地面是被压的一方，剩下的只有空气。这一页先看清楚这样做值不值，再从牛顿定律弄明白空气凭什么压得住车，最后算它要收多少钱。</p>
 
       <Sec title="加重量没有用，加压力才有用">

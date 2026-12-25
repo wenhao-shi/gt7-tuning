@@ -37,6 +37,9 @@ describe("防倾杆：说法", () => {
   test("算出来的 λ，就是引擎里只有弹簧和防倾杆时载荷真正的分法", () => {
     for (const bars of [STOCK, SWING, { f: STEPS.f, r: 1 }, { f: 1, r: 1 }, STEPS]) expect(engine(withBars(bars), []).share).toBeCloseTo(shareOf(bars), 3);
   });
+  test("搬的载荷总数不变，亏的抓地却不是：换一种分法，两头加起来亏的也变，越均匀亏得越少", () => {
+    const lost = (b: typeof STOCK) => { const l = shareOf(b); return l ** 2 + (1 - l) ** 2; }, all = EVERY.map(lost); expect(Math.max(...all) / Math.min(...all)).toBeGreaterThan(1.1); expect(lost(SWING)).toBeLessThan(lost(STOCK));
+  });
   test("两头一起硬一倍，λ 不变；只靠两根杆，到不了两头同时用满的地方", () => {
     const f = springK("f") + barK("f", STOCK.f), r = springK("r") + barK("r", STOCK.r); expect((2 * f) / (2 * f + 2 * r)).toBeCloseTo(shareOf(STOCK), 12);
     for (const s of EVERY) { expect(shareOf(s)).toBeGreaterThanOrEqual(shareOf(SWING)); expect(simple(s).balance).toBeGreaterThan(0); }
