@@ -42,8 +42,8 @@ export interface ItemText {
 export const PENDING = "待写";
 export const pendingText: ItemText = { change: PENDING, why: PENDING, cost: PENDING, turn: PENDING, bench: PENDING };
 
-/** 车上会发光的东西。floor 是底板和离地高度的标线，不是零件 */
-export type GlowId = PartId | "floor";
+/** 车上会发光的东西。upperArm、tieRod 是调外倾角、束角时真正动的杆，没有试验台；floor 是底板和离地高度的标线，不是零件 */
+export type GlowId = PartId | "upperArm" | "tieRod" | "floor";
 
 /** 一个调校项的资料：叫什么、能调多少、怎么讲。只有文字和数字，不含计算 */
 export interface TuningItem {

@@ -20,12 +20,12 @@ export const damping: TuningItem = {
   presets: [], start: { bump: "kerb" }, measures: ["variation", "airborne", "settle", "jolt"], text: pendingText,
 };
 export const camber: TuningItem = {
-  id: "camber", name: "外倾角", gt7: "负外倾角 Negative Camber Angle", group: "main", part: "tyre", glow: ["tyre"],
+  id: "camber", name: "外倾角", gt7: "负外倾角 Negative Camber Angle", group: "main", part: "tyre", glow: ["tyre", "upperArm"],
   controls: fr((a, n) => ({ key: `camber.${a}` as const, name: `${n}外倾`, axle: a, min: 0, max: 6, step: 0.1, unit: "°", format: fixed(1) })),
   presets: [], start: { corner: "medium", phase: "mid" }, measures: ["limit.slow", "limit.medium", "limit.fast"], text: pendingText,
 };
 export const toe: TuningItem = {
-  id: "toe", name: "束角", gt7: "束角 Toe Angle", group: "main", part: "tyre", glow: ["tyre"],
+  id: "toe", name: "束角", gt7: "束角 Toe Angle", group: "main", part: "tyre", glow: ["tyre", "tieRod"],
   controls: fr((a, n) => ({ key: `toe.${a}` as const, name: `${n}束角`, axle: a, min: -0.5, max: 0.5, step: 0.01, unit: "°", format: fixed(2) })),
   presets: [], start: { corner: "slow", phase: "entry" }, measures: ["topSpeed", "limit.slow"], text: pendingText,
 };

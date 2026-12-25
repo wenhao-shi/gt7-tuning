@@ -4,7 +4,7 @@ import {
   type MaterialId,
 } from "../parts/shape.ts";
 import type { Axle } from "../engine/index.ts";
-import type { PartId } from "../parts/index.ts";
+import type { GlowId } from "../library/index.ts";
 import {
   AXLE_Z, BAR, DAMPER, LINK_LOW, LOWER, LOWER_LEN, PERCH, TIE, TOP_SEAT, UPPER, UPPER_LEN,
   type FrameId,
@@ -17,8 +17,8 @@ import {
 type Geo = THREE.BufferGeometry;
 export interface Part {
   name: string; geo: () => Geo; mat: MaterialId;
-  /** 属于哪个有试验台的零件。讲它时发光；没写的一律不发光 */
-  part?: PartId;
+  /** 讲哪一项时发光。没写的一律不发光 */
+  part?: GlowId;
 }
 export interface CornerPart extends Part { frame: FrameId }
 
@@ -193,7 +193,7 @@ export const cornerParts = (axle: Axle): CornerPart[] => [
   { name: "下叉臂", frame: "lower", geo: lowerArms[axle], mat: "forged" },
   { name: "下叉臂衬套", frame: "lower", geo: lowerBush, mat: "rubber" },
   { name: "下叉臂销轴", frame: "lower", geo: lowerPins, mat: "zinc" },
-  { name: "上叉臂", frame: "upper", geo: upperArm, mat: "forged" },
+  { name: "上叉臂", frame: "upper", geo: upperArm, mat: "forged", part: "upperArm" },
   { name: "上叉臂衬套", frame: "upper", geo: upperBush, mat: "rubber" },
   { name: "上叉臂销轴", frame: "upper", geo: upperPins, mat: "zinc" },
   { name: "下球头", frame: "lower", geo: lowerBall, mat: "zinc" },
@@ -213,7 +213,7 @@ export const cornerParts = (axle: Axle): CornerPart[] => [
   { name: "转向节", frame: "knuckle", geo: upright, mat: "cast" },
   { name: "轮毂轴承", frame: "knuckle", geo: bearing, mat: "steel" },
   { name: "拉杆内球头", frame: "tie", geo: tieInner, mat: "zinc" },
-  { name: "拉杆", frame: "tieMid", geo: tieMid, mat: "steel" },
+  { name: "拉杆", frame: "tieMid", geo: tieMid, mat: "steel", part: "tieRod" },
   { name: "拉杆外球头", frame: "tieEnd", geo: tieOuter, mat: "forged" },
   { name: "拉杆球销", frame: "knuckle", geo: tieStud, mat: "zinc" },
   ...(axle === "f" ? [{ name: "齿条", frame: "rack", geo: rackBar, mat: "steel" } as const, { name: "齿条防尘套", frame: "rackBoot", geo: rackBoot, mat: "rubber" } as const] : ([
