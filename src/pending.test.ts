@@ -15,13 +15,6 @@ const TODO = [
   "没有试验台：damper", "没有台架：damper",
   "没有试验台：diff", "没有台架：diff",
   "没有试验台：gearbox", "没有台架：gearbox",
-
-  // 零件：其余
-  "没有试验台：tyre", "没有台架：tyre",
-  "没有试验台：wing", "没有台架：wing",
-  "没有试验台：brake", "没有台架：brake",
-  "没有试验台：engine", "没有台架：engine",
-  "没有试验台：ballast", "没有台架：ballast",
 ];
 
 /** 玩家看得见的结果：平衡表、每个弯的极限、直道、压路肩。滑块推到两头，这里总该有数字变 */

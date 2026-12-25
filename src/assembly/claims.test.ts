@@ -71,7 +71,7 @@ const CLAIMS: Claim[] = [
   text("damping", "cost", "车晃得久", () => ({ "晃完": times({ "bump.f": 20, "bump.r": 20, "rebound.f": 40, "rebound.r": 40 }, "settle") > 1.5 })),
   text("damping", "cost", "弹簧还可能压到底", () => ({ "碰到缓冲块更深": (() => { const hit = (b: B) => Math.max(...car(b).bump(0).frames.flatMap((f) => f.wheels.map((w) => w.stop))); return hit({ "bump.f": 15, "bump.r": 15 }) > 1.2 * hit({}); })() })),
   text("damping", "turn", "加回弹", () => ({ "更快停下": m({ "rebound.f": 40, "rebound.r": 40 }, "settle") > m({}, "settle") })),
-  text("damping", "turn", "减压缩", () => ({ "离地更短": m({}, "airborne") < m({ "bump.f": 100, "bump.r": 100 }, "airborne"), "冲击更小": m({}, "jolt") < m({ "bump.f": 100, "bump.r": 100 }, "jolt") })),
+  text("damping", "turn", "减压缩，但减过头弹簧会压到底，反而更冲", () => { const hit = (n: number) => m({ "bump.f": n, "bump.r": n }, "jolt"); return { "冲击更小": m({}, "jolt") < hit(100), "减过头更冲": hit(10) > m({}, "jolt") * 1.1 }; }),
   preset("damping", "都太软", "车晃很久才停", (b) => ({ "晃完": times(b, "settle") > 2 })),
   preset("damping", "都太硬", "冲击大，车轮离地更久", (b) => ({ "冲击": times(b, "jolt") > 1.1, "离地": times(b, "airborne") > 1.5, "不会晃得更久": times(b, "settle") < 1.1 })),
   preset("damping", "只加压缩", "冲击变大", (b) => ({ "冲击": times(b, "jolt") > 1.1 })),

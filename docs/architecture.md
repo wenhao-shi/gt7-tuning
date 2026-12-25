@@ -126,12 +126,13 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 ### 零件、调校项和界面
 
 **零件 `Part`**（`src/parts/types.ts`）：`model(轴, 设定)` 交给引擎，`bench(轴, 设定)` 返回这个设定下试验台要画的一切（标签、滑块、曲线、对比表），界面不认识具体零件。每个零件的设定和交给引擎的东西是什么类型，都列在 `PartTypes`。
+轮胎由外倾角和束角共用，但两项要看的不是同一件事，所以它的 `bench` 多带一张 `byItem.toe`：界面先取 `bench.byItem?.[调校项] ?? bench`，再把同一个调校项传给台架的 `item` 和 `follow` 的最后一个参数。
 **零件画面 `PartView`**（`src/parts/view.ts`）：台架组件、镜头和摆放位置。
 **调校项 `TuningItem`**（`src/library/items/types.ts`）：名称、GT7 的叫法、滑块、预设、讲它时哪些零件发光（`glow`）、打开时停在哪一刻（`start`）、讲解文字。
 
 零件和调校项是两回事：零件是实物，调校项是 GT7 里能调的东西。车身高度没有对应的零件，外倾角和束角共用轮胎。
 
-**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定。
+**`solve(setup)`**（`src/assembly/solve.ts`）：一套设定和它的全部结果，用到哪一项才算哪一项。界面只读它。单个数字（自然频率、最高车速……）的名称在 `library/measures.ts`，算法在 `assembly/measure.ts`，两边用同一个 id；随回放变化的曲线也一样（`CHANNELS`、`channel`）。试验台“跟随回放”时每个零件读什么，由同一个文件的 `follow` 决定；此刻没有这个量（例如过颠簸时没有制动力）就返回 `undefined`，只留手动加载。
 
 **界面状态 `useLab`**（`src/ui/lab.ts`）：设定、当前调校项、看哪个弯或哪种颠簸。**播放 `playback.ts`**：时钟在 React 之外，时间按改后的车走，原始的车取同一里程，所以两辆车永远在路上的同一处比。三维场景 `ui/scene/Stage.tsx` 和试验台 `ui/bench/BenchView.tsx` 都不收参数，从这两处读。
 
