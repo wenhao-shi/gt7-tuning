@@ -2,7 +2,7 @@ import type { AeroModel } from "../../engine/index.ts";
 import type { Setting } from "../types.ts";
 
 /** 前、后底板离地高度 m */
-export interface Heights { f: number; r: number }
+interface Heights { f: number; r: number }
 /** 100% 时的整车数值。面积单位 m²，已经乘过系数 */
 export interface WingSpec {
   /** 前后底板都在 measuredAt 这么高时，下压力一共多大 */

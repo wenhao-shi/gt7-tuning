@@ -161,12 +161,12 @@ Setup（31 个数）→ buildCar → CarModel → drive / bump / straight → so
 5. 装在车上的网格标明属于哪个零件（`chassis-parts.ts` 的 `part`），讲到它时才发光；试验台能跟随回放的，在 `measure.ts` 的 `follow` 加一行
 6. `assembly/claims.test.ts`：讲解文字里的每个说法、每个预设的看点，都写一条和计算结果核对的检查。文字和计算对不上时先弄清是哪一边错，不要放宽门槛
 
-验收：`assembly/assemble.test.ts` 自动检查每个登记的调校项；`claims.test.ts` 检查文字没有说错，漏写核对也会失败；`pending.test.ts` 检查每个滑块都有作用、每项都有文字、预设和试验台；`assembly/assembly.test.ts` 检查零件不干涉、不悬空。
+验收：`assembly/assemble.test.ts` 自动检查每个登记的调校项；`claims.test.ts` 检查文字没有说错，漏写核对也会失败；`src/acceptance.test.ts` 检查每个滑块推到头都看得出变化（看不出的，文字里要承认）、每项都有完整的文字、预设和能用的试验台；`assembly/assembly.test.ts` 检查零件不干涉、不悬空。
 测试里不要导入 `view.ts` 或任何用到 react-three-fiber 的文件：`bun test` 会加载它的 CommonJS 版本，时好时坏。
 
 ## 现在用的简化算法
 
-接口已经定下，下面这些的内部还会换。`src/pending.test.ts` 的清单已经空了；以后加了没做完的滑块、文字或试验台，要在那里登记，做完再删：
+接口已经定下，下面这些的内部还会换：
 
 - **过弯时的姿态**：每一刻都当作已经停稳，侧倾、点头建立得多快没有算，所以减振器不影响过弯。没有抗点头、抗抬头的几何；重心高和侧倾中心高取静止时的值，不随车身下沉再变
 - **车高和下压力**：总下压力有一个最佳车高，越偏越小；前后分配随车高直线变化。阻力不随车高变（一份仿真里变化在 5% 以内）。底板碰地只算撑住多少，不算磨损和拖慢

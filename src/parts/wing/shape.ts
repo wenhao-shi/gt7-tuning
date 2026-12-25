@@ -24,7 +24,7 @@ export const wingTilt = (percent: number) => ((100 - percent) * 0.25 * Math.PI) 
 export const splitterReach = (percent: number) => (percent - 100) * 0.0015;
 
 /* ---------- 尾翼 ---------- */
-export const WING = { half: 0.92, chord: 0.34, neck: 0.4 };
+const WING = { half: 0.92, chord: 0.34, neck: 0.4 };
 /** 鹅颈底脚相对原点的位置，装在车尾盖上 */
 export const NECK_FOOT: P3 = [WING.neck, -0.32, -0.33];
 /** 夹持线在弦长的几成处；装好时翼片已有的迎角 */

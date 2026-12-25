@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {
   ball, bellows, bolt, both, box, CRANK_Y, damperShape, diffShape, engineShape, forged, gearboxShape, lathe, merge, once, pin, rod, sleeve,
-  type MaterialId, type P3,
+  type MaterialId,
 } from "../parts/shape.ts";
 import type { Axle } from "../engine/index.ts";
 import type { GlowId } from "../library/index.ts";
@@ -20,7 +20,7 @@ export interface Part {
   /** 讲哪一项时发光。没写的一律不发光 */
   part?: GlowId;
 }
-export interface CornerPart extends Part { frame: FrameId }
+interface CornerPart extends Part { frame: FrameId }
 
 /* 减振器、差速器和变速箱的外形在各自的零件文件夹里，试验台用的是同一份。支座高度由悬挂几何决定，从这里传进去 */
 export const DAMPER_SEATS = { perch: PERCH, topSeat: TOP_SEAT };
@@ -296,5 +296,3 @@ export const bodyParts: (Part & { z: number })[] = [
   { name: "气门室盖", z: ENGINE_Z, geo: engineShape.cover, mat: "painted", part: "engine" },
   { name: "皮带轮", z: ENGINE_Z, geo: engineShape.pulleys, mat: "forged", part: "engine" },
 ];
-/** 特写时可以不画的动力总成 */
-export const DRIVETRAIN = new Set(["发动机", "发动机胶垫", "气门室盖", "皮带轮"]);

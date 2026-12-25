@@ -47,7 +47,7 @@ export const sample = <F extends Pose>(run: Replay<F>, t: number) => run.find("t
 export const sampleAt = <F extends Pose>(run: Replay<F>, s: number) => run.find("s", s);
 
 /** 某一时刻各类零件的变形，也就是引擎喂给受力规律的 x */
-export interface PartMotion {
+interface PartMotion {
   /** 防倾杆每端的位移 m，正负表示方向 */
   bar: number;
   /** 右侧（弯道外侧）弹簧的压缩量 m，含静止时已有的压缩 */

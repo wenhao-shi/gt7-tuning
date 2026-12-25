@@ -12,7 +12,7 @@ export interface DiffModel {
 }
 
 /** 差速器此刻面对的情况 */
-export interface RearAxle {
+interface RearAxle {
   /** 左右扭矩相同时，每个后轮的纵向力 N，驱动为正。包含刹车 */
   each: number;
   /** 内侧、外侧后轮的摩擦圆半径 N */

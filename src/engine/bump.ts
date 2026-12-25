@@ -3,9 +3,9 @@ import type { Pose, Replay, WheelPose } from "./pose.ts";
 import { rates } from "./rates.ts";
 
 /** 压到的是哪一侧的车轮 */
-export type Side = "left" | "right" | "both";
+type Side = "left" | "right" | "both";
 /** 路面形状。只有数据，单位 m，高度由 roadHeight 算 */
-export type RoadShape = { side: Side; /** 从多远处开始 */ start: number } & (
+type RoadShape = { side: Side; /** 从多远处开始 */ start: number } & (
   /** 压上路肩，停在上面不下来：在 ramp 这么长里升高 height */
   | { kind: "kerb"; height: number; ramp: number }
   /** 单个颠簸 */
@@ -56,7 +56,7 @@ export function roadHeight(road: RoadShape, side: "left" | "right", s: number): 
 }
 
 /** 过颠簸时一个车轮的状态 */
-export interface BumpWheel extends WheelPose {
+interface BumpWheel extends WheelPose {
   /** 车轮底下的路面高 m */
   road: number;
 }

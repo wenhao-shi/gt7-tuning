@@ -11,7 +11,7 @@ export function downforce(car: CarModel, speed: number): Record<Axle, number> {
   return { f, r };
 }
 /** 静止高度下的三个气动面积。阻力几乎不随高度变，全程用这里的 */
-export const areasOf = ({ aero, axle }: CarModel) => aero.areas(axle.f.rideHeight, axle.r.rideHeight);
+const areasOf = ({ aero, axle }: CarModel) => aero.areas(axle.f.rideHeight, axle.r.rideHeight);
 
 /** 直着开到这个车速的平方（m²/s²）时，一共被拖住多少 N：空气阻力，加上有束角的车轮斜着滚、左右互相较劲的那一份 */
 export function straightDrag(car: CarModel, v2: number): number {

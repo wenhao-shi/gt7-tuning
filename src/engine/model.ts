@@ -79,7 +79,7 @@ export interface TyreModel {
 }
 
 /** 面积乘系数，单位 m²。力 = 0.5 × 空气密度 × 面积乘系数 × 车速² */
-export interface AeroAreas {
+interface AeroAreas {
   /** 压在前轴、后轴上的下压力，不可为负 */
   f: number;
   r: number;

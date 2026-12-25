@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { downforce, G, sampleAt, straight, straightDrag, type CarModel } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEMS, type Setup } from "../library/index.ts";
-import { buildCar, measure, settingOf, solve, type Solved } from "./index.ts";
+import { measure, settingOf, solve, type Solved } from "./index.ts";
 
 const make = (s: Partial<Setup> = {}) => solve({ ...DEFAULT_SETUP, ...s });
 const KMH = 3.6, base = make(), spec = GT3.engine.value, box = GT3.gearbox.value;
