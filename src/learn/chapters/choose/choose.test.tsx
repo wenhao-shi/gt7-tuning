@@ -30,6 +30,8 @@ checkChapter("choose", {
 });
 
 const ref = carOf(), light = carOf({}, "light"), KMH = 1 / 3.6;
+/** 单独动一样的四行 */
+const FOUR: Set[] = [{ "diff.accel": 5 }, { "aero.r": 110 }, { "brake.front": 68 }, { "arb.f": 4 }];
 describe("先动哪一个：一圈", () => {
   test("两条赛道都首尾相接，转够一圈", () => { for (const track of [TRACK, AWAY]) { const { at, end } = road(track); expect(Math.hypot(end.x, end.y)).toBeLessThan(1); expect(track.reduce((t, p) => t + p.turn, 0)).toBe(4); expect(at.length).toBe(lapOf(ref, track).v.length); } });
   test("一圈由弯和直道拼成；弯里不超过 drive 开到十成的车速，直道不超过最高车速；九格不重不漏", () => {
@@ -56,11 +58,17 @@ describe("先动哪一个：一圈", () => {
       expect(worst).toBeLessThan(1.001); expect(worst).toBeGreaterThan(0.99);
     }
   });
-  test("一步四分之一米，而且不靠 drive 的切法重算：总时间差不到 0.1 秒，正文里比较的差动不到 10 毫秒，四行的次序不变", () => {
-    const fine = { ds: 0.25, from: 1.1 }, by = (car: typeof ref, cars: (typeof ref)[], track: typeof TRACK, foot: Foot) => { const a = lap(car, track, foot, fine).time; expect(Math.abs(a - lapOf(car, track, foot).time)).toBeLessThan(0.1); return cars.map((c) => ({ fine: (lap(c, track, foot, fine).time - a) * 1e3, page: (lapOf(c, track, foot).time - lapOf(car, track, foot).time) * 1e3 })); };
-    const four = FOUR.map((s) => carOf(s)), share = by(ref, [...four, axles(ref, { f: 1.01, r: 1 }), axles(ref, { f: 1, r: 1.01 }), carOf(WAYS.shift.set), carOf({ "aero.r": 120 })], TRACK, "share"), limit = by(ref, four, TRACK, "limit"), away = by(light, [carOf(RECIPE, "light"), carOf(GOOD, "light"), axles(light, { f: 1, r: 1.01 })], AWAY, "share");
-    for (const x of [...share, ...limit, ...away]) { expect(Math.abs(x.fine - x.page)).toBeLessThan(10); expect(Math.sign(x.fine)).toBe(Math.sign(x.page)); }
-    for (const t of [share, limit]) { const order = t.slice(0, 4).map((x) => x.fine); expect(order).toEqual(order.toSorted((x, y) => x - y)); }
+  // 一步四分之一米很费时间，所以一位车手、一组设定算一个测试
+  test.each([
+    ["四行的次序不变", ref, FOUR.map((s) => carOf(s)), TRACK, "share"],
+    ["只让一根轴变好，挪载荷，后下压力加两成", ref, [axles(ref, { f: 1.01, r: 1 }), axles(ref, { f: 1, r: 1.01 }), carOf(WAYS.shift.set), carOf({ "aero.r": 120 })], TRACK, "share"],
+    ["换成尽力给油的车手，四行的次序也不变", ref, FOUR.map((s) => carOf(s)), TRACK, "limit"],
+    ["小跑车", light, [carOf(RECIPE, "light"), carOf(GOOD, "light"), axles(light, { f: 1, r: 1.01 })], AWAY, "share"],
+  ] as [string, typeof ref, (typeof ref)[], typeof TRACK, Foot][])("一步四分之一米，而且不靠 drive 的切法重算，%s：总时间差不到 0.1 秒，正文里比较的差动不到 10 毫秒", (name, car, cars, track, foot) => {
+    const fine = { ds: 0.25, from: 1.1 }, a = lap(car, track, foot, fine).time, page = lapOf(car, track, foot).time; expect(Math.abs(a - page)).toBeLessThan(0.1);
+    const all = cars.map((c) => ({ fine: (lap(c, track, foot, fine).time - a) * 1e3, page: (lapOf(c, track, foot).time - page) * 1e3 }));
+    for (const x of all) { expect(Math.abs(x.fine - x.page)).toBeLessThan(10); expect(Math.sign(x.fine)).toBe(Math.sign(x.page)); }
+    if (name.includes("四行的次序")) { const order = all.map((x) => x.fine); expect(order).toHaveLength(4); expect(order).toEqual(order.toSorted((x, y) => x - y)); }
   });
   test("图上最多的是第二个高速弯；抓地比功率、阻力都值钱", () => {
     const { parts, all } = worth(ref, "grip"), sum = parts.map((p) => p.corner + p.straight);
@@ -151,8 +159,6 @@ describe("先动哪一个：车手", () => {
   });
 });
 
-/** 单独动一样的四行 */
-const FOUR: Set[] = [{ "diff.accel": 5 }, { "aero.r": 110 }, { "brake.front": 68 }, { "arb.f": 4 }];
 describe("先动哪一个：出弯怎么给油", () => {
   test("出弯的每一点：实验室的车手要的，轮胎都接得住；松开加速锁定，低速弯一开始能接的只剩三成", () => {
     for (const id of ["slow", "medium", "fast"] as const) for (const a of [5, 20, 36, 60]) for (const done of [0.1, 0.2, 0.3, 0.5, 0.8]) { const { asks, most } = throttle(id, done, carOf({ "diff.accel": a })); expect(asks).toBeLessThan(most); }
@@ -215,10 +221,12 @@ describe("先动哪一个：假设的数错了会怎样", () => {
     for (const { per } of each) { const help = per({ "aero.r": 110 }), shift = per({ "arb.f": 4 }), weaken = per({ "aero.f": 90 }); expect(help).toBeGreaterThan(0.8); expect(shift).toBeGreaterThan(0.3); expect(shift).toBeLessThan(0.6); expect(Math.abs(weaken)).toBeLessThan(0.1); }
     const gain = each.map(({ by }) => lostIf(by, { "diff.accel": 5 })); expect(Math.max(...gain)).toBeLessThan(-80); expect(Math.max(...gain)).toBe(lostIf(TIGHT, { "diff.accel": 5 }));
   });
-  test("总是站得住：第二个高速弯最值钱；低速弯要前轴，高速弯要后轴。整圈先找哪根轴却会换", () => {
-    const whole = each.map(({ car }) => { expect(best(car)).toBe(4); const f = worth(car, "front"), r = worth(car, "rear"), row = (x: typeof f, i: number) => x.cells.slice(i, i + 3).reduce((a, b) => a + b, 0); expect(row(f, 0)).toBeGreaterThan(row(r, 0)); expect(row(r, 6)).toBeGreaterThan(row(f, 6)); return r.all > f.all; });
-    expect(whole.filter((x) => !x)).toHaveLength(3);
+  const names = each.map((e) => [e.name, e] as const);
+  test.each(names)("总是站得住，%s：第二个高速弯最值钱；低速弯要前轴，高速弯要后轴", (_, { car }) => {
+    const f = worth(car, "front"), r = worth(car, "rear"), row = (x: typeof f, i: number) => x.cells.slice(i, i + 3).reduce((a, b) => a + b, 0);
+    expect(best(car)).toBe(4); expect(row(f, 0)).toBeGreaterThan(row(r, 0)); expect(row(r, 6)).toBeGreaterThan(row(f, 6));
   });
+  test("整圈先找哪根轴却会换：十九种假设里换了三种", () => { expect(each).toHaveLength(19); expect(each.filter(({ car }) => worth(car, "rear").all <= worth(car, "front").all)).toHaveLength(3); });
   test("只有一种假设能推翻：箭头一斜一竖", () => {
     for (const { col } of usual) { const bar = angle(col({ "arb.f": 4 })), air = angle(col({ "aero.r": 110 })); expect(bar).toBeGreaterThan(35); expect(bar).toBeLessThan(52); expect(air).toBeGreaterThan(74); expect(air).toBeLessThan(82); }
     expect(angle(lean.col({ "arb.f": 4 }))).toBeLessThan(10); expect(Math.abs(lean.col({ "arb.r": 5 })[FAST_MID]!)).toBeLessThan(0.1);
@@ -228,11 +236,12 @@ describe("先动哪一个：假设的数错了会怎样", () => {
     for (const set of [{ "brake.front": 68 }, { "arb.f": 4 }] as Set[]) { const t = usual.map(({ by }) => lostIf(by, set)); expect(Math.max(...t)).toBeGreaterThan(5); expect(Math.min(...t)).toBeLessThan(-20); }
     const x = usual.map(({ car, col }) => { const a = col({ "aero.r": 110 }), b = col({ "arb.r": 5 }); return pair([a[SLOW_IN]!, a[FAST_MID]!], [b[SLOW_IN]!, b[FAST_MID]!], [0, -2 - cellsOf(car)[FAST_MID]!]).x; }); expect(Math.min(...x)).toBeLessThan(0.2); expect(Math.max(...x)).toBeGreaterThan(4.5); expect(Math.max(...x)).toBeLessThan(5.5);
   });
-  test("小跑车的答案带得走：十九种假设、两种车手都快；照搬有六种反而快，都不如这一套，高速弯那时几乎没有因为松开而变慢", () => {
-    const loose = { "diff.accel": 5 }, all = each.map(({ by }) => ({ good: lostIf(by, GOOD, "light", AWAY), copy: lostIf(by, RECIPE, "light", AWAY), fast: saved(shifted(by, {}, "light"), shifted(by, loose, "light"), AWAY).cells.slice(6).reduce((a, b) => a + b, 0) })); expect(all).toHaveLength(19);
-    for (const { good, copy, fast } of all) { expect(good).toBeLessThan(-70); expect(good).toBeLessThan(copy - 50); if (copy < 0) expect(fast).toBeGreaterThan(-25); else expect(fast).toBeLessThan(-60); } expect(all.filter((x) => x.copy < 0)).toHaveLength(6);
-    for (const { by } of each) expect(lostIf(by, GOOD, "light", AWAY, "limit")).toBeLessThan(-50);
+  test.each(names)("小跑车的答案带得走，%s：两种车手都快；照搬都不如这一套，照搬反而快的，高速弯几乎没有因为松开而变慢", (_, { by }) => {
+    const good = lostIf(by, GOOD, "light", AWAY), copy = lostIf(by, RECIPE, "light", AWAY), fast = saved(shifted(by, {}, "light"), shifted(by, { "diff.accel": 5 }, "light"), AWAY).cells.slice(6).reduce((a, b) => a + b, 0);
+    expect(good).toBeLessThan(-70); expect(good).toBeLessThan(copy - 50); if (copy < 0) expect(fast).toBeGreaterThan(-25); else expect(fast).toBeLessThan(-60);
+    expect(lostIf(by, GOOD, "light", AWAY, "limit")).toBeLessThan(-50);
   });
+  test("小跑车照搬参考车的答案：十九种假设里有六种反而快", () => { expect(each.filter(({ by }) => lostIf(by, RECIPE, "light", AWAY) < 0)).toHaveLength(6); });
   test("加速灵敏度减到 5，尽力给油的车手在十九种假设下也都快", () => { for (const { by } of each) expect(lostIf(by, { "diff.accel": 5 }, "ref", TRACK, "limit")).toBeLessThan(-60); });
   test("原始设定就是默认设定", () => { for (const [k, v] of Object.entries(start.set)) expect(v).toBe(DEFAULT_SETUP[k as keyof typeof DEFAULT_SETUP]); });
 });

@@ -142,12 +142,12 @@ describe("减振器：小模型和整车的差距从哪里来", () => {
     expect(Math.abs(hump(1))).toBeLessThan(0.002); expect(hump(0.5)).toBeGreaterThan(0.01); expect(hump(0.5)).toBeLessThan(0.02);
   });
   test("孔加阀片和两段直线只在慢的时候接近，再快实验室的力偏大", () => { expect(twoLines(1.2) / withValve(1.2)).toBeGreaterThan(1.3); });
-  test("平均七成、回弹是压缩的两倍：换几十种角，两种路肩和单个颠簸离最好的都不到一成；粗糙路面上，重而软的车要更小", () => {
+  test.each([200, 300, 420])("平均七成、回弹是压缩的两倍，车身 %i kg：换十二种角，两种路肩和单个颠簸离最好的都不到一成；粗糙路面上，重而软的车要更小", (ms) => {
     const share = [0.35, 0.5, 0.7, 1, 1.4], miss = (x: Corner, id: (typeof CASES)[number]) => {
       const at = share.map((p) => ride(x, (v) => { const c = critical(x) * x.i ** 2 * p * (v > 0 ? 2 / 3 : 4 / 3), a = Math.abs(v); return Math.sign(v) * c * (Math.min(a, KNEE) + 0.5 * Math.max(a - KNEE, 0)); }, caseOf(id)));
       return { by: at[2]! / Math.min(...at) - 1, less: at.indexOf(Math.min(...at)) < 2 };
     };
-    for (const ms of [200, 300, 420]) for (const f of [2, 2.8, 3.7]) for (const kt of [250e3, 340e3]) for (const mu of [35, 55]) {
+    for (const f of [2, 2.8, 3.7]) for (const kt of [250e3, 340e3]) for (const mu of [35, 55]) {
       const x = { ms, mu, kw: ms * (2 * Math.PI * f) ** 2, kt, i: 1.375 }; for (const id of ["kerb", "teeth", "hump"] as const) expect(miss(x, id).by).toBeLessThan(0.1);
       if (ms === 420 && f === 2) expect(miss(x, "rough")).toMatchObject({ less: true }); expect(miss(x, "rough").by).toBeLessThan(0.25);
     }
