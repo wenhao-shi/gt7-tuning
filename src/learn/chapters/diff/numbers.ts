@@ -5,7 +5,7 @@ import { RADIUS, REF, WHEELBASE } from "../../model/reference.ts";
 import { STIFFER } from "./axle.ts";
 import { RUB, SLOPE } from "./inside.ts";
 import { edge, halves, holdOf, OPEN, state, WELDED } from "./model.ts";
-import { cells, effect, lab, outward, room, small, turnsOver } from "./sweep.ts";
+import { cells, effect, lab, outward, small, turnsOver } from "./sweep.ts";
 
 /** 两个实验都停在这一刻：中速弯，横向 1.2 g */
 export const N = 1.2, STOCK = holdOf(at());
@@ -16,7 +16,7 @@ export const weld = once(() => { const w = state({ n: N, R: RADIUS }, WELDED); r
 export const need = once(() => { const { drive: { diff, wheelRadius } } = carOf(at()); return (weld().Pd - diff.preload / wheelRadius) / (weld().P * PER_STEP); });
 const T2L = REF.track / (2 * WHEELBASE), steady = once(() => outward({ R: RADIUS })), hard = once(() => outward({ R: RADIUS, a: 0.5 }));
 const edges = (axle: "f" | "r", a: number) => [OPEN, STOCK].map((h) => edge(axle, { R: RADIUS, a }, h)) as [number, number];
-const low = { "diff.accel": 5 }, stockRoom = once(() => room({}, 1)), lowRoom = once(() => room(low, 1));
+const low = { "diff.accel": 5 };
 const table = <K extends string>(name: K, of: () => number[]) => Object.fromEntries(["20", "55", "130"].map((r, i) => [name + r, () => pct(of()[i]!)])) as Record<`${K}${"20" | "55" | "130"}`, () => string>;
 
 export const numbers = {
@@ -29,6 +29,6 @@ export const numbers = {
   f0: () => num(edges("f", 0)[0], 2), f0s: () => num(edges("f", 0)[1], 2), r0: () => num(edges("r", 0)[0], 2), r0s: () => num(edges("r", 0)[1], 2),
   f5: () => num(edges("f", 0.5)[0], 2), f5s: () => num(edges("f", 0.5)[1], 2), r5: () => num(edges("r", 0.5)[0], 2), r5s: () => num(edges("r", 0.5)[1], 2),
   brakeLow: () => pct(cells("entry", { "diff.brake": 5 })[0]!), brakeNow: () => pct(cells("entry")[0]!), brakeHigh: () => pct(cells("entry", { "diff.brake": 60 })[0]!),
-  accelLow: () => pct(cells("exit", low)[1]!), accelMidLow: () => pct(cells("mid", low)[0]!), frontLow: () => num(lowRoom().f, 2), frontNow: () => num(stockRoom().f, 2), rearLow: () => num(lowRoom().r, 2), rearNow: () => num(stockRoom().r, 2),
+  accelLow: () => pct(cells("exit", low)[1]!), accelMidLow: () => pct(cells("mid", low)[0]!),
   initLow: () => pct(cells("entry", { "diff.initial": 5 })[0]!), initHigh: () => pct(cells("entry", { "diff.initial": 60 })[0]!),
 };

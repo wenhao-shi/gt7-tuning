@@ -25,7 +25,7 @@ export default function Diff() {
 
       <Sec title="同一个弯，两条路不一样长">
         <p>先焊死，看会出什么事。车中间走的圆半径是 {m`\vR`}，内侧后轮走的是 {m`\vR-\vT/2`}，外侧是 {m`\vR+\vT/2`}。两个轮子一起转，每一刻送出的胎面一样多，要走的路却不一样长。对不上的那一截，只能靠刷毛歪过去。</p>
-        <Figure id="paths" note="歪的方向相反，所以地面给两个轮子的力也相反：一个往前，一个往后。"><Paths /></Figure>
+        <Figure id="paths" note={<>{m`\vR`} 从弯心量到两轮中间，{m`\vT`} 是两轮相隔多远。右边两个轮子转得一样快，刷毛歪的方向相反，地面给的力也相反。</>}><Paths /></Figure>
         <Step kind="derive">按<P id="tyre" />的定义，每送出 1 m 胎面，轮子只前进 {m`1-\vsx`} 米。两个轮子每秒都送出 {m`\vom\vrw`} 米，各自前进 {m`\vv(1\mp\vT/2\vR)`} 米：</Step>
         {d`\vsxi = 1-\frac{\vv}{\vom\vrw}\left(1-\frac{\vT}{2\vR}\right),\qquad \vsxo = 1-\frac{\vv}{\vom\vrw}\left(1+\frac{\vT}{2\vR}\right)`}
         <Step kind="approx">两式相减。{m`\vv/(\vom\vrw)`} 和 {m`1`} 只差车轮打滑的几个百分点，当作 {m`1`}：</Step>
@@ -46,7 +46,7 @@ export default function Diff() {
       </Sec>
 
       <Sec title="焊死：谁推得更多">
-        <p>既然平分不好，就看看另一头：焊死时左右各推多少？不能只看打滑，还要知道打滑换来多少力。</p>
+        <p>平分有代价，焊死呢？打滑差多少已经知道，还要知道打滑换来多少力。</p>
         <Step kind="define"><P id="tyre" />假设刷毛往前后歪和往旁边歪一样硬，那么要错开 tan 8°，也就是一成四，才整块打滑。实验室用的却是一成，参考的是赛车轮胎的公开数据。这里跟实验室走：刷毛往前后更硬，刚度 {m`\vkx`} 是 {m`\vk`} 的 {m`${q("stiffer")}`} 倍。真的轮胎大致也是这样，因为胎体往旁边弯比往前后弯容易。摩擦圆不变，变的只是推到同样的力要滑多少。</Step>
         <Step kind="approx">两个方向的力各和自己的错开成正比，{m`\vsy`} 就是 {m`\tan\valr`}，两边一样。所以每个轮子的 {m`\vFx/\vFy`} 等于 {m`\vkx\vsx/(\vk\tan\valr)`}。用 <R eq="turn" /> 相减：</Step>
         <Eq id="gap" />
@@ -71,21 +71,21 @@ export default function Diff() {
       <Sec title="车头怎么感觉到它">
         <Step kind="derive">左右推得不一样，就有一个力矩 {m`\vPd\vT/2`}，内侧推得多时把车头往弯外拧。车没有越转越快，两根轴的侧向力就得把它顶住。它们相隔 {m`\vL`}，一根多出多少，另一根就少出多少：</Step>
         <Eq id="yaw" />
-        <Figure id="yaw" note="车向左拐，白色是两个后轮的推力，灰色是两根轴的侧向力。推力差每 1 N，前轴的负担变 T/2L，也就是大约三分之一牛。"><Yaw /></Figure>
+        <Figure id="yaw" note={<>车向左拐，白色是两个后轮的推力，灰色是两根轴的侧向力。推力差每多 1 N，前轴就多担 T/2L，也就是 <V id="lever" /> N。</>}><Yaw /></Figure>
         <p>所以差速器先改的是<strong>前轴</strong>的负担：内侧推得多，车头更推；外侧推得多，车头更灵，后轴更累。</p>
-        <p>松开油门，发动机往回拖，{m`\vP`} 是负的，<R eq="apart" /> 的两项变成同一个方向：<strong>都让内侧多推，都阻碍转弯。</strong>松油门时锁得越紧，车尾越稳，这一条没有例外。</p>
+        <p>松开油门，发动机往回拖，{m`\vP`} 是负的。弯里外侧轮的侧向力比内侧大，<R eq="apart" /> 的第二项就变成正的，和第一项同一个方向：<strong>内侧被拖得少，外侧被拖得多，车头往弯外拧。</strong>松油门时锁得越紧，车尾越稳。</p>
         <p>现在可以回答开头那个问题了：让外侧多推，后轴划算吗？不加速时，按抓地去分，两个后轮的侧向力能省回 <V id="saved" />，可是推力差把车头往弯里拧，后轴要多出 <V id="owed" />。<strong>不划算。</strong>要一边拐弯一边加速半个 g，内侧轮已经推到了自己的圆边，侧向力塌得很快，这时能省 <V id="savedHard" />，只多出 <V id="owedHard" />，才换得回来。</p>
       </Sec>
 
       <Sec title="一半一半：离合片和坡道">
-        <p>急弯里要放开，大脚油门时要锁住。能不能让它自己分清楚？拆开看。</p>
-        <Inside note={{ gears: "坐在壳体上看，向车头方向。红色是差速用的齿轮，透明的是壳体。", plates: "红色的片跟着壳体，灰色的片跟着半轴。间隙画大了。", ramp: "红色是压盘。白色箭头是十字轴挤坡道的力，和坡道把压盘往外推的力。", coast: "同一对压盘，换了一面坡道受力。坡更平，往外推得更狠。" }}>{{
+        <p>急弯里要放开，大脚油门时要锁住。拆开看它怎么自己分清楚。</p>
+        <Inside note={{ gears: "坐在壳体上看，向车头方向。红色是差速用的齿轮，外面半圈深色的是壳体，朝着我们的一半切掉了。", plates: "红色的片跟着壳体，灰色的片跟着半轴。间隙画大了。", ramp: "红色是压盘。白色箭头是十字轴挤坡道的力，和坡道把压盘往外推的力。", coast: "同一对压盘，换了一面坡道受力。坡更平，往外推得更狠。" }}>{{
           gears: <p><strong>先只有齿轮。</strong>四个小齿轮套在一个十字轴上，两边各咬着一根半轴。看法兰上的白线：一边相对壳体往前转，另一边就往后转同样多。这就是 <R eq="equal" />。</p>,
           plates: <><p><strong>套上离合片。</strong>一片的外缘卡在壳体上，下一片的内缘卡在半轴上，交替排开。半轴相对壳体一转，每一对面都在擦。慢的一侧被壳体往前带，快的一侧被往后拖，扭矩就从快的轮子搬到慢的轮子。</p>
             <p>为什么要这么多片？壳体就这么粗，片大不了。但是压紧它们的是同一个力 {m`\vFc`}，从第一片一直传到最后一片，每个面都用上一次。一侧有 {m`\vfc`} 个面，就扛得住 {m`\vmc\vfc\vFc\vrm`} 的扭矩。面的大小不在式子里，它只管磨损和散热。</p></>,
           ramp: <><p><strong>谁来压紧？油门自己。</strong>发动机转的是壳体，壳体带着两个压盘，压盘朝里开着 V 形口，十字轴的四个头卡在口里。送进来的扭矩 {m`\vMd`} 全要从这些斜面上过，斜面就把压盘往两边撑开。</p>
             <p>十字轴受的力是 {m`\vMd/\vrp`}，两个压盘各担一半。斜面和转动的方向夹角 {m`\vep`}，力垂直于斜面，所以往外撑的一份是 {m`\vFc = \vMd/(2\vrp\tan\vep)`}。</p></>,
-          coast: <p><strong>松开油门，</strong>轮子反过来带发动机，十字轴压向口的另一面。这一面可以削成别的角度，于是给油和松油门锁多紧，可以分开调。GT7 里有加速和减速两个灵敏度，原因就在这里。</p>,
+          coast: <p><strong>松开油门，</strong>轮子反过来带发动机，十字轴压向口的另一面。这一面可以削成别的角度，所以 GT7 里才有加速和减速两个灵敏度，可以分开调。</p>,
         }}</Inside>
         <Step kind="derive">两侧离合片一边往前带，一边往后拖，左右一共差出两份：{m`2\vmc\vfc\vrm\vFc`}。把 {m`\vFc`} 代进去，它和送进来的扭矩成正比，比例是</Step>
         <Eq id="ramp" />
@@ -112,22 +112,24 @@ export default function Diff() {
         <p>现在把它装进<P id="tyre" />的小模型。每问一根轴撑不撑得住，都先算焊死要多少、离合片扛得住多少，取小的，再用 <R eq="yaw" /> 改两根轴的负担，用 <R eq="tyre/side" /> 改两个后轮剩下的抓地。</p>
         <Step kind="approx">问前轴时还有一条约定：后轮的侧偏角最多算到整块打滑的七成。前轴撑不撑得住，不该指望后轮快要滑走来帮忙。实验室也这么约定。不守它，快弯里的车会显得更偏转向过度。</Step>
         <Figure id="where" note="只有推车和差速器两件事打开。线是小模型，点是实验室的引擎。"><Where /></Figure>
-        <p>离合片在急弯里让车更推，在快弯里让车尾更活。20 m 的弯加 <V id="by20" /> 点，130 m 的弯 <V id="by130" /> 点，这里的界线在 <V id="over" />。中速弯的平衡现在是 <V id="small55" />。</p>
+        <p>离合片在急弯里让车更推，在快弯里让车尾更活。20 m 的弯，平衡变 <V id="by20" /> 点；130 m 的弯，变 <V id="by130" /> 点；这里的界线在 <V id="over" />。中速弯的平衡现在是 <V id="small55" />。</p>
         <p>界线会移。车上别的几件事打开以后，后轮推得更多，界线落在 40 m 到 90 m 之间，看先后。<strong>但不管怎么排，20 m 的弯总是更推，130 m 的弯总是更甩。</strong></p>
-        <p>实验室里别的事也都算上。每一格单独关掉“{CAUSE.diff}”，看它本来在做什么。负的是转向过度：</p>
-        <table className="cars"><thead><tr><td /><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
-          <tr><th scope="row">松油门入弯，开放式</th><td><V id="entryOpen20" /></td><td><V id="entryOpen55" /></td><td><V id="entryOpen130" /></td></tr>
-          <tr><th scope="row">松油门入弯，原始设定</th><td><V id="entryNow20" /></td><td><V id="entryNow55" /></td><td><V id="entryNow130" /></td></tr>
+        <p>别的事也都算上，在实验室的每一格单独关掉“{CAUSE.diff}”，变成开放式。负的是转向过度：</p>
+        <table className="values"><thead><tr><td /><th scope="col">20 m</th><th scope="col">55 m</th><th scope="col">130 m</th></tr></thead><tbody>
+          <tr><th scope="row">入弯，开放式</th><td><V id="entryOpen20" /></td><td><V id="entryOpen55" /></td><td><V id="entryOpen130" /></td></tr>
+          <tr><th scope="row">入弯，原始</th><td><V id="entryNow20" /></td><td><V id="entryNow55" /></td><td><V id="entryNow130" /></td></tr>
           <tr><th scope="row">弯中，开放式</th><td><V id="midOpen20" /></td><td><V id="midOpen55" /></td><td><V id="midOpen130" /></td></tr>
-          <tr><th scope="row">弯中，原始设定</th><td><V id="midNow20" /></td><td><V id="midNow55" /></td><td><V id="midNow130" /></td></tr>
-          <tr><th scope="row">给油出弯，开放式</th><td><V id="exitOpen20" /></td><td><V id="exitOpen55" /></td><td><V id="exitOpen130" /></td></tr>
-          <tr><th scope="row">给油出弯，原始设定</th><td><V id="exitNow20" /></td><td><V id="exitNow55" /></td><td><V id="exitNow130" /></td></tr>
+          <tr><th scope="row">弯中，原始</th><td><V id="midNow20" /></td><td><V id="midNow55" /></td><td><V id="midNow130" /></td></tr>
+          <tr><th scope="row">出弯，开放式</th><td><V id="exitOpen20" /></td><td><V id="exitOpen55" /></td><td><V id="exitOpen130" /></td></tr>
+          <tr><th scope="row">出弯，原始</th><td><V id="exitNow20" /></td><td><V id="exitNow55" /></td><td><V id="exitNow130" /></td></tr>
         </tbody></table>
-        <p>入弯三格都往转向不足走，因为那里两项同向。弯中看弯的缓急。出弯三格都更偏转向过度，连慢弯也是：给油时推力大，第二项赢了。</p>
+        <p>入弯松着油门，三格都往转向不足走，因为两项同向。弯中看弯的缓急。出弯给着油，三格都更偏转向过度，连慢弯也是：推力大，第二项赢了。</p>
         <p>出弯那三格容易误会。平衡只是两根轴的比，更负不等于后轴变差。分开看中速弯，两根轴各在横向几个 g 用满：</p>
-        <table className="cars"><thead><tr><td /><th scope="col">前轴，开放式</th><th scope="col">前轴，原始</th><th scope="col">后轴，开放式</th><th scope="col">后轴，原始</th></tr></thead><tbody>
-          <tr><th scope="row">匀速</th><td><V id="f0" /></td><td><V id="f0s" /></td><td><V id="r0" /></td><td><V id="r0s" /></td></tr>
-          <tr><th scope="row">加速 0.5 g</th><td><V id="f5" /></td><td><V id="f5s" /></td><td><V id="r5" /></td><td><V id="r5s" /></td></tr>
+        <table className="values"><thead><tr><td /><th scope="col">前轴</th><th scope="col">后轴</th></tr></thead><tbody>
+          <tr><th scope="row">匀速，开放式</th><td><V id="f0" /></td><td><V id="r0" /></td></tr>
+          <tr><th scope="row">匀速，原始</th><td><V id="f0s" /></td><td><V id="r0s" /></td></tr>
+          <tr><th scope="row">加速 0.5 g，开放式</th><td><V id="f5" /></td><td><V id="r5" /></td></tr>
+          <tr><th scope="row">加速 0.5 g，原始</th><td><V id="f5s" /></td><td><V id="r5s" /></td></tr>
         </tbody></table>
         <p>给着油，两根轴都变好，只是前轴好得更多。<strong>离合片没有把车尾弄得更滑，它让车头肯转了。</strong>先到头的仍是后轴，所以车还是会甩，只是甩之前能更快。</p>
       </Sec>
@@ -137,9 +139,9 @@ export default function Diff() {
           <li><strong>松油门、刚打方向时车尾要甩：减速灵敏度加大。</strong>离合片把两个后轮拴在一起，阻碍车头转进去。代价是入弯更推。慢弯入弯那一格，减到最小是 <V id="brakeLow" />，原始 <V id="brakeNow" />，加到最大 <V id="brakeHigh" />。再往上几乎没用，因为已经锁住了。</li>
           <li><strong>给油时内侧后轮空转、使不上劲：加速灵敏度加大。</strong>推力搬到压得重的外侧。代价是慢弯弯中更推。中速弯和快弯出弯，过了三十级左右就不再变，也是因为已经锁住了。</li>
           <li><strong>慢弯给一点油就推头：加速灵敏度减小。</strong>慢弯弯中能从 <V id="midNow20" /> 回到 <V id="accelMidLow" />。代价是大脚出弯时内侧轮更容易空转。</li>
-          <li><strong>出弯甩尾，别指望加速灵敏度。</strong>减到最小，中速弯出弯从 <V id="exitNow55" /> 回到 <V id="accelLow" />，看着很有用。拆开看，车速的平方离前轴用满还差 <V id="frontNow" /> 倍，变成 <V id="frontLow" /> 倍；后轴从 <V id="rearNow" /> 到 <V id="rearLow" />，几乎没动。它主要是把车头变钝，让两头接近一些。要后轮真的多出余量，先收油门，再想办法把后轮压重。</li>
-          <li><strong>初始扭矩只留给慢弯。</strong>油门和发动机都不使劲时，只有它在拦。加大，车尾更稳，慢弯更推：入弯从 <V id="initLow" /> 到 <V id="initHigh" />。弯一快，坡道自己就压得更紧，它几乎不起作用。</li>
-          <li><strong>没见过的车，看两样东西。</strong>轮距和弯半径的比，决定锁住时较多大的劲：车宽、弯急，先往松调。发动机推力和内侧后轮抓地的比，决定要不要锁：马力大、内侧轮压得轻，再往紧调。</li>
+          <li><strong>出弯甩尾：加速灵敏度减小，车会听话，但不会更快。</strong><P id="tyre" />说先动它，因为它不碰入弯。中速弯出弯能从 <V id="exitNow55" /> 回到 <V id="accelLow" />。可是和上一张表反过来看，它靠的是把车头变钝，后轮几乎没有多抓住一点。要后轮真的多出余量，得收油门，或者把后轮压重。</li>
+          <li><strong>初始扭矩只留给慢弯。</strong>油门和发动机都不使劲时，只有它在拦。加大，车尾更稳，慢弯更推：入弯从 <V id="initLow" /> 到 <V id="initHigh" />。弯一快，锁住要扛的变小，坡道自己又压得更紧，它的作用就小得多。</li>
+          <li><strong>没见过的车，看两样东西。</strong>轮距和弯半径的比，决定锁住以后两个后轮互相较多大的劲：车宽、弯急，先往松调。发动机推力和内侧后轮抓地的比，决定要不要锁：马力大、内侧轮压得轻，再往紧调。</li>
         </ul>
         <p>GT7 没有公布一级是多少扭矩，三个名字对应预紧和两面坡道，也是照字面推断的，没有在游戏里量过。想验证，找一个掉头弯：减速灵敏度从最小调到最大，松着油门进去，车头应当越来越不肯转。如果相反，就是对应错了。</p>
       </Sec>
@@ -148,7 +150,7 @@ export default function Diff() {
         <ul>
           <li>锁住和打滑之间怎么切换，没有算。真车在切换的一瞬间，两个后轮的力会突然重分，车尾会跳一下。</li>
           <li>用满以后的事也没有算。开放式的内侧轮先自己空转，外侧还抓着；锁死的两个轮子一起滑，甩得更突然。平衡表上看不出这个差别。</li>
-          <li>外侧轮胎压得扁，滚一圈走得短一点，会让第一项再大一些。四驱车前后轴之间的分配是另一个装置。</li>
+          <li>外侧轮胎压得扁，滚一圈走得短一点，会让第一项再大一些。</li>
           <li>差速器给了一个以前没有的分法：<strong>先问毛病出在松油门还是给油，再问弯急还是缓。</strong>防倾杆在这几格里往同一边推，差速器却可以只动其中一格。最后挑滑块时，要先这样把毛病分开。</li>
         </ul>
       </Sec>

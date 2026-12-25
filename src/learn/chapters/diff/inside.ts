@@ -15,9 +15,9 @@ export const ACTS: { id: Act; name: string; label: string }[] = [
 ];
 
 /** 小齿轮和半轴齿轮的节圆半径；十字轴的粗细；压盘和离合片的内外半径 */
-export const SIDE = 0.027, SPIDER = 0.0169, PIN = 0.008, RING = { r0: 0.034, r1: 0.049, x0: 0.002, back: 0.046 };
+export const SIDE = 0.027, SPIDER = 0.0169, PIN = 0.01, RING = { r0: 0.034, r1: 0.049, x0: 0.001, back: 0.0465 };
 /** 每侧几片、多厚；松开和压紧时的间隙。间隙画大了 */
-export const PLATE = { count: 7, thick: 0.006, r0: 0.019, r1: [0.047, 0.041], loose: 0.002, tight: 0.0005, last: 0.096 };
+export const PLATE = { count: 7, thick: 0.006, r0: 0.019, r1: [0.047, 0.041], loose: 0.0014, tight: 0.0006, last: 0.0925 };
 /** 画的十字轴压在这么远的地方；离合片摩擦面的平均半径 */
 export const PIN_AT = (RING.r0 + RING.r1) / 2, FACE_AT = (PLATE.r0 + PLATE.r1[1]!) / 2;
 /** 一侧有几个互相擦着的面：相邻两片总是一片跟壳体、一片跟半轴 */
@@ -38,10 +38,10 @@ export const faceX = (s: number) => Math.max(RING.x0, APEX - (s > 0 ? SLOPE.ramp
 export interface Motion { squeeze: number; pin: number; turn: number }
 const TRAVEL = PLATE.count * (PLATE.loose - PLATE.tight);
 export const GOAL: Record<Act, Motion> = {
-  gears: { squeeze: 0, pin: 0, turn: 1.6 }, plates: { squeeze: 0, pin: 0, turn: 3.2 },
-  ramp: { squeeze: 1, pin: (TRAVEL / SLOPE.ramp) / PIN_AT, turn: 3.2 },
+  gears: { squeeze: 0, pin: 0, turn: 0.8 }, plates: { squeeze: 0, pin: 0, turn: -0.8 },
+  ramp: { squeeze: 1, pin: (TRAVEL / SLOPE.ramp) / PIN_AT, turn: -0.8 },
   // 另一面坡道平一些，十字轴先要走过一点空隙才碰得到
-  coast: { squeeze: 1, pin: -(TRAVEL + APEX_GAP) / SLOPE.coast / PIN_AT, turn: 3.2 },
+  coast: { squeeze: 1, pin: -(TRAVEL + APEX_GAP) / SLOPE.coast / PIN_AT, turn: -0.8 },
 };
 /** 第 i 片离合片在哪里（最外面是 0，靠着壳体不动）；压盘往外走了多少 */
 export const plateAt = (i: number, squeeze: number) => PLATE.last - i * (PLATE.thick + PLATE.loose + (PLATE.tight - PLATE.loose) * squeeze);
@@ -57,7 +57,7 @@ export function strokes(act: Act): Stroke[] {
   const wedge = (s: number): P3[] => [-0.024, -APEX / SLOPE.coast, 0, APEX / SLOPE.ramp, 0.02].map((u): P3 => [s * (faceX(u) + ringShift(squeeze)), -u, RING.r1]);
   return [-1, 1].flatMap((s): Stroke[] => [
     { at: [[s * 0.017, 0, 0], [s * 0.185, 0, 0]], size: 0.02 }, { at: ring([s * SPIDER, 0, 0], SIDE), as: act === "gears" ? "part" : undefined }, { at: ring([s * 0.185, 0, 0], 0.044) },
-    ...(act === "gears" ? [] : Array.from({ length: PLATE.count }, (_, i): Stroke => ({ at: ring([s * plateAt(i, squeeze), 0, 0], PLATE.r1[i % 2]!), as: act === "plates" ? "part" : undefined }))),
+    ...(act === "gears" ? [] : Array.from({ length: PLATE.count }, (_, i): Stroke => ({ at: ring([s * plateAt(i, squeeze), 0, 0], PLATE.r1[i % 2]!), as: act === "plates" && i % 2 === 0 ? "part" : undefined }))),
     ...(hot ? [{ at: wedge(s), as: "part" as const }, { at: [[s * 0.052, 0, RING.r1], [s * (0.052 + ARROW.out[act]), 0, RING.r1]] as P3[], as: "force" as const, size: 0.002 }] : []),
   ]).concat({ at: ring([0, y, 0], PIN).map(([, a, b]): P3 => [b, a, RING.r1]) }, ...(hot ? [{ at: [[0, y - way * 0.01, RING.r1], [0, y + way * 0.026, RING.r1]] as P3[], as: "force" as const, size: 0.002 }] : []));
 }

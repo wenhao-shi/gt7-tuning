@@ -21,16 +21,16 @@ const I = ({ children, sub }: { children: string; sub?: string }) => <><tspan fo
 
 /** paths 左：两条圆弧；右：焊在一起时两边的毛根 */
 export function Paths() {
-  const [ref, w] = useWidth(), wide = w > 560, half = wide ? w / 2 : w, h = 280, cx = 26, cy = 262, r1 = 128, r2 = 196, far = radian(66), end = (r: number, a = far) => [cx + r * Math.cos(a), cy - r * Math.sin(a)] as const;
+  const [ref, w] = useWidth(), wide = w > 560, half = wide ? w / 2 : w, h = 284, cx = 26, cy = 246, r1 = 128, r2 = 196, far = radian(64), end = (r: number, a = far) => [cx + r * Math.cos(a), cy - r * Math.sin(a)] as const;
   const arc = (r: number) => { const [x, y] = end(r); return `M${cx + r} ${cy}A${r} ${r} 0 0 0 ${x} ${y}`; }, wheel = (r: number, a: number) => { const [x, y] = end(r, a); return <rect key={`${r}${a}`} className="patch" x={x - 8} y={y - 17} width={16} height={34} rx={3} transform={`rotate(${(-a * 180) / Math.PI} ${x} ${y})`} />; };
-  const X = [half * 0.28, half * 0.72] as const, y0 = 160;
+  const X = [half * 0.28, half * 0.72] as const, y0 = 152;
   return (
     <div ref={ref} className={wide ? "side" : "side stacked"}>
       <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label="俯视一个左弯：外侧后轮的圆弧比内侧的长，长出来的是轮距乘上转过的角度">
         <text x={0} y={14}>俯视，向左拐</text><path className="way" d={`M${cx} ${cy}H${cx + r2}M${cx} ${cy}L${end(r2).join(" ")}`} />
-        <path className="line soft" d={arc(r1)} /><path className="line" d={arc(r2)} />{[0.12, far].flatMap((a) => [wheel(r1, a), wheel(r2, a)])}
+        <path className="line soft" d={arc(r1)} /><path className="line" d={arc(r2)} />{[0, far].flatMap((a) => [wheel(r1, a), wheel(r2, a)])}
         <text x={end(r1, 0.6)[0] - 12} y={end(r1, 0.6)[1] + 6} textAnchor="end" className="dim">内侧</text><text x={end(r2, 0.6)[0] + 14} y={end(r2, 0.6)[1]}>外侧</text>
-        <text x={cx + (r1 + r2) / 2} y={cy + 16} textAnchor="middle"><I>T</I></text><text x={cx + 50} y={cy + 16} className="dim">弯心到车中间是 <I>R</I></text>
+        <text x={cx + (r1 + r2) / 2} y={cy + 16} textAnchor="middle"><I>T</I></text><text x={0} y={cy + 16} className="dim">弯心</text>
       </svg>
       <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label="两个后轮转得一样快：内侧轮的毛根往后歪，力朝前；外侧轮的毛根往前歪，力朝后">
         <text x={0} y={14}>焊在一起，没有给油</text><path className="road" d={`M${X[0]} ${y0}H${X[1]}`} />
@@ -47,7 +47,7 @@ export function Gears() {
   const pane = (name: string, label: string, body: ReactNode) => <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label={label}><text x={0} y={14}>{name}</text>{racks}{wheel}{body}<text x={cx - r - 30} y={h - 10} textAnchor="middle" className="dim">内侧半轴的齿</text><text x={cx + r + 30} y={h - 10} textAnchor="middle" className="dim">外侧半轴的齿</text></svg>;
   return (
     <div ref={ref} className={wide ? "side" : "side stacked"}>
-      {pane("小齿轮受的力", "壳体从中间推小齿轮，两边的半轴齿轮各顶回来一半", <><Arrow x1={cx} y1={cy} x2={cx} y2={cy - 88} />{[-1, 1].map((s) => <Arrow key={s} x1={cx + s * r} y1={cy} x2={cx + s * r} y2={cy + 46} />)}<text x={cx + 10} y={cy - 74}>壳体推它</text><text x={cx - r - 30} y={cy + 32} textAnchor="end">一半</text><text x={cx + r + 30} y={cy + 32}>一半</text></>)}
+      {pane("小齿轮受的力", "壳体从中间推小齿轮，两边的半轴齿轮各顶回来一半", <><Arrow x1={cx} y1={cy} x2={cx} y2={cy - 88} />{[-1, 1].map((s) => <Arrow key={s} x1={cx + s * r} y1={cy} x2={cx + s * r} y2={cy + 46} />)}<text x={cx + 10} y={cy - 84}>壳体推它</text><text x={cx - r - 30} y={cy + 32} textAnchor="end">一半</text><text x={cx + r + 30} y={cy + 32}>一半</text></>)}
       {pane("各处走得多快", "小齿轮中间走得和壳体一样快，它自己再转，一边就慢，另一边就快同样多", <><Arrow x1={cx} y1={cy} x2={cx} y2={cy - 56} className="soft" /><Arrow x1={cx - r} y1={cy} x2={cx - r} y2={cy - 30} className="soft" /><Arrow x1={cx + r} y1={cy} x2={cx + r} y2={cy - 82} className="soft" /><path className="way" d={`M${cx - r - 34} ${cy - 30 + (26 * 34) / r}L${cx + r + 34} ${cy - 82 - (26 * 34) / r}`} /><text x={cx - r - 30} y={cy - 14} textAnchor="end"><I sub="i">ω</I></text><text x={cx + 8} y={cy - 22}><I>ω</I></text><text x={cx + r + 30} y={cy - 48}><I sub="o">ω</I></text></>)}
     </div>
   );
@@ -56,7 +56,9 @@ export function Gears() {
 const TOP = 7700, LIMIT = 1.33, RADII = { min: 20, max: 150 };
 /** 一个半径上，三条线的点。换了半径才重算 */
 const known = new Map<number, ReturnType<typeof line>>();
-const line = (R: number) => Array.from({ length: 38 }, (_, i) => { const n = 0.4 + ((LIMIT - 0.4) * i) / 37, s = state({ n, R }, WELDED); return { n, P: s.P, Pd: s.Pd, ...halves(s, R) }; });
+/** 到极限前弯得最厉害，那里取得密 */
+const STOPS = Array.from({ length: 41 }, (_, i) => LIMIT - (LIMIT - 0.4) * (1 - i / 40) ** 2), near = (n: number) => STOPS.findIndex((x) => x >= n);
+const line = (R: number) => STOPS.map((n) => { const s = state({ n, R }, WELDED); return { n, P: s.P, Pd: s.Pd, ...halves(s, R) }; });
 const lineAt = (R: number) => { let l = known.get(R); if (!l) known.set(R, (l = line(R))); return l; };
 
 /** apart 左：两个后轮的圆；右：两项和它们的和 */
@@ -75,7 +77,7 @@ export function Apart() {
         <Plot label={`弯半径 ${R} m，焊死的后轴，内侧比外侧多推的力随横向加速度怎么变`} height={H} x={{ min: 0.4, max: 1.4, ticks: [0.4, 0.6, 0.8, 1, 1.2, 1.4], name: "横向加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: -2000, max: 8000, ticks: [-2000, 0, 2000, 4000, 6000, 8000], name: "内侧比外侧多推（N）", show: (y) => num(y) }}>
           {({ X, Y }) => <>
             <path className="mark" d={`M${X(0.4)} ${Y(0)}H${X(1.4)}`} /><path className="line faint" d={way(X, Y, (p) => p.path)} /><path className="line faint" d={way(X, Y, (p) => p.weight)} /><path className="line" d={way(X, Y, (p) => p.Pd)} />
-            <text x={X(0.98)} y={Y(all[23]!.path) - 14} className="dim">路不一样长</text><text x={X(0.72)} y={Y(-1000)} className="dim">压得不一样重</text><text x={X(0.42)} y={Y(all[1]!.Pd) + 24}>合起来</text>
+            <text x={X(0.98)} y={Y(all[near(0.98)]!.path) - 14} className="dim">路不一样长</text><text x={X(0.72)} y={Y(-1000)} className="dim">压得不一样重</text><text x={X(0.42)} y={Y(all[near(0.44)]!.Pd) + 24}>合起来</text>
             <circle className="here" cx={X(n)} cy={Y(s.Pd)} r={5} />
           </>}
         </Plot>
@@ -123,7 +125,7 @@ export function Hold() {
       <Plot label={`中速弯，横向 ${g(n)}：锁住要扛 ${N(s.Pd)}，离合片${locked ? "扛得住" : "扛不住"}`} height={320} x={{ min: 0.4, max: 1.4, ticks: [0.4, 0.6, 0.8, 1, 1.2, 1.4], name: "横向加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: 0, max: 4500, ticks: [0, 1000, 2000, 3000, 4000], name: "左右差多少力（N）" }}>
         {({ X, Y }) => { const way = (f: (p: (typeof all)[number]) => number) => all.map((p, i) => `${i ? "L" : "M"}${X(p.n).toFixed(1)} ${Y(Math.min(f(p), 4500)).toFixed(1)}`).join(""); return <>
           <path className="line" d={way((p) => p.Pd)} /><path className="line a" d={way((p) => was(p.P))} /><path className="line b" d={way((p) => hold(p.P))} />
-          <text x={X(0.62)} y={Y(all[9]!.Pd) - 12}>锁住要扛这么多</text><path className="mark" d={`M${X(n)} ${Y(0)}V${Y(4300)}`} /><circle className="here" cx={X(n)} cy={Y(s.Pd)} r={5} /><circle className="now" cx={X(n)} cy={Y(Math.min(hold(s.P), 4500))} r={5} />
+          <text x={X(0.62)} y={Y(all[near(0.62)]!.Pd) - 12}>锁住要扛这么多</text><path className="mark" d={`M${X(n)} ${Y(0)}V${Y(4300)}`} /><circle className="here" cx={X(n)} cy={Y(s.Pd)} r={5} /><circle className="now" cx={X(n)} cy={Y(Math.min(hold(s.P), 4500))} r={5} />
         </>; }}
       </Plot>
       <p className="key"><i className="a" />原始：离合片扛得住的<i className="b" />现在扛得住的<span>红线高过白线的地方，两个后轮锁在一起</span></p>

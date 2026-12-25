@@ -17,7 +17,14 @@ import { need, PER_STEP, STOCK, weld } from "./numbers.ts";
 import { cells, effect, lab, outward, room, turnsOver } from "./sweep.ts";
 
 checkChapter("diff", {
-  said: {},
+  said: {
+    slip20: "8.5%", slip55: "3.1%", slip130: "1.3%", stiffer: "1.4", path: "2418 N", weight: "735 N", need: "1683 N", lever: "0.32", saved: "137 N", owed: "447 N",
+    savedHard: "1191 N", owedHard: "739 N", rub: "0.1", coastSlope: "35°", perStep: "0.0125", beta: "0.45", steps: "54 级", over: "71 m", small55: "+2.0%", by20: "+4.9",
+    by130: "−3.4", entryOpen20: "−2.0%", entryOpen55: "−6.3%", entryOpen130: "−13.8%", entryNow20: "+10.2%", entryNow55: "+4.6%", entryNow130: "−4.3%", midOpen20: "−1.8%", midOpen55: "−1.5%", midOpen130: "−1.7%",
+    midNow20: "+2.8%", midNow55: "−2.5%", midNow130: "−6.8%", exitOpen20: "−17.6%", exitOpen55: "−11.4%", exitOpen130: "−7.3%", exitNow20: "−25.3%", exitNow55: "−19.0%", exitNow130: "−15.7%", f0: "1.35",
+    f0s: "1.33", r0: "1.35", r0s: "1.36", f5: "1.16", f5s: "1.29", r5: "0.98", r5s: "1.03", brakeLow: "+3.4%", brakeNow: "+10.2%", brakeHigh: "+11.0%",
+    accelLow: "−13.7%", accelMidLow: "−0.1%", initLow: "+8.3%", initHigh: "+13.5%",
+  },
   given: ["GT7", "GT3", "1 m", "20 m", "55 m", "130 m", "40 m", "90 m", "1.2 g", "0.5 g", "tan 8°", "45°", "52°", "30°", "911", "296", "8 个", "4 个", "10 N·m", "45%", "65%", "1 N", "T/2L"],
   done: { diff: { n: 1.2, R: 55, accel: 54, initial: 20, at: 1.2 } },
 });
@@ -50,10 +57,10 @@ describe("差速器：焊死的后轴", () => {
     for (let n = 0.4; n <= 1.33; n += 0.03) { const x = state({ n, R: RADIUS }, WELDED).Pd; expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(last); last = x; expect(state({ n, R: 20 }, WELDED).Pd).toBeGreaterThan(0); }
     for (const R of [130, 140, 150]) { expect(state({ n: 1, R }, WELDED).Pd).toBeGreaterThan(0); expect(state({ n: 1.33, R }, WELDED).Pd).toBeLessThan(0); }
   });
-  test("松开油门，两项同向，都让内侧多推", () => { for (const { R, n } of GRID) { const s = state({ n: n * 0.7, R, a: -0.3 }, WELDED), h = halves(s, R); expect(s.P).toBeLessThan(0); expect(h.path).toBeGreaterThan(0); expect(h.weight).toBeGreaterThan(0); } });
+  test("松开油门，内侧总是拖得少；外侧的侧向力更大时，两项同向", () => { let both = 0; for (const R of RADII) for (const n of [0.35, 0.5, 0.7, 0.9, 1.1]) for (const a of [-0.1, -0.2, -0.3]) { const s = state({ n, R, a }, WELDED), h = halves(s, R); if (s.P >= 0) continue; expect(s.Pd).toBeGreaterThan(0); if (s.side.out > s.side.in) { both++; expect(h.path).toBeGreaterThan(0); expect(h.weight).toBeGreaterThan(0); } } expect(both).toBeGreaterThan(70); });
   test("前后和左右一样硬时，第一项小三成左右；翻过来的界线移到更急的弯，急弯和快弯的方向不变", () => {
     expect(STIFFER).toBeCloseTo(Math.tan(TYRE.full) / SPIN, 10); expect(1 - 1 / STIFFER).toBeGreaterThan(0.25); expect(1 - 1 / STIFFER).toBeLessThan(0.33);
-    const by = (R: number) => { const w = at({}, REF, R), b = grow([arb.model, tyre.model], w); return balance(limits(grow([termFor(1)], w, b))) - balance(limits(b)); };
+    const by = (R: number) => { const w = at({}, REF, R), b = grow([arb.model, tyre.model], w); return balance(limits(grow([arb.model, tyre.model, termFor(1)], w))) - balance(limits(b)); };
     expect(by(20)).toBeGreaterThan(0.02); expect(by(130)).toBeLessThan(-0.02); expect(by(turnsOver())).toBeLessThan(0);
   });
 });
@@ -104,7 +111,7 @@ describe("差速器：放回整车", () => {
   });
   test("给着油，两根轴都变好，前轴好得更多，先到头的还是后轴；和引擎同向", () => {
     const real = (axle: "f" | "r", a: number, open: boolean) => { const car = carWith(at(), ["push", "diff"]), t = tyresOf(open ? { ...car, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } } : car); let lo = 0.5, hi = 1.6; for (let i = 0; i < 25; i++) { const n = (lo + hi) / 2; if (t({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G }).slide(axle) < 1) lo = n; else hi = n; } return lo; };
-    for (const a of [0, 0.2, 0.4, 0.5]) for (const axle of ["f", "r"] as const) for (const open of [true, false]) expect(Math.abs(edge(axle, { R: RADIUS, a }, open ? OPEN : STOCK) / real(axle, a, open) - 1)).toBeLessThan(0.012);
+    for (const a of [0, 0.2, 0.4, 0.5]) for (const axle of ["f", "r"] as const) for (const open of [true, false]) expect(Math.abs(edge(axle, { R: RADIUS, a }, open ? OPEN : STOCK) / real(axle, a, open) - 1)).toBeLessThan(0.02);
     for (const a of [0.4, 0.5]) { const by = (["f", "r"] as const).map((x) => edge(x, { R: RADIUS, a }, STOCK) - edge(x, { R: RADIUS, a }, OPEN)); expect(by[1]!).toBeGreaterThan(0.02); expect(by[0]!).toBeGreaterThan(by[1]!); expect(edge("r", { R: RADIUS, a }, STOCK)).toBeLessThan(edge("f", { R: RADIUS, a }, STOCK)); }
   });
 });

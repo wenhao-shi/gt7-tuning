@@ -10,6 +10,6 @@ export { engineShape } from "./engine/shape.ts";
 export { NECK_FOOT, SPLITTER, splitterReach, wingShape, wingTilt } from "./wing/shape.ts";
 export { ball, bellows, bolt, both, box, forged, lathe, merge, once, pin, rod, sleeve } from "./kit/geometry.ts";
 export type { P3 } from "./kit/geometry.ts";
-export { clear, M } from "./kit/materials.ts";
+export { M } from "./kit/materials.ts";
 export type { MaterialId } from "./kit/materials.ts";
 export { C } from "./kit/palette.ts";
