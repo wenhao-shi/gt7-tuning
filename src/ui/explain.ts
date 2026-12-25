@@ -35,7 +35,7 @@ export function cellWords({ verdict, reason }: Pick<BalanceCell, "verdict" | "re
  */
 export const EXIT_CAUSES: Record<string, Cause[][]> = {
   slow: [["slipDrag", "yaw"], ["diff", "pedal"], ["airDrag"]],
-  medium: [["slipDrag"], ["yaw", "diff"], ["pedal"], ["airDrag"]],
+  medium: [["slipDrag"], ["yaw", "diff"], ["pedal", "airDrag"]],
   fast: [["slipDrag"], ["airDrag"], ["diff"], ["yaw", "pedal"]],
 };
 const CAUSE: Record<Cause, string> = {

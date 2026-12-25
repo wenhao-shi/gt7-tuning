@@ -18,14 +18,21 @@ function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
 }
 
 const tops = new WeakMap<CarModel, number>();
-/** 发动机的推力刚好抵消空气阻力时的车速平方。推力随车速只减不增、阻力只增，所以只有一个交点 */
+/** 找最高车速时，从静止往上每隔多少 m/s 看一次 */
+const LOOK = 0.5;
+/**
+ * 从静止一直加速，最后能到的车速的平方：推力第一次小于空气阻力的地方。可能是阻力追上了，也可能是最高挡转到头，推力断了。
+ * 有了挡位，推力不再是一路平滑地减小，所以不能在整个范围里对半找：先从慢往快看，找到第一处推不动的，再在那一小格里细找
+ */
 export function topSpeed2(car: CarModel): number {
   const known = tops.get(car);
   if (known !== undefined) return known;
   const drag = 0.5 * AIR_DENSITY * areasOf(car).drag;
-  let lo = 0, hi = V2_CAP;
-  if (car.drive.push(Math.sqrt(hi)) >= drag * hi) lo = hi;
-  while (hi - lo > 1e-9 * hi) { const m = (lo + hi) / 2; if (car.drive.push(Math.sqrt(m)) >= drag * m) lo = m; else hi = m; }
+  const pulls = (v2: number) => car.drive.push(Math.sqrt(v2)) >= drag * v2;
+  let lo = 0, hi = 0;
+  while (hi < V2_CAP && pulls(hi)) { lo = hi; hi = Math.min((Math.sqrt(hi) + LOOK) ** 2, V2_CAP); }
+  if (pulls(hi)) lo = hi;
+  while (hi - lo > 1e-9 * hi) { const m = (lo + hi) / 2; if (pulls(m)) lo = m; else hi = m; }
   tops.set(car, lo);
   return lo;
 }

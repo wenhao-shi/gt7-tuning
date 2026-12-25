@@ -29,8 +29,9 @@ const ratio = (n: 1 | 2 | 3 | 4 | 5 | 6, min: number, max: number): Control =>
 export const gears: TuningItem = {
   id: "gears", name: "变速箱", gt7: "最高速度（自动设定）、手动齿比", group: "more", part: "gearbox", glow: ["gearbox"],
   controls: [
-    { key: "gear.top", name: "最高速度", min: 200, max: 340, step: 5, unit: "km/h", format: String },
-    ratio(1, 2.3, 3.5), ratio(2, 1.8, 2.6), ratio(3, 1.45, 2), ratio(4, 1.2, 1.6), ratio(5, 1.05, 1.35), ratio(6, 0.8, 1.15),
+    { key: "gear.top", name: "最高速度", min: 220, max: 340, step: 5, unit: "km/h", format: String },
+    // 相邻两挡的范围不重叠，所以怎么拖都不会高挡反而比低挡短
+    ratio(1, 2.6, 3.7), ratio(2, 2.05, 2.55), ratio(3, 1.7, 2.02), ratio(4, 1.42, 1.67), ratio(5, 1.2, 1.39), ratio(6, 0.95, 1.18),
   ],
   presets: [], start: { corner: "medium", phase: "exit" }, measures: ["topSpeed", "accel"], chart: "rpm", text: pendingText,
 };
