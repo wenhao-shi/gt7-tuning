@@ -51,6 +51,8 @@
 .bench-out b { font-size: 24px; font-weight: 650; line-height: 1.1; }
 .bench-out h3 { font-size: 13px; font-weight: 500; }
 .bench-out h3 b { font-size: inherit; line-height: inherit; }
+/* 名字和数值放不下一行时整段换到下一行，不把单位单独留下 */
+.bench-out h3 > .bench-title { display: inline-block; font-size: inherit; color: inherit; }
 .bench-out p > span { display: inline; }
 .bench-out p > .bench-force { font-size: inherit; color: inherit; white-space: nowrap; }
 .bench-tag { font-size: 13px; white-space: nowrap; text-shadow: 0 0 8px #000, 0 0 3px #000, 0 0 3px #000; }

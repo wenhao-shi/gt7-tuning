@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { BalanceCell } from "../engine/index.ts";
 import { DEFAULT_SETUP, VERDICT } from "../library/index.ts";
-import { bumpLine, cellWords, cornerLine, figureLine, num, shiftOf, sourceLine } from "./words.ts";
+import { bumpLine, cellWords, cornerLine, figureLine, minus, num, shiftOf, sourceLine } from "./words.ts";
 
 test("空转不说成车尾甩出去，抱死说明是哪根轴，侧滑和中性不另加原因", () => {
   expect(cellWords({ verdict: "oversteer", reason: "spin" })).toBe("后轮空转");
@@ -43,3 +43,9 @@ test("平衡几乎不变时，标题说变得最多的那个数字", () => {
   expect(figureLine([{ id: "airborne", a: 0, b: 48.7 }, { id: "settle", a: 0.57, b: 2.6 }])).toBe("压上路肩时，离地 0\u00a0→\u00a049\u00a0ms");
   expect(figureLine([{ id: "topSpeed", a: 274, b: 275 }])).toBeUndefined(); expect(figureLine([{ id: "airborne", a: 0, b: 0 }])).toBeUndefined(); expect(figureLine([])).toBeUndefined();
 });
+test("看颠簸时说正在看的路面，跳一两格的小变化不说", () => {
+  expect(figureLine([{ id: "settle", a: 0.7, b: 1.71 }], "锯齿路肩")).toBe("锯齿路肩，晃完 0.70\u00a0→\u00a01.71\u00a0s");
+  expect(figureLine([{ id: "settle", a: 0.39, b: 0.4 }, { id: "airborne", a: 89, b: 92 }], "单个颠簸")).toBeUndefined();
+});
+test("别处写好的文字也用真正的减号，不写负零，减号以外的连字符不动", () =>
+  expect(["-0.50", "-0", "-0.00", "慢轮 -250　快轮 -1750", "-0.05", "GT-7", "1-2"].map(minus)).toEqual(["−0.50", "0", "0.00", "慢轮 −250　快轮 −1750", "−0.05", "GT-7", "1-2"]));

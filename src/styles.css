@@ -97,6 +97,9 @@
   .logo b { font-weight: 700; text-shadow: 0 0 5px #ff8a9c, 0 0 14px var(--color-b), 0 0 34px var(--color-b); }
   /* 路面的亮线会从图例后面穿过，垫一层底才看得清。底的外圈用阴影画，不占位置，窄屏才不会横向滚动 */
   .key { display: flex; gap: 20px; white-space: nowrap; border-radius: 8px; background: rgb(0 0 0 / 0.72); box-shadow: 0 0 0 10px rgb(0 0 0 / 0.72); }
+  /* 转到车后面看时，路肩的亮线会从标题和结论底下穿过。垫一团边缘化开的暗影，不画边框，看着不像又一块面板 */
+  .logo, .result { position: relative; isolation: isolate; }
+  .logo::before, .result::before { content: ""; position: absolute; inset: -8px -10px; z-index: -1; border-radius: 16px; background: rgb(0 0 0 / 0.78); filter: blur(9px); pointer-events: none; }
   .key span::before { content: ""; display: inline-block; width: 24px; margin-right: 8px; vertical-align: middle; border-top: 3px solid var(--color-b); }
   .key [data-which="a"]::before { border-top: 3px dashed var(--color-a); }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -226,7 +229,8 @@
   .figures p { margin-top: 4px; font-size: 11px; color: rgb(255 255 255 / 0.68); }
   .figures b { font-size: 16px; }
   /* 图多而窄时，名字单独一行 */
-  @media (1080px <= width < 1360px) { .charts { gap: 18px; } .chart figcaption { height: 44px; flex-wrap: wrap; justify-content: flex-end; row-gap: 0; } .chart figcaption > :first-child { flex: 1 0 100%; } .chart .wheel { margin: -8px auto -8px 0; } }
+  @media (1080px <= width < 1360px) { .charts { gap: 18px; } }
+  @media (1080px <= width < 1360px) or (width < 720px) { .chart figcaption { height: 44px; flex-wrap: wrap; justify-content: flex-end; row-gap: 0; } .chart figcaption > :first-child { flex: 1 0 100%; } .chart .wheel { margin: -8px auto -8px 0; } }
   /* 表窄时，格子里只写哪头和多少，“更易滑”写在表下面；读屏仍读全文 */
   .right { container: right / inline-size; }
   @container right (width < 394px) {

@@ -1,4 +1,4 @@
-import type { BalanceCell } from "../engine/index.ts";
+import type { BalanceCell, BumpRun } from "../engine/index.ts";
 import { BUMPS, DEFAULT_SETUP, ITEM_IDS, ITEMS, MEASURES, REASON, VERDICT, type ItemId, type MeasureId, type Setup } from "../library/index.ts";
 
 /** 平衡换成百分点，留一位小数。先取整再相减，表里的几个数才对得上 */
@@ -29,6 +29,8 @@ export function num(v: number, digits = 0): string {
   const s = Math.abs(v).toFixed(digits);
   return v < 0 && Number(s) !== 0 ? `−${s}` : s;
 }
+/** 别处写好的文字里，数字前的连字符换成真正的减号，“-0”只写 0 */
+export const minus = (text: string) => text.replace(/(?<![\d\w])-(?=\d)/g, "−").replace(/−(0(?:\.0+)?)(?![.\d])/g, "$1");
 const AWAY = { understeer: "oversteer", oversteer: "understeer" } as const;
 /** 平衡表一格的变化，一句话。和表里的字、数用同一份结果 */
 export function cornerLine(where: string, a: BalanceCell, b: BalanceCell): string {
@@ -57,20 +59,30 @@ export function sourceLine(item: ItemId, setup: Setup): string | undefined {
 
 /** 只在压路肩时才有的数字，按第一种路面算 */
 export const KERB: Partial<Record<MeasureId, true>> = { variation: true, airborne: true, settle: true, jolt: true };
-/** 变了不到这个比例的数字，不值得放进标题 */
-const NOTABLE = 0.01;
+/** 变了不到这个比例的数字，不值得放进标题。看颠簸时要求高一些，离地差一两毫秒不值得说 */
+const NOTABLE = 0.01, NOTABLE_BUMP = 0.1;
 export interface Figure { id: MeasureId; a: number; b: number }
+/** 压到的那一侧（右侧）前后两个车轮里更糟的一个 */
+const worst = (four: readonly number[]) => Math.max(four[1], four[3]);
+/** 一段颠簸的四个数字，单位和 MEASURES 里的一样。一直在晃时没有“晃完” */
+export const BUMP_FIGURES: { id: "variation" | "airborne" | "settle" | "jolt"; of: (r: BumpRun) => number | undefined }[] = [
+  { id: "variation", of: (r) => worst(r.variation) * 100 }, { id: "airborne", of: (r) => worst(r.airborne) * 1000 },
+  { id: "settle", of: (r) => r.settle }, { id: "jolt", of: (r) => r.jolt / 9.80665 },
+];
+export const bumpFigures = (a: BumpRun, b: BumpRun): Figure[] =>
+  BUMP_FIGURES.flatMap(({ id, of }) => { const [was, is] = [of(a), of(b)]; return was === undefined || is === undefined ? [] : [{ id, a: was, b: is }]; });
 /**
  * 有些项不靠平衡起作用（变速箱改的是最高车速）。平衡几乎不变时，标题改说这一项里变得最多的那个数字；都没变就没有。
+ * 看颠簸时 road 是正在看的路面，数字也是这种路面上的。
  * 变多少按两个数里大的那个算，所以从 0 变起、或变成永远到不了，都算变了一整份
  */
-export function figureLine(figures: Figure[]): string | undefined {
+export function figureLine(figures: Figure[], road?: string): string | undefined {
   const share = ({ a, b }: Figure) => (a === b ? 0 : !Number.isFinite(a) || !Number.isFinite(b) ? 1 : Math.abs(b - a) / Math.max(Math.abs(a), Math.abs(b)));
   const text = ({ id, a, b }: Figure) => [a, b].map((v) => num(v, MEASURES[id].digits));
-  const top = figures.filter((f) => { const [was, is] = text(f); return was !== is && share(f) >= NOTABLE; }).sort((x, y) => share(y) - share(x))[0];
+  const top = figures.filter((f) => { const [was, is] = text(f); return was !== is && share(f) >= (road ? NOTABLE_BUMP : NOTABLE); }).sort((x, y) => share(y) - share(x))[0];
   if (!top) return;
   const { name, unit } = MEASURES[top.id], [was, is] = text(top);
   // 数字和单位用不换行的空格连着，窄的时候整段一起换行，不会剩一个单位
   const change = `${was} → ${is}${Number.isFinite(top.b) ? ` ${unit}` : ""}`.replaceAll(" ", "\u00a0");
-  return `${KERB[top.id] ? `${BUMPS[0].name}时，` : ""}${name} ${change}`;
+  return `${road ? `${road}，` : KERB[top.id] ? `${BUMPS[0].name}时，` : ""}${name} ${change}`;
 }
