@@ -65,7 +65,7 @@ export default function Damper() {
       <Sec title="压一下，松手">
         <Step kind="derive">减振器不在车轮上。车轮走 1，它只走 {m`1/\vi`}（这个 {m`\vi`} 叫<strong>运动比</strong>，这里 <V id="i" />，由摆臂的几何决定）。走得慢，力就小 {m`\vi`} 倍；力经过同一根摆臂传到车轮，又小 {m`\vi`} 倍，因为两头做的功一样多：</Step>
         <Eq id="wheel" />
-        <p>弹簧套在同一个位置，折算时除的也是这个 {m`\vi^2 = ${q("square")}`}。</p>
+        <p>弹簧套在同一个位置，所以<R eq="spring/wheel" />除的也是这个 {m`\vi^2 = ${q("square")}`}。</p>
         <Step kind="derive">回到一个质量。牛顿第二定律是 {m`\vms\ddot{\vz} = -\vkw\vz-\vcw\dot{\vz}`}。试 {m`\vz = e^{\vS t}`}，得到 {m`\vms\vS^2+\vcw\vS+\vkw = 0`}，两个根是</Step>
         {d`\vS = -\frac{\vcw}{2\vms}\pm\sqrt{\left(\frac{\vcw}{2\vms}\right)^{2}-\frac{\vkw}{\vms}}`}
         <p>根号里是负的，{m`\vS`} 有虚部，车身来回晃着停；是正的，两个实根，慢慢爬回去，不来回。正好是零的时候 {m`\vcw = 2\sqrt{\vkw\vms}`}，叫<strong>临界阻尼</strong>，前面是 <V id="cc" />，后面 <V id="ccR" />。实际的阻尼是它的几倍，叫<strong>阻尼比</strong>：</p>
@@ -147,7 +147,7 @@ export default function Damper() {
         <Values head={["压缩/回弹", <V id="stock" />, <V id="flip" />]} rows={[["压上路肩", "joltKerb", "joltFlip"], ["锯齿路肩", "joltTeeth", "joltTeethFlip"], ["单个颠簸", "joltHump", "joltHumpFlip"], ["粗糙路面", "joltRough", "joltRoughFlip"]]} />
         <Step kind="derive">代价是车身会被越拉越低。在粗糙路面上，车轮上去多少就下来多少，所以两个方向的速度平均各占一半，可是往下拉的力更大：</Step>
         <Eq id="jack" />
-        <p>这个力要靠弹簧多压一点来平衡。默认设定在粗糙路面上，车头比两边一样硬时低 <V id="sink" />。不多，但是下压力跟着车高变。</p>
+        <p>这个力要靠弹簧多压一点来平衡。默认设定在粗糙路面上，车头比两边一样硬时低 <V id="sink" />。不多，但是下压力跟着车高变，见<P id="height" />。</p>
         <p>另一个代价：车轮落回地面只能靠弹簧推，回弹把它拉住，飞起来以后就落得更晚。</p>
         <Experiment id="split" code={SPLIT} ask="平均不变，把压缩换成回弹：45/90 改成 30/105。粗糙路面上右前轮的接地力会怎样？" options={["更稳", "几乎不变", "更不稳"]} right={1}
           task={<>这辆车常压路肩，粗糙路面上的表现却不想动。找一组压缩和回弹：压上路肩时右前轮的波动降到 29% 以下，右侧车轮不离地；粗糙路面上前后轮的波动，比原来最多大 0.3 个百分点。</>}

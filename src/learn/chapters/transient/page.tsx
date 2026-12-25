@@ -120,7 +120,7 @@ export default function Transient() {
           [<>弯中的平衡 {m`\vB`}</>, <V id="BS" />, <V id="BM" />, <V id="BF" />], ["极限", <V id="topS" />, <V id="topM" />, <V id="topF" />], ["从几个 g 起不再自己回来", <V id="edgeS" />, <V id="edgeM" />, <V id="edgeF" />],
         ]} />
         <p>方向和小模型说的一样：慢弯的平衡是正的，一直回得来；另外两个是负的，极限前面就有一段回不来，弯越快，这一段越长，快弯里占到 <V id="lostF" />。在那里开到极限的九成半，偏差每 <V id="double95" />翻一倍；到九成八，只要 <V id="double98" />，比人的反应还快。</p>
-        <p><strong>可是长度对不上。</strong>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就回不来了，整车要到 <V id="lostM" />。把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。车斜着滚有拖拽，要靠后轮推，而拖拽到接近极限时才猛涨。所以整车的后轴不是慢慢变软，是到最后突然变软：警告来得更晚，留给你的余地也更窄。</p>
+        <p><strong>可是长度对不上。</strong>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就回不来了，整车要到 <V id="lostM" />。把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。车斜着滚有拖拽（<R eq="tyre/scrub" />），要靠后轮推，而拖拽到接近极限时才猛涨。所以整车的后轴不是慢慢变软，是到最后突然变软：警告来得更晚，留给你的余地也更窄。</p>
         <p>前后防倾杆能把它挪多远？从默认换成 <V id="stiff" />（前面最硬、后面最软）：</p>
         <Values head={["默认 → 换过以后", "慢弯 20 m", "中速弯 55 m", "快弯 130 m"]} rows={[
           ["平衡", <To a="BS" b="stiffBS" />, <To a="BM" b="stiffBM" />, <To a="BF" b="stiffBF" />], ["极限", <To a="topS" b="stiffTopS" />, <To a="topM" b="stiffTopM" />, <To a="topF" b="stiffTopF" />], ["从几个 g 起回不来", <V id="stiffEdgeS" />, <To a="edgeM" b="stiffEdgeM" />, <To a="edgeF" b="stiffEdgeF" />],
@@ -138,7 +138,7 @@ export default function Transient() {
         <p>载荷的分法差得很远：方向打下去 0.1 秒，前轴分走 <V id="shareA" /> 还是 <V id="shareB" />，全看减振器。车头的转动几乎叠在一起，0.2 秒时只差 <V id="turnGap" />。一秒以后车往弯里走了 <V id="aside" />，两辆车相差 <V id="asideGap" />。</p>
         <p>为什么分得这么不一样，车却不在乎？载荷搬来搬去，按 <R eq="whole/axle" />，亏掉的抓地是 {m`2\vb\vD^2`}，跟着平方走。刚打方向时一共还没搬多少，平方以后更小，怎么分都亏不了多少。等到搬得多了，车身已经快歪到底，减振器又没有速度了。<strong>它说了算的时候没有多少可分，有得分的时候它说了不算。</strong></p>
         <p>它也挪不动“不再自己回来”的那个点：在那个点上 {m`\vS=0`}，一切都变得无限慢，和速度有关的力都是零。横摆惯量也一样，它只让两个特征值的积整个变大变小，变不了正负。</p>
-        <p><strong>束角</strong>是另一回事。它让左右两个前轮一开始就各斜一点，朝车身中线偏叫内束，朝外偏叫外束。直着走时两边抵消，过弯就不抵消了。</p>
+        <p><strong>束角</strong>是另一回事。<P id="toe" />讲过，它让左右两个前轮一开始就各斜一点，朝车身中线偏叫内束，朝外偏叫外束。直着走时两边抵消，过弯就不抵消了。</p>
         <Step kind="approx">外侧轮多斜 {m`\vbe`}，压着 {m`\vWf/2+\vDf`}；内侧轮少斜 {m`\vbe`}，压着 {m`\vWf/2-\vDf`}。侧偏角不大时，力大致正比于载荷乘侧偏角，两个加起来正比于 {m`\vWf\valf+2\vDf\vbe`}。内束时外侧轮帮的忙多，前轴就可以少斜一点：</Step>
         <Eq id="toe" />
         <p>{m`\vDf`} 正比于 {m`\vn`}，所以它改的正是这条线的斜率，也就是前轴有多硬。实验室的整车同意：0.8 g 时，前轮内束 0.5° 要斜 <V id="slipIn" />，外束 0.5° 要斜 <V id="slipOut" />。</p>
