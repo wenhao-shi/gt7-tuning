@@ -26,7 +26,7 @@ const DOWN = `vec3 get(float x, float y) { return texture2D(map, u + vec2(x, y) 
 /** 光晕从第一级（1/4 大小）往下共几级；越大的一级晕得越远 */
 const LEVELS = 5, WEIGHT = [1, 0.8, 0.6, 0.4, 0.25];
 /** 多亮才有光晕，光晕多强。白色只有一点，鲜艳的颜色加强到 vivid 倍，所以霓虹线自己不必超过 1 */
-const BLOOM = { from: 0.6, gain: 0.4, vivid: 6 };
+const BLOOM = { from: 0.6, gain: 0.4, vivid: 5 };
 
 function pipeline() {
   // 11 位浮点就够，读写量是 16 位的一半

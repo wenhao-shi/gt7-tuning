@@ -86,23 +86,26 @@ function Grip({ index }: { index: number }) {
   );
 }
 
-/** 过颠簸：路面往上顶每个车轮的力。箭头没了，就是车轮离地了 */
+const patch = new THREE.RingGeometry(0.2, 0.235, 48).rotateX(-Math.PI / 2);
+/** 过颠簸：路面往上顶每个车轮的力。车轮离地时箭头消失，脚下的路面亮起琥珀色的圈 */
 const N_PER_M_UP = 9000;
 function Contact({ index }: { index: number }) {
-  const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), camera = useThree((s) => s.camera), arrows = useMemo(() => [arrow(), arrow()], []);
+  const { side, axle } = WHEELS[index], group = useRef<THREE.Group>(null), air = useRef<THREE.Mesh>(null), camera = useThree((s) => s.camera), arrows = useMemo(() => [arrow(), arrow()], []);
   useFrame(() => {
     const { now, by } = live, g = group.current!;
-    g.visible = now.mode === "bump";
+    g.visible = now.mode === "bump"; air.current!.visible = false;
     if (now.mode !== "bump") return;
-    g.position.y = 0.01 + by.bounce * now.b.wheels[index].road;
+    g.position.y = air.current!.position.y = 0.012 + by.bounce * now.b.wheels[index].road;
+    air.current!.visible = now.b.wheels[index].load <= 0;
     g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
     [now.a, now.b].forEach((f, i) => { const { load } = f.wheels[index]; g.children[i].visible = load > 60; arrows[i].set(load / N_PER_M_UP, 0.018); });
   });
-  return (
+  return <>
+    <mesh ref={air} geometry={patch} material={paint.warn} position={[side * HALF, 0, AXLE_Z[axle]]} scale-z={1.5} />
     <group ref={group} position={[side * (HALF + (side > 0 ? 0.58 : 0.42)), 0, AXLE_Z[axle]]}>
       {arrows.map((x, i) => <mesh key={i} geometry={x.g} material={i ? paint.b : paint.a} position-x={i ? 0.08 : -0.08} />)}
     </group>
-  );
+  </>;
 }
 
 /** 空力：此刻压在车头和车尾上的下压力，画在前唇和尾翼上方 */

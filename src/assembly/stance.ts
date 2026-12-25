@@ -30,7 +30,7 @@ const droopOf = (s: Setup, a: Axle) => droopLimit(a, s[`camber.${a}`] * DEG + CA
 export const alignmentOf = (s: Setup, a: Axle): Alignment => align(s[`camber.${a}`] * DEG, s[`toe.${a}`] * DEG, raised(s, a));
 
 /** 想放大到的倍数，和零件要给多大的真实变形留出余量。余量取三个弯、四种颠簸和极端设定里最大的，再多一点 */
-const WANT = { roll: 6, bounce: 2.5 }, ROOM = { roll: 1.25 * DEG * HALF, bounce: 0.048 };
+const WANT = { roll: 6, bounce: 2 }, ROOM = { roll: 1.25 * DEG * HALF, bounce: 0.048 };
 /** 这套设定能放大几倍。外倾角很大时悬挂的余地变小，倍数跟着变小，但播放中不变 */
 export function magnify(s: Setup): Magnify {
   const free = Math.min(...(["f", "r"] as const).map((a) => droopOf(s, a) - raised(s, a)));

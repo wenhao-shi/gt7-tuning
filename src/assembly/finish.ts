@@ -43,7 +43,7 @@ const glowing = (color: string, base: number, rim: number) => once(() => {
   m.customProgramCacheKey = () => `glow${base}/${rim}`;
   return m;
 });
-export const glow = glowing(C.b, 0.16, 0.55);
+export const glow = glowing(C.b, 0.06, 0.32);
 /** 轮胎又大又圆，整个亮起来会盖住别的，只亮边 */
 export const glowTyre = glowing("#30060E", 0.03, 1.3);
 /** 细线：比零件亮得多，看着像灯管 */
