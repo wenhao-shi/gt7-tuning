@@ -138,7 +138,7 @@ export function Swing() {
 }
 /** 同一个改动放到两辆车上：小模型说多少，八件事分三组各改掉多少，最后剩多少 */
 export function Groups() {
-  const [a, b] = useMemo(() => [grouped(REF), grouped(COUPE)], []), rows = [{ name: "小模型", x: a.from, y: b.from }, ...a.by.map((r, i) => ({ name: r.name, x: r.by, y: b.by[i]!.by })), { name: "完整计算", x: a.to, y: b.to }];
+  const [a, b] = useMemo(() => [grouped(REF), grouped(COUPE)], []), rows = [{ name: "八件都没算", x: a.from, y: b.from }, ...a.by.map((r, i) => ({ name: r.name, x: r.by, y: b.by[i]!.by })), { name: "完整计算", x: a.to, y: b.to }];
   return <table className="values"><caption>前杆调到最软，后杆调到最硬，平衡动几点</caption><thead><tr><th scope="col">算到哪里</th><th scope="col">参考车</th><th scope="col">轿跑</th></tr></thead><tbody>{rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td><data value="groups">{pts(r.x)}</data></td><td><data value="groups">{pts(r.y)}</data></td></tr>)}</tbody></table>;
 }
 /** 没有实测的几个数换到合理范围的一头，两个结论各变成什么样 */
