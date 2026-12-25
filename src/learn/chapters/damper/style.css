@@ -1,0 +1,28 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="damper"] {
+  .loop { fill: #ffffff1c; stroke: var(--read); stroke-width: 1.8; }
+  .loop.small { fill: #ffffff24; stroke: #8791a5; }
+  .oil { fill: #ffffff12; }
+  .solid { fill: #3c4352; }
+  .shim { stroke: var(--b); stroke-width: 3; stroke-linecap: round; }
+  .band { fill: #ffffff14; }
+  circle.path { fill: #596172; }
+  .off { stroke: var(--a); stroke-width: 2; }
+  .off.now { stroke: var(--b); }
+  .coil { stroke: #a9b1c1; stroke-width: 2; stroke-linejoin: round; }
+  .mass { fill: #232834; stroke: #6b7385; }
+  .rest { stroke: #596172; stroke-dasharray: 3 4; }
+  .flow { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.6em; align-items: center; gap: 2px 14px; font-size: 13px; line-height: 1.7; color: var(--dim); }
+  .flow i { height: 6px; border-radius: 2px; background: #a9b1c1; transform-origin: left; }
+  .flow [data-on] { color: var(--text); }
+  .flow output { color: var(--read); text-align: right; }
+  .four { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  .cars { width: 100%; }
+  .cars :is(th, td) { padding: 5px 0 5px 14px; text-align: right; border-top: 1px solid #1b1f28; }
+  .cars th:first-child { padding-left: 0; text-align: left; }
+  .cars thead th { border-top: 0; font-size: 13px; line-height: 1.5; vertical-align: bottom; }
+  .cars small { display: block; line-height: 1.3; }
+  .cars button { padding: 1px 10px; font-size: 14px; white-space: nowrap; }
+  .play[inert] .cars { display: none; }
+  @media (width < 720px) { .four { grid-template-columns: minmax(0, 1fr); } .cars :is(th, td) { padding-left: 8px; } .cars button { padding: 1px 6px; font-size: 13px; } }
+}
