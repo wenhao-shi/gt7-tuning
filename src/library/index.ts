@@ -19,4 +19,4 @@ export { BUMPS } from "./bumps.ts";
 export type { Bump, BumpId } from "./bumps.ts";
 export { SOURCES } from "./source.ts";
 export type { Origin, Sourced, SourceId } from "./source.ts";
-export { PHASE, REASON, VERDICT } from "./wording.ts";
+export { CAUSE, EXIT_CAUSES, EXIT_WHY, PHASE, REASON, VERDICT } from "./wording.ts";
