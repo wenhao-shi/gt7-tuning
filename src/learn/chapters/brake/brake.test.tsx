@@ -10,7 +10,7 @@ import { checkChapter } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, benchView } from "./bench.ts";
 import { turnBalance } from "./corner.ts";
-import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, STOCK, TILT, WET } from "./model.ts";
+import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, safeShare, STOCK, TILT, WET } from "./model.ts";
 import { skid } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
@@ -20,7 +20,7 @@ checkChapter("brake", {
     drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast50: "−23.0%", fast70: "−4.3%",
     fast85: "+5.9%", half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
     labSlow: "69%", mid50: "−14.2%", mid70: "+4.6%", mid85: "+10.9%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
-    noSpin: "7.1", power: "1.4 MW", powerTimes: "4", safe: "72%", safeFast: "−1.8%", safeSlow: "+11.4%", slow50: "−10.2%", slow70: "+10.2%",
+    noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeFast: "−1.8%", safeSlow: "+11.4%", slow50: "−10.2%", slow70: "+10.2%",
     slow85: "+16.4%", smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", tilt: "16.3", times: "21",
     warm: "160", wetBest: "60.9%", wetD: "0.89 g", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%", wetStock: "0.75 g",
   },
@@ -48,6 +48,14 @@ describe("制动平衡：直着刹车", () => {
   test("算上负荷敏感度，最好的比例靠后；干地和雨天都是两轴同时用满", () => {
     for (const wet of [1, WET]) { const { beta } = bestShare(wet), { use } = hardest(beta, wet); expect(beta).toBeLessThan(idealShare(TYRE.mu0 * wet)); expect(Math.min(use.f, use.r)).toBeGreaterThan(0.99); }
     expect(hardest(0.7).first).toBe("f"); expect(hardest(0.6).first).toBe("r"); expect(hardest(0.7, WET).first).toBe("f");
+  });
+  test("带走的规则偏前一两个点以上，已经够得上入弯要的那一档", () => {
+    for (const wet of [1, WET]) { const over = idealShare(TYRE.mu0 * wet) - bestShare(wet).beta; expect(over).toBeGreaterThan(0.01); expect(over).toBeLessThan(0.035); }
+    expect(idealShare(TYRE.mu0) * 100).toBeGreaterThanOrEqual(safeShare());
+  });
+  test("70% 在干地：交点移到了刹不到的地方，所以前轮先锁，后轴只差一点", () => {
+    const { d, first, use } = hardest(0.7), u = brakeUse(0.7, 1.49), v = brakeUse(0.7, 1.51);
+    expect(crossing(0.7)).toBeLessThan(d); expect(d).toBeLessThan(1.49); expect(u.f).toBeGreaterThan(u.r); expect(v.f).toBeLessThan(v.r); expect(first).toBe("f"); expect(use.r).toBeGreaterThan(0.95);
   });
   test("和完整计算比：每一档最多差百分之五，先锁的是同一头；车轮立直以后不到百分之一", () => {
     const straight = (c: CarModel): CarModel => ({ ...c, tyre: { ...c.tyre, gripX: (n) => (n > 0 ? grip(TYRE, n) : 0) } });

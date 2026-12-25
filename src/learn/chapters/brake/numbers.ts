@@ -25,6 +25,7 @@ export const numbers = {
   half: () => p1(REF.frontWeight), tilt: () => num(TILT * 100, 1), move: () => num(REF.mass * G * TILT, 0, "N"),
   c60: () => g1(crossing(0.6)), c70: () => g1(crossing(beta)), c80: () => g1(crossing(0.8)), mu: () => `${TYRE.mu0}`,
   dryRough: () => p1(idealShare(TYRE.mu0)), dryBest: () => p1(dry().beta), dryD: () => g1(dry().d), bent: () => g1(bent()), stockRear: () => share(hardest(beta).use.r),
+  overDry: () => num((idealShare(TYRE.mu0) - dry().beta) * 100, 1), overWet: () => num((idealShare(TYRE.mu0 * WET) - wet().beta) * 100, 1),
   wetMu: () => num(TYRE.mu0 * WET, 1), wetRough: () => p1(idealShare(TYRE.mu0 * WET)), wetBest: () => p1(wet().beta), wetD: () => g1(wet().d), wetStock: () => g1(hardest(beta, WET).d), wetRear: () => share(hardest(beta, WET).use.r), wetGain: () => share(wet().d / hardest(beta, WET).d - 1),
   dryWithWet: () => g1(hardest(wet().beta).d), labSlow: () => labBest(50), labFast: () => labBest(250), labD: () => g1(hardestLab(carAt(STOCK), 5).d), smallD: () => g1(hardest(beta).d),
   times: () => num(3 / TYRE.full, 0), t10: () => num(when(10), 1, "秒"), t45: () => num(when(45), 1, "秒"), t90: () => num(when(90), 1, "秒"), inertia: () => num(GT3.body.value.yawInertia, 0, "kg·m²"),
