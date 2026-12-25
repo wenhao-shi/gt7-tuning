@@ -44,8 +44,18 @@ export interface Frame {
   /** 后轴倍数 ÷ 前轴倍数 − 1。正 = 推头，负 = 甩尾 */
   balance: number;
 }
-/** 过一个弯的全过程。里程和时间都一直增加，所以按哪个都能查，见 sample 和 sampleAt */
-export interface Run { frames: Frame[] }
+/** 过一个弯的全过程 */
+export interface Run {
+  /** 计算时停下来看的那些时刻，相隔 0.1 秒左右。要连续播放，用 sample */
+  readonly frames: Frame[];
+  /**
+   * 任意时刻或里程的状态，超出范围时停在首尾。里程和时间都一直增加，所以按哪个都能查。
+   * 不在两帧之间取平均：帧太疏，位置取平均的话，车会每帧变一次速度，和显示的车速对不上
+   */
+  find(by: "t" | "s", at: number): Frame;
+}
+/** 离某一帧这么近（s 或 m），就是那一帧 */
+const SAME = 1e-9;
 
 /** 回放车速的平方是极限的多少。所有弯、所有设定都相同 */
 export const PACE = 0.85;
@@ -61,29 +71,55 @@ function wheelsOf({ load, grip, now: { fx, fy, room } }: Tyres): Frame["wheels"]
 }
 
 function build(car: CarModel, path: TrackPath, pace: number): Run {
-  const p = limitProfile(car, path), tyres = tyresOf(car), { cgTo } = rates(car);
-  const frames: Frame[] = [];
-  // 一帧在一段的正中。段内加速度不变，所以半段的时间 = 路程 ÷ 两头车速的平均
-  for (let i = 0, t = 0, from = 0; i < p.s.length; i++) {
-    const m: Moment = { curvature: p.curvature[i], curvatureRate: p.curvatureRate[i], v2: p.v2[i] * pace, ax: p.ax[i] * pace };
-    const state = tyres(m), { slip, drag } = state.now, speed = Math.sqrt(m.v2), half = p.s[i] - from;
-    const enter = Math.sqrt(p.ends[i] * pace), leave = Math.sqrt(p.ends[i + 1] * pace);
-    if (i > 0) t += (2 * half) / (enter + speed);
-    const now = t;
-    t += (2 * half) / (speed + leave); from += 2 * half;
+  const p = limitProfile(car, path), n = p.s.length, tyres = tyresOf(car), { cgTo } = rates(car);
+  /** 车在里程 s、以这个车速和加速度经过时的整车状态。计算时和查询时都用它，所以查到的每一刻自己都对得上 */
+  const at = (t: number, s: number, v2: number, ax: number): Frame => {
+    const m: Moment = { curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2, ax };
+    const state = tyres(m), { slip, drag } = state.now;
     let margin: Frame["margin"] | undefined;
-    frames.push({
-      t: now, s: p.s[i], x: along(path, path.x, p.s[i]), y: along(path, path.y, p.s[i]),
-      heading: along(path, path.heading, p.s[i]) + slip.r - cgTo.r * m.curvature,
+    return {
+      t, s, x: along(path, path.x, s), y: along(path, path.y, s),
+      heading: along(path, path.heading, s) + slip.r - cgTo.r * m.curvature,
       roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
-      speed, ax: m.ax, ay: state.ay, yawAccel: state.yawAccel, drag,
+      speed: Math.sqrt(v2), ax, ay: state.ay, yawAccel: state.yawAccel, drag,
       wheels: wheelsOf(state),
-      // 倍数要反复试算，比这一帧的其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
+      // 倍数要反复试算，比其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
       get margin() { return (margin ??= { f: axleMargin(tyres, m, state, "f"), r: axleMargin(tyres, m, state, "r") }); },
       get balance() { return balanceOf(this.margin); },
-    });
+    };
+  };
+
+  // 每帧在一段的正中。段内加速度不变，所以半段的时间 = 路程 ÷ 两头车速的平均
+  const speed = p.v2.map((v2) => Math.sqrt(v2 * pace)), t = new Float64Array(n);
+  /** 每段终点的里程和时刻，加速度在这里换 */
+  const ends = new Float64Array(n), switches = new Float64Array(n);
+  for (let i = 0, from = 0; i < n; i++) {
+    const half = p.s[i] - from, leave = Math.sqrt(p.ends[i + 1] * pace);
+    if (i > 0) t[i] = switches[i - 1] + (2 * half) / (Math.sqrt(p.ends[i] * pace) + speed[i]);
+    from = ends[i] = p.s[i] + half; switches[i] = t[i] + (2 * half) / (speed[i] + leave);
   }
-  return { frames };
+  const known: Frame[] = [], frame = (i: number) => (known[i] ??= at(t[i], p.s[i], p.v2[i] * pace, p.ax[i] * pace));
+  let all: Frame[] | undefined;
+  return {
+    get frames() { return (all ??= Array.from({ length: n }, (_, i) => frame(i))); },
+    find(by, want) {
+      const line = by === "t" ? t : p.s;
+      let lo = 0, hi = n - 1;
+      if (want <= line[0]) return frame(0);
+      if (want >= line[hi]) return frame(hi);
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (line[m] <= want) lo = m; else hi = m; }
+      // 平衡表的读数点就是某一帧，只差计算误差，直接用那一帧
+      if (want - line[lo] < SAME) return frame(lo);
+      if (line[hi] - want < SAME) return frame(hi);
+      // 从最近的一帧出发，按那一段不变的加速度走过去
+      const i = want < (by === "t" ? switches : ends)[lo] ? lo : hi, a = p.ax[i] * pace, v = speed[i];
+      let dt = want - t[i], ds = want - p.s[i];
+      if (by === "t") ds = (v + (a * dt) / 2) * dt; else dt = (2 * ds) / (v + Math.sqrt(v * v + 2 * a * ds));
+      const s = p.s[i] + ds, k = (s - p.s[lo]) / (p.s[hi] - p.s[lo]);
+      // 车速按不变的加速度走，和里程严格对得上。受力用的加速度在两帧之间渐变，否则载荷和抓地每过一段就跳一下
+      return at(t[i] + dt, s, v * v + 2 * a * ds, (p.ax[lo] + (p.ax[hi] - p.ax[lo]) * k) * pace);
+    },
+  };
 }
 
 const cache = new WeakMap<CarModel, WeakMap<CornerShape, Map<number, Run>>>();
@@ -107,35 +143,10 @@ export interface Comparison { path: TrackPath; pace: number; a: Run; b: Run }
 export const compare = (a: CarModel, b: CarModel, corner: CornerShape, pace = PACE): Comparison =>
   ({ path: buildPath(corner), pace, a: drive(a, corner, pace), b: drive(b, corner, pace) });
 
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const NUMBERS = ["t", "s", "x", "y", "heading", "roll", "steer", "speed", "ax", "ay", "yawAccel", "drag"] as const;
-const WHEEL = ["load", "grip", "fx", "fy", "use"] as const;
-
-/** 按时间或里程查，在相邻两帧之间插值；超出范围时停在首尾 */
-function find({ frames }: Run, by: "t" | "s", at: number): Frame {
-  let lo = 0, hi = frames.length - 1;
-  if (at <= frames[0][by]) return frames[0];
-  if (at >= frames[hi][by]) return frames[hi];
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (frames[m][by] <= at) lo = m; else hi = m; }
-  const a = frames[lo], b = frames[hi], k = (at - a[by]) / (b[by] - a[by]);
-  if (k === 0) return a;
-  const out = { ...a };
-  for (const key of NUMBERS) out[key] = mix(a[key], b[key], k);
-  out.wheels = a.wheels.map((w, i) => {
-    const wheel = { ...w };
-    for (const key of WHEEL) wheel[key] = mix(w[key], b.wheels[i][key], k);
-    return wheel;
-  }) as Frame["wheels"];
-  // 原因和车轮不能取平均，取离得近的那一帧
-  const near = (k < 0.5 ? a : b).margin, axle = (x: Axle) => ({ ...near[x], factor: mix(a.margin[x].factor, b.margin[x].factor, k) });
-  out.margin = { f: axle("f"), r: axle("r") };
-  out.balance = balanceOf(out.margin);
-  return out;
-}
 /** 时刻 t（s）的状态 */
-export const sample = (run: Run, t: number) => find(run, "t", t);
+export const sample = (run: Run, t: number) => run.find("t", t);
 /** 里程 s（m）处的状态 */
-export const sampleAt = (run: Run, s: number) => find(run, "s", s);
+export const sampleAt = (run: Run, s: number) => run.find("s", s);
 
 /** 某一时刻各类零件的变形，也就是引擎喂给受力规律的 x */
 export interface PartMotion {

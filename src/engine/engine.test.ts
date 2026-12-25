@@ -312,9 +312,29 @@ describe("极限车速和回放", () => {
     for (const s of [10, 57.3, 101, 180]) { const f = sampleAt(run, s); expect(sample(run, f.t).speed).toBeCloseTo(f.speed, 6); expect(sample(run, f.t).s).toBeCloseTo(s, 6); }
     expect(sample(run, -1)).toBe(run.frames[0]); expect(sample(run, 1e9)).toBe(end); expect(sampleAt(run, 1e9)).toBe(end);
   });
+  test("连续播放时，车走过的路和显示的车速对得上，车在路线上，受力自己对得上，也不会一帧一跳", () => {
+    // 屏幕每秒 60 或 120 次，按原速或半速播放；1/480 秒用来确认是连续的
+    for (const car of [A, make({ diff: LSD })]) for (const c of CORNERS) for (const dt of [1 / 60, 1 / 120, 1 / 240, 1 / 480]) {
+      const run = drive(car, c), { step, x, y, length } = buildPath(c), end = run.frames.at(-1)!.t;
+      let last = sample(run, 0);
+      for (let t = dt; t < end; t += dt) {
+        const f = sample(run, t), i = Math.min(Math.floor(f.s / step), x.length - 2), k = f.s / step - i;
+        const moved = Math.hypot(f.x - last.x, f.y - last.y), mean = (f.speed + last.speed) / 2;
+        expect(Math.abs(moved / dt / mean - 1)).toBeLessThan(0.001);
+        expect(f.s).toBeLessThan(length); expect(Math.hypot(f.x - (x[i] + (x[i + 1] - x[i]) * k), f.y - (y[i] + (y[i + 1] - y[i]) * k))).toBeLessThan(1e-9);
+        const air = downforce(car, f.speed);
+        expect(total(f, "load")).toBeCloseTo(1400 * G + air.f + air.r, 6); expect(total(f, "fx")).toBeCloseTo(1400 * f.ax + f.drag, 2);
+        // 每 1/480 秒最多变这么多。不连续的话，时间再短也跳得一样大
+        if (dt === 1 / 480) f.wheels.forEach((w, n) => {
+          expect(Math.abs(w.load - last.wheels[n].load)).toBeLessThan(80); expect(Math.abs(w.use - last.wheels[n].use)).toBeLessThan(0.05);
+        });
+        last = f;
+      }
+    }
+  });
   test("对比时两车走同一条路线；设定相同则完全相同，同一辆车的结果直接沿用", () => {
     const { a, b } = compare(A, make(), medium), other = compare(A, hardF, medium).b;
-    expect(b).toEqual(a); expect(compare(A, hardF, medium).a).toBe(a);
+    expect(b.frames).toEqual(a.frames); expect(compare(A, hardF, medium).a).toBe(a);
     other.frames.forEach((f, i) => { expect(f.x).toBe(a.frames[i].x); expect(f.y).toBe(a.frames[i].y); });
     expect(other.frames.at(-1)!.t).not.toBe(a.frames.at(-1)!.t);
   });
