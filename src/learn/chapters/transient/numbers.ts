@@ -9,8 +9,8 @@ import { LUMP } from "../ballast/index.ts";
 import { asked, askedSpeed, left } from "./checks.ts";
 import { drive, ninety, reachIn, when, type Way } from "./drive.ts";
 import { edgeWith, growth, pushOnly } from "./lab.ts";
-import { CALM, critical, grips, lag, need, smallEdge, speedAt, topOf } from "./model.ts";
-import { ASK } from "./start.ts";
+import { CALM, critical, grips, lag, need, smallEdge, speedAt, stiff, topOf } from "./model.ts";
+import { ASK, HELD } from "./start.ts";
 
 const V = 100 / 3.6, ms = (s: number) => num(s * 1000, 0, "ms"), g = (n: number | null) => (n === null ? "一直回得来" : num(n, 2, "g")), kmh = (v: number) => num(v * 3.6, 0, "km/h");
 const straight = grips((n) => need(0.5, n), 0.001), [slow, , fast] = CORNERS.map((c) => c.radius) as [number, number, number];
@@ -35,13 +35,14 @@ export const numbers = {
   ease: () => num(CORNERS[1]!.ease / V, 1, "秒"), relax: () => share(0.45 / V / lag(V)),
   /* 推一下 */
   odd: () => kmh(critical(grips((n) => need(0.51, n), 0.4))), top0: () => num(topOf(0.51), 3), top1: () => num(topOf(lam), 3), bal: () => pct(topBalance(lam)),
+  own: () => num(stiff(lam, HELD)[0]![0]!, 1), other: () => num(-stiff(lam, HELD)[1]![0]!, 1),
   askF: () => num(asked.f, 1), askR: () => num(asked.r, 1), askV: () => num(askedSpeed, 0, "km/h"), car: () => kmh(speedAt(ASK.n, RADIUS)), edge: () => num(smallEdge(lam, RADIUS)!, 2, "g"), edgeLost: () => share(1 - smallEdge(lam, RADIUS)! / topOf(lam), 1),
   edgeFast: () => num(smallEdge(lam, fast)!, 2, "g"), vSlow: () => kmh(speedAt(1.25, RADIUS)), vFast: () => kmh(speedAt(1.25, fast)), hold: () => kmh(critical(grips((n) => need(lam, n), 1.25))), rest: () => num(left(lam, fast, 3), 1),
   full6: () => num(smallEdge(lam, RADIUS, tyreWith(6))!, 2, "g"), full10: () => num(smallEdge(lam, RADIUS, tyreWith(10))!, 2, "g"),
   /* 整车 */
   ...Object.fromEntries(([["S", slow], ["M", RADIUS], ["F", fast]] as const).flatMap(([k, r]) => [[`B${k}`, () => pct(edgeWith({}, r).balance)], [`top${k}`, () => num(edgeWith({}, r).limit, 2, "g")], [`edge${k}`, () => g(edgeWith({}, r).edge)], [`stiffB${k}`, () => pct(edgeWith(bars(STIFF), r).balance)], [`stiffTop${k}`, () => num(edgeWith(bars(STIFF), r).limit, 2, "g")], [`stiffEdge${k}`, () => g(edgeWith(bars(STIFF), r).edge)]])) as Record<`${"B" | "top" | "edge" | "stiffB" | "stiffTop" | "stiffEdge"}${"S" | "M" | "F"}`, () => string>,
   lostM: () => share(edgeWith().lost, 1), lostF: () => share(edgeWith({}, fast).lost, 1), lostSmall: () => share(1 - smallEdge(alike(), RADIUS)! / topOf(alike()), 1), lostPush: () => share(pushed().lost, 1),
-  double95: () => num(half(growth(stock, fast, 0.95)), 1, "秒"), double98: () => num(half(growth(stock, fast, 0.98)), 2, "秒"),
+  double95: () => num(half(growth(stock, fast, 0.95)), 2, "秒"), double98: () => num(half(growth(stock, fast, 0.98)), 2, "秒"), wait: () => num(Math.exp(0.3 * growth(stock, fast, 0.98)), 1, "倍"),
   /* 车身歪过去 */
   shareA: () => share(when(both().a, 0.1).share), shareB: () => share(when(both().b, 0.1).share), lateEnd: () => num(both().was.at(-1)!.rear, 2, "g"),
   asideGap: () => num((when(both().b, 1).aside - when(both().a, 1).aside) * 100, 0, "cm"), aside: () => num(when(both().was, 1).aside, 1, "m"), turnGap: () => share(when(both().b, 0.2).turn / when(both().a, 0.2).turn - 1, 1),

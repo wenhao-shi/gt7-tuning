@@ -296,7 +296,9 @@ footer { padding-top: 4em; }
 @media (height < 560px) { .pin { position: static; } }
 
 .move { fill: #a9b1c1; }
+.move.b { fill: var(--b); }
 .thinbar { fill: #596172; }
+.thin.tied { stroke: #7c879c; }
 svg text.soft { fill: var(--dim); }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 table { border-collapse: collapse; font-size: 15px; line-height: 1.7; }

@@ -16,7 +16,7 @@ export const VALVE: Valve = { bump: DEFAULT_SETUP["bump.f"], rebound: DEFAULT_SE
 export const setupOf = ({ bump, rebound }: Valve): Setup => ({ ...DEFAULT_SETUP, "bump.f": bump, "bump.r": bump, "rebound.f": rebound, "rebound.r": rebound });
 export const STOCK = buildCar(DEFAULT_SETUP);
 export const FRONT = cornerOf("f"), REAR = cornerOf("r"), CORNER: Record<Axle, Corner> = { f: FRONT, r: REAR };
-/** 压缩和回弹平均占百分之几。来回一趟收走多少能量，只看这个数 */
+/** 压缩和回弹平均占百分之几。两个方向走得一样快时，来回一趟收走多少能量只看这个数 */
 export const meanOf = ({ bump, rebound }: Valve) => (bump + rebound) / 2;
 export const MEAN = meanOf(VALVE);
 
@@ -71,8 +71,11 @@ export function ceiling(x: Corner) {
 }
 /** 减振器锁死，车身和车轮一起在轮胎上晃，几赫兹 */
 export const lockHz = ({ ms, mu, kt }: Corner) => Math.sqrt(kt / (ms + mu)) / (2 * Math.PI);
-/** [damper/cross] 阻尼加大，车身动得比它慢就变稳，比它快就变颠 */
+/** [damper/cross] 路面起伏比它慢，加阻尼车身变稳；比它快，变颠，一直到 endHz */
 export const crossHz = ({ ms, kw, kt }: Corner) => { const both = (kw * kt) / (kw + kt); return Math.sqrt((2 * both * kt) / ((both + kt) * ms)) / (2 * Math.PI); };
+
+/** 变颠到这里为止：车轮的惯性正好抵掉轮胎，传给车身的力和阻尼无关。再快，加阻尼对车身几乎没有作用 */
+export const endHz = ({ mu, kt }: Corner) => Math.sqrt(kt / mu) / (2 * Math.PI);
 
 /** 防倾杆那一章的道理照用：左右一高一低时，一根轴的减振器抵抗侧倾有多强 N·m·s/rad。percent 是压缩、回弹的平均 */
 export const rollDamping = (a: Axle, percent = MEAN, track = GT3.body.value.track) => (wheelDamping(CORNER[a], percent) * track ** 2) / 2;
@@ -97,6 +100,11 @@ export function lab(v: Valve, id: BumpId): BumpRun {
 export const bothSides = (): BumpRun => { const on = caseOf("kerb"); return bump(STOCK, { ...on, road: { ...on.road, side: "both" } }); };
 /** 这一段路上，前底板平均多高 m */
 export const heightOf = (run: BumpRun) => run.frames.reduce((s, f) => s + f.ride.f, 0) / run.frames.length;
+/** 这一段路上，右前减振器一共收走多少能量 J：力乘速度，对时间加起来 */
+export function eaten(v: Valve, id: BumpId): number {
+  const { frames } = lab(v, id), law = carWith(v).axle.f.damper;
+  return frames.reduce((sum, { t, wheels: [, { piston }] }, i) => (i ? sum + law(piston) * piston * (t - frames[i - 1]!.t) : 0), 0);
+}
 /** 减振器处的临界阻尼 N·s/m */
 export const criticalAt = (a: Axle) => settingOf("damper", DEFAULT_SETUP, a).critical;
 export const weightOn = ({ ms, mu }: Corner) => (ms + mu) * G;

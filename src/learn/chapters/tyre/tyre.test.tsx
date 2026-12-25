@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { G, tyresOf } from "../../../engine/index.ts";
+import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
 import { mark } from "../../kit/Experiment.tsx";
 import { radian } from "../../kit/format.ts";
 import { balance, limits, type Terms } from "../../model/car.ts";
-import { at, CAUSES, carWith, engine, type At } from "../../model/gap.ts";
+import { at, CAUSES, carOf, carWith, engine, type At } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { RADIUS, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
@@ -16,7 +17,7 @@ import spring from "../spring/index.ts";
 import { both, pull } from "./bristle.ts";
 import { checks } from "./checks.ts";
 import { coastEdge, coasting, edge, spare, wheels } from "./drive.ts";
-import { atExit, exits, medium, why } from "./exit.ts";
+import { atExit, atSteady, exitMoment, exits, medium, rearNow, why } from "./exit.ts";
 import { honest, planar } from "./honest.ts";
 import { sideLeft, slipFor, term, termFor } from "./model.ts";
 import { apart, EASED, full, small, top } from "./numbers.ts";
@@ -27,9 +28,9 @@ checkChapter("tyre", {
     coast: "0.17 g", inner: "1860 N", innerMost: "2975 N", half: "87%", tenth: "1297 N", tenthShare: "44%", apart: "2%", apart80: "6%", area: "1.15 m²", p10: "1025 N", p13: "2053 N", times: "2.0",
     nTenth: "1.347", nr0: "1.432", nr1: "1.353", nf: "1.349", P: "3175 N", frontPart: "40%", each: "1588 N", lostIn: "458 N", lostOut: "168 N",
     lost: "626 N", uneven: "389 N", B1: "+0.4%", real1: "+0.4%", by: "−5.8", step: "−4.6", honestR: "1.368", honestB: "+1.3%", honestA: "7°", P5: "2245 N", by5: "−2.9", by9: "−6.4", fwd: "+17.3%", softB: "+0.6",
-    gain: "0.17 g", naive: "0.07 g", gain2: "0.10 g", coastB: "−4.6%", exitTimes: "1.7", exitLoss: "2.9", mid: "−19.0%", 
+    gain: "0.17 g", naive: "0.07 g", gain2: "0.10 g", coastB: "−4.6%", exitTimes: "1.7", exitLoss: "2.2", exitOuter: "73%", exitSaved: "68%", mid: "−19.0%", 
     yaw: "−8.2",
-    exitShare: "60%",
+    exitShare: "51%",
     stockIn: "+4.6%", stockMid: "−2.5%", bestIn: "+10.5%", bestMid: "+2.1%", bestOut: "−14.5%", lockIn: "+4.6%", lockMid: "−2.5%", lockOut: "−13.7%", wingIn: "+9.7%", wingMid: "+1.0%", wingOut: "−14.7%",
   },
   given: ["GT7", "GT3", "1 m", "1.0 g", "1.3 g", "8°", "5°", "9°", "90°", "5%", "95%", "0.2 g", "1 个点"],
@@ -47,9 +48,9 @@ describe("轮胎：刷毛和圆", () => {
     }
   });
   test("不推车时回到第一页的曲线，只差 tan α 和 α 那一点", () => { for (let d = 0; d <= 10; d += 0.5) expect(Math.abs(both(radian(d), 0).y - slipUse(TYRE, radian(d)))).toBeLessThan(0.005); });
-  test("推一半还剩 87%；近似式在推得不多时站得住，推力加倍亏四倍", () => {
+  test("推一半还剩 87%；推得不多时推力加倍亏四倍，越靠近圆边越不止", () => {
     expect(sideLeft(1, 0.5)).toBeCloseTo(Math.sqrt(0.75), 12); const lost = (x: number) => 1 - sideLeft(1, x);
-    expect(lost(0.2) / lost(0.1)).toBeCloseTo(4, 1); for (const x of [0.1, 0.3, 0.5]) expect(Math.abs(x ** 2 / 2 / lost(x) - 1)).toBeLessThan(0.08);
+    expect(lost(0.1) / lost(0.05)).toBeCloseTo(4, 1); let last = 4; for (const x of [0.1, 0.2, 0.3, 0.4, 0.45, 0.5]) { const times = lost(2 * x) / lost(x); expect(times).toBeGreaterThan(last); last = times; } expect(last).toBeGreaterThan(7); for (const x of [0.1, 0.3, 0.5]) expect(Math.abs(x ** 2 / 2 / lost(x) - 1)).toBeLessThan(0.08);
   });
   test("实验室在圆里面的捷径：碰到圆边一样，里面差得不多，八成推力时差得多", () => {
     for (const fx of [0, 0.3, 0.6]) expect(both(radian(12), fx).y).toBeCloseTo(sideLeft(1, fx), 6);
@@ -123,6 +124,19 @@ describe("轮胎：放回整车", () => {
     let last = Infinity; for (let i = 1; i <= 5; i++) { const more = spare(top() * (1 - 0.05 * i)) - spare(top() * (1 - 0.05 * (i - 1))); expect(more).toBeLessThan(last); last = more; }
     expect(spare(EASED())).toBeGreaterThan(2 * (top() - EASED()));
   });
+  test("四个轮子分着推：圆一样大时，不管推多少，两根轴加起来最多亏一半，推得越狠省得越多", () => {
+    const lost = (x: number) => 1 - sideLeft(1, x); let last = 0.5; for (const x of [0.2, 0.4, 0.6, 0.8, 0.95]) { const part = (2 * lost(x / 2)) / lost(x); expect(part).toBeLessThan(last); last = part; } expect(last).toBeLessThan(0.35);
+  });
+  test("出弯和匀速用同一套计算比：加速度真的没变；少掉的侧向力比推力涨得快，不到平方；拿掉加速省得最多", () => {
+    const e = atExit(), s = atSteady(), { ax, at: moment } = exitMoment(), m = moment(e.v2), times = e.total / s.total, lost = e.lost / s.lost;
+    expect(e.speedUp / REF.mass).toBeCloseTo(ax, 9); expect(m.ax).toBe(ax); expect(tyresOf(carOf(at()))(m).slide("r")).toBeCloseTo(0.999, 6);
+    // 按轮子一个个加：和引擎说后轴还剩多少对得上
+    const t = tyresOf(carOf(at()))(m); expect(t.gripY[2] + t.gripY[3] - e.lost).toBeCloseTo(t.now.room.r, -1);
+    expect(lost).toBeGreaterThan(times + 0.2); expect(lost).toBeLessThan(times ** 2 - 0.5);
+    expect(e.push.out - s.push.out).toBeGreaterThan(2 * (e.push.in - s.push.in)); expect(e.most.in).toBeGreaterThan(1.1 * s.most.in);
+    const calm = carOf(at()), still = { ...calm, aero: { ...calm.aero, areas: (f: number, r: number) => ({ ...calm.aero.areas(f, r), drag: 0 }) } };
+    expect(rearNow({ ...m, ax: 0 }).lost).toBeLessThan(rearNow(m, still).lost / 2); expect(e.speedUp).toBeGreaterThan(e.scrub); expect(e.scrub).toBeGreaterThan(e.air);
+  });
   test("出弯：三份推力加起来就是全部；拖拽是最大的原因；弹簧和防倾杆调到头也救不回来", () => {
     const e = atExit(), w = why(); expect(e.speedUp + e.scrub + e.air).toBeCloseTo(e.total, 0);
     for (const id of ["pedal", "airDrag", "yaw", "diff", "downforce"] as const) expect(Math.abs(w.slipDrag)).toBeGreaterThan(Math.abs(w[id]));
@@ -132,7 +146,7 @@ describe("轮胎：放回整车", () => {
   test("中速弯：弹簧和防倾杆让出弯好多少，入弯就至少推头多少；加速灵敏度只动出弯；后下压力三段都动", () => {
     const was = medium(), by = (s: Parameters<typeof medium>[0]) => { const x = medium(s); return { entry: x.entry - was.entry, mid: x.mid - was.mid, exit: x.exit - was.exit }; };
     const hard = by({ "spring.f": 380, "spring.r": 160, "arb.f": 6, "arb.r": 1 }), lock = by({ "diff.accel": 5 }), wing = by({ "aero.r": 140 });
-    expect(hard.entry).toBeGreaterThan(hard.exit); expect(lock.exit).toBeGreaterThan(hard.exit); expect(Math.abs(lock.entry)).toBeLessThan(0.001); expect(Math.abs(lock.mid)).toBeLessThan(0.001); expect(wing.entry).toBeGreaterThan(0.03);
+    expect(hard.entry).toBeGreaterThan(hard.exit); expect(lock.exit).toBeGreaterThan(hard.exit); expect(Math.abs(lock.entry)).toBeLessThan(0.001); expect(Math.abs(lock.mid)).toBeLessThan(0.001); expect(solve({ ...DEFAULT_SETUP, "diff.accel": 5 }).table[0]!.cells.mid.balance).toBeLessThan(solve(DEFAULT_SETUP).table[0]!.cells.mid.balance - 0.02); expect(wing.entry).toBeGreaterThan(0.03);
   });
   test("差速器松一点、后轮压重一点，三个弯的出弯都往回走", () => { const was = exits(); for (const s of [{ "diff.accel": 5 }, { "aero.r": 140 }]) exits(s).forEach((x, i) => expect(x).toBeGreaterThan(was[i]! + 0.015)); });
   test("换成前轮推，平衡往转向不足走；抓地变大，平衡只动一点", () => {

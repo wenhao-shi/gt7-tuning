@@ -1,6 +1,6 @@
 import type { Sum } from "../../chapter.ts";
 import { num } from "../../kit/format.ts";
-import { after, CALM, critical, grips, lag, matrix, need, speedAt, topOf } from "./model.ts";
+import { after, CALM, critical, grips, lag, matrix, need, speedAt, stiff, topOf } from "./model.ts";
 import { ASK, FLOOR, HELD, type Hands } from "./start.ts";
 
 const fast = 200 / 3.6, tenth = Math.log(10);
@@ -29,7 +29,7 @@ const edge: Sum = {
   then: () => ({ ...ASK }),
 };
 /** 碰歪以后 t 秒，车尾还多斜几成 */
-export const left = (share: number, radius: number, t: number, n = HELD) => after(matrix(grips((x) => need(share, x), n), speedAt(n, radius)), { f: 1, r: 1 }, t).r;
+export const left = (share: number, radius: number, t: number, n = HELD) => after(matrix(stiff(share, n), speedAt(n, radius)), { f: 1, r: 1 }, t).r;
 export const checks = {
   turnin, edge,
   poke: ({ share, radius }: Hands) => {

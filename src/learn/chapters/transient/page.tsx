@@ -14,7 +14,7 @@ type Name = Parameters<typeof V>[0]["id"];
 const To = ({ a, b }: { a: Name; b: Name }) => <><V id={a} /> → <V id={b} /></>;
 
 /** 每个实验背后正在跑的代码 */
-const TURN = codeOf("learn/chapters/transient/model.ts", "lag", "step"), EDGE = codeOf("learn/chapters/transient/model.ts", "need", "grips", "critical"), POKE = codeOf("learn/chapters/transient/model.ts", "matrix", "after");
+const TURN = codeOf("learn/chapters/transient/model.ts", "lag", "step"), EDGE = codeOf("learn/chapters/transient/model.ts", "need", "grips", "critical"), POKE = codeOf("learn/chapters/transient/model.ts", "joint", "matrix", "after");
 
 export default function Transient() {
   return (
@@ -79,26 +79,30 @@ export default function Transient() {
 
       <Sec title="碰歪一点，回得来吗">
         <p>现在车稳稳地在弯里，方向不动。有什么东西把它碰歪了一点点，前后轴各多斜了 {m`\vxf`} 和 {m`\vxr`}。</p>
-        <Step kind="approx">偏得很少，所以把轮胎曲线在这一点换成它的切线：前轴每多斜 1 弧度，车头多 {m`\vcf`} 的加速度，车尾同样是 {m`\vcr`}。刚打方向时两个几乎相等，开到弯里就不一定了。先看怎么得到它们。</Step>
+        <Step kind="approx">偏得很少，所以把力随侧偏角变的曲线，在这一点换成它的切线。不过两头共用一次载荷转移：一根轴多出了力，搬走的载荷变多，另一根轴也跟着软一点。所以要用一个两行两列的矩阵 {m`\vJ`}，把 {m`(\vxf,\vxr)`} 变成车头、车尾各多出多少加速度。λ 是 0.46、稳在 1.25 g 时，前轴每多斜 1 弧度，车头多 <V id="own" /> m/s²，车尾反而少 <V id="other" />。先看怎么得到它。</Step>
         <Step kind="derive"><P id="whole" />能算出开到 {m`\vn`} 个 g 时前轴用掉了几成抓地 {m`\vUf`}。侧偏角换力的式子是 {m`\vUf = 1-(1-\valf/\vas)^3`}（<R eq="whole/brush" />），倒过来解出 {m`\valf`}，就知道要斜多少。再对 {m`\vn`} 求导，就知道多要一点点 g 得多斜几度：</Step>
         <Eq id="need" />
         <p>后轴一样，把 {m`f`} 换成 {m`r`}。{m`\vc`} 可以读成<strong>这根轴还有多硬</strong>。越接近用满，曲线越陡，再斜也换不来力，{m`\vc`} 就越接近零。载荷转移已经在 {m`\vUf`} 里面，所以前轴分走几成也会改变它。</p>
-        <Step kind="derive">把 <R eq="slip" /> 和 <R eq="yaw" /> 各减去它们在稳态的样子。{m`\vde`} 没有动，减掉了；{m`\vom`} 多出 {m`\vv(\vxr-\vxf)/\vL`}，两个加速度各多出 {m`\vcf\vxf`} 和 {m`\vcr\vxr`}：</Step>
+        <Step kind="derive">稳稳地过弯，两头要的 g 总是一样。让它们各要各的，同样的办法就给出 {m`\valf(\vaf,\var)`} 和 {m`\valr(\vaf,\var)`}。各对 {m`\vaf`}、{m`\var`} 求偏导，排成矩阵，再求逆，就是 {m`\vJ`}。两头要是一起多要一点，又回到上面那条曲线：</Step>
+        <Eq id="joint" />
+        <Step kind="derive">把 <R eq="slip" /> 和 <R eq="yaw" /> 各减去它们在稳态的样子。{m`\vde`} 没有动，减掉了；{m`\vom`} 多出 {m`\vv(\vxr-\vxf)/\vL`}，两个加速度多出 {m`\vJ`} 乘 {m`(\vxf,\vxr)`}：</Step>
         <Eq id="matrix" />
-        <Step kind="derive">和<P id="damper" />一样，试 {m`e^{\vS t}`}，{m`\vS`} 就是这个矩阵的特征值。两阶的矩阵不用真的去解：两个特征值加起来等于对角线的和，乘起来等于行列式。</Step>
-        {d`\left(-\frac{\vv}{\vL}-\frac{\vcf}{\vv}\right)\left(\frac{\vv}{\vL}-\frac{\vcr}{\vv}\right)+\frac{\vv^2}{\vL^2} \qquad= \frac{\vcf\vcr}{\vv^2}+\frac{\vcr-\vcf}{\vL}`}
+        <Step kind="derive">和<P id="damper" />一样，试 {m`e^{\vS t}`}，{m`\vS`} 就是这个矩阵的特征值。两阶的矩阵不用真的去解：两个特征值加起来等于对角线的和，乘起来等于行列式。乘开，{m`\vv^2/\vL^2`} 的两项消掉：</Step>
+        {d`\vSo\vSt = \frac{\det\vJ}{\vv^2}+\frac{(J_{22}-J_{12})-(J_{11}-J_{21})}{\vL}`}
+        <p>二阶矩阵的逆写得出来，由 <R eq="joint" />，{m`J_{22}-J_{12} = \det\vJ/\vcf`}，{m`J_{11}-J_{21} = \det\vJ/\vcr`}。所以</p>
         <Eq id="roots" />
         <p>偏差要消失，两个 {m`\vS`} 的实部都得是负的。和永远是负的，所以只看积。积是正的，两个都在消失；积是负的，一定有一个是正的，偏差按 {m`e^{\vS t}`} 越长越快。</p>
+        <p>{m`\det\vJ`} 总是正的，它改得了多快，改不了正负。正负只看方括号，里面只有 {m`\vcf`} 和 {m`\vcr`}。这不是凑巧：积是零的时候，有一种偏差停在那里不动；不动就是稳稳地过弯，两头要的 g 一样，只认稳态的曲线。</p>
         <ul>
-          <li><strong>后轴更硬，{m`\vcr>\vcf`}</strong>：积永远是正的，多快都回得来。快到一定程度，两个 {m`\vS`} 变成一对复数，车尾会左右摆几下再停。和里除着 {m`\vv`}，所以越快，停得越慢。</li>
-          <li><strong>前轴更硬，{m`\vcf>\vcr`}</strong>：第二项是负的，第一项随车速变小，总有一个车速让积变成零：</li>
+          <li><strong>后轴更硬，{m`\vcr>\vcf`}</strong>：方括号永远是正的，多快都回得来。快到一定程度，两个 {m`\vS`} 变成一对复数，车尾会左右摆几下再停。和里除着 {m`\vv`}，所以越快，停得越慢。</li>
+          <li><strong>前轴更硬，{m`\vcf>\vcr`}</strong>：第二项是负的，第一项随车速变小，总有一个车速让它变成零：</li>
         </ul>
         <Eq id="critical" />
         <p>这叫<strong>临界车速</strong>。比它慢，路线弯过来得够快，把偏差收走；比它快，车头多转进去的那一点，软掉的车尾拉不回来。这时两个 {m`\vS`} 都是实数，所以<strong>它不会先摆几下提醒你，只是回得越来越慢，然后就不回来了</strong>。</p>
         <Step kind="derive">坐在车里也能感觉到这个点。把 <R eq="yaw" /> 用在稳稳过弯的时候，{m`\vom=\vn\vg/\vv`}：</Step>
         <Eq id="steer" />
         <p>车速不变，每多要 1 个 g，方向要多打 {m`\frac{\vL\vg}{\vv^2}+\frac{\vg}{\vcf}-\frac{\vg}{\vcr}`}。让它等于零，解出来的 {m`\vv`} 正好就是临界车速。过了它，<strong>想多拐一点，反而要把方向往回收</strong>。</p>
-        <p>最后一步，接回<P id="whole" />的平衡 {m`\vB`}。先用满的那根轴，{m`\vc`} 先掉到零。后轴先满（{m`\vB<0`}），{m`\vcr\to0`}，临界车速也跟着掉到零，所以不管开多快，<strong>还没到极限就已经不再自己回来</strong>。前轴先满（{m`\vB>0`}），快到极限时 {m`\vcf`} 更小，根本没有临界车速。</p>
+        <p>最后一步，接回<P id="whole" />的平衡 {m`\vB`}。先用满的那根轴，{m`\vc`} 先掉到零。后轴先满（{m`\vB<0`}），{m`\vcr\to0`}，临界车速也跟着掉到零，所以不管开多快，<strong>还没到极限就已经不再自己回来</strong>。前轴先满（{m`\vB>0`}），快到极限时 {m`\vcf`} 更小，小模型里就没有临界车速了；整车还要 {m`\vB`} 再正一点，后面数给你看。</p>
         <p>离极限很远的时候，后轴因为压得重一点，也会比前轴略软一点点。可是那时的临界车速有 <V id="odd" />，碰不到。</p>
         <Experiment id="edge" code={EDGE} ask={<>λ 从 0.51 减到 0.46，平衡变成 <V id="bal" />，后轴先满，极限只从 <V id="top0" /> 掉到 <V id="top1" /> g。在 55 m 的弯里慢慢加快，车到哪里开始不再自己回来？</>} options={["正好在极限", "极限前一两个百分点", "极限前七八个百分点"]} right={2}
           task={<>把 {m`\vlam`} 放到 0.46，横向加速度放到 1.30 g，从读数里抄下前后各有多硬，用 <R eq="critical" /> 算出临界车速。它比车自己的速度快，还是慢？</>}
@@ -111,22 +115,22 @@ export default function Transient() {
           why={<><p>g 一样，两根轴还有多硬就一样，临界车速也一样，都是 <V id="hold" />。变的是车自己的速度：同样的 g，大弯里从 <V id="vSlow" /> 快到了 <V id="vFast" />，一个在临界的这边，一个在那边。大弯里从 <V id="edgeFast" /> 起就回不来了，碰歪的那一点三秒以后变成 <V id="rest" /> 倍。</p><p>要救回来，得让后轴别先软下去，也就是让前轴多分一点载荷。再往上加，回得来，可是前轴先满，极限又掉了。<strong>同一辆车，快弯要比慢弯多留一点转向不足。</strong></p></>}>
           <Poke />
         </Experiment>
-        <p><strong>不再自己回来，不等于失控。</strong>前面一直假设方向不动，真的车手会修。只是偏差如果翻一倍的时间比人的反应还短，修也来不及了。人要多久？<a href="https://publications.lib.chalmers.se/records/fulltext/205692/local_205692.pdf">一组模拟器试验</a>里，卡车车手救打滑的车，从车尾动到方向动平均大约 0.3 秒，有经验的和新手只差几十毫秒。</p>
+        <p><strong>不再自己回来，不等于失控。</strong>前面一直假设方向不动，真的车手会修。修得轻松还是吃力，可以拿两段时间比一比：偏差翻一倍要多久，人从车动到手动要多久。后一个没有现成的数，<a href="https://publications.lib.chalmers.se/records/fulltext/205692/local_205692.pdf">一组卡车模拟器试验</a>用模型去拟合车手在滑路上救车的动作，得到的延迟在 0.19 到 0.34 秒之间。要是两段时间差不多长，手动的时候偏差已经大了一倍。救不救得回，还要看那时一共偏了多少、前轮还剩多少力，这一页没有算。</p>
       </Sec>
 
       <Sec title="放回整车">
-        <Step kind="approx">方程不用改。{m`\vcf`} 和 {m`\vcr`} 只要两条“几个 g 要斜几度”的曲线，换成实验室整车的曲线就行，那里面有下压力、差速器、外倾角和后轮推车。实验室只算稳态，不算这一页的事，所以下面的“从几个 g 起”是拿它的稳态曲线，在这一页接着算出来的。</Step>
+        <Step kind="approx">方程不用改，换掉“两头各要几个 g，前后轴各斜几度”这一段就行。实验室的整车也答得出来，那里面有下压力、差速器、外倾角、后轮推车和真正的横摆惯量。照样求偏导、求逆，得到整车的 {m`\vJ`}、{m`\vcf`} 和 {m`\vcr`}。实验室自己不算这一页的事，下面的数都是拿它的曲线在这一页接着算的，载荷还是当作立刻到位。</Step>
         <Values head={["参考车，默认设定", "慢弯 20 m", "中速弯 55 m", "快弯 130 m"]} rows={[
           [<>弯中的平衡 {m`\vB`}</>, <V id="BS" />, <V id="BM" />, <V id="BF" />], ["极限", <V id="topS" />, <V id="topM" />, <V id="topF" />], ["从几个 g 起不再自己回来", <V id="edgeS" />, <V id="edgeM" />, <V id="edgeF" />],
         ]} />
-        <p>方向和小模型说的一样：慢弯的平衡是正的，一直回得来；另外两个是负的，极限前面就有一段回不来，弯越快，这一段越长，快弯里占到 <V id="lostF" />。在那里开到极限的九成半，偏差每 <V id="double95" />翻一倍；到九成八，只要 <V id="double98" />，比人的反应还快。</p>
-        <p><strong>可是长度对不上。</strong>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就回不来了，整车要到 <V id="lostM" />。把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。车斜着滚有拖拽，要靠后轮推，而拖拽到接近极限时才猛涨。所以整车的后轴不是慢慢变软，是到最后突然变软：警告来得更晚，留给你的余地也更窄。</p>
+        <p>方向和小模型说的一样：慢弯的平衡是正的，一直回得来；另外两个是负的，极限前面就有一段回不来，弯越快，这一段越长，快弯里占到 <V id="lostF" />。在那里开到极限的九成半，偏差每 <V id="double95" />翻一倍；到九成八，只要 <V id="double98" />，等 0.3 秒再动手，它已经是原来的 <V id="wait" />。</p>
+        <p><strong>可是长度对不上。</strong>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就回不来了，整车要到 <V id="lostM" />。把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。车斜着滚有拖拽（<R eq="tyre/scrub" />），要靠后轮推，而拖拽到接近极限时才猛涨。所以整车的后轴不是慢慢变软，是到最后突然变软：警告来得更晚，留给你的余地也更窄。</p>
         <p>前后防倾杆能把它挪多远？从默认换成 <V id="stiff" />（前面最硬、后面最软）：</p>
         <Values head={["默认 → 换过以后", "慢弯 20 m", "中速弯 55 m", "快弯 130 m"]} rows={[
           ["平衡", <To a="BS" b="stiffBS" />, <To a="BM" b="stiffBM" />, <To a="BF" b="stiffBF" />], ["极限", <To a="topS" b="stiffTopS" />, <To a="topM" b="stiffTopM" />, <To a="topF" b="stiffTopF" />], ["从几个 g 起回不来", <V id="stiffEdgeS" />, <To a="edgeM" b="stiffEdgeM" />, <To a="edgeF" b="stiffEdgeF" />],
         ]} />
         <p>中速弯和快弯里，极限只多了一点点，放心能用的多了很多。代价在慢弯：它本来就推头，现在推得更多。</p>
-        <p>42 种防倾杆、中速和快弯都算一遍，有一条很好记的规律：<strong>平衡负几个百分点，从极限往回退它的一倍半到两倍，就是不再自己回来的地方。</strong>平衡在零附近，整车没有小模型那么干净：极限前还留着两个百分点左右的一小段，要到 +1.5% 以上才一直回得来。这条规律是从参考车上数出来的，不是推出来的。</p>
+        <p>42 种防倾杆、中速和快弯都算一遍，有一条很好记的规律：<strong>平衡负几个百分点，从极限往回退它的一倍半到两倍，就是不再自己回来的地方。</strong>平衡在零附近，整车没有小模型那么干净：极限前还留着一小段，最长两个百分点左右；把慢弯也算上，平衡要到 +1.5% 以上才一直回得来。这条规律是从参考车上数出来的，不是推出来的。</p>
       </Sec>
 
       <Sec title="减振器和束角，到底管多少">
@@ -138,7 +142,7 @@ export default function Transient() {
         <p>载荷的分法差得很远：方向打下去 0.1 秒，前轴分走 <V id="shareA" /> 还是 <V id="shareB" />，全看减振器。车头的转动几乎叠在一起，0.2 秒时只差 <V id="turnGap" />。一秒以后车往弯里走了 <V id="aside" />，两辆车相差 <V id="asideGap" />。</p>
         <p>为什么分得这么不一样，车却不在乎？载荷搬来搬去，按 <R eq="whole/axle" />，亏掉的抓地是 {m`2\vb\vD^2`}，跟着平方走。刚打方向时一共还没搬多少，平方以后更小，怎么分都亏不了多少。等到搬得多了，车身已经快歪到底，减振器又没有速度了。<strong>它说了算的时候没有多少可分，有得分的时候它说了不算。</strong></p>
         <p>它也挪不动“不再自己回来”的那个点：在那个点上 {m`\vS=0`}，一切都变得无限慢，和速度有关的力都是零。横摆惯量也一样，它只让两个特征值的积整个变大变小，变不了正负。</p>
-        <p><strong>束角</strong>是另一回事。它让左右两个前轮一开始就各斜一点，朝车身中线偏叫内束，朝外偏叫外束。直着走时两边抵消，过弯就不抵消了。</p>
+        <p><strong>束角</strong>是另一回事。<P id="toe" />讲过，它让左右两个前轮一开始就各斜一点，朝车身中线偏叫内束，朝外偏叫外束。直着走时两边抵消，过弯就不抵消了。</p>
         <Step kind="approx">外侧轮多斜 {m`\vbe`}，压着 {m`\vWf/2+\vDf`}；内侧轮少斜 {m`\vbe`}，压着 {m`\vWf/2-\vDf`}。侧偏角不大时，力大致正比于载荷乘侧偏角，两个加起来正比于 {m`\vWf\valf+2\vDf\vbe`}。内束时外侧轮帮的忙多，前轴就可以少斜一点：</Step>
         <Eq id="toe" />
         <p>{m`\vDf`} 正比于 {m`\vn`}，所以它改的正是这条线的斜率，也就是前轴有多硬。实验室的整车同意：0.8 g 时，前轮内束 0.5° 要斜 <V id="slipIn" />，外束 0.5° 要斜 <V id="slipOut" />。</p>
@@ -165,7 +169,7 @@ export default function Transient() {
           <li><strong>入弯的手感，不要去找减振器。</strong>它管颠簸和路肩。</li>
           <li><strong>不调车也能做的</strong>：弯越快，方向打得越早、越柔。车头要的时间正比于车速，那段路正比于车速的平方。</li>
         </ul>
-        <p><strong>什么时候不灵。</strong>平衡本来就是正的弯，没有临界点可挪，再加转向不足只会变慢。上面说的都是车速不变；踩着刹车或者油门，后轴还要分心做别的，平衡会变，临界点也跟着变。</p>
+        <p><strong>什么时候不灵。</strong>平衡已经在 +1.5% 以上的弯，没有临界点可挪，再加转向不足只会变慢。上面说的都是车速不变；踩着刹车或者油门，后轴还要分心做别的，平衡会变，临界点也跟着变。</p>
         <p>GT7 里束角的正负号还没有在游戏里核对：先看界面上写的是内束还是外束。GT7 有没有像这样算瞬态，也没有核对。</p>
       </Sec>
 

@@ -17,7 +17,7 @@ export const symbols = {
   /* 阻尼 */
   i: sym("i", "运动比：车轮走 1，减振器走 1/i", "没有单位", FRONT.i.toFixed(3)), cw: sym("c_w", "折算到车轮处的阻尼：车轮相对车身每快 1 m/s，多出多少力", "N·s/m"),
   ze: sym("\\zeta", "阻尼比：阻尼是“刚好不来回”那个值的几倍", "没有单位"), S: sym("s", "特征值：运动随时间按 e 的 st 次方变", "1/s"),
-  omo: sym("\\omega_1", "车身慢慢晃的快慢", "rad/s"), omt: sym("\\omega_2", "车轮快快跳的快慢", "rad/s"), oml: sym("\\omega_{\\text{锁}}", "减振器锁死以后，整个角在轮胎上晃的快慢", "rad/s"), omx: sym("\\omega_\\times", "分界：比它慢，加阻尼变稳；比它快，加阻尼变颠", "rad/s"),
+  omo: sym("\\omega_1", "车身慢慢晃的快慢", "rad/s"), omt: sym("\\omega_2", "车轮快快跳的快慢", "rad/s"), oml: sym("\\omega_{\\text{锁}}", "减振器锁死以后，整个角在轮胎上晃的快慢", "rad/s"), omx: sym("\\omega_\\times", "分界：路面起伏比它慢，加阻尼让车身变稳；快过它，变颠", "rad/s"),
   kst: sym("k_{\\text{串}}", "弹簧和轮胎串联以后的刚度", "N/m"),
   cb: sym("c_b", "压缩时的阻尼，折算到车轮处", "N·s/m"), cr: sym("c_r", "回弹时的阻尼，折算到车轮处", "N·s/m"), Fm: sym("\\bar F", "减振器平均把车身往下拉多大力", "N"), vm: sym("\\overline{|\\dot y-\\dot z|}", "车轮相对车身的速度，不分方向取平均", "m/s"),
 };

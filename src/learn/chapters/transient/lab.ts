@@ -1,14 +1,17 @@
-import { assess, tyresOf, type Axle, type CarModel } from "../../../engine/index.ts";
+import { assess, rates, tyresOf, type Axle, type CarModel } from "../../../engine/index.ts";
 import { DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
 import { at, CAUSES, carWith } from "../../model/gap.ts";
-import { G, RADIUS } from "../../model/reference.ts";
-import { critical, grips, matrix, roots, speedAt, type Pair } from "./model.ts";
+import { G, RADIUS, WHEELBASE } from "../../model/reference.ts";
+import { critical, grips, joint, matrix, roots, speedAt, type Pair } from "./model.ts";
 
 /* 同样的方程，换上完整计算的侧偏角 */
 
-/** 整车在这个弯里稳稳地开到 n 个 g，前后轴各斜多少。求斜率时车速不能动，所以 v 单独给 */
-const curveAt = (car: CarModel, v: number) => { const tyres = tyresOf(car); return (n: number): Pair => tyres({ curvature: (n * G) / v ** 2, curvatureRate: 0, v2: v ** 2, ax: 0 }).now.slip; };
+/** 整车的车头、车尾各要几个 g，前后轴各斜多少。两头不一样，差的那一份就是车头越转越快。求斜率时车速不能动，所以 v 单独给 */
+export const slipsAt = (car: CarModel, v: number) => {
+  const tyres = tyresOf(car), { mass } = rates(car), wf = mass.f / (mass.f + mass.r);
+  return (front: number, rear: number): Pair => tyres({ curvature: ((wf * front + (1 - wf) * rear) * G) / v ** 2, curvatureRate: ((front - rear) * G) / WHEELBASE / v ** 2, v2: v ** 2, ax: 0 }).now.slip;
+};
 const BY = 2e-3;
 export interface Edge { balance: number; limit: number; /** 到几个 g 开始不再自己回来 */ edge: number | null; /** 离极限还差几成 */ lost: number }
 
@@ -22,7 +25,7 @@ export function edgeOf(car: CarModel, radius = RADIUS): Edge {
   return { balance, limit, edge, lost: edge === null ? 0 : 1 - edge / limit };
 }
 /** 开到极限的几成时，一点点偏差每秒长多快 1/s。负的就是在回来 */
-export const growth = (car: CarModel, radius: number, part: number) => { const n = assess(car, 1, radius).limit * part, v = speedAt(n, radius); return roots(matrix(grips(curveAt(car, v), n, BY), v))[0].re; };
+export const growth = (car: CarModel, radius: number, part: number) => { const n = assess(car, 1, radius).limit * part, v = speedAt(n, radius); return roots(matrix(joint(slipsAt(car, v), n, BY), v))[0].re; };
 
 const known = new Map<string, Edge>();
 export function edgeWith(setup: Partial<Setup> = {}, radius = RADIUS): Edge {

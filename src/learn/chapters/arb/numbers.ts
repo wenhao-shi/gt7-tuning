@@ -3,13 +3,15 @@ import { arbState } from "../../../parts/index.ts";
 import { num, once, pct, share } from "../../kit/format.ts";
 import { at, atLimit } from "../../model/gap.ts";
 import { BAR_ARM, REF, WHEEL_RATE } from "../../model/reference.ts";
-import { barK, barRate, shareOf, simple, springK, STEPS, STOCK, SWING } from "./model.ts";
+import { barK, barRate, shareOf, simple, springK, STEPS, STOCK, SWING, type Bars } from "./model.ts";
 
 const front = GT3.arb.f.value, inner = front.od - 2 * front.wall, squared = (BAR_ARM / (REF.track / 2)) ** 2, bars = barK("f", STOCK.f) + barK("r", STOCK.r);
 /** 和前杆的管子一样硬的实心杆有多粗 */
 const solid = (front.od ** 4 - inner ** 4) ** 0.25;
 /** 只算管子、只算平放的胳膊时，前杆的杆端刚度 */
 const part = (which: "tube" | "blade") => { const x = arbState(front, 1, 1e-3); return x.force / (1e-3 * (which === "tube" ? x.tubeShare : 1 - x.tubeShare)); };
+/** 两套弹簧和两根杆加起来的侧倾刚度 */
+const whole = (b: Bars) => springK("f") + springK("r") + barK("f", b.f) + barK("r", b.r);
 const limit = once(() => atLimit(at()));
 /** 开到极限时，前防倾杆端头走了多远 m */
 const barTravel = () => (BAR_ARM * (limit().travel[1] - limit().travel[0])) / REF.track;
@@ -26,4 +28,5 @@ export const numbers = {
   KbF: () => roll(barK("f", STOCK.f)), KbR: () => roll(barK("r", STOCK.r)), lam: () => num(shareOf(STOCK), 3),
   lamMin: () => num(shareOf(SWING), 3), lamMax: () => num(shareOf({ f: STEPS.f, r: 1 }), 3), barPart: () => share(bars / (springK("f") + springK("r") + bars)),
   B: () => pct(simple(STOCK).balance),
+  lamSoft: () => num(shareOf({ f: 1, r: 1 }), 2), lamHard: () => num(shareOf(STEPS), 2), stiffer: () => share(whole(STEPS) / whole({ f: 1, r: 1 }) - 1),
 };
