@@ -21,9 +21,6 @@ const TODO = [
   "没有试验台：brake", "没有台架：brake",
   "没有试验台：engine", "没有台架：engine",
   "没有试验台：ballast", "没有台架：ballast",
-
-  // 文字和预设
-  ...["ride", "damping", "camber", "toe", "diff", "aero", "brake", "gears", "power", "ballast"].flatMap((i) => [`没有文字：${i}`, `没有预设：${i}`]),
 ];
 
 /** 玩家看得见的结果：平衡表、每个弯的极限、直道、压路肩。滑块推到两头，这里总该有数字变 */
