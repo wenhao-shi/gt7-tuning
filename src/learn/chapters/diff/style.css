@@ -1,0 +1,14 @@
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
+[data-chapter="diff"] {
+  .ring { stroke: #8791a5; stroke-width: 1.5; }
+  .cross { stroke: #1b1f28; }
+  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
+  .road { stroke: #596172; stroke-width: 1.5; }
+  .gear { stroke: #8791a5; stroke-width: 1.5; fill: #ffffff08; }
+  .hub { fill: #a9b1c1; }
+  .cars { width: 100%; }
+  .cars td, .cars thead th { text-align: right; padding: 5px 0 5px 12px; }
+  .cars tbody tr > * { border-top: 1px solid #1b1f28; }
+  .cars th[scope="row"] { padding: 5px 0; }
+  .cars thead th { font-size: 13px; }
+}
