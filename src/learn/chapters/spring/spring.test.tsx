@@ -12,7 +12,7 @@ import { STEPS } from "../arb/index.ts";
 import { benchStrokes, BENCH_VIEW } from "./bench.ts";
 import { checks } from "./checks.ts";
 import { ACTS, LENGTH, RADIUS, strokes, twistPerTurn, viewOf, wire } from "./coil.ts";
-import { cornerMass, extraOf, FIXED, goalRate, hertzOf, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, term, toSetup, wheelRateOf } from "./model.ts";
+import { brakeLoad, brakeOf, cornerMass, extraOf, FIXED, goalRate, hertzOf, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, term, toSetup, TYRE_RATE, wheelRateOf } from "./model.ts";
 import { coilRate, withTyre } from "./rates.ts";
 
 checkChapter("spring", {
@@ -21,7 +21,7 @@ checkChapter("spring", {
     barHigh: "+6.6%", barLow: "+2.2%", both130: "−6.8%", both20: "+2.8%", both55: "−2.6%", bothRoll: "0.95°", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
     few: "764 MPa", fewKg: "1.4 kg", fixB: "+4.1%", goal: "3.0 Hz", goalK: "202 N/mm", hzF: "3.72 Hz", hzHigh: "4.11 Hz", hzLow: "2.67 Hz", hzR: "2.63 Hz", i: "1.375", i2: "1.89", inner: "60 mm", kHigh: "380 N/mm", kLow: "160 N/mm",
     ksF: "310 N/mm", ksR: "170 N/mm", kt: "340 N/mm", kwF: "164 N/mm", la130: "1.60", la20: "1.35", la55: "1.46", lamX: "0.584", lb130: "1.58", lb20: "1.38", lb55: "1.44", lc130: "1.60", lc20: "1.35", lc55: "1.46",
-    leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "332 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "451 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
+    brake: "0.39", brakeSag: "7 mm", brakeTyre: "3 mm", leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "332 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "451 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
     roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+3.1%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
     springHigh: "+5.6%", springLow: "−2.9%", square: "0.65", squash: "+3.9%", stiffer: "1.8", sumX: "338", thicker: "20%", twist: "2.4°", wireR: "15.6 mm",
   },
@@ -51,6 +51,14 @@ describe("弹簧：推导", () => {
       const setup = toSetup({ f, r, barF, barR }), e = rates(carOf(at(setup)));
       for (const a of ["f", "r"] as const) { expect(wheelRateOf(a, setup) / e.wheel[a]).toBeCloseTo(1, 6); expect(hertzOf(a, setup)).toBeCloseTo(e.rideFrequency[a], 5); expect(rollStiffness(a, setup).both / e.roll[a]).toBeCloseTo(1, 6); }
     }
+  });
+  test("刹车：前弹簧压下去的，是竖直 1 g 的一个固定倍数，和车重无关；加上轮胎压扁的，就是引擎的点头", () => {
+    for (const k of FRONT) {
+      const setup = { "spring.f": k }, sag = G / (2 * Math.PI * hertzOf("f", setup)) ** 2, dive = -stanceOf(carOf(at(setup)))(1e-6, -G, 0).zf;
+      expect((brakeOf() * sag + brakeLoad() / TYRE_RATE) / dive).toBeCloseTo(1, 4);
+    }
+    // 车重一倍，车轮也重一倍：m/m_s 不变
+    const twice = { ...REF, mass: REF.mass * 2 }, heavy = brakeLoad(twice) / ((cornerMass("f", twice) - GT3.body.value.unsprung) * G); expect(heavy / brakeOf()).toBeCloseTo(1, 9);
   });
   test("弹簧上的质量按频率晃：一小步一小步算，周期就是 1/f", () => {
     const w = wheelRateOf("f") / cornerMass("f"); let z = 1, v = 0, t = 0, crossed = 0; const dt = 1e-5;

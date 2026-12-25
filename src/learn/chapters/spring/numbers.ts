@@ -6,7 +6,7 @@ import { at, atLimit, carOf, engine } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
 import { STEPS, SWING } from "../arb/index.ts";
 import { twistPerTurn, WIRE } from "./coil.ts";
-import { cornerMass, extraOf, FIXED, GOAL, goalRate, hertzOf, RATIO, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, toSetup, tyreRoll, wheelRateOf, TYRE_RATE } from "./model.ts";
+import { brakeLoad, brakeOf, cornerMass, extraOf, FIXED, GOAL, goalRate, hertzOf, RATIO, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, toSetup, tyreRoll, wheelRateOf, TYRE_RATE } from "./model.ts";
 
 const spec = GT3.spring.value, soft = toSetup({ ...STOCK, f: SOFT }), fixed = toSetup(FIXED), rate = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num(x / 1000, 0);
 const f = rollStiffness("f"), r = rollStiffness("r"), [low, high] = REACH.f;
@@ -27,6 +27,7 @@ const lean = (h: number, T: number, hz: number) => (4 * G * h) / (T * 2 * Math.P
 
 export const numbers = {
   ksF: () => rate(STOCK.f * 1000), ksR: () => rate(STOCK.r * 1000), kwF: () => rate(wheelRateOf("f")), msF: () => num(cornerMass("f"), 0, "kg"), hzF: () => num(hertzOf("f"), 2, "Hz"), hzR: () => num(hertzOf("r"), 2, "Hz"), sagF: () => sag(hertzOf("f")),
+  brake: () => num(brakeOf(), 2), brakeSag: () => num((brakeLoad() / wheelRateOf("f")) * 1000, 0, "mm"), brakeTyre: () => num((brakeLoad() / TYRE_RATE) * 1000, 0, "mm"),
   inner: () => num(spec.id * 1000, 0, "mm"), wireR: () => num(wireOf(spec, STOCK.r * 1000) * 1000, 1, "mm"), stiffer: () => num(STOCK.f / STOCK.r, 1), thicker: () => share(WIRE / wireOf(spec, STOCK.r * 1000) - 1), twist: () => `${degree(twistPerTurn()).toFixed(1)}°`,
   few: () => coils(4).stress, fewKg: () => coils(4).mass, now: () => coils(8).stress, nowKg: () => coils(8).mass, many: () => coils(12).stress, manyKg: () => coils(12).mass,
   i: () => num(RATIO.f, 3), i2: () => num(RATIO.f ** 2, 2), goal: () => num(GOAL, 1, "Hz"), goalK: () => num(goalRate(), 0, "N/mm"), softK: () => rate(SOFT * 1000), square: () => num((GOAL / hertzOf("f")) ** 2, 2),
