@@ -1,5 +1,5 @@
-import { Component, useCallback, useRef, useState, type ReactNode } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { addEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Car, type CarPose } from "../../assembly/view.ts";
 import { ITEMS } from "../../library/index.ts";
 import { useLab } from "../lab.ts";
@@ -8,6 +8,7 @@ import { Forces } from "./Forces.tsx";
 import { Gauges } from "./Gauges.tsx";
 import { Labels, LabelSync } from "./Labels.tsx";
 import { live, refresh } from "./live.ts";
+import { pace, SHARP, step } from "./pace.ts";
 import { Render } from "./Render.tsx";
 import { Road } from "./Road.tsx";
 import { CAMERA, View } from "./View.tsx";
@@ -31,22 +32,18 @@ function Scene({ simple, narrow, host, layer }: { simple: boolean; narrow: boole
   );
 }
 
-/** 清晰度的几档：每个 CSS 像素画几个点（不超过屏幕本身的） */
-const SHARP = [1.35, 1.15, 1, 0.85];
-/** 播放时太慢就降一档清晰度，保住流畅。停下来的画面总是最清楚的一档 */
+/** 播放时太慢就降低清晰度，保住流畅；怎么决定见 pace.ts。停下来的画面总是最清楚的一档 */
 function Pace() {
-  const setDpr = useThree((s) => s.setDpr), state = useRef({ level: 0, last: 0, slow: 0, n: 0, used: -1 });
+  const get = useThree((s) => s.get), state = useRef({ pace: pace(), at: 0, setup: undefined as unknown, now: undefined as unknown });
+  // 浏览器给这一帧的时刻，useFrame 里拿不到
+  useEffect(() => addEffect((at) => { state.current.at = at; }), []);
+  // 赶在画之前：换清晰度会清空画布，画完再换就会黑一帧
   useFrame(() => {
-    const p = state.current, now = performance.now(), dt = now - p.last, use = clock.playing ? p.level : 0;
-    p.last = now;
-    if (use !== p.used) { p.used = use; p.n = p.slow = 0; setDpr(Math.min(devicePixelRatio, SHARP[use])); return; }
-    if (!clock.playing || dt > 200) return;
-    p.n++; if (dt > 20) p.slow++;
-    if (p.n < 60) return;
-    // 一秒里有三成的帧赶不上 50 fps
-    if (p.slow > 18 && p.level < SHARP.length - 1) p.level++;
-    p.n = p.slow = 0;
-  }, 2);
+    const p = state.current, { setup, now } = useLab.getState(), moved = setup !== p.setup || now !== p.now;
+    p.setup = setup; p.now = now;
+    const want = Math.min(devicePixelRatio, SHARP[clock.playing ? step(p.pace, p.at, moved) : 0]), { viewport, setDpr } = get();
+    if (viewport.dpr !== want) setDpr(want);
+  }, -4);
   return null;
 }
 
