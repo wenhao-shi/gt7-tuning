@@ -1,5 +1,5 @@
 import type { Bench, Part, Setting } from "../types.ts";
-import { bestAlong, bestLean, LEANS } from "./best.ts";
+import { bestAlong, bestLean } from "./best.ts";
 import { tyreModel, type TyreSpec } from "./law.ts";
 
 const DEG = Math.PI / 180, deg = (rad: number) => `${(rad / DEG).toFixed(1)}°`, pct = (k: number) => `${(k * 100).toFixed(1)}%`;
@@ -12,18 +12,23 @@ export const tyre = (spec: TyreSpec): Part<"tyre"> => {
   const make = () => tyreModel(spec);
   /** 外倾角：倾斜多少时抓地最好 */
   function camberBench(model: ReturnType<typeof make>, { camber }: Setting<"tyre">): Bench {
-    const load = spec.fz0 * OUTER, { grip: best, range } = bestLean(model, load);
+    const load = spec.fz0 * OUTER, { grip: best, at, range } = bestLean(model, load), share = (lean: number) => model.gripY(load, lean) / best;
     return {
       tag: { title: `负外倾 ${camber.toFixed(1)}°`, detail: `画面放大 ${LEAN_SCALE} 倍` },
-      load: { label: "过弯时车身把外侧车轮带歪", unit: "°", min: 0, max: 3, step: 0.1, start: 0.5 },
+      load: { label: "过弯时车身把外侧车轮带歪", unit: "°", min: 0, max: 3, step: 0.1, start: 1 },
       manual: (lost) => (camber - lost) * DEG,
-      curves: [{ law: (lean) => model.gripY(load, lean) / best }],
+      hint: { manual: "车身往外倒，外侧车轮也被带着往外倒，调好的外倾角就用掉一些。这辆车弯中大约用掉 1°。看圆点离最高处还有多远。", follow: "弯道外侧那个车轮此刻相对路面斜多少，和回放同步。" },
+      note: (lean) => { const lost = (1 - share(lean)) * 100; return lost < 0.05 ? "正好在最好的角度" : `比最好少 ${lost.toFixed(1)}%`; },
+      curves: [{ law: share }],
       chart: {
-        title: "车轮斜到哪里，过弯抓地最好", caption: "车轮相对路面的倾斜（°），往弯里倒为正；纵轴为过弯抓地占最好时的 %",
-        x: { name: "车轮斜", min: LEANS.from, max: 6, tick: 2, unit: "°", scale: 1 / DEG }, y: { name: "过弯抓地", min: 80, max: 100, tick: 5, unit: "%", scale: 100 },
+        title: "车轮斜到哪里，过弯抓地最好", caption: "车轮相对路面的倾斜（°），往弯里倒为正；纵轴为过弯抓地占最好时的 %。最好的角度和线有多弯是假设",
+        ...(range && { mark: { at, text: `最好 ${deg(at)}` } }),
+        x: { name: "车轮斜", min: -3, max: 8, tick: 2, unit: "°", scale: 1 / DEG }, y: { name: "过弯抓地", min: 88, max: 100, tick: 4, unit: "%", scale: 100 },
       },
       facts: [
-        { name: "抓地最好的倾斜", value: range ? `${deg(range[0])} 到 ${deg(range[1])}` : "不受影响" },
+        { name: "抓地最好的倾斜", value: range ? deg(at) : "不受影响" },
+        { name: "只差不到 0.5% 的范围", value: range ? `${deg(range[0])} 到 ${deg(range[1])}` : "不受影响" },
+        { name: "车轮完全立直时", value: pct(share(0)) },
         // 直线刹车时车身不侧倾，外倾角原样留在路面上
         { name: "直线刹车时剩下的抓地", value: pct(model.gripX(spec.fz0, camber * DEG) / bestAlong(model, spec.fz0)) },
         { name: "画面里的倾斜放大", value: `${LEAN_SCALE} 倍` },
@@ -38,6 +43,7 @@ export const tyre = (spec: TyreSpec): Part<"tyre"> => {
       tag: { title: `${way}${way === "不内不外" ? "" : ` ${Math.abs(toe).toFixed(2)}°`}`, detail: `画面放大 ${SLIP_SCALE} 倍` },
       load: { label: "转弯时外侧车轮再斜过去", unit: "°", min: 0, max: 2.5, step: 0.1, start: 0 },
       manual: (more) => (more + toe) * DEG,
+      hint: { manual: "拖到 0 是直着开，斜着滚的角度就是束角本身。往右拖，看转弯时再斜一点，力涨得多快。" },
       curves: [{ law: force }],
       chart: {
         title: "斜着滚，就有横着的力", caption: "车轮指向和前进方向差多少（°），朝弯里为正；纵轴为横着的力（kN）",

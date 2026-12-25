@@ -1,4 +1,4 @@
-import type { Axle, AxleModel, CarModel, Law } from "../engine/index.ts";
+import { stanceOf, type Axle, type AxleModel, type CarModel, type Law } from "../engine/index.ts";
 import { GT3, type Setup } from "../library/index.ts";
 import { antiRollBar, ballast, brake, coilSpring, damper, differential, engine, gearbox, tyre, wing, type Bench, type Load, type Part, type PartId, type PartTypes, type Setting } from "../parts/index.ts";
 import { loaded } from "./ballast.ts";
@@ -21,11 +21,20 @@ const PICK: { [K in PartId]: (s: Setup, a: Axle) => Setting<K> } = {
   damper: (s, a) => ({ bump: s[`bump.${a}`], rebound: s[`rebound.${a}`], critical: critical(s, a) }),
   tyre: (s, a) => ({ camber: s[`camber.${a}`], toe: s[`toe.${a}`] }),
   diff: (s) => ({ initial: s["diff.initial"], accel: s["diff.accel"], brake: s["diff.brake"] }),
-  wing: (s) => ({ front: s["aero.f"], rear: s["aero.r"] }), brake: (s) => s["brake.front"],
+  wing: (s) => ({ front: s["aero.f"], rear: s["aero.r"], settled: settledRide(s) }), brake: (s) => s["brake.front"],
   gearbox: (s) => ({ top: s["gear.top"], ratios: ([1, 2, 3, 4, 5, 6] as const).map((n) => s[`gear.${n}`]), engine: model("engine", s) }),
   engine: (s) => ({ output: s["power.output"], restrictor: s["power.restrictor"] }),
   ballast: (s) => ({ mass: s["ballast.mass"], position: s["ballast.position"], car: CARRIER }),
 };
+/** 直线匀速开到 v m/s 时底板离地多高。装车时也会取空力的设定，所以车等到真要用时才造 */
+function settledRide(s: Setup): (v: number) => Record<Axle, number> {
+  let car: CarModel | undefined;
+  return (v) => {
+    car ??= buildCar(s);
+    const { zf, zr } = stanceOf(car)(v * v, 0, 0);
+    return { f: Math.max(car.axle.f.rideHeight + zf, 0), r: Math.max(car.axle.r.rideHeight + zr, 0) };
+  };
+}
 export const settingOf = <K extends PartId>(id: K, s: Setup, axle: Axle): Setting<K> => PICK[id](s, axle);
 /** 这套设定下，某个零件放上试验台是什么样 */
 export const benchOf = <K extends PartId>(id: K, s: Setup, axle: Axle): Bench => PARTS[id].bench(axle, settingOf(id, s, axle));
