@@ -310,3 +310,7 @@ table.values { width: 100%; }
 .values th[scope="row"] { padding: 5px 0; }
 .values thead th { font-size: 13px; }
 .values thead th:first-child { text-align: left; padding-left: 0; }
+/* 表头和行名都是灰的，里面的数也一样；读者要看的是格子里的数 */
+.values th data { color: inherit; }
+/* 换行只在空格和标点处，两行差不多长：不会剩一个字或者一个单位单独在下一行 */
+.values th, .values td { word-break: keep-all; text-wrap: balance; }
