@@ -29,6 +29,20 @@ export const full = (car: SimpleCar, radius = CORNERS[1]!.radius, on?: readonly 
 export const smallSwing = (kg = KG) => small(put(-50, kg)).balance - small(put(50, kg)).balance;
 export const fullSwing = (radius: number, on?: readonly CauseId[], kg = KG) => full(put(-50, kg), radius, on).balance - full(put(50, kg), radius, on).balance;
 
+/** 100 kg 放在重心正上方或正下方这么高，前轴比不加时多扣几个 g，分成两份。两边都开到不加时的极限那么快，比的才是同一件事；n 是装上以后自己的极限 */
+const bare = once(() => { const n = small(REF).f; return { n, ...loss(REF, "f", LAM, n) }; });
+export function extra(height: number) {
+  const car = laden(REF, { kg: KG, back: 0, height }), was = bare(), now = loss(car, "f", LAM, was.n), own = now.own - was.own, uneven = now.uneven - was.uneven;
+  return { own, uneven, all: own + uneven, n: small(car).f };
+}
+/** 配重从正中挪到 position：前轴多压几公斤，两根轴的极限、平衡各变多少。都按小模型 */
+export function moved(position: number) {
+  const mid = put(0), car = put(position), was = small(mid), now = small(car);
+  return { kg: car.mass * (car.frontWeight - mid.frontWeight), f: now.f - was.f, r: now.r - was.r, balance: now.balance - was.balance };
+}
+/** 100 kg 拆成一样重的两块，一前一后，各离重心 apart：重心不动，横摆惯量变成多少 */
+export const split = (apart: number) => YAW + KG * apart ** 2;
+
 /** [ballast/shift] 照公式手算的那一个数 */
 export const byHand = once(() => {
   const mid = put(0), now = small(mid), f = loss(mid, "f", LAM, now.f), r = loss(mid, "r", LAM, now.r), b = (REF.tyre.mu0 * REF.tyre.s) / REF.tyre.N0;

@@ -1,158 +1,98 @@
-import { buildPath } from "../../../engine/index.ts";
-import { CORNERS } from "../../../library/index.ts";
-import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
-import { num, once, pct, pts } from "../../kit/format.ts";
+import { Range, Read, Reads } from "../../kit/controls.tsx";
+import { Art, line, Span, Vec } from "../../kit/draw.tsx";
+import { num, pct } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
-import { live } from "../../kit/Live.tsx";
-import { Arrow, Plot } from "../../kit/plot.tsx";
-import { Rows } from "../../kit/Rows.tsx";
-import { REF, WHEELBASE } from "../../model/reference.ts";
-import { hands, usePassed } from "../../state.ts";
-import { Sketch } from "../../three/Sketch.tsx";
-import { backOf, full, KG, LAM, put as place, small, steps, YAW } from "./lab.ts";
-import { ARM, laden, loss, turnForce } from "./model.ts";
-import { scaleStrokes, SCALES_VIEW } from "./scales.ts";
+import { Play } from "../../kit/Play.tsx";
+import { Cell } from "../../kit/room.tsx";
+import { REF, WHEELBASE as L } from "../../model/reference.ts";
+import { hands } from "../../state.ts";
+import { at, Bar, CG, Mark, of, Rear, Side, Steel, Top, type Spot } from "./car.tsx";
+import { backOf, extra, moved, put as place, small, split, YAW } from "./lab.ts";
+import { laden, turnForce } from "./model.ts";
+import { start } from "./start.ts";
+import { KG, LEVEL } from "./trials.ts";
+import { Apart, Bend, FROM, LONG, spinAt } from "./yaw.tsx";
 import "./style.css";
 
+export { Back, Cost, Even, FourNumbers, Loss } from "./places.tsx";
+export { Bends, Forces, Rest, Slope } from "./axles.tsx";
+export { Ease, Lumps, Spin } from "./yaw.tsx";
+export { Entry, Plates, Use } from "./use.tsx";
+
 const { m } = kit("ballast"), { use, put } = hands("ballast");
-const ScalesView = live(() => import("./Scales.tsx"));
-const I = ({ children }: { children: string }) => <tspan fontStyle="italic">{children}</tspan>;
-const Sub = ({ children }: { children: string }) => <tspan dy={4} fontSize="10">{children}</tspan>;
 
 /* —— low —— */
-const TOP = 1.2, stock = small(REF), under = (height: number) => laden(REF, { kg: KG, back: 0, height });
-/** 前轴在极限时亏掉多少，分成两份 */
-const lost = (height: number) => { const car = under(height), n = small(car).limit; return { n, ...loss(car, "f", LAM, n) }; };
-const bare = loss(REF, "f", LAM, stock.limit);
-/** low：从车后面看，100 kg 放在不同的高度 */
+export const LowKnob = () => <Range name={<>配重离地多高 {m`\vhb`}</>} of={of("hb")} value={use((s) => s.height)} from={start.height} min={0.05} max={1.2} step={0.01} show={(x) => `${x.toFixed(2)} m`} onChange={(height) => put({ height })} />;
+export function LowReads() {
+  const height = use((s) => s.height), car = laden(REF, { kg: KG, back: 0, height });
+  return <Reads><Read name={<>重心高 {m`\vhn`}</>} was={`不加时 ${REF.cgHeight}`}>{num(car.cgHeight, 3, "m")}</Read><Read name={<>前轴的极限 {m`\vnl`}</>} was={`不加时 ${small(REF).f.toFixed(3)}`}>{num(extra(height).n, 3, "g")}</Read></Reads>;
+}
+/** low：100 kg 放在不同的高度；两份各比不加时多扣、少扣多少 */
 export function Low() {
-  const height = use((s) => s.height), passed = usePassed("ballast/low"), [ref, w] = useWidth(), car = under(height), now = lost(height);
-  const h = 262, c = w / 2, scale = 164, ground = 232, Y = (y: number) => ground - y * scale, half = (REF.track / 2) * scale * 0.94;
+  const height = use((s) => s.height), now = extra(height), car = laden(REF, { kg: KG, back: 0, height }), k = 180, g = 262, c = 360, Y = (h: number) => g - k * h, X = (v: number) => 170 + v * 6000, side = c + 200, was = start.height;
+  const rows = [{ name: "自己太重", v: now.own }, { name: "左右不匀", v: now.uneven }, { name: "两份合起来", v: now.all }];
   return (
     <>
-      <div ref={ref}>
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从车后面看，配重离地 ${height.toFixed(2)} 米，整车重心离地 ${car.cgHeight.toFixed(3)} 米`}>
-          <path className="thin" d={`M${c - half - 60} ${ground}H${c + half + 60}`} />
-          <path className="body" d={`M${c - half} ${Y(0.12)}V${Y(0.72)}Q${c - half} ${Y(0.84)} ${c - half * 0.8} ${Y(0.86)}L${c - half * 0.58} ${Y(1.18)}Q${c} ${Y(1.26)} ${c + half * 0.58} ${Y(1.18)}L${c + half * 0.8} ${Y(0.86)}Q${c + half} ${Y(0.84)} ${c + half} ${Y(0.72)}V${Y(0.12)}Z`} />
-          {[-1, 1].map((s) => <rect key={s} className="patch" x={c + s * half * 0.93 - 20} y={Y(0.68)} width={40} height={0.68 * scale} rx={7} />)}
-          <rect className="block" x={c - 34} y={Y(height) - 6} width={68} height={12} rx={2} /><text x={height > 1 ? c : c + 44} y={Y(height) + (height > 1 ? 24 : 5)} textAnchor={height > 1 ? "middle" : "start"}>100 kg</text>
-          <circle className="was" cx={c} cy={Y(REF.cgHeight)} r={5} /><circle className="now" cx={c} cy={Y(car.cgHeight)} r={5} />
-        </svg>
-      </div>
-      <p className="key"><i className="a dot" />原来的重心<i className="b dot" />装上配重以后<i className="b box" />100 kg 配重</p>
-      <Range name="配重离地多高" value={height} from={REF.cgHeight} min={0.05} max={TOP} step={0.01} show={(x) => `${x.toFixed(2)} m`} onChange={(height) => put({ height })} />
-      <Reads><Read name="重心高" was={`原来 ${REF.cgHeight}`}>{num(car.cgHeight, 3, "m")}</Read><Read name="前轴的极限" was={`不加时 ${stock.limit.toFixed(3)}`}>{num(now.n, 3, "g")}</Read></Reads>
-      {passed && <Plot label="前轴亏掉的抓地随配重高度变。左右不匀的那一份和不加时在 0.21 米处相交，总共的那一条始终更高" height={270} x={{ min: 0, max: TOP, ticks: [0, 0.3, 0.6, 0.9, 1.2], name: "配重离地多高（m）" }} y={{ min: 0.1, max: 0.45, ticks: [0.1, 0.2, 0.3, 0.4], name: "从 a 里扣掉几个 g" }}>
-        {({ X, Y, curve }) => <>
-          <path className="line a" d={curve(() => bare.own + bare.uneven, 0, TOP, 1)} /><path className="line a" d={curve(() => bare.uneven, 0, TOP, 1)} />
-          <path className="line b" d={curve((x) => { const l = lost(x); return l.own + l.uneven; }, 0, TOP, 24)} /><path className="line b" d={curve((x) => lost(x).uneven, 0, TOP, 24)} />
-          <text x={X(0.02)} y={Y(0.395)}>两份合起来</text><text x={X(0.02)} y={Y(0.185)}>左右不匀的那一份</text>
-          {[now.own + now.uneven, now.uneven].map((y, i) => <circle key={i} className="now" cx={X(height)} cy={Y(y)} r={5} />)}
-        </>}
-      </Plot>}
-      {passed && <p className="key"><i className="a" />不加配重<i className="b" />加了 100 kg</p>}
+      <div className="sheet low"><Cell wide={1} tall={560}><Art h={590} label={`从车后面看，配重离地 ${height.toFixed(2)} 米。比不加时，自己太重多扣 ${now.own.toFixed(3)}，左右不匀变 ${now.uneven.toFixed(3)}，合起来多扣 ${now.all.toFixed(3)} g`}>
+        <Rear x={c} y={g} k={k} />
+        <rect className="steel was" x={c - 34} y={Y(was) - 8} width={68} height={16} rx={2} /><Steel x={c} y={Y(height)} w={68} /><circle className="was" cx={c - 60} cy={Y(REF.cgHeight)} r={6} /><circle className="now" cx={c - 60} cy={Y(car.cgHeight)} r={6} />
+        <text x={c - 74} y={Y(REF.cgHeight) + 6} textAnchor="end">重心</text>
+        <Mark s="hb" at={[side + 12, (Y(height) + g) / 2 + 6]}><path className="span dash" d={line([c + 34, Y(height)], [side, Y(height)])} /><Span from={[side, Y(height)]} to={[side, g]} /></Mark>
+        <text className="dim" x={X(0) - 10} y={314} textAnchor="end">← 少扣</text><text className="dim" x={X(0) + 10} y={314}>同样快，比不加时多扣几个 g →</text>
+        {rows.map(({ name, v }, i) => { const y = 366 + i * 82; return <g key={name}><text x={X(0) + 12} y={y - 12}>{name}</text><Bar a={X(0)} b={X(v)} y={y} h={36} c={i < 2 ? "more pale" : "more"} /><text x={Math.max(X(0), X(v)) + 12} y={y + 25}>{Math.abs(v) < LEVEL ? "一样" : `${v < 0 ? "少" : "多"} ${Math.abs(v).toFixed(3)}`}</text></g>; })}
+        <path className="line a" d={line([X(0), 328], [X(0), 580])} />
+      </Art></Cell></div>
+      <p className="key"><i className="a" />不加配重<i className="b box" />加了 100 kg<span>蓝虚框是放在重心的高度</span></p>
     </>
   );
 }
 
 /* —— move —— */
-const SPOTS = Array.from({ length: 11 }, (_, i) => -50 + i * 10), RADII = [{ r: 20, name: "慢弯" }, { r: 55, name: "中速弯" }, { r: 130, name: "快弯" }];
-/** 每个位置比放在正中多了多少平衡。算一次就记住 */
-const swings = once(() => { const mid = small(place(0)).balance; return { small: SPOTS.map((p) => small(place(p)).balance - mid), full: RADII.map(({ r, name }) => { const mid = full(place(0), r).balance; return { name, by: SPOTS.map((p) => full(place(p), r).balance - mid) }; }) }; });
 export const where = (p: number) => (p ? `${p < 0 ? "前" : "后"} ${Math.abs(p)}` : "正中");
-/** move：整车停在两个秤上，配重前后挪 */
+export const MoveKnob = () => <Range name={<>配重的前后位置 {m`\vxb`}</>} of={of("xb")} value={use((s) => s.position)} from={0} min={-50} max={50} step={5} show={(p) => (p ? `${p < 0 ? "−" : ""}${Math.abs(p)}，在${p < 0 ? "前" : "后"}面` : "0，正中")} onChange={(position) => put({ position })} />;
+export function MoveReads() {
+  const position = use((s) => s.position), car = place(position), mid = place(0);
+  return <Reads><Read name="前轴占" was={`正中 ${(mid.frontWeight * 100).toFixed(1)}%`}>{(car.frontWeight * 100).toFixed(1)}%</Read><Read name={<>小模型的平衡 {m`\vB`}</>} was={`正中 ${pct(small(mid).balance)}`}>{pct(small(car).balance)}</Read><Read name={<>离重心 {m`\vxb`}</>}>{num(backOf(position), 2, "m")}</Read></Reads>;
+}
+/** move：侧面、上面同一块钢板；两根轴的极限各往哪边走 */
 export function Move() {
-  const position = use((s) => s.position), passed = usePassed("ballast/move"), car = place(position), mid = place(0), front = car.mass * car.frontWeight, kg = (c: typeof car, f: boolean) => c.mass * (f ? c.frontWeight : 1 - c.frontWeight);
+  const position = use((s) => s.position), now = moved(position), car = place(position), mid = place(0), s: Spot = { x: 206, k: 104, side: 134, top: 334 }, b = at(s, CG + backOf(position)), b0 = at(s, CG + backOf(0)), g = at(s, CG), r = at(s, L), kg = (c: typeof car) => [c.mass * c.frontWeight, c.mass * (1 - c.frontWeight)] as const, [f, a] = kg(car), [f0, a0] = kg(mid), len = (x: number) => 46 + (x - 740) * 0.32;
+  const X = (v: number) => 360 + v * 28000, rows = [{ name: "前轴的极限", v: now.f }, { name: "后轴的极限", v: now.r }];
   return (
     <>
-      <ScalesView className="scales3d" position={position} still={<Sketch view={SCALES_VIEW} label="整车停在前后两个秤上，左边是车头" strokes={scaleStrokes(position)} />} />
-      <p className="weights"><span>前轴压着 <output>{front.toFixed(0)} kg</output></span><span>后轴压着 <output>{(car.mass - front).toFixed(0)} kg</output></span></p>
-      <p className="key"><i className="b box" />100 kg 配重，画面上一块是 20 kg<span>白色箭头是秤把车托住的力。车头朝左</span></p>
-      <Range name="配重位置" value={position} from={0} min={-50} max={50} step={5} show={where} onChange={(position) => put({ position })} />
-      <Reads><Read name="前轴占" was={`正中时 ${(mid.frontWeight * 100).toFixed(1)}%`}>{(car.frontWeight * 100).toFixed(1)}%</Read><Read name="前轴比正中时多压">{num((kg(car, true) - kg(mid, true)) * 9.81, 0, "N")}</Read>
-        <Read name="平衡">{passed ? pct(small(car).balance) : "过了检查再显示"}</Read></Reads>
-      {passed && <Plot label="配重从最前到最后，平衡比放在正中变了多少。小模型一条，完整计算慢弯、中速弯、快弯各一条，快弯最陡" height={300} x={{ min: -50, max: 50, ticks: [-50, -25, 0, 25, 50], name: "配重位置", show: where }} y={{ min: -4, max: 4, ticks: [-4, -2, 0, 2, 4], name: "平衡比放在正中变了几点（正：更偏转向不足）", show: (x) => num(x) }}>
-        {({ X, Y }) => { const line = (ys: number[]) => ys.map((y, i) => `${i ? "L" : "M"}${X(SPOTS[i]!).toFixed(1)} ${Y(y * 100).toFixed(1)}`).join(""), all = swings(); return <>
-          <path className="line" d={line(all.small)} />{all.full.map((f) => <path key={f.name} className="line soft" d={line(f.by)} />)}
-          <text x={X(-28)} y={Y(all.full[2]!.by[2]! * 100) - 12}>快弯</text><text x={X(48)} y={Y(0.4)} textAnchor="end">小模型、慢弯、中速弯</text>
-          <circle className="now" cx={X(position)} cy={Y((small(car).balance - small(mid).balance) * 100)} r={5} />
-        </>; }}
-      </Plot>}
-      {passed && <p className="key"><i />小模型<i className="grey" />完整计算，三个弯</p>}
+      <div className="sheet move"><Cell wide={1} tall={590}><Art h={628} label={`车头朝左。100 公斤放在${where(position)}，前轴压着 ${f.toFixed(0)} 公斤，后轴 ${a.toFixed(0)} 公斤。前轴的极限变 ${now.f.toFixed(4)}，后轴变 ${now.r.toFixed(4)}`}>
+        <Side s={s} /><Top s={s} />
+        <Steel was x={b0} y={s.side - 22} /><Steel was x={b0} y={s.top} h={46} /><Steel x={b} y={s.side - 22} /><Steel x={b} y={s.top} h={46} />
+        <circle className="dot" cx={g} cy={s.top - 44} r={5} />
+        {([[s.x, f, f0], [r, a, a0]] as const).map(([x, v, w]) => <g key={x}><Vec className="a" from={[x - 7, 140 + len(w)]} to={[x - 7, 138]} /><Vec className="b" from={[x + 7, 140 + len(v)]} to={[x + 7, 138]} /></g>)}
+        <text x={s.x - 26} y={186} textAnchor="end">前轴 {f.toFixed(0)} kg</text><text x={r + 26} y={186}>后轴 {a.toFixed(0)} kg</text>
+        {Math.abs(b - g) > 14 && <Mark s="xb" anchor={b < g ? "start" : "end"} at={[g + (b < g ? 12 : -12), s.top - 38]}><Span from={[g, s.top - 44]} to={[b, s.top - 44]} /></Mark>}
+        <path className="span" d={line([at(s, L / 2 + backOf(-50) - backOf(0)), s.top + 34], [at(s, L / 2 + backOf(50) - backOf(0)), s.top + 34])} />{[-50, 0, 50].map((p) => <g key={p}><path className="span" d={line([at(s, CG + backOf(p)), s.top + 28], [at(s, CG + backOf(p)), s.top + 40])} /><text className="dim" x={at(s, CG + backOf(p))} y={s.top + 60} textAnchor="middle">{p < 0 ? "−50" : p}</text></g>)}
+        <text className="dim" x={350} y={466} textAnchor="end">← 更早滑</text><text className="dim" x={370} y={466}>更晚滑 →</text>
+        {rows.map(({ name, v }, i) => { const y = 480 + i * 48, d = Math.round(v * 1000), left = v < 0; return <g key={name}><text x={left ? 372 : 348} y={y + 27} textAnchor={left ? "start" : "end"}>{name}{d ? ` ${left ? "低" : "高"} ${(Math.abs(v)).toFixed(3)} g` : " 几乎没变"}</text><Bar a={360} b={X(v)} y={y} h={38} c="more" /></g>; })}
+        <path className="line a" d={line([360, 474], [360, 572])} />
+        <text x={360} y={608} textAnchor="middle">{Math.abs(now.balance) < 0.0005 ? "平衡和放在正中一样" : now.balance > 0 ? `前轴吃亏：往转向不足挪 ${(now.balance * 100).toFixed(1)} 点` : `后轴吃亏：往转向过度挪 ${(-now.balance * 100).toFixed(1)} 点`}</text>
+      </Art></Cell></div>
+      <p className="key"><i className="a" />放在正中<i className="b" />现在<span>上面从侧面看，下面从上往下看。箭头是地面托住每根轴的力</span></p>
     </>
   );
 }
 
-/* —— rest —— */
-/** rest：从小模型到完整计算，一组一组加上去 */
-export function Rest() {
-  const medium = steps(55), quick = steps(130), say = (x: number) => pts(x);
-  const rows = (tag: string, s: typeof medium, gap?: boolean) => [
-    { id: `${tag}0`, name: `${tag}：小模型`, from: 0, to: s.from, say: say(s.from), gap }, ...s.rows.map((r) => ({ id: tag + r.name, name: r.name, from: r.from, to: r.to, say: say(r.to - r.from) })), { id: `${tag}1`, name: "完整计算", from: 0, to: s.to, say: say(s.to), tone: "quiet" as const },
-  ];
-  return <Rows label="配重从最后推到最前，平衡变化由哪几组事组成" min={-0.002} max={0.06} joined aimed rows={[...rows("中速弯", medium), ...rows("快弯", quick, true)]} />;
-}
-
-/* —— lumps —— */
-export function Lumps() {
-  const [ref, w] = useWidth(), wide = w > 640, c = wide ? w / 2 : w, h = 210, y = 96, L = Math.min(270, c - 90), x0 = (c - L) / 2, x1 = x0 + L, cg = x0 + (L * ARM.f) / WHEELBASE, bx = x0 + 16, cn = cg - 26;
-  return (
-    <div ref={ref} className={wide ? "side" : "side stacked"}>
-      <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="整车换成两团质量，一团在前轴，一团在后轴，绕重心转">
-        <text x={12} y={18}>换成两团质量</text>
-        <path className="body" d={`M${x0} ${y}H${x1}`} /><circle className="mass" cx={x0} cy={y} r={20} /><circle className="mass" cx={x1} cy={y} r={21} /><circle className="dot" cx={cg} cy={y} r={4} />
-        <text x={x0} y={y - 32} textAnchor="middle"><I>W</I><Sub>f</Sub><tspan dy={-4}>/</tspan><I>g</I></text><text x={x1} y={y - 32} textAnchor="middle"><I>W</I><Sub>r</Sub><tspan dy={-4}>/</tspan><I>g</I></text><text x={cg} y={y - 14} textAnchor="middle">重心</text>
-        <path className="size" d={`M${x0} ${y + 44}H${cg - 3}`} /><path className="size" d={`M${cg + 3} ${y + 44}H${x1}`} /><text x={(x0 + cg) / 2} y={y + 64} textAnchor="middle"><I>l</I><Sub>f</Sub></text><text x={(x1 + cg) / 2} y={y + 64} textAnchor="middle"><I>l</I><Sub>r</Sub></text>
-        <text x={12} y={h - 8} className="dim">车头朝左</text>
-      </svg>
-      <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="配重装在前面，新的重心落在原来的重心和配重之间，两边都绕它转">
-        <text x={12} y={18}>装上配重</text>
-        <path className="body" d={`M${x0} ${y}H${x1}`} /><circle className="body" cx={cg} cy={y} r={34} /><circle className="was" cx={cg} cy={y} r={5} /><rect className="block" x={bx - 11} y={y - 11} width={22} height={22} rx={2} /><circle className="now" cx={cn} cy={y} r={5} />
-        <text x={bx} y={y - 24} textAnchor="middle"><I>m</I><Sub>b</Sub></text><text x={cg + 4} y={y - 44} textAnchor="middle">原来的车 <I>m</I></text>
-        <path className="size" d={`M${bx} ${y + 44}H${cg}`} /><text x={(bx + cg) / 2} y={y + 64} textAnchor="middle">|<I>x</I><Sub>b</Sub><tspan dy={-4}>|</tspan></text>
-        <text x={12} y={h - 8} className="dim">蓝圈：原来的重心　红点：新的重心</text>
-      </svg>
-    </div>
-  );
-}
-
 /* —— turn —— */
-const corner = CORNERS[1]!, path = buildPath(corner), SPEED = 100 / 3.6;
-const spinAt = (s: number) => SPEED ** 2 * path.curvatureRate[Math.min(Math.round(s / path.step), path.curvatureRate.length - 1)]!;
-const split = (apart: number) => YAW + KG * apart ** 2, FROM = 45, TO = 195;
-/** turn：一段弯，车开到哪里，前后轴各要多出多少力 */
-export function Turn() {
-  const s = use((h) => h.s), apart = use((h) => h.apart), passed = usePassed("ballast/turn"), [ref, w] = useWidth(), force = turnForce(split(apart), spinAt(s));
-  const i = Math.round(s / path.step), a = Math.round(FROM / path.step), b = Math.round(TO / path.step), h = 300;
-  // 路放进画面：先量范围，再等比例缩放。车画得比路大几倍，才看得见箭头
-  const xs = Array.from(path.x.subarray(a, b)), ys = Array.from(path.y.subarray(a, b)), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min((w - 130) / (x1 - x0), (h - 90) / (y1 - y0));
-  const ox = (w - k * (x1 - x0)) / 2, X = (x: number) => ox + (x - x0) * k, Y = (y: number) => h - 45 - (y - y0) * k, road = xs.filter((_, n) => n % 4 === 0).map((x, n) => `${n ? "L" : "M"}${X(x).toFixed(1)} ${Y(ys[n * 4]!).toFixed(1)}`).join("");
-  const turned = (-path.heading[i]! * 180) / Math.PI, len = force * 0.11, d = 13 + apart * 12;
+export const TurnKnob = () => <Range name={<>两块各 50 kg，各离重心多远 {m`|\vxb|`}</>} of={of("xb")} value={use((s) => s.apart)} from={0} min={0} max={1.8} step={0.05} show={(x) => `${x.toFixed(2)} m`} onChange={(apart) => put({ apart })} />;
+const peak = (yaw: number) => Math.max(...Array.from({ length: 151 }, (_, i) => turnForce(yaw, spinAt(FROM + i))));
+export function TurnReads() {
+  const now = split(use((s) => s.apart));
+  return <Reads><Read name={<>横摆惯量 {m`\vIz`}</>} was={`原始 ${YAW}`}>{num(now, 0, "kg·m²")}</Read><Read name="前轴最多要多出" was={`原始 ${peak(YAW).toFixed(0)}`}>{num(peak(now), 0, "N")}</Read></Reads>;
+}
+/** turn：分开多远，惯量多多少；同一段弯里前轴要多出多少力 */
+export function TurnLab() {
+  const apart = use((s) => s.apart);
   return (
     <>
-      <div ref={ref}>
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`车开到 ${s} 米处，前轴要多出 ${force.toFixed(0)} 牛，后轴少出同样多`}>
-          <path className="road" strokeWidth={30} d={road} />
-          <g transform={`translate(${X(path.x[i]!)} ${Y(path.y[i]!)}) rotate(${turned})`}>
-            <rect x={-42} y={-17} width={84} height={34} rx={10} className="body" />{[-28, 28].flatMap((x) => [-17, 17].map((y) => <rect key={`${x}${y}`} className="patch" x={x - 7} y={y - 4} width={14} height={8} rx={2} />))}
-            {[-1, 1].map((n) => <rect key={n} className="block" x={n * (apart ? d : 5) - 4} y={-5} width={8} height={10} rx={1} />)}
-            <Arrow x1={28} y1={len > 0 ? -22 : 22} x2={28} y2={(len > 0 ? -22 : 22) - len} /><Arrow x1={-28} y1={len > 0 ? 22 : -22} x2={-28} y2={(len > 0 ? 22 : -22) + len} />
-          </g>
-        </svg>
-      </div>
-      <Plot label="前轴为了让车头转动要多出的侧向力：入弯为正，弯中是零，出弯为负" height={230} x={{ min: FROM, max: TO, ticks: [], name: "沿路走了多远" }} y={{ min: -600, max: 600, ticks: [-400, 0, 400], name: "前轴要多出的侧向力（N）", show: (x) => num(x) }}>
-        {({ X, Y, curve }) => <>
-          <path className="line a" d={curve((x) => turnForce(YAW, spinAt(x)), FROM, TO, 160)} /><path className="line b" d={curve((x) => turnForce(split(apart), spinAt(x)), FROM, TO, 160)} />
-          {([["入弯", path.marks.turnIn, path.marks.mid], ["弯中", path.marks.mid, path.marks.exit], ["出弯", path.marks.exit, path.marks.end]] as const).map(([name, p, q]) => <text key={name} x={X((p + q) / 2)} y={Y(name === "出弯" ? 130 : -130)} textAnchor="middle" className="dim">{name}</text>)}
-          <circle className="now" cx={X(s)} cy={Y(force)} r={5} />
-        </>}
-      </Plot>
-      <p className="key"><i className="a" />两块都在重心下面<i className="b" />现在<span>车画得比路大几倍，箭头是另外多出的那一份力</span></p>
-      <div className="sliders">
-        <Range name="车开到哪里" value={s} min={FROM} max={TO} step={1} show={(x) => `${x - FROM} m`} onChange={(s) => put({ s })} />
-        <Range name="两块各 50 kg，各离重心多远" value={apart} from={0} min={0} max={1.8} step={0.05} show={(x) => `${x.toFixed(2)} m`} onChange={(apart) => put({ apart })} />
-      </div>
-      <Reads><Read name={<>横摆惯量 {m`\vIz`}</>} was={`原来 ${YAW}`}>{passed ? num(split(apart), 0, "kg·m²") : "过了检查再显示"}</Read><Read name="前轴多出、后轴少出">{num(force, 0, "N")}</Read></Reads>
+      <div className="sheet apart"><Cell wide={1} tall={420}><Apart apart={apart} /></Cell></div>
+      <Play name="沿着弯开过去" length={LONG} rest={1.15} slow={1}><div className="sheet bend"><Cell wide={1} tall={210}><Bend apart={apart} /></Cell></div></Play>
+      <p className="key"><i className="a" />两块都在重心下面<i className="b" />现在<span>车画得比路大几倍；车上的白线是前轴多出、后轴少出的力</span></p>
     </>
   );
 }
