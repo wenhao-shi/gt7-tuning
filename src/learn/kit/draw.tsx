@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BOOK } from "../book.ts";
 import { At } from "./Beside.tsx";
+import { glyph } from "./glyph.ts";
 
 /*
  * 画定义图用的几样东西。属性可以写成 (t) => 值：t 是读到第几段（kit/scrub.ts），滚动时直接写进 DOM，不重新渲染。
@@ -30,25 +31,22 @@ export function Art({ w = 720, h = 600, label, children }: { w?: number; h?: num
   return <div className="art" ref={box} data-small={k < 0.62 || undefined}><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} style={{ fontSize: Math.max(13, Math.min(18, 16 * k)) / k }}><Scale value={k}>{children}</Scale></svg></div>;
 }
 
-const GREEK: Record<string, string> = { varphi: "φ", psi: "ψ", rho: "ρ", gamma: "γ", tau: "τ", delta: "δ", theta: "θ", lambda: "λ", Delta: "Δ", alpha: "α", mu: "μ" };
 /** 图里没有登记成字母的量，比如 z、κy。和公式用同一套字体 */
 export const It = ({ children }: { children: string }) => <tspan className="it">{children}</tspan>;
 export const Sub = ({ children }: { children: string }) => <><tspan className="it sub" dy="0.25em">{children}</tspan><tspan dy="-0.2em">{"\u200a"}</tspan></>;
-/** 一个字母在图里的写法：斜体，下标小一号 */
-export function Letter({ s }: { s: string }) {
-  const [, base, sub] = BOOK.sym(s).tex.match(/^(\\?[A-Za-z]+)(?:_\{?([^}]*)\}?)?$/)!, name = base!.replace("\\", "");
-  return <><It>{GREEK[name] ?? name}</It>{sub && <Sub>{sub}</Sub>}</>;
-}
+const Sup = ({ children }: { children: string }) => <><tspan className="it sub" dy="-0.5em">{children}</tspan><tspan dy="0.4em">{"\u200a"}</tspan></>;
+/** 一个登记过的字母在图里的写法，从 symbols.ts 里的 TeX 来。s 是全名，比如 "arb/psi" */
+export const Letter = ({ s }: { s: string }) => <>{glyph(BOOK.sym(s).tex).map(({ t, at, prime, over }, i) => (at === "sub" ? <Sub key={i}>{t}</Sub> : at ? <Sup key={i}>{t}</Sup> : <tspan key={i} className={prime ? "prime" : over ? "it over" : "it"}>{t}</tspan>))}</>;
 
 /**
  * 图里画出来的一个量：尺寸线、箭头或弧，加上它的字母。s 是 "arb/psi"。
  * 指着字母，正文里的同一个字母会亮；指着正文、式子或滑块的名字，它也会亮。测试靠它确认每个量都画了。
  * before、after 写在字母前后，比如 “k_b · eφ”；say 是短说明，屏幕小的时候不显示。
  */
-export function Mark({ s, at, anchor, on, before, after, say, children }: { s: string; at: Live<P2>; anchor?: "start" | "middle" | "end"; /** 什么时候看得见，0 到 1 */ on?: (t: number) => number; before?: ReactNode; after?: ReactNode; say?: string; children?: ReactNode }) {
+export function Mark({ s, at, anchor, on, before, after, say, inside, children }: { s: string; at: Live<P2>; anchor?: "start" | "middle" | "end"; /** 什么时候看得见，0 到 1 */ on?: (t: number) => number; before?: ReactNode; after?: ReactNode; say?: string; /** 字写在浅色的色块里面，用深色 */ inside?: boolean; children?: ReactNode }) {
   return (
     <Show on={on}><g className="def" data-s={s}>{children}
-      <A as="text" x={(t: number) => now(at, t)[0]} y={(t: number) => now(at, t)[1]} textAnchor={anchor}>{before}<Letter s={s} />{after}{say && <tspan className="say-more">{`\u2002${say}`}</tspan>}</A>
+      <A as="text" className={inside ? "in" : undefined} x={(t: number) => now(at, t)[0]} y={(t: number) => now(at, t)[1]} textAnchor={anchor}>{before}<Letter s={s} />{after}{say && <tspan className="say-more">{`\u2002${say}`}</tspan>}</A>
     </g></Show>
   );
 }

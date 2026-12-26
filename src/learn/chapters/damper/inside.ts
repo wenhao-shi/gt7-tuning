@@ -7,25 +7,25 @@ import { STOCK } from "./model.ts";
 /*
  * 图“减振器里面”：前减振器在台架上来回。只有数，三维画面、线条图和图下面的读数都从这里取，所以说的是同一刻。
  */
-export type Act = "together" | "oil" | "fast";
-export const ACTS: { id: Act; name: string; label: string }[] = [
-  { id: "together", name: "装在一起", label: "弹簧套在减振器外面，两者一起被压短、拉长" },
-  { id: "oil", name: "油过活塞", label: "活塞穿过油：压缩时油走外圈的孔，回弹时走里圈的孔" },
-  { id: "fast", name: "快三倍", label: "活塞快到三倍，两个方向的力都变大，但是没有大到三倍" },
+export type Act = "together" | "oil";
+export const ACTS: { id: Act; label: string }[] = [
+  { id: "together", label: "弹簧套在减振器外面，两者一起被压短、拉长" },
+  { id: "oil", label: "活塞穿过油：压缩时油走外圈的孔，回弹时走里圈的孔" },
 ];
-/** 活塞的速度 m/s；画面上放慢几倍；离中间最远走到哪里 m。看油的那一步放得很大，不放慢就看不清 */
-const SPEED: Record<Act, number> = { together: 0.04, oil: 0.04, fast: 0.12 }, HALF: Record<Act, number> = { together: 0.028, oil: 0.009, fast: 0.028 };
-export const SLOWER: Record<Act, number> = { together: 1, oil: 5, fast: 1 };
+/** 活塞的速度 m/s，正好是阀门刚要打开的时候；离中间最远走到哪里 m。看油的那一步凑得很近，走得短 */
+const SPEED = 0.04, HALF: Record<Act, number> = { together: 0.028, oil: 0.009 };
+/** 画面上放慢几倍；一个来回几秒；不放的时候停在哪一刻，都是正在压缩 */
+export const SLOWER: Record<Act, number> = { together: 1, oil: 5 }, CYCLE: Record<Act, number> = { together: (4 * HALF.together) / SPEED, oil: (4 * HALF.oil) / SPEED }, STILL: Record<Act, number> = { together: 0.42, oil: 0.2 };
 export const SETTING = settingOf("damper", DEFAULT_SETUP, "f");
-/** 第 t 秒：往哪边走、走到哪里（压缩为正）、多大的力 */
+/** 第 t 秒：往哪边走、这一程走了几成、走到哪里（压缩为正）、多大的力 */
 export function moment(act: Act, t: number) {
-  const half = HALF[act], stroke = (2 * half * SLOWER[act]) / SPEED[act], n = Math.floor(t / stroke), share = t / stroke - n, down = n % 2 === 0, x = down ? SPEED[act] : -SPEED[act];
-  return { down, x, place: (down ? 2 * share - 1 : 1 - 2 * share) * half, force: STOCK.axle.f.damper(x) };
+  const half = HALF[act], stroke = CYCLE[act] / 2, n = Math.floor(t / stroke), share = t / stroke - n, down = n % 2 === 0, x = down ? SPEED : -SPEED;
+  return { down, x, share, place: (down ? 2 * share - 1 : 1 - 2 * share) * half, force: STOCK.axle.f.damper(x) };
 }
-/** 这个动作里，压缩或回弹时的力 N */
-export const forceOf = (act: Act, down: boolean) => Math.abs(STOCK.axle.f.damper(down ? SPEED[act] : -SPEED[act]));
-/** 不动的时候（线条图、减少动态效果）停在这一刻：正在压缩 */
-export const STILL = 0.3;
+/** 两片薄片各开几成：[压缩时让油过的, 回弹时让油过的]。掉头以后很快换过来 */
+export function openAt(t: number): [number, number] { const { down, share } = moment("oil", t), k = Math.min(1, share / 0.16), u = k * k * (3 - 2 * k); return down ? [u, 1 - u] : [1 - u, u]; }
+/** 压缩或回弹时的力 N */
+export const forceOf = (down: boolean) => Math.abs(STOCK.axle.f.damper(down ? SPEED : -SPEED));
 
 /** 台面到下销、下销到塔顶、下销到弹簧下座、塔顶到弹簧上座 m。和整车上的一样 */
 export const LOW = 0.07, LONG = 0.545, PERCH = 0.176, SEAT = 0.058;
@@ -52,7 +52,7 @@ export function lanes(down: boolean): [number, number][][] {
 
 export function strokes(act: Act): Stroke[] {
   if (act === "oil") return cut();
-  const top = LOW + LONG - moment(act, STILL).place, head = PISTON - moment(act, STILL).place, tube = 0.024, up = LOW + PERCH + 0.1;
+  const top = LOW + LONG - moment(act, STILL[act]).place, head = PISTON - moment(act, STILL[act]).place, tube = 0.024, up = LOW + PERCH + 0.1;
   const coil: P3[] = Array.from({ length: 81 }, (_, i) => { const a = (i / 80) * 10 * 2 * Math.PI, y = LOW + PERCH + ((top - SEAT - LOW - PERCH) * i) / 80; return [0.043 * Math.cos(a), y, 0.043 * Math.sin(a)]; });
   return [
     { at: [[-0.1, 0.01, 0], [0.1, 0.01, 0]], size: 0.02 }, ...[-1, 1].map((s): Stroke => ({ at: [[s * 0.078, 0.02, 0], [s * 0.078, LOW + LONG + 0.08, 0]], size: 0.01 })), { at: [[-0.09, top + 0.014, 0], [0.09, top + 0.014, 0]], size: 0.022 },
@@ -63,7 +63,7 @@ export function strokes(act: Act): Stroke[] {
 }
 /** 剖面的线条版，停在压缩的那一刻：上面的薄片弯开，下面的盖着 */
 function cut(): Stroke[] {
-  const { bore, wall, rod, half, outer, inner, top, bottom, lift } = CUT, y = PISTON - moment("oil", STILL).place, both = (f: (s: number) => Stroke[]) => [-1, 1].flatMap(f);
+  const { bore, wall, rod, half, outer, inner, top, bottom, lift } = CUT, y = PISTON - moment("oil", STILL.oil).place, both = (f: (s: number) => Stroke[]) => [-1, 1].flatMap(f);
   const solid = (a: number, b: number, s: number): Stroke => ({ at: [[(s * (a + b)) / 2, y - half, 0], [(s * (a + b)) / 2, y + half, 0]], as: "part", size: b - a });
   return [
     { at: [[0, y - half, 0], [0, y + 0.06, 0]], as: "part", size: 2 * rod },

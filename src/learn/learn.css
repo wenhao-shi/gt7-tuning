@@ -123,6 +123,8 @@ svg text.in { fill: var(--ink); stroke: none; font-size: 12px; }
 svg text.on { stroke: none; }
 svg .dim, .axis text { fill: var(--dim); }
 .axis text { font-size: 12px; }
+/* 定义图整个跟着缩放，字号得跟着 Art 补回来 */
+.art .axis text { font-size: 0.86em; }
 .axis path { stroke: #1b1f28; }
 .axis .base { stroke: var(--line); }
 .thin { stroke: var(--line); }
@@ -349,6 +351,7 @@ table.values { width: 100%; }
   .block, .beside, .explore { scroll-margin-top: -24px; }
   .pinned { margin: 0; display: flex; flex-direction: column; background: var(--ink); }
   .canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+  .tag3d { font-size: 16px; }
   .art { flex: 1; min-height: 0; position: relative; }
   .art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .pinned figcaption { flex: none; }
@@ -379,7 +382,7 @@ table.values { width: 100%; }
     .explore > .hand { grid-column: 2; grid-row: 1; }
     .explore > .after { grid-column: 2; grid-row: 2; }
     .explore .reads { gap: 8px 28px; }
-    .explore .play > * + * { margin-top: 12px; }
+    .explore .play > * + *, .explore .playing > * + * { margin-top: 12px; }
     .explore .sliders { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   }
 }
@@ -399,6 +402,7 @@ table.values { width: 100%; }
     .eq.numbered { padding-inline: 0; padding-bottom: 2em; }
     .eq.again { padding-inline: 0; flex-direction: column; }
     .eq.again .no { position: static; translate: none; }
+    .tag3d { font-size: 13px; }
     .pinned figcaption { font-size: 13px; }
     .pinned figcaption p { font-size: 12.5px; line-height: 1.6; min-height: 4.8em; }
   }
@@ -450,4 +454,33 @@ table.values { width: 100%; }
 .it { font-family: KaTeX_Math, serif; font-style: italic; font-size: 1.12em; }
 /* 0.8 × 下沉 0.25 = 后面抬回的 0.2 */
 .it.sub { font-size: 0.8em; }
+.it.over { text-decoration: overline; text-decoration-thickness: 0.06em; }
+.prime { font-family: Arial, sans-serif; }
 @media (hover: hover) { .tag3d[data-s]:hover, svg [data-s]:hover { background: none; box-shadow: none; } }
+
+/* 会放的画面（kit/Play.tsx）：图下面一行是播放键、可以拖的时间、放慢几倍 */
+.playing { display: flex; flex-direction: column; min-height: 0; }
+.canvas > .playing { flex: 1; }
+.player { flex: none; display: flex; align-items: center; gap: 4px 12px; min-height: 30px; font-size: 13px; line-height: 1.5; color: var(--dim); white-space: nowrap; }
+.player[data-off] { visibility: hidden; }
+.player button, .play .player button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid #4a5263; border-radius: 50%; background: none; }
+.player button:hover, .play .player button:hover:enabled { border-color: var(--text); }
+.player svg { width: 11px; height: 11px; fill: var(--text); }
+.player output { min-width: 3.9em; color: var(--read); text-align: right; }
+.player small { font-size: 13px; }
+.player input { flex: 1; min-width: 60px; appearance: none; height: 28px; background: none; cursor: pointer; touch-action: pan-y; }
+.player input::-webkit-slider-runnable-track { height: 2px; background: #4a5263; }
+.player input::-moz-range-track { height: 2px; background: #4a5263; }
+.player input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--text); }
+.player input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--text); }
+
+/* 几个条件，各自成不成立（kit/Holds.tsx）：实心、空心，再加上字 */
+.holds { list-style: none; padding: 0; font-size: 14px; line-height: 1.6; }
+.holds li { display: grid; grid-template-columns: 12px 3.2em minmax(0, 1fr) auto; gap: 0 8px; padding: 3px 0; color: var(--read); }
+.holds li + li { border-top: 1px solid #1b1f28; }
+.holds svg { width: 12px; height: 12px; margin-top: 5px; stroke: var(--text); stroke-width: 1.6; }
+.holds [data-ok="true"] svg { fill: var(--text); }
+.holds i { font-style: normal; color: var(--dim); }
+.holds [data-ok="true"] i { color: var(--text); }
+.holds output { color: var(--text); }
+@media (width < 720px) { .player { gap: 4px 8px; font-size: 12px; } .player small { font-size: 12px; } .holds { font-size: 13px; } }

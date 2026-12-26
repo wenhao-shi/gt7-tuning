@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import { buildSpring, C, lathe, M, merge, once, rod } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
-import { Scene, useEase } from "../../three/Scene.tsx";
-import { ARROW, DASHES, FACE, GOAL, PRESS, RADIUS, RATE, SPEC, TALL, viewOf, wire, WIRE, type Act } from "./coil.ts";
+import type { Scrub } from "../../kit/scrub.ts";
+import type { P3 } from "../../three/camera.ts";
+import { Label } from "../../three/Label.tsx";
+import { Scene } from "../../three/Scene.tsx";
+import { ARROW, DASHES, FACE, GOAL, LOW, motionAt, RADIUS, RATE, SPEC, TALL, viewAt, WHOLE_UNTIL, wire, WIRE } from "./coil.ts";
 
 /* 弹簧是盘起来的扭杆。整根弹簧就是实验室那一根；取出来的一圈，形状在 coil.ts 里算 */
 const HALF = 48, RAD = 72, MARK = Math.round((FACE / (2 * Math.PI)) * RAD) + RAD;
@@ -15,22 +19,38 @@ const seat = once(() => lathe([[-0.012, 0.029], [-0.012, 0.054], [0, 0.054], [0,
 /** 拉直以后，没拧时的那条线：蓝色虚线 */
 const before = once(() => merge(DASHES.map(([a, b]) => rod(a, b, 0.0011))));
 
-function Whole({ act }: { act: Act }) {
-  const m = M(), spring = useMemo(() => buildSpring(SPEC, RATE), []), top = useRef<THREE.Mesh>(null), now = useRef(0), ease = useEase(), at = useMemo(() => new THREE.Vector3(), []);
+function Whole({ at }: { at: Scrub }) {
+  const m = M(), spring = useMemo(() => { const s = buildSpring(SPEC, RATE); s.set(TALL); return s; }, []), all = useRef<THREE.Group>(null), tip = useMemo(() => [new THREE.Vector3(0.062, TALL + 0.026, 0), new THREE.Vector3(-0.062, TALL + 0.026, 0), new THREE.Vector3(0, -0.032, 0)], []);
   const paint = useMemo(() => new THREE.MeshStandardMaterial({ color: C.b, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.42 }), []);
   useEffect(() => () => { spring.g.dispose(); paint.dispose(); }, [spring, paint]);
-  useFrame((_, dt) => { now.current = ease(now.current, act === "spring" ? 1 : 0, dt); const len = TALL - PRESS * now.current; spring.set(len); top.current?.position.setY(len + 0.012); }, -1);
+  useFrame(() => { all.current!.visible = at.t < WHOLE_UNTIL; }, -1);
   return (
-    <group visible={act === "spring"}>
-      <mesh geometry={strut()} material={m.painted} /><mesh geometry={seat()} material={m.forged} /><mesh ref={top} geometry={seat()} material={m.forged} /><mesh geometry={spring.g} material={paint} />
-      {[-1, 1].map((s) => <ForceArrow key={s} color={C.text} length={() => -0.05} tip={() => at.set(s * RADIUS, TALL - PRESS * now.current + 0.014, 0)} />)}
+    <group ref={all} position={[0, LOW, 0]}>
+      <mesh geometry={strut()} material={m.painted} /><mesh geometry={seat()} material={m.forged} /><mesh position={[0, TALL + 0.012, 0]} geometry={seat()} material={m.forged} /><mesh geometry={spring.g} material={paint} />
+      {[0, 1].map((i) => <ForceArrow key={i} color={C.text} length={() => -0.05} tip={() => tip[i]!} />)}<ForceArrow color={C.text} length={() => 0.05} tip={() => tip[2]!} />
     </group>
   );
 }
+/** 尺寸线和字母，只在停稳的那一屏出现，路过的时候没有 */
+const Size = ({ from, to }: { from: P3; to: P3 }) => <Line points={[from, to]} color={C.text} lineWidth={2} depthTest={false} renderOrder={3} />;
+function Names({ at }: { at: Scrub }) {
+  const seen = (t: number) => (Math.abs(t - Math.round(t)) < 0.1 ? Math.max(0, Math.round(t)) : -1), [i, setI] = useState(() => seen(at.t));
+  useEffect(() => at.on((t) => setI(seen(t))), [at]);
+  if (i < 0) return null;
+  const turn = (TALL - 2 * WIRE) / SPEC.active;
+  if (i === 0) { const x = RADIUS + 0.035, a = LOW + WIRE, b = LOW + TALL - WIRE, y = LOW - 0.1; return (
+    <><Size from={[x, a, 0]} to={[x, b, 0]} /><Label lit s="spring/Z" at={[x + 0.045, 0, 0]}>{`Z = ${SPEC.active} 圈`}</Label>
+      <Size from={[-RADIUS, y, 0.06]} to={[RADIUS, y, 0.06]} /><Label lit s="spring/Dm" at={[RADIUS + 0.03, y, 0.06]}>Dₛ</Label>
+      <Size from={[-RADIUS - 0.012, turn * 0.5 - WIRE / 2, 0.02]} to={[-RADIUS - 0.012, turn * 0.5 + WIRE / 2, 0.02]} /><Label lit s="spring/dw" at={[-RADIUS - 0.03, turn * 0.5, 0.02]}>d</Label>
+      <Label lit s="spring/Fs" at={[0.095, LOW + TALL + 0.055, 0]}>Fₛ</Label><Label lit s="spring/Fs" at={[0.035, LOW - 0.06, 0]}>Fₛ</Label></>); }
+  const { at: p, tips } = wire(GOAL[i === 1 ? "ring" : "bar"]), root = [p[0]!, p.at(-1)!], mid = (k: 0 | 1, u: number): P3 => [0, 1, 2].map((j) => root[k]![j]! + (tips[k][j]! - root[k]![j]!) * u) as P3, by = (q: P3, x: number, y: number): P3 => [q[0] + x, q[1] + y, q[2]];
+  return i === 1 ? <><Label lit s="spring/Dm" at={by(mid(1, 0.5), 0.014, 0.008)}>Dₛ/2</Label><Label lit s="spring/Fs" at={by(tips[1], -0.01, -0.03)}>Fₛ</Label><Label lit s="spring/Fs" at={by(tips[0], -0.01, 0.03)}>Fₛ</Label></>
+    : <><Label lit s="spring/Dm" at={by(mid(0, 0.5), -0.034, -0.012)}>Dₛ/2</Label><Label lit s="spring/Fs" at={by(tips[1], 0.014, -0.03)}>Fₛ</Label><Label lit s="spring/Fs" at={by(tips[0], -0.018, 0.048)}>Fₛ</Label></>;
+}
 
 /** 一段钢丝：形状每帧重算，截面始终是圆的。浅色的线原来沿着钢丝，拧了就绕过去。线要细，拧才看得清，所以一圈分得密 */
-function Turn({ act }: { act: Act }) {
-  const m = M(), ease = useEase(), was = useRef<THREE.Mesh>(null), now = useRef({ curl: 1, load: 0 }), arms = useRef<(THREE.Mesh | null)[]>([]), tips = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
+function Turn({ at: read }: { at: Scrub }) {
+  const m = M(), was = useRef<THREE.Mesh>(null), all = useRef<THREE.Group>(null), arms = useRef<(THREE.Mesh | null)[]>([]), tips = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []);
   const { g, paint, arm } = useMemo(() => {
     const n = 2 * HALF + 1, col = new Float32Array(n * RAD * 3), red = new THREE.Color(C.b), light = new THREE.Color(C.text), idx: number[] = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < RAD; j++) {
@@ -47,8 +67,9 @@ function Turn({ act }: { act: Act }) {
     return { g, paint, arm: new THREE.CylinderGeometry(0.0032, 0.0032, 1, 16).translate(0, 0.5, 0) };
   }, []);
   useEffect(() => () => { g.dispose(); paint.dispose(); arm.dispose(); }, [g, paint, arm]);
-  useFrame((_, dt) => {
-    const goal = act === "spring" ? { curl: 1, load: 0 } : GOAL[act], s = now.current = { curl: ease(now.current.curl, goal.curl, dt), load: ease(now.current.load, goal.load, dt) }, w = wire(s, HALF);
+  useFrame(() => {
+    all.current!.visible = read.t >= WHOLE_UNTIL;
+    const s = motionAt(read.t), w = wire(s, HALF);
     if (was.current) was.current.visible = s.curl < 0.004;
     const pos = g.attributes.position as THREE.BufferAttribute, nor = g.attributes.normal as THREE.BufferAttribute;
     w.at.forEach((p, i) => { const a = w.inward[i]!, b = w.side[i]!; for (let j = 0; j < RAD; j++) {
@@ -62,7 +83,7 @@ function Turn({ act }: { act: Act }) {
     });
   }, -1);
   return (
-    <group visible={act !== "spring"}>
+    <group ref={all}>
       <mesh geometry={g} material={paint} />{[0, 1].map((k) => <mesh key={k} ref={(o) => { arms.current[k] = o; }} geometry={arm} material={m.steel} />)}
       <mesh ref={was} geometry={before()} visible={false}><meshBasicMaterial color={C.a} /></mesh>
       {/* 箭头的头是固定大小的，这里凑得近，缩小一些 */}
@@ -74,11 +95,11 @@ function Push({ tip, up }: { tip: THREE.Vector3; up: boolean }) {
   const at = useMemo(() => new THREE.Vector3(), []), long = (ARROW / 0.4) * (up ? 1 : -1);
   return <ForceArrow color={C.text} length={() => long} tip={() => at.copy(tip).multiplyScalar(1 / 0.4)} />;
 }
-function Parts({ act }: { act: Act }) {
+function Parts({ at }: { at: Scrub }) {
   const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => invalidate(), [act, invalidate]);
-  return <><Whole act={act} /><Turn act={act} /></>;
+  useEffect(() => { invalidate(); return at.on(() => invalidate()); }, [at, invalidate]);
+  return <><Whole at={at} /><Turn at={at} /><Names at={at} /></>;
 }
-export default function Coil({ act, label }: { act: Act; label: string }) {
-  return <Scene label={label} view={viewOf(act)}><Parts act={act} /></Scene>;
+export default function Coil({ at, label }: { at: Scrub; label: string }) {
+  return <Scene label={label} view={() => viewAt(at.t)}><Parts at={at} /></Scene>;
 }
