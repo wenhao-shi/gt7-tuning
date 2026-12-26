@@ -8,14 +8,13 @@ import { start, type Hands } from "./start.ts";
 export const suck = (mm: number) => Math.max(0, narrowing(mm / 1000) - 1) / (narrowing(bestGap()) - 1);
 /** 差最紧的这么多以内，就算在最好的高度附近 */
 export const NEAR = 0.05;
-const about = (x: number) => `约 ${share(Math.round(x * 20) / 20)}`;
 const throat: Trial<Hands> = {
   presets: [{ name: `原始 ${start.gap}`, set: { gap: start.gap } }, { name: "最好 39", set: { gap: 39 } }, { name: "太低 15", set: { gap: 15 } }, { name: "太高 100", set: { gap: 100 } }],
   tell: ({ gap }) => {
     const now = suck(gap), low = gap < bestGap() * 1000;
     if (now > 1 - NEAR) return "就在最好的高度附近，车底的空气跑得最快。车被吸得最紧，轮子压得最重。";
-    if (low) return `比最好的低：摩擦拖住了空气，吸力只有最紧时的${about(now)}。再往下，轮子压得更轻。`;
-    return `比最好的高：缝宽，空气不用挤，吸力只有最紧时的${about(now)}。往下降，轮子才压得更重。`;
+    if (low) return `比最好的低：摩擦拖住了空气，吸力只有最紧时的 ${share(now)}。再往下，轮子压得更轻。`;
+    return `比最好的高：缝宽，空气不用挤，吸力只有最紧时的 ${share(now)}。往下降，轮子才压得更重。`;
   },
 };
 
