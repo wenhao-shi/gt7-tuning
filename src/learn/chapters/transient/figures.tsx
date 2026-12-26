@@ -96,9 +96,9 @@ function Pose({ x, tone, share, radius, name }: { x: number; tone: "a" | "b"; sh
   const p: P2 = [x, 250], k = 62, s = still(share), v = speedAt(HELD, radius), run = off(share, radius), steer = (degree((WHEELBASE * G * HELD) / v ** 2) + s.f - s.r) * BIG, head: F = (t) => (s.r + Math.min(4.5, run(t).r)) * BIG;
   return (
     <g>
-      <Car at={p} k={k} head={s.r * BIG} steer={steer} pin="r" tone="ghost" /><Ray from={p} deg={s.r * BIG} long={218} /><Way from={p} deg={0} long={104} className="soft" />
+      <Car at={p} k={k} head={s.r * BIG} steer={steer} pin="r" tone="ghost" /><Ray from={p} deg={s.r * BIG} long={218} />
       <InTime><Car at={p} k={k} head={head} steer={steer} pin="r" tone={tone} masses={false} /><Bend at={p} r={206} from={s.r * BIG} to={head} /></InTime>
-      <text x={x + 14} y={p[1] - 88} className="dim">走的方向</text><text x={x + 60} y={p[1] + 24}>{name}</text>
+      <Way from={p} deg={0} long={104} className="soft" /><text x={x + 30} y={p[1] - 112} className="dim">走的方向</text><text x={x - 84} y={p[1] + 24} textAnchor="end">{name}</text>
     </g>
   );
 }
@@ -107,7 +107,7 @@ export function Poke() {
   const { share, radius } = use((s) => s), now = off(share, radius), was = WAS(), a = was(T).r, b = now(T).r, same = share === ASK.lam && radius === RADIUS, out = (() => { for (let t = 0; t < T; t += 0.02) if (now(t).r > HIGH) return t; return T; })();
   return (
     <Play name="碰歪 1° 以后" length={T} rest={2.4} slow={2}>
-      <div className="poses"><Cell wide={1} tall={280}><Art h={300} label="两辆车各碰歪 1°。左边是原始，右边是现在；淡的是稳稳过弯时的样子"><Pose x={226} tone="a" share={ASK.lam} radius={RADIUS} name="原始" /><Pose x={596} tone="b" share={share} radius={radius} name="现在" /></Art></Cell></div>
+      <div className="poses"><Cell wide={1} tall={280}><Art h={300} label="两辆车各碰歪 1°。左边是原始，右边是现在；淡的是稳稳过弯时的样子"><Pose x={200} tone="a" share={ASK.lam} radius={RADIUS} name="原始" /><Pose x={556} tone="b" share={share} radius={radius} name="现在" /></Art></Cell></div>
       <Plot label={`三秒以后，原始还多斜 ${num(a, 2)}°，现在 ${num(b, 1)}°`} height={310} x={{ min: 0, max: T, ticks: [0, 1, 2, 3], name: "碰歪以后（秒）" }} y={{ min: -0.6, max: HIGH, ticks: [0, 1, 2, 3], name: "后轴比稳态多斜几度", show: (y) => `${y}°` }}>
         {({ X, Y, curve }) => <>
           <path className="mark" d={`M${X(0)} ${Y(0)}H${X(T)}`} /><text x={X(T)} y={Y(0) + 18} textAnchor="end" className="dim">0：回到原来的样子</text>
