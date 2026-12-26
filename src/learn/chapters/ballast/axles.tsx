@@ -76,7 +76,7 @@ export function Forces() {
         <g key={name}>
           <text x={x} y={by - 60} textAnchor="middle">{name}</text>
           <Show on={one}><rect className="rear" x={x - 60} y={y - h} width={120} height={h} /><path className="ground" d={line([x - 110, y], [x + 110, y])} /></Show>
-          <Mark s="W" on={one} anchor="middle" at={[x, y - h / 2 + 8]} />
+          <g className="bare"><Mark s="W" on={one} anchor="middle" at={[x, y - h / 2 + 8]} /></g>
           <Mark s="Da" on={one} at={[x + 14, y - h - 52]}><Vec from={[x, y - h - 8 - D]} to={[x, y - h - 6]} /></Mark>
           <Show on={two}><circle className="circle" cx={x} cy={y - 110} r={r} /><path className="line b" d={line([x, y - 110 - PUSH], [x - side, y - 110 - PUSH])} />{dash([x, y - 110], [x - side, y - 110 - PUSH])}<circle className="dot" cx={x} cy={y - 110} r={5} /></Show>
           <Mark s="X" on={two} at={[x + 14, y - 110 - PUSH / 2 + 6]}><Vec from={[x, y - 110]} to={[x, y - 110 - PUSH]} /></Mark>

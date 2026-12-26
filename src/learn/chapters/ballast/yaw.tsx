@@ -18,7 +18,7 @@ export function Lumps() {
       <Top s={s} /><Four on={[[3], [0, 3]]} />
       <Show on={one}><path className="frame" d={line([s.x, y], [r, y])} /><circle className="lump" cx={s.x} cy={y} r={size(REF.frontWeight)} /><circle className="lump" cx={r} cy={y} r={size(1 - REF.frontWeight)} /><circle className="dot" cx={g} cy={y} r={6} /><text x={g} y={y + 40} textAnchor="middle">重心</text>
         {dash([s.x, y], [s.x, 398])}{dash([g, y + 50], [g, 398])}{dash([r, y], [r, 398])}</Show>
-      <Mark s="m" on={one} anchor="middle" at={[s.x, y + 8]} after={<><It>l</It><Sub>r</Sub>/<It>L</It></>} /><Mark s="m" on={one} anchor="middle" at={[r, y + 8]} after={<><It>l</It><Sub>f</Sub>/<It>L</It></>} />
+      <g className="bare"><Mark s="m" on={one} anchor="middle" at={[s.x, y + 8]} after={<><It>l</It><Sub>r</Sub>/<It>L</It></>} /><Mark s="m" on={one} anchor="middle" at={[r, y + 8]} after={<><It>l</It><Sub>f</Sub>/<It>L</It></>} /></g>
       <Mark s="lf" on={one} anchor="middle" at={[(s.x + g) / 2, 426]}><Span from={[s.x, 392]} to={[g, 392]} /></Mark><Mark s="lr" on={one} anchor="middle" at={[(g + r) / 2, 426]}><Span from={[g, 392]} to={[r, 392]} /></Mark>
       <Mark s="Iz" on={one} anchor="middle" at={[g, 34]} say="绕过重心的竖直轴"><Turn at={[g, y]} r={96} from={Math.PI * 0.25} to={Math.PI * 0.75} /></Mark>
       <rect className="hollow" x={60} y={478} width={600 / 1.05} height={32} data-s="" /><Show on={one}><rect className="front" x={60} y={478} width={(600 / 1.05) * LUMP} height={32} /><text x={60} y={544}>实心：真车（推断）　空框：两团质量</text></Show>

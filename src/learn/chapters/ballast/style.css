@@ -8,6 +8,7 @@
   .hollow { fill: #ffffff0a; stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 3 4; }
   .ghost { stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
   .lump { fill: #3c4352; stroke: #a9b1c1; stroke-width: 1.6; }
+  .bare text { stroke: none; }
   .circle { fill: #ffffff10; stroke: #8791a5; stroke-width: 1.4; }
   .ground { stroke: #8791a5; stroke-width: 2; }
   .floorline { stroke: #a9b1c1; stroke-width: 4; }

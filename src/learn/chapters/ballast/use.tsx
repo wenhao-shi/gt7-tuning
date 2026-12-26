@@ -35,7 +35,7 @@ export function Plates() {
     <Art label="一块 10 公斤的钢板 250 乘 180 毫米，厚 29 毫米；十块叠成 100 公斤。放在底板上，钢的重心正好落在 0.21 米的分界附近，钨的低得多">
       <Show on={one}>
         <rect className="plate" x={70} y={70} width={375} height={270} rx={3} />{([[0.12, 0.16], [0.88, 0.16], [0.5, 0.5], [0.12, 0.84], [0.88, 0.84]] as const).map(([u, v], i) => <circle key={i} className="hole" cx={70 + 375 * u} cy={70 + 270 * v} r={9} />)}
-        <Span from={[70, 366]} to={[445, 366]} /><text x={257} y={396} textAnchor="middle">250 mm</text><Span from={[470, 70]} to={[470, 340]} /><text x={484} y={212}>180 mm</text><text x={257} y={262} textAnchor="middle" className="dim">五颗螺栓</text>
+        <Span from={[70, 366]} to={[445, 366]} /><text x={257} y={396} textAnchor="middle">250 mm</text><Span from={[470, 70]} to={[470, 340]} /><text x={484} y={212}>180 mm</text><text x={257} y={262} textAnchor="middle" className="on">五颗螺栓</text>
         <rect className="plate" x={70} y={450} width={375} height={thick(10, STEEL) * 1500} /><Span from={[470, 450]} to={[470, 450 + thick(10, STEEL) * 1500]} /><text x={484} y={478}>厚 {quote("one")}</text><text className="dim" x={70} y={530}>一块 10 kg，上面是俯看，下面是侧看</text>
       </Show>
       <Show on={two}>
