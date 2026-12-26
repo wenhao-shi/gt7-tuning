@@ -1,6 +1,6 @@
 # 怎么写一章
 
-给写“原理”和“零件”正文的人。先把 `whole`、`arb`、`air`、`again` 四页从头读一遍（`bun run dev`，打开 `/learn.html`），再照着这里做。
+给写“原理”和“零件”正文的人。先把 `arb`（防倾杆）从头读一遍，页面和代码都读：它是样子，这里只说为什么那样做。运行 `bun run dev`，打开 `/learn.html#arb`。
 
 一章的全部东西都在自己的文件夹 `src/learn/chapters/<名字>/` 里。除了在 `chapters.ts` 里加一行，不改别人的文件，所以很多章可以同时写。
 
@@ -16,7 +16,7 @@
    - 实验拟合 `fit`：测出来的，推不出来
    - 定义 `define`：只是起个名字
 4. **检查一下**。单位对不对，推到极端对不对，和已经知道的对不对
-5. **动手**。先猜，再调，再过一个要算一算或者想一想的检查，然后才解释为什么
+5. **动手**。一个小实验：点一下设定或者拖滑块，看车和零件怎么变。不出题，没有猜、任务、检查、得分，也没有藏起来的解释
 6. **放回整车**。这个零件让同一个问题的答案变了多少，往哪边变
 7. **带走一条规则**。最后一节固定叫这个名字：一两句话，读者开一辆没见过的车时想得起来，用得上。
    - 规则只能从这一章已经证明的东西里来，旁边用一句话写明为什么
@@ -24,6 +24,53 @@
    - 哪些数是假设的，错了规则还成不成立，也在这里说
 
 汽车方面的词第一次出现时用一句话解释，加粗。只有数学复习和旁证可以折叠（`Aside`）。
+
+正文也不考读者。不写“你算出”“猜一猜”“填对”“试试能不能”，直接说会看到什么、为什么。
+
+## 一屏一件事
+
+- 宽屏上左边是一张停着的图，右边是字；窄屏上先图后字。图占大的那一半，周围留空
+- 一屏只讲一件事，1600×1000 放得下，最好 1280×800 也放得下。长的推导分成几屏，共用一张图；下一屏开头把要接着用的式子再写一遍
+- 图跟着读到的地方变，永远画着这一屏的字正在说的东西。往回滚就变回去。旧的标注先没有，新的才出来
+- 一屏要有自己的一件事才值得占一屏。说得薄的并到旁边那一屏，不为了凑数拉长。整章三十屏已经是长的
+- 只有字的屏尽量少。先想旁边已有的图能不能再走一步；最后的规则可以只有字
+- 每一屏有自己的链接，`id` 起了就不要改
+
+## 定义图
+
+正文里用到的每个有实物的量、每个滑块拖的量，都要画出来，让读者知道去哪里量：
+
+- 从哪里到哪里，或者绕哪根轴；哪边是正；零在哪里；当时车是什么状态；单位是什么。图上画不出的那几样写进图下的那句话
+- 刚度、比例这类量画成一次操作：加什么、量什么、谁除以谁
+- 说清楚是一个车轮的、一端的，还是一整根轴的。图、`symbols.ts` 的说明和代码三处要一致，差两倍的错最常出在这里
+- **箭头管方向，字管大小。** 箭头朝下又写 −Δ，负号就算了两遍；写“少压 Δ”。只有图里标明了正方向时，字才可以带正负号
+- 前面的章画过的字母不用重画完整的定义，`drawn` 里写那张图，读者点一下就到；但是旁边这张图里用到它的地方仍然要标出来
+- 标注只用白和灰
+
+## 小实验
+
+每个实验都是同一个样子：几个点一下就到的设定、滑块、一句跟着变的话、图、读数、几句说明。
+
+- 一进来就全能动。第一个设定是原始，也就是车的默认；原始用蓝虚线，改后用红实线，一直叠在一起
+- 不看数字也要看得出变了什么。变化太小就换画法，比如标出差的那一段；放大了就写明放大几倍
+- 那句话最多两短句，先说零件怎么了，**最后落在车会怎样**。变得很少时就说几乎没变
+- 设定挑能说明问题的几个：两头、两个一起动、修好一个却坏了另一个。名字短，手机上放得下
+- **有几个条件要同时满足的**：每个条件旁边一个随时跟着变的记号，做到了没有一眼看得出。设定里要有“修好一个，坏了一个”和“都做到”
+- **有最佳点的**：那句话要说现在在最佳点的哪一边，再往那边走会丢什么
+- 读者留在滑块上的数会带到后面的章。前一个实验的结果应当是后一个的起点
+
+## 会放的画面
+
+有些事只有动起来才看得懂，比如减振器压下去再弹回来。
+
+- 滚动只决定看哪一段，不推着时间走，也不和播放抢
+- 只有读到那一屏才播，离开就停。播放和暂停看得见，时间可以拖
+- 系统设成“减少动态效果”时不自动播，停在最能说明问题的那一刻
+
+## 宽的图
+
+表格、很多开关并排、要一眼比一整排的，可以占满宽度；讲它的字仍然用左图右文。别的都用左图右文。
+
 
 ## 加一章
 
@@ -36,12 +83,13 @@
 |---|---|
 | `index.ts` | 把下面这些合成一章；图的名字和一句话说明也在这里。别的章能用的函数从这里导出 |
 | `symbols.ts` | 字母：怎么画、是什么、单位、这辆车是多少 |
+| `drawn.ts` | 每个字母的定义画在哪张图里 |
 | `equations.ts` | 编号的式子，按正文里出现的先后 |
 | `numbers.ts` | 正文里每一个算出来的数 |
-| `checks.ts` | 每个实验最后的检查。名字和图的名字一样 |
-| `start.ts` | 读者手上的数，一开始是多少 |
+| `start.ts` | 读者手上的数，一开始是多少：车的默认，或者正文算出来的值 |
+| `trials.ts` | 每个实验的设定和那句话。名字和图的名字一样 |
 | `model.ts` | 这一章的计算。要换进小模型的那一项（`Term`）也在这里 |
-| `figures.tsx` | 图 |
+| `figures.tsx` | 图。多了就按零件分成几个文件 |
 | `page.tsx` | 正文，默认导出一个组件 |
 | `style.css`（可以没有） | 只有这一章用的样式，整个写在 `[data-chapter="名字"] { … }` 里面，由 `figures.tsx` 引入 |
 | `<名字>.test.tsx` | 测试 |
@@ -50,7 +98,7 @@
 
 ## 有什么可以用
 
-`const { m, d, q, V, Eq, R, P, Figure, Experiment } = kit("arb")` 拿到写正文的全套东西。自己章里的名字直接写，别的章写全名（`whole/axle`），写错了类型检查会报错。
+`const { m, d, q, V, Eq, R, P, Again, Block, Beside, Explore, Mark, of } = kit("arb")` 拿到写正文的全套东西。自己章里的名字直接写，别的章写全名（`whole/axle`），写错了类型检查会报错。
 
 | 写法 | 得到什么 |
 |---|---|
@@ -61,57 +109,39 @@
 | `<P id="arb" />` | “第二页”，能点 |
 | `<V id="lam" />`，公式里用 `${q("lam")}` | `numbers.ts` 里的数 |
 | `<Step kind="approx">` | 推导的一步，左边写着来历 |
-| `<Checks>`、`<Aside title>`、`<Sec title>` | 检查一下、可以跳过的旁证、一节 |
-| `<Figure id note>` | 只看不动的图 |
-| `<Experiment id ask options right task why code>` | 实验：猜、动手、检查、解释。`given` 放猜之前就要看的东西 |
-| `<Explore id controls code>` | 不出题的小实验，见下面 |
+| `<Checks>`、`<Aside title>` | 检查一下、可以跳过的旁证 |
+| `<Block id title>` | 一屏。开始新的一节加 `big` |
+| `<Beside id picture notes>` | 几屏共用一张图，里面放 `Block`。`notes` 每屏一句：量的是什么、哪边是正、零在哪里、单位 |
+| `<Again eq="strain" />` | 接着上一屏往下推时，把要用的式子再写一遍 |
+| `<Explore id controls reads notes code>` | 小实验，自己占一屏。滑块和读数各做成一个组件传进去，图里不再放 |
 | `Code`，`codeOf(文件, 函数名…)` | 正在跑的代码，直接从源文件取。注释里写 `[whole/axle]` 会变成能点的编号 |
 
 画图：
 
+- `kit/draw.tsx`：定义图用的东西。`Art` 是画布；`Mark` 是一个量，尺寸线或箭头加上它的字母；`Span` 尺寸线、`Vec` 箭头、`Turn` 转角；`A` 是任意一个 SVG 元素；`look` 斜着看立体的东西
+  - 属性可以写成 `(t) => 值`。t 是读到第几屏：-1 还没到，0 是第一屏，中间是过渡。值直接写进 DOM，不要在滚动时 `setState`
+- `kit/scrub.ts`：`path(t, [a, b, c])` 依次经过几个值，给形状用；`during(t, 1)` 只在那一屏看得见，`since(t, 2)` 从那一屏起，`until(t, 1)` 到那一屏为止，给标注用。用这三个，换屏时两屏的字就不会同时出现
 - `kit/plot.tsx`：`Plot` 是一张坐标图，`Arrow` 是箭头
 - `kit/Rows.tsx`：横着比大小的几条，瀑布图也用它。窄屏时名字和数自己让到条的上面
-- `kit/controls.tsx`：`Range` 滑块（给了 `from` 就标出原来的位置）、`Reads` 和 `Read` 读数、`useWidth` 量宽度
-- `kit/Story.tsx`：图钉在上面，字从下面走过，读到哪段图就做到哪步
+- `kit/controls.tsx`：`Range` 滑块。`from` 标出原来的位置，`of={of("th")}` 写它拖的是哪个字母，拖的时候图里的这个量会亮。`Reads` 和 `Read` 读数，`useWidth` 量宽度
 - `kit/Live.tsx`：三维画面。`live(() => import("./Bench.tsx"))`，同时要给它一张线条图 `still`
+  - 放在 `Beside` 里时写 `picture={(at) => …}`，在 `useFrame` 里读 `at.t`，用 `at.on(invalidate)` 叫醒它
+- 指着图里的字母，正文、式子和滑块名字里的同一个字母会亮，反过来也一样。用 `Mark` 和 `\v` 写的都自带；自己画的图里，把这个量包在 `<g className="def" data-s={of("ph")}>` 里，字母用 `Letter`
 
-不出题的小实验（`防倾杆` 一章先用上了，别的章还是 `Experiment`，两种可以并存）：
+实验的设定和那句话：
 
-- 自己占一屏。宽屏上左边是模型和图，右边是设定、滑块、一句话、读数和说明；窄屏上从上到下。一进来就全能动，没有猜、检查和藏起来的解释
-- 在自己章里写 `trials.ts`，放进 `index.ts` 的 `trials`；同一张图不要再写进 `checks`
+```ts
+export const trials = {
+  speed: {
+    presets: [{ name: "原始", set: { speed: 100 } }, { name: "加倍", set: { speed: 200 } }],
+    tell: ({ speed }) => (speed > 100 ? "更快，空气压得更重。" : "……"),
+  } satisfies Trial<Hands>,
+};
+```
 
-  ```ts
-  export const trials = {
-    speed: {
-      presets: [{ name: "原始", set: { speed: 100 } }, { name: "加倍", set: { speed: 200 } }],
-      tell: ({ speed }) => (speed > 100 ? "更快，空气压得更重。" : "……"),
-    } satisfies Trial<Hands>,
-  };
-  ```
+`presets` 改的就是滑块的数，每一个都写全这个实验的滑块，第一个和 `start` 一样。`tell` 只看读者手上的数，从模型算出这句话。
 
-- `presets` 改的就是滑块的数。第一个是原始设定，和 `start` 一样；每一个都写全这个实验的滑块
-- `tell` 只看读者手上的数，从模型算出这句话。测试要把滑块能到的每一处都走一遍，核对它说的每一件事
-- 页面里写 `<Explore id="speed" controls={<SpeedKnob />} reads={<SpeedReads />} notes={<p>…</p>} code={MODEL}><Speed /></Explore>`：滑块和读数各做成一个组件，图里不再放
-- 滑块写上 `of={of("v")}`，拖的时候图里的这个量会亮
-- 没有 `checks` 的章，目录里不画圆点
-
-一屏一件事、左图右文（`防倾杆` 一章先用上了，别的章的版面不变）：
-
-- 在自己章里写 `drawn.ts`，放进 `index.ts` 的 `drawn`：每个用到的字母画在哪张图里。写了它，这一章才换成这种版面，测试也会查有没有漏画的
-
-  ```ts
-  export const drawn: Record<string, Drawn> = { ph: "roll", n: "whole/ends", w: bare("只是积分用的变量") };
-  ```
-
-- 页面由 `<Block id title>` 组成，一屏只讲一件事；开始新的一节用 `big`。几屏共用一张图时外面包一层 `<Beside id picture notes>`：图停着，读到第几屏，图就做到第几步。`notes` 每屏一句，写清量的是什么、哪边是正、零在哪里、单位
-- 接着上一屏往下推，开头用 `<Again eq="strain" />` 把要用的式子再写一遍
-- 图用 `kit/draw.tsx` 画：`Art` 是画布，`Mark` 是一个量（尺寸线加字母），`Span` 尺寸线、`Vec` 箭头、`Turn` 转角，`A` 是任意一个 SVG 元素，`look` 斜着看立体的东西
-  - 属性可以写成 `(t) => 值`。t 是读到第几屏：-1 还没到，0 是第一屏，中间是过渡。值直接写进 DOM，不要在滚动时 `setState`
-  - `during(t, 1)` 只在那一屏看得见，`path(t, [a, b, c])` 依次经过几个值，都在 `kit/scrub.ts`
-- 定义图要能照着去量：从哪里到哪里、绕哪根轴、哪边是正。刚度和比例画成“加什么、量什么”。标注只用白和灰
-- 三维画面从 `picture={(at) => …}` 拿到 `at`，在 `useFrame` 里读 `at.t`，用 `at.on(invalidate)` 叫醒它
-
-读者手上的数：`const { use, put } = hands("arb")`。前一个实验的结果应当是后一个的起点。别的章的数可以读，不要改。
+读者手上的数：`const { use, put } = hands("arb")`。别的章的数可以读，不要改。
 
 ## 数
 
@@ -139,7 +169,13 @@
 
 ## 怎么测
 
-`checkChapter("名字", { said, given, done })` 已经包括：数和文字一致、没有手写的数字和编号、式子和图的次序、只引用讲过的、每个字母都有说明、实验没猜时收着、每个检查的答案能过、常见的错各有提示。`done` 写照正文做完以后读者手上的数。
+`checkChapter("名字", { said, given, done })` 已经包括：数和文字一致、没有手写的数字和编号、式子和图的次序、只引用讲过的、每个字母都有说明也都画了、滑块写了拖的是谁、设定点下去就停在那里、第一个设定就是一进来的样子。`done` 写读者把滑块留在别处时手上的数。
+
+另外三样要自己写：
+
+- **那句话**：把滑块能到的每一处都走一遍，和模型核对它说的每一件事，包括“更多”“几乎没变”和最后对车的结论
+- **定义图**：`drawAt(<图 />, t)` 停在某一屏，看该有的量在不在、字有没有出画布；`mixed(<图 />, 屏数)` 看换屏时两屏的字会不会同时出现，应当得到空的
+- **正文里的说法**，见下面
 
 再给自己的说法各写一条测试。正文里每一句能算的话都要有东西核对它：
 
@@ -155,6 +191,7 @@
 - 蓝色虚线是原始，红色实线是改后。**红色只有两种意思：改后，或者正在讲的那个零件。** 单独的力、不分前后的比例，用白色或灰色（`line`、`line soft`、`arrow`、`arrow soft`、`circle.here`）
 - 琥珀色只用来警示
 - 红不代表“不好”，好坏用文字说
+- 蓝线和红线重合的地方也要看得出有两条：红在下、蓝虚线在上
 - 图里有蓝线、红块，就在图下写一行说明（`<p className="key">`）
   - 写法是 `<i className="a" />名字<i className="b" />名字<span>补充的话</span>`。色块和名字不会断开，所以名字要短（手机上一行放得下），长的话放进 `<span>`
 - 滑块拖到两头、几个滑块各拖到相反的一头，都要看一遍：点和条不能跑出坐标轴，字不能压到字
@@ -162,16 +199,17 @@
 - 表格左上角写上这一列是什么，不留空
 - 三维里只有正在讲的零件是红的，其余中性
 - 力的箭头要完整，不能被画面边缘切掉
-- 不加底色块、阴影、发光。分隔用一条细线和空白
+- 不加底色块、边框、阴影、发光。分隔用空白，必要时一条细线
 
-三种宽度都要看：1600×1000、2288×1163、390。390 时特别看：字有没有压到条、轴线、边上或者别的字；上下叠着的图中间有没有空开；整页能不能左右滑（不能）。
+每一屏、每一个设定都在 1600×1000 和 390 看一遍，再抽几屏看 1280×800。先问自己：不读数字，看得出变了什么吗？390 时特别看：字有没有压到条、轴线、边上或者别的字；上下叠着的图中间有没有空开；整页能不能左右滑（不能）。
 
 ## 踩过的坑
 
 - **把正文外框的 id 起成页名**。点“原理”时浏览器自己滚到外框，顶上一条就看不见了。页名只当网址用，不当 id
 - **滑出屏幕就拆掉三维画面**。快速滚回来时总要黑一下；标签页在后台时一帧都不画，就一直是黑的。现在离得还远就装好，翻页才拆，下面永远垫着一张线条图
-- **只看正压在线上的是哪一段**。按一下 Page Down 就跳过好几段，图停在旧的一步，和旁边的字对不上。要看哪些段已经越过了线，`Story` 已经这样做
-- **没猜的实验整个调暗**。看起来像坏了，字也读不清。现在图照常清楚，只收起滑块和读数，并且写明怎么打开
+- **只看正压在线上的是哪一段**。按一下 Page Down 就跳过好几段，图停在旧的一步，和旁边的字对不上。图的样子只能由现在滚到哪里决定，`Beside` 已经这样做
+- **标注用 `ramp` 自己淡进淡出**。两屏的字在半路上叠在一起，两张图都读不懂。形状可以一直变，字用 `during`、`since`、`until`
+- **“原始”正好是最软的一档**。那一档就分不出是原始还是到头了。原始用车的默认
 - **给强调的词加下划线，忘了代码注释也用同一个标签**。样式只写给要用它的地方
 - **代码一行放不下时直接切断**。切在加号前面，剩下的看起来是一个完整但是错的式子。现在折行，折下来的多缩进两格
 - **手写“图 1.5”**。不能点，插进一章还会错
@@ -189,11 +227,11 @@ bun test
 bun run build
 ```
 
-再在浏览器里从头读一遍：用键盘能走完；系统设成“减少动态效果”也能读；从别处点一个引用能跳到，后退能回到原来的位置。
+再在浏览器里从头读一遍：用 J、K 能一屏一屏走完；系统设成“减少动态效果”也能读；从别处点一个引用能跳到，后退能回到原来的位置。
 
 ## 小样章
 
-讲空气怎么把车压在地上。内容只有骨架，写法是全的，照抄就能运行。正式的空力一章后来用了 `air` 这个名字，要试就换一个：把下面的 `air` 都改成新名字，放进 `src/learn/chapters/<新名字>/`，在 `chapters.ts` 里加上
+讲空气怎么把车压在地上。内容只有骨架，写法是全的，照抄就能运行。`air` 这个名字已经有正式的一章在用，要试就换一个：把下面的 `air` 都改成新名字，放进 `src/learn/chapters/<新名字>/`，在 `chapters.ts` 里加上
 
 ```ts
 export { default as air } from "./chapters/air/index.ts";
@@ -201,30 +239,40 @@ export { default as air } from "./chapters/air/index.ts";
 
 ```ts index.ts
 import { chapter, fig } from "../../chapter.ts";
-import { checks } from "./checks.ts";
+import { drawn } from "./drawn.ts";
 import { equations } from "./equations.ts";
 import { term } from "./model.ts";
 import { numbers } from "./numbers.ts";
 import { start } from "./start.ts";
 import { symbols } from "./symbols.ts";
+import { trials } from "./trials.ts";
 
 /* 零件·下压力：空气把车往下压 */
 export default chapter({
   id: "air", section: "零件", short: "下压力", title: "下压力：不加重量，多压一点",
-  symbols, equations, numbers, checks, start, model: term,
-  figures: { speed: fig("实验：车速加倍，压得多重", "前轴的下压力随车速怎么变。") },
+  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  figures: {
+    press: fig("空气往下压", "从车侧面看：前轴的下压力作用在哪里、往哪边。"),
+    speed: fig("实验：车速加倍，压得多重", "前轴的下压力随车速怎么变。"),
+  },
   page: () => import("./page.tsx"),
 });
 ```
 
 ```ts symbols.ts
 import { sym } from "../../chapter.ts";
-import whole from "../whole/index.ts";
 
-/** 前面用过的字母接着用，新的加在后面 */
 export const symbols = {
-  ...whole.symbols,
-  Lf: sym("L_f", "前轴的下压力", "N"), ra: sym("\\rho_a", "空气的密度", "kg/m³"), Af: sym("A_f", "前面的下压力面积", "m²"),
+  Lf: sym("L_f", "前轴的下压力", "N"), v: sym("v", "车速", "m/s"),
+  ra: sym("\\rho_a", "空气的密度", "kg/m³"), Af: sym("A_f", "前面的下压力面积", "m²"),
+};
+```
+
+```ts drawn.ts
+import { bare, type Drawn } from "../../chapter.ts";
+
+export const drawn: Record<string, Drawn> = {
+  Lf: "press", v: "press", ra: bare("空气有多密，图里没有东西可以指"), Af: bare("风洞里量出来的一个比例，不是车上的哪一块面积"),
 };
 ```
 
@@ -237,13 +285,10 @@ export const equations = {
 ```
 
 ```ts numbers.ts
-import { downforce } from "../../../engine/index.ts";
 import { num } from "../../kit/format.ts";
-import { at, carOf } from "../../model/gap.ts";
+import { press } from "./model.ts";
 
-export const numbers = {
-  fast: () => num(downforce(carOf(at()), 200 / 3.6).f, 0, "N"),
-};
+export const numbers = { fast: () => num(press(200), 0, "N") };
 ```
 
 ```ts start.ts
@@ -254,21 +299,31 @@ export interface Hands {
 export const start: Hands = { speed: 100 };
 ```
 
-```ts checks.ts
-import type { Sum } from "../../chapter.ts";
+```ts trials.ts
+import type { Trial } from "../../chapter.ts";
+import { press } from "./model.ts";
+import { start, type Hands } from "./start.ts";
 
-const speed: Sum = {
-  answer: 4, within: 0.02, unit: "倍",
-  slips: [{ value: 2, say: "[press]里车速是平方。" }],
-  hint: "把两个车速分别代进[press]，再相除。",
+export const trials = {
+  speed: {
+    presets: [{ name: "原始", set: { speed: 100 } }, { name: "加倍", set: { speed: 200 } }, { name: "停下", set: { speed: 0 } }],
+    tell: ({ speed }) => {
+      const times = press(speed) / press(start.speed);
+      if (speed === start.speed) return "空气从车身上流过，把前轴往下压。前轮因此抓得更牢。";
+      return speed > start.speed ? `更快，前轴压得是原来的 ${times.toFixed(1)} 倍。前轮抓得更牢，车头更肯转。` : `更慢，前轴压得只有原来的 ${times.toFixed(1)} 倍。前轮少了这份抓地。`;
+    },
+  } satisfies Trial<Hands>,
 };
-export const checks = { speed };
 ```
 
 ```ts model.ts
 import { downforce, G, type Axle } from "../../../engine/index.ts";
 import type { Term } from "../../chapter.ts";
-import { carOf } from "../../model/gap.ts";
+import { at, carOf } from "../../model/gap.ts";
+
+const car = carOf(at());
+/** 前轴的下压力 N，车速 km/h */
+export const press = (kmh: number) => downforce(car, kmh / 3.6).f;
 
 /** 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项 */
 export const term: Term = {
@@ -281,24 +336,40 @@ export const term: Term = {
 ```
 
 ```tsx figures.tsx
-import { downforce } from "../../../engine/index.ts";
 import { Range, Read, Reads } from "../../kit/controls.tsx";
+import { Art, line, Vec } from "../../kit/draw.tsx";
+import { kit } from "../../kit/kit.tsx";
 import { Plot } from "../../kit/plot.tsx";
-import { at, carOf } from "../../model/gap.ts";
+import { path } from "../../kit/scrub.ts";
 import { hands } from "../../state.ts";
+import { press } from "./model.ts";
+import { start } from "./start.ts";
 
-const { use, put } = hands("air"), car = carOf(at()), press = (kmh: number) => downforce(car, kmh / 3.6).f;
+const { m, Mark, of } = kit("air"), { use, put } = hands("air");
 
+/** press：下压力作用在前轴上，朝下 */
+export function Press() {
+  const long = (t: number) => path(t, [90], 0);
+  return (
+    <Art h={420} label="从车侧面看，车往左开，空气把前轴往下压">
+      <path className="body solid" d={`${line([110, 300], [130, 240], [250, 225], [320, 170], [470, 170], [540, 225], [620, 235], [620, 300])}Z`} />
+      {[200, 540].map((x) => <circle key={x} className="face" cx={x} cy={300} r={42} />)}<path className="thin" d={line([60, 342], [680, 342])} />
+      <Mark s="Lf" at={[214, 140]}><Vec from={(t) => [200, 218 - long(t)]} to={[200, 218]} /></Mark>
+      <Mark s="v" at={[40, 60]} say="车往这边开"><Vec from={[140, 80]} to={[40, 80]} /></Mark>
+    </Art>
+  );
+}
+export const SpeedKnob = () => <Range name={<>车速 {m`\vv`}</>} of={of("v")} value={use((s) => s.speed)} from={start.speed} min={0} max={300} step={5} show={(x) => `${x} km/h`} onChange={(speed) => put({ speed })} />;
+export const SpeedReads = () => <Reads><Read name={<>前轴的下压力 {m`\vLf`}</>} was={`原始 ${press(start.speed).toFixed(0)}`}>{press(use((s) => s.speed)).toFixed(0)} N</Read></Reads>;
 /** speed：前轴的下压力随车速变 */
 export function Speed() {
   const speed = use((s) => s.speed), now = press(speed);
   return (
     <>
       <Plot label={`车速 ${speed} 公里每小时，前轴的下压力 ${now.toFixed(0)} 牛`} x={{ min: 0, max: 300, ticks: [0, 100, 200, 300], name: "车速（km/h）" }} y={{ min: 0, max: 7000, ticks: [0, 2000, 4000, 6000], name: "前轴的下压力（N）" }}>
-        {({ X, Y, curve }) => <><path className="line" d={curve(press)} /><circle className="here" cx={X(speed)} cy={Y(now)} r={5} /></>}
+        {({ X, Y, curve }) => <><path className="line soft" d={curve(press)} /><path className="line b" d={`M${X(speed)} ${Y(0)}V${Y(now)}`} /><path className="line a" d={`M${X(start.speed)} ${Y(0)}V${Y(press(start.speed))}`} /></>}
       </Plot>
-      <Range name="车速" value={speed} min={0} max={300} step={5} show={(x) => `${x} km/h`} onChange={(speed) => put({ speed })} />
-      <Reads><Read name="前轴的下压力">{now.toFixed(0)} N</Read></Reads>
+      <p className="key"><i className="a" />原始车速<i className="b" />现在</p>
     </>
   );
 }
@@ -307,26 +378,24 @@ export function Speed() {
 ```tsx page.tsx
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
-import { Checks, Sec, Step } from "../../kit/Prose.tsx";
-import { Speed } from "./figures.tsx";
+import { Checks, Step } from "../../kit/Prose.tsx";
+import { Press, Speed, SpeedKnob, SpeedReads } from "./figures.tsx";
 
-const { m, V, Eq, R, P, Experiment } = kit("air"), MODEL = codeOf("learn/chapters/air/model.ts");
+const { m, V, Eq, R, P, Beside, Block, Explore } = kit("air"), MODEL = codeOf("learn/chapters/air/model.ts");
 
 export default function Air() {
   return (
     <>
       <p className="lead"><P id="whole" />说，轮子压得越重，能出的侧向力越大。不加重量，能不能压得更重？</p>
-      <Sec title="空气能压多重">
-        <Step kind="fit">空气流过车身，把前轴往下压。压多重和车速的平方成正比，比例要在风洞里测：</Step>
-        <Eq id="press" />
-        <Checks><li>停着不动，{m`\vLf = 0`}。</li></Checks>
-        <p>轮子最多能出多少侧向力，还是由<R eq="whole/grip" /> 算，只是 {m`\vN`} 变大了。</p>
-        <Experiment id="speed" code={MODEL} ask="车速从 100 加到 200 km/h，下压力变成几倍？" options={["2 倍", "3 倍", "4 倍"]} right={2}
-          task={<>用<R eq="press" /> 算出倍数，再到图上看对不对。</>}
-          why={<p>车速加倍，平方就是 4 倍。实验室给出的还要多一点：车身被压低以后离地更近，压得更狠。200 km/h 时前轴多压 <V id="fast" />。</p>}>
-          <Speed />
-        </Experiment>
-      </Sec>
+      <Beside id="press" picture={<Press />} notes={[<>{m`\vLf`} 只算前轴，朝下是正，停着是 0，单位 N。{m`\vv`} 是车相对空气的速度。</>]}>
+        <Block id="press" big title="空气能压多重">
+          <Step kind="fit">空气流过车身，把前轴往下压。压多重和车速的平方成正比，比例要在风洞里测：</Step>
+          <Eq id="press" />
+          <Checks><li>停着不动，{m`\vLf = 0`}。</li></Checks>
+        </Block>
+      </Beside>
+      <Explore id="speed" code={MODEL} controls={<SpeedKnob />} reads={<SpeedReads />} notes={<p>由<R eq="press" />，车速加倍，平方就是 4 倍。实验室给出的还要多一点：车身被压低以后离地更近，压得更狠。200 km/h 时前轴多压 <V id="fast" />。</p>}><Speed /></Explore>
+      <Block id="rule" big title="带走一条规则"><p>下压力跟着车速的平方走：<strong>快弯里它说了算，慢弯里几乎没有它。</strong></p></Block>
     </>
   );
 }
@@ -334,16 +403,21 @@ export default function Air() {
 
 ```tsx air.test.tsx
 import { describe, expect, test } from "bun:test";
-import { downforce } from "../../../engine/index.ts";
-import { at, carOf } from "../../model/gap.ts";
-import { checkChapter } from "../../testing.tsx";
+import { checkChapter, mixed } from "../../testing.tsx";
+import { Press } from "./figures.tsx";
+import { press } from "./model.ts";
+import { trials } from "./trials.ts";
 
-checkChapter("air", { said: { fast: "2734 N" }, given: ["100", "200 km/h", "4 倍"], done: { air: { speed: 200 } } });
+checkChapter("air", { said: { fast: "2734 N" }, given: ["200 km/h", "4 倍", "是 0"], done: { air: { speed: 200 } } });
 
 describe("下压力：说法", () => {
-  test("车速加倍，比四倍多一点", () => {
-    const car = carOf(at()), times = downforce(car, 200 / 3.6).f / downforce(car, 100 / 3.6).f;
-    expect(times).toBeGreaterThan(4); expect(times).toBeLessThan(4.5);
+  test("车速加倍，比四倍多一点", () => { const times = press(200) / press(100); expect(times).toBeGreaterThan(4); expect(times).toBeLessThan(4.5); });
+  test("那句话：每一个车速上，更快就是压得更重", () => {
+    for (let speed = 0; speed <= 300; speed += 5) {
+      const say = trials.speed.tell({ speed }), more = press(speed) - press(100);
+      expect([speed, say.startsWith("更快"), say.startsWith("更慢")]).toEqual([speed, more > 0, more < 0]);
+    }
   });
+  test("换屏时两屏的字不会同时出现", () => { expect(mixed(<Press />, 1)).toEqual([]); });
 });
 ```

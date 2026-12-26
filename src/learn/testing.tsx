@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BOOK, symbolsIn, type ChapterId, type Hands } from "./book.ts";
 import type { Reach, Sum } from "./chapter.ts";
+import { At } from "./kit/Beside.tsx";
 import { mark } from "./kit/Experiment.tsx";
 import { isAt } from "./kit/Explore.tsx";
+import { makeScrub } from "./kit/scrub.ts";
 import { loadPage } from "./Reader.tsx";
 import { fresh, SKIP, useLearn, type Learn } from "./state.ts";
 import { Reader } from "./view.ts";
@@ -16,6 +19,16 @@ import { Reader } from "./view.ts";
 const strip = (s: string, ...tags: string[]) => tags.reduce((t, tag) => { let out = "", rest = t; for (;;) { const i = rest.search(new RegExp(`<${tag}[\\s>]`)); if (i < 0) return out + rest; const name = tag.split(" ")[0]; let depth = 0, at = i; const re = new RegExp(`<(/?)${name}\\b[^>]*>`, "g"); re.lastIndex = i; for (let m; (m = re.exec(rest)); ) { depth += m[1] ? -1 : 1; at = re.lastIndex; if (!depth) break; } out += rest.slice(0, i); rest = rest.slice(at); } }, s);
 /** 中点法积分：把正文里的积分一小段一小段加起来，和写出来的结果比 */
 export const integral = (f: (x: number) => number, from: number, to: number, n = 4000) => { const h = (to - from) / n; let sum = 0; for (let i = 0; i < n; i++) sum += f(from + (i + 0.5) * h); return sum * h; };
+
+/** 一张 Beside 的图停在 t 这一刻的样子 */
+export const drawAt = (el: ReactNode, t: number) => renderToStaticMarkup(<At value={makeScrub(t)}>{el}</At>);
+/** n 屏共用的一张图：从一屏走到下一屏时，有没有哪一刻两屏各自的字同时看得见。返回撞上的地方，应当是空的 */
+export function mixed(el: ReactNode, n: number): string[] {
+  const words = (t: number) => { const out = new Set<string>(), open: boolean[] = []; let k = 0; for (const [tag, close, name, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)(\w+)((?:\s[^>]*)?)>/g)) { if (name === "g" || name === "text") { if (close) open.pop(); else if (!tag.endsWith("/>")) { open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); if (name === "text") { k++; if (open.at(-1)) out.add(`第 ${k} 个字`); } } } } return out; };
+  const bad: string[] = [];
+  for (let i = 0; i + 1 < n; i++) { const a = words(i), b = words(i + 1); for (let u = 0.05; u < 1; u += 0.05) { const now = [...words(i + u)], old = now.filter((x) => a.has(x) && !b.has(x)), fresh = now.filter((x) => b.has(x) && !a.has(x)); if (old.length && fresh.length) bad.push(`${(i + u).toFixed(2)}：${old[0]} 和 ${fresh[0]}`); } }
+  return bad;
+}
 
 type SomeHands = { [C in ChapterId]?: Partial<Hands<C>> };
 /** 一个走到这一步的读者。hands 只写和开头不同的数 */

@@ -6,7 +6,7 @@ import { balance, limits, plain, used } from "../../model/car.ts";
 import { engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { REF } from "../../model/reference.ts";
-import { checkChapter, integral, reader, render } from "../../testing.tsx";
+import { checkChapter, integral, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { armAt, benchStrokes, BENCH_VIEW, bent, give, PUSH, RULER } from "./bench.ts";
 import { At } from "../../kit/Beside.tsx";
@@ -109,7 +109,7 @@ describe("防倾杆：跟着滑块走的那句话", () => {
 });
 
 describe("防倾杆：定义图", () => {
-  const ALL = { Roll: [<Roll />, 3], Springs: [<Springs />, 3], Tube: [<Tube />, 3], Arm: [<Arm />, 3], Ends: [<Ends />, 3], Sizes: [<Sizes solid="30.7 mm" times="2.1" shear="43 MPa" />, 2], Lever: [<Lever />, 4], Balance: [<Balance />, 1] } as const;
+  const ALL = { Roll: [<Roll />, 3], Springs: [<Springs />, 3], Tube: [<Tube />, 3], Arm: [<Arm />, 3], Ends: [<Ends />, 3], Sizes: [<Sizes solid="30.7 mm" times="2.1" shear="43 MPa" />, 3], Lever: [<Lever />, 4], Balance: [<Balance />, 1] } as const;
   const draw = (el: React.ReactNode, t: number) => renderToStaticMarkup(<At value={makeScrub(t)}>{el}</At>);
   test("滚到哪里都画得出来；停下来的时候，看得见的字都在画布以内", () => {
     for (const [name, [el, n]] of Object.entries(ALL)) for (let t = -1; t <= n - 1; t += 0.25) {
@@ -119,6 +119,7 @@ describe("防倾杆：定义图", () => {
       for (const [, x, y] of shown.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"/g)) { expect([name, t, +x! > 8 && +x! < 712]).toEqual([name, t, true]); expect([name, t, +y! > 10 && +y! < 600]).toEqual([name, t, true]); }
     }
   });
+  test("换段的时候，两段的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(ALL)) expect([name, mixed(el, n)]).toEqual([name, []]); });
   test("每一段看得见的量，正是那一段在讲的", () => {
     const seen = (el: React.ReactNode, t: number) => new Set([...draw(el, t).matchAll(/<g opacity="([\d.]+)" visibility="visible"><g class="def" data-s="arb\/(\w+)"/g)].filter((x) => +x[1]! > 0.9).map((x) => x[2]!));
     const has = (el: React.ReactNode, t: number, yes: string[], no: string[]) => { const s = seen(el, t); expect(yes.filter((x) => !s.has(x))).toEqual([]); expect(no.filter((x) => s.has(x))).toEqual([]); };

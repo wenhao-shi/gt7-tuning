@@ -16,8 +16,10 @@ export const ramp = (t: number, a: number, b: number) => { const u = Math.min(1,
 export const hold = (raw: number) => { const i = Math.floor(raw); return i + ramp(raw - i, 0.28, 0.72); };
 /** 依次经过几个值：path(t, [a, b, c]) 在第 0、1、2 段是 a、b、c；before 是还没开始时的值 */
 export const path = (t: number, stops: readonly number[], before = stops[0]!) => { const at = (i: number) => (i < 0 ? before : stops[Math.min(i, stops.length - 1)]!), i = Math.floor(t), u = t - i; return at(i) + (at(i + 1) - at(i)) * u; };
-/** 第 from 段到第 to 段看得见，前后各半段淡进淡出 */
-export const during = (t: number, from: number, to = from) => ramp(t, from - 0.6, from - 0.15) * (1 - ramp(t, to + 0.15, to + 0.6));
+/** 从第 i 段起看得见；到第 i 段为止看得见。旧的在半路之前就没了，新的过了半路才出来，两段的字不会同时出现 */
+export const since = (t: number, i: number) => ramp(t, i - 0.45, i - 0.1), until = (t: number, i: number) => 1 - ramp(t, i + 0.1, i + 0.45);
+/** 第 from 段到第 to 段看得见 */
+export const during = (t: number, from: number, to = from) => since(t, from) * until(t, to);
 
 /** 各段的中线在哪里，正在读的那条线在哪里：读到第几段。第一段还差 before 才到的时候是 -1 */
 export function progress(mids: readonly number[], line: number, before: number): number {

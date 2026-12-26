@@ -160,18 +160,18 @@ export default function Arb() {
           <p>每格转的角度一样，中间几格却变得多，两头变得少。胳膊的柔度大致跟着 {m`\cos^2\vth`} 走，它在 0° 和 90° 附近都很平。</p>
       </>}><Bench /></Explore>
 
-      <Beside id="hollow" picture={<Sizes solid={quote("solid")} times={quote("heavier")} shear={quote("shear")} />} notes={[<>两个断面按同一个比例画。拧同样的角度，要的扭矩一样大。</>, <>箭头是剪应力，从轴线往外按比例变长。钢只有灰色那一圈。</>]}>
+      <Beside id="hollow" picture={<Sizes solid={quote("solid")} times={quote("heavier")} shear={quote("shear")} />} notes={[<>两个断面按同一个比例画。拧同样的角度，要的扭矩一样大。</>, <>箭头是剪应力，从轴线往外按比例变长。钢只有灰色那一圈。</>, <>每一根柱子是一个档位。深灰是管子让的，哪一档都一样；浅灰是胳膊让的，胳膊越立，让得越少。</>]}>
         <Block id="hollow" big title="为什么做成这个尺寸">
           <p><strong>先看管子为什么是空心的。</strong>由上面的积分，离轴线越远的钢出的力越多，跟着 {m`\vrho^3`} 走，中间的钢几乎白带着。前杆换成一样硬的实心杆，直径要 <V id="solid" />，重 <V id="heavier" /> 倍。</p>
         </Block>
         <Block id="shear" title="会不会拧断">
           <p>这辆车过弯到极限时，前杆的管子表面剪应力是 <V id="shear" />。做弹簧的钢要到几百兆帕才会永久变形，还差得远，所以尺寸由“要多硬”决定，不由“够不够结实”决定。</p>
         </Block>
+        <Block id="match" title="胳膊和管子，为什么软硬差不多">
+          <p>胳膊如果比管子硬得多，转它就没有用；软得多，管子就白做了。两段相当，转胳膊才能把整根杆调出两倍多的范围。</p>
+          <p>这辆车是虚构的，管子和胳膊的尺寸都是按同类赛车假设的，GT7 没有公布自己的数。换一套尺寸，上面每一步照样成立。</p>
+        </Block>
       </Beside>
-      <Block id="match" title="胳膊和管子，为什么软硬差不多">
-        <p>胳膊如果比管子硬得多，转它就没有用；软得多，管子就白做了。两段相当，转胳膊才能把整根杆调出两倍多的范围。</p>
-        <p>这辆车是虚构的，管子和胳膊的尺寸都是按同类赛车假设的，GT7 没有公布自己的数。换一套尺寸，上面每一步照样成立。</p>
-      </Block>
 
       <Beside id="lever" picture={<Lever />} notes={[
         <>{m`\ve`}：杆端相对车身走的路，除以 {m`\vph`}，单位 m。它不是连杆装在哪里的尺寸，而是说：杆端走得像直接装在离中线 {m`\ve`} 的地方。</>,
@@ -212,8 +212,6 @@ export default function Arb() {
           <li><strong>车尾往外甩</strong>（转向过度）：反过来，前杆调硬，或者后杆调软。</li>
           <li><strong>平衡已经对了，只嫌车身歪</strong>：两根一起调硬。从都最软到都最硬，{m`\vlam`} 只从 {m`${q("lamSoft")}`} 到 {m`${q("lamHard")}`}，抵抗侧倾的本事却多了 <V id="stiffer" />。</li>
           </ul>
-      </Block>
-      <Block id="which" title="两种做法，先挑调软的">
         <p>前两条各有两种做法，先挑调软的那一种。只有一侧车轮压上路肩时，杆也会被拧，把另一侧车轮一起往上拉；杆越硬，拉得越狠。</p>
           <p>GT7 只给档位，没有公布每一档多硬。方向可以带走，一档值多少不能。</p>
       </Block>

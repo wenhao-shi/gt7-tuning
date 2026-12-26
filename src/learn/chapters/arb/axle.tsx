@@ -1,6 +1,6 @@
 import { A, Art, It, line, Show, Span, Turn, Vec, type P2 } from "../../kit/draw.tsx";
 import { kit } from "../../kit/kit.tsx";
-import { during, path, ramp } from "../../kit/scrub.ts";
+import { during, path, ramp, since, until } from "../../kit/scrub.ts";
 import { barK, even, shareOf, simple, springK, STOCK } from "./model.ts";
 import { RATIO } from "./mechanism.ts";
 
@@ -34,7 +34,7 @@ function Axle({ at, phi, lift = () => [0, 0], springs = () => 1, name, on: seen 
       ))}
       <A className="body solid" d={(t: number) => `${line(...SHELL.map(([x, up]) => on(at(t), phi(t), x, up)))}Z`} />
       <A className="frame" d={(t: number) => line(on(at(t), phi(t), -HALF), on(at(t), phi(t), HALF))} />
-      {name && <A as="text" textAnchor="middle" x={(t: number) => to(at(t), 0, 0)[0]} y={(t: number) => to(at(t), 0, GROUND + 34)[1]} opacity={(t: number) => ramp(at(t).k, 0.9, 0.7)}>{name}</A>}
+      {name && <A as="text" textAnchor="middle" x={(t: number) => to(at(t), 0, 0)[0]} y={(t: number) => to(at(t), 0, GROUND + 108)[1]} opacity={(t: number) => ramp(at(t).k, 0.82, 0.71)}>{name}</A>}
     </Show>
   );
 }
@@ -51,21 +51,21 @@ const Back = ({ s, at, on: seen }: { s: "K" | "Kf" | "Kr" | "Ks" | "Kb"; at: Pla
     <Turn at={(t) => to(at(t), 0, FLOOR)} r={(t) => 212 * at(t).k} from={(65 * Math.PI) / 180} to={(118 * Math.PI) / 180} />
   </Mark>
 );
-/** 载荷转移：外侧多压，内侧少压。画在地面顶轮胎的力上 */
+/** 载荷转移：外侧多压，内侧少压。箭头画的是地面顶轮胎的力变了多少，方向归箭头，字只写大小 */
 const Moved = ({ s, at, size, inner = false, on: seen }: { s: "D" | "Df" | "Dr"; at: Place; size: number; /** 字写在两个轮子中间：两根轴挨着时外面放不下 */ inner?: boolean; on: Num }) => (
   <>
-    <Mark s={s} before="+" on={seen} anchor={inner ? "end" : "start"} at={(t) => to(at(t), HALF + (inner ? -14 : 14), GROUND + 22 + size / 2)}><Vec from={(t) => to(at(t), HALF, GROUND + 8 + size)} to={(t) => to(at(t), HALF, GROUND + 6)} /></Mark>
-    <Mark s={s} before="−" anchor={inner ? "start" : "end"} on={seen} at={(t) => to(at(t), -HALF + (inner ? 14 : -14), GROUND + 22 + size / 2)}><Vec from={(t) => to(at(t), -HALF, GROUND + 6)} to={(t) => to(at(t), -HALF, GROUND + 8 + size)} /></Mark>
+    <Mark s={s} before="多压 " on={seen} anchor={inner ? "end" : "start"} at={(t) => to(at(t), HALF + (inner ? -20 : 14), GROUND + 22 + size / 2)}><Vec from={(t) => to(at(t), HALF, GROUND + 8 + size)} to={(t) => to(at(t), HALF, GROUND + 6)} /></Mark>
+    <Mark s={s} before="少压 " anchor={inner ? "start" : "end"} on={seen} at={(t) => to(at(t), -HALF + (inner ? 20 : -14), GROUND + 22 + size / 2)}><Vec from={(t) => to(at(t), -HALF, GROUND + 6)} to={(t) => to(at(t), -HALF, GROUND + 8 + size)} /></Mark>
   </>
 );
 const Track = ({ on: seen, y = GROUND + 96 }: { on: Num; y?: number }) => <Mark s="T" on={seen} anchor="middle" at={[360, y + 24]} say="左右轮胎中线到中线"><Span from={[360 - HALF, y]} to={[360 + HALF, y]} /></Mark>;
 
 /** roll：一根轴的 φ、K、Δ、T；然后分成前后两根，比出 λ */
 export function Roll() {
-  const phi: Num = (t) => path(t, [LEAN], 0), front = split(1, -1), rear = split(1, 1), both: Num = (t) => ramp(t, 1.2, 1.9), L = 60, R = 660, lam = shareOf(STOCK), X = (x: number) => L + x * (R - L), y = 520;
+  const phi: Num = (t) => path(t, [LEAN], 0), front = split(1, -1), rear = split(1, 1), two: Num = (t) => ramp(t, 1.2, 1.9), both: Num = (t) => since(t, 2), L = 60, R = 660, lam = shareOf(STOCK), X = (x: number) => L + x * (R - L), y = 520;
   return (
     <Art label="从车后面看一根轴。车身往弯外歪了 φ，悬挂往回扳，外侧轮多压 Δ，内侧轮少压 Δ，左右相隔 T；前后两根轴并排，前轴的 Δ 占总数的 λ">
-      <Axle at={rear} phi={phi} on={both} name="后轴" /><Axle at={front} phi={phi} name="前轴" />
+      <Axle at={rear} phi={phi} on={two} name="后轴" /><Axle at={front} phi={phi} name="前轴" />
       <Angle at={front} phi={phi} on={() => 1} /><Angle at={rear} phi={phi} on={both} />
       <Back s="K" at={front} on={(t) => during(t, 1)} /><Moved s="D" at={front} size={52} on={(t) => during(t, 1)} /><Track on={(t) => during(t, 1)} />
       <Back s="Kf" at={front} on={both} /><Back s="Kr" at={rear} on={both} />
@@ -115,7 +115,7 @@ export function Springs() {
 
 /** lever：杆端比车轮靠里。走得少一次，力臂短一次；最后分成两根轴，四份刚度排成一条 */
 export function Lever() {
-  const front = split(2, -1), rear = split(2, 1), phi: Num = (t) => path(t, [LEAN], 0), s = FULL, one: Num = (t) => 1 - ramp(t, 2.1, 2.5), four: Num = (t) => ramp(t, 2.4, 2.95), at = front;
+  const front = split(2, -1), rear = split(2, 1), phi: Num = (t) => path(t, [LEAN], 0), s = FULL, one: Num = (t) => until(t, 2), ends: Num = (t) => during(t, 0) + during(t, 2), four: Num = (t) => since(t, 3), at = front;
   const L = 60, R = 660, y = 520, parts = [["Ksf", springK("f"), "front"], ["Kbf", barK("f", STOCK.f), "rod"], ["Ksr", springK("r"), "front"], ["Kbr", barK("r", STOCK.r), "rod"]] as const, sum = parts.reduce((a, p) => a + p[1], 0), X = (x: number) => L + (x / sum) * (R - L); let run = 0;
   const e = END * Math.sin(LEAN), T = HALF * Math.sin(LEAN);
   return (
@@ -125,8 +125,8 @@ export function Lever() {
       <Angle at={at} phi={phi} on={() => 1} /><Angle at={rear} phi={phi} on={four} />
       {([-1, 1] as const).map((k) => (
         <g key={k}>
-          <Mark s="e" on={(t) => one(t) * (1 - during(t, 1))} anchor="middle" after={<It>φ</It>} at={to(s, k * (END + 30), FLOOR + (k > 0 ? 49 : -36))}><Span from={to(s, k * (END + 13), FLOOR)} to={to(s, k * (END + 13), FLOOR + k * e)} /></Mark>
-          <Mark s="T" on={(t) => one(t) * (1 - during(t, 1))} anchor={k < 0 ? "end" : "start"} after={<><It>φ</It>/2</>} at={to(s, k * (HALF + 40), FLOOR + (k * T) / 2 + 5)}><Span from={to(s, k * (HALF + 28), FLOOR)} to={to(s, k * (HALF + 28), FLOOR + k * T)} /></Mark>
+          <Mark s="e" on={ends} anchor="middle" after={<It>φ</It>} at={to(s, k * (END + 30), FLOOR + (k > 0 ? 49 : -36))}><Span from={to(s, k * (END + 13), FLOOR)} to={to(s, k * (END + 13), FLOOR + k * e)} /></Mark>
+          <Mark s="T" on={ends} anchor={k < 0 ? "end" : "start"} after={<><It>φ</It>/2</>} at={to(s, k * (HALF + 40), FLOOR + (k * T) / 2 + 5)}><Span from={to(s, k * (HALF + 28), FLOOR)} to={to(s, k * (HALF + 28), FLOOR + k * T)} /></Mark>
           <Mark s="kb" on={(t) => during(t, 1)} anchor={k < 0 ? "end" : "start"} after={<> · <It>eφ</It></>} at={to(s, k * (END + 14), FLOOR + k * e - 66)}>{k > 0 ? <Vec from={to(s, END, FLOOR + e - 8)} to={to(s, END, FLOOR + e - 92)} /> : <Vec from={to(s, -END, FLOOR - e - 94)} to={to(s, -END, FLOOR - e - 9)} />}</Mark>
         </g>
       ))}

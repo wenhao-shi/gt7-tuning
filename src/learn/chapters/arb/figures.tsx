@@ -128,18 +128,19 @@ export function ShareReads() {
   );
 }
 
-/** 从车后面看，车身歪多少。歪的角度整个放大了，只比多少；下面的条再比一次，小的变化也看得见 */
+/** 从车后面看，车身歪多少。歪的角度整个放大了，只比多少；旁边的条再比一次，小的变化也看得见。宽的时候车画大一点，条在车的右边；窄的时候条在车下面 */
 function Lean({ by, w }: { by: number; w: number }) {
-  const h = 246, near = w > 300, L = near ? 40 : 8, cx = L + 100, floor = 172, A = 16, X = (x: number) => L + x * 168, end = X(by), blue = X(1), at = (turn: number) => `translate(${cx} ${floor}) rotate(${turn})`;
+  const near = w > 300, wide = w > 560, k = wide ? Math.min(1.75, w / 420) : 1, L = near ? 40 : 8, cx = L + 100 * k, floor = 20 + 152 * k, h = wide ? floor + 6 : 246, A = 16;
+  const from = wide ? L + 232 * k : L, top = wide ? floor - 74 * k : 190, X = (x: number) => from + x * (wide ? (w - from - 8) / 1.12 : 168), end = X(by), blue = X(1), at = (turn: number) => `translate(${cx} ${floor}) scale(${k}) rotate(${turn})`;
   const shell = "M-86 -32V-62Q-84 -70 -74 -72L-52 -78L-38 -110Q-35 -116 -28 -116H28Q35 -116 38 -110L52 -78L74 -72Q84 -70 86 -62V-32Z";
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从车后面看，车身歪的角度是原始的 ${share(by)}`}>
       <text x={near ? 0 : L} y={12} className="dim">车身歪多少（从车后看，放大了）</text>
-      {[-1, 1].map((s) => <rect key={s} className="patch" x={cx + s * 86 - 13} y={floor - 48} width={26} height={48} rx={3} />)}<path className="base thin" d={`M${L} ${floor}H${cx + 100}`} />
-      <g className="def" data-s={of("ph")}><path className="span dash" d={`M${cx} ${floor - 60}V${floor - 138}`} /><path className="span" transform={at(A * by)} d="M0 -118V-138" /><path className="span" d={arc([cx, floor], 132, Math.PI / 2, Math.PI / 2 - (A * by * Math.PI) / 180)} /><text x={cx + 46 * by} y={floor - 126}><Letter s={of("ph")} /></text></g>
-      <path className="line b" transform={at(A * by)} d={shell} /><path className="line a" transform={at(A)} d={shell} />
-      <rect className="rod" x={L} y={190} width={Math.min(end, blue) - L} height={26} />{by > 1 && <rect className="more" x={blue} y={190} width={end - blue} height={26} />}<text x={L + 8} y={207} className="in">原始的 {share(by)}</text>
-      <path className="line a" d={`M${blue} 185v46`} /><Change x1={blue} y1={225} x2={end} y2={225} />
+      {[-1, 1].map((s) => <rect key={s} className="patch" x={cx + (s * 86 - 13) * k} y={floor - 48 * k} width={26 * k} height={48 * k} rx={3} />)}<path className="base thin" d={`M${L} ${floor}H${cx + 100 * k}`} />
+      <g className="def" data-s={of("ph")}><path className="span dash" d={`M${cx} ${floor - 60 * k}V${floor - 138 * k}`} /><path className="span" transform={at(A * by)} d="M0 -118V-138" vectorEffect="non-scaling-stroke" /><path className="span" d={arc([cx, floor], 132 * k, Math.PI / 2, Math.PI / 2 - (A * by * Math.PI) / 180)} /><text x={cx + 46 * by * k} y={floor - 126 * k}><Letter s={of("ph")} /></text></g>
+      <path className="line b" transform={at(A * by)} d={shell} vectorEffect="non-scaling-stroke" /><path className="line a" transform={at(A)} d={shell} vectorEffect="non-scaling-stroke" />
+      <rect className="rod" x={from} y={top} width={Math.min(end, blue) - from} height={26} />{by > 1 && <rect className="more" x={blue} y={top} width={end - blue} height={26} />}<text x={from + 8} y={top + 17} className="in">原始的 {share(by)}</text>
+      <path className="line a" d={`M${blue} ${top - 5}v46`} /><Change x1={blue} y1={top + 35} x2={end} y2={top + 35} />
     </svg>
   );
 }
