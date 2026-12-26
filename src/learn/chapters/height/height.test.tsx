@@ -9,7 +9,7 @@ import { project } from "../../three/camera.ts";
 import { downAreas } from "../air/index.ts";
 import { shareOf, splitOf } from "../links/index.ts";
 import { hertzOf, RATIO } from "../spring/index.ts";
-import { airless, AT, atLimit, BEST, better, BOTH, carAt, change, CORNERS, dive, FAST, FOUND, full, gain, GOAL, handed, LOW, pressed, shareAtHeight, KEPT, lab, loss, moved, NOSE, parkFor, part, RANGE, rated, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, TIMES, tip, withRate, WITHIN, type Ride } from "./model.ts";
+import { airless, AT, atLimit, BEST, better, BOTH, carAt, carried, change, CORNERS, dive, FAST, FOUND, full, gain, GOAL, handed, LOW, pressed, shareAtHeight, KEPT, lab, loss, moved, NOSE, parkFor, part, RANGE, rated, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, TIMES, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import { swap, WAYS } from "./swap.ts";
 import { Arms, Low, Rake, Tip, Turn, Use, Weight } from "./figures.tsx";
 import { faster, floorAt, HELD, LITTLE, NEAR, STILL, trials } from "./trials.ts";
@@ -27,7 +27,7 @@ checkChapter("height", { said: {
     keptMid: "+1.2%", keptSlow: "+0.4%", stopFast: "0.7%", noseSlow: "+1.6%", noseMid: "−0.5%", noseFast: "−1.8%", tailSlow: "0.0%", tailMid: "+0.8%", tailFast: "+1.2%",
     e0: "−4.3%", m0: "−6.8%", x0: "−15.7%", eBoth: "−5.0%", mBoth: "−9.7%", xBoth: "−20.7%", eNose: "−8.4%", mNose: "−12.2%", xNose: "−22.2%",
     xKept: "−19.9%", eTail: "−0.2%", mTail: "−4.2%", xTail: "−14.3%", diveV: "249 km/h", dive: "14 mm", diveLow: "6 mm", hit: "1462 N", edge: "16 mm", kerb: "2.9 g",
-    kerbLow: "3.4 g", level: "0.7", sunk: "0.2°",
+    kerbLow: "3.4 g", level: "0.7", keptMoved: "0.5", noseMoved: "4.5", sinkR: "17 mm", sinkKept: "13 mm", sunk: "0.2°",
   }, given: ["GT7", "20 m", "55 m", "130 m", "15 mm", "200 km/h", "100 km/h", "250 km/h", "1 米", "1000 N", "10 mm", "1°", "前 40 到 90", "后 60 到 120", "1 毫米", "3 毫米", "30 mm", "0.2% 以上", "每 2 mm", "从 0 到 1", "是 0"], done: { height: { park: FOUND, speed: AT, ride: KEPT } } });
 
 const steps = (a: readonly [number, number], by: number) => Array.from({ length: Math.floor((a[1] - a[0]) / by) + 1 }, (_, i) => a[0] + by * i);
@@ -140,10 +140,19 @@ describe("车身高度：跟着变的话", () => {
     // 停着放得越低，重刹车时离地也越近
     expect(dive(moved(-20)).height).toBeLessThan(dive(moved(-10)).height); expect(dive(moved(-10, 0)).height).toBeLessThan(dive(STOCK).height);
   });
+  // 前轴占的一份：快弯开到极限，直接看引擎里两根轴各被空气压多少
+  const running3 = (h: Ride) => { const { Z } = atLimit(FAST, h); return Z.f / (Z.f + Z.r); };
+  test("keep：停着时降成一比三，分配不动；快弯里车尾压上缓冲块，沉得少，前轴还是多分半个百分点。停着的数和跑起来的数差得到一个多点", () => {
+    expect(Math.abs(shareMoved(KEPT.f - STOCK.f, KEPT.r - STOCK.r))).toBeLessThan(0.001); expect(carried(KEPT)).toBeGreaterThan(0.004); expect(carried(KEPT)).toBeLessThan(HELD);
+    expect(KEPT.r - atLimit(FAST, KEPT).H.r).toBeLessThan(STOCK.r - atLimit(FAST).H.r - 3); expect(part(KEPT, ["stop"], FAST).limit).toBeLessThan(-0.003);
+    const low = { f: 90, r: 60 }, say = trials.pair.tell({ ...start, ride: low }); expect(Math.round(shareMoved(30, -30) * 100)).toBe(-16); expect(say).toContain("往后搬了 17 个百分点");
+    for (const h of ALL) expect(Math.abs(carried(h) - (running3(h) - running3(STOCK)))).toBeLessThan(1e-3);
+  });
   test("pair：往哪边搬、哪些弯快、车尾更稳还是更容易甩，每一处都和完整计算一样", () => {
     for (const h of [...ALL, KEPT, { f: 60, r: 91 }, { f: 61, r: 90 }]) {
-      const say = trials.pair.tell({ ...start, ride: h }), moves = shareAtHeight(h) - shareAtHeight(STOCK), by = change(h, FAST).balance, now = full(h, FAST).balance;
+      const say = trials.pair.tell({ ...start, ride: h }), moves = running3(h) - running3(STOCK), by = change(h, FAST).balance, now = full(h, FAST).balance;
       if (h.f === STOCK.f && h.r === STOCK.r) { expect(full(h, SLOW).balance).toBeGreaterThan(0.01); expect(now).toBeLessThan(-0.01); continue; }
+      expect(say).toMatch(/^快弯里，/); const said = say.match(/搬了 (\d+) 个百分点/); if (said) expect(+said[1]!).toBe(Math.round(Math.abs(moves) * 100)); else expect(say).toContain("不到 1 个百分点");
       expect(say.includes("往前搬")).toBe(moves >= HELD - 1e-9); expect(say.includes("往后搬")).toBe(moves <= -HELD + 1e-9);
       const list = say.split("：")[1]!.split("。")[0]!; faster(h).forEach((w, i) => { const part = list.split("，").find((p) => p.startsWith("三个弯都") || p.split(/和|更|几/).includes(["慢弯", "中速弯", "快弯"][i]!))!; expect(part).toContain({ 1: "更快", "-1": "更慢", 0: "几乎没变" }[String(w) as "1"]!); const x = change(h, CORNERS[i]!).limit; expect(w).toBe(x >= GOAL ? 1 : x <= -GOAL ? -1 : 0); });
       if (say.includes("更容易甩")) expect(by).toBeLessThanOrEqual(-STILL); else if (say.includes("几乎不动")) expect(Math.abs(by)).toBeLessThan(STILL); else { expect(by).toBeGreaterThanOrEqual(STILL); expect(say.includes("换成车头先滑")).toBe(now > STILL); }

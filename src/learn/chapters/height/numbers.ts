@@ -5,7 +5,7 @@ import { REF, WHEELBASE } from "../../model/reference.ts";
 import { hertzOf, RATIO, TYRE_RATE, wheelRateOf } from "../spring/index.ts";
 import { heightsOf, shareOf, splitOf, tiltAt } from "../links/index.ts";
 import { nearness } from "../air/index.ts";
-import { AT, atLimit, BEST, BOTH, carAt, change, dive, FAST, FOUND, full, HALF_FLOOR, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
+import { AT, atLimit, BEST, BOTH, carAt, carried, change, dive, FAST, FOUND, full, HALF_FLOOR, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import type { Way } from "./swap.ts";
 
 /** 不到万分之五的写成零，不留一个负号 */
@@ -37,6 +37,7 @@ export const numbers = {
   dEta: () => num(known * 100, 1), tipFast: () => pts(tip(known, FAST)), realFast: () => by(["split"], FAST), tipMid: () => pts(tip(known, MID)), realMid: () => by(["split"], MID), tipOff: () => num(WITHIN * 100, 1),
   amountSlow: () => one(["amount"], SLOW), amountMid: () => one(["amount"], MID), amountFast: () => one(["amount"], FAST), splitSlow: () => one(["split"], SLOW), splitMid: () => one(["split"], MID), splitFast: () => one(["split"], FAST),
   foundFast: () => lim({ f: FOUND, r: STOCK.r }, FAST),
+  keptMoved: () => num(carried(KEPT) * 100, 1), noseMoved: () => num(carried({ f: STOCK.f - 10, r: STOCK.r }) * 100, 1), sinkR: () => mm(STOCK.r - atLimit(FAST).H.r), sinkKept: () => mm(KEPT.r - atLimit(FAST, KEPT).H.r),
   // 推断的那个数
   both0: () => pct(rated(BOTH, 0, FAST).limit), both1: () => pct(rated(BOTH, 1, FAST).limit), bothMore: () => pct(rated(BOTH, 1.5, FAST).limit),
   tail0: () => pct(rated(TAIL, 0, FAST).limit), tail1: () => pct(rated(TAIL, 1, FAST).limit), tailMore: () => pct(rated(TAIL, 1.5, FAST).limit),

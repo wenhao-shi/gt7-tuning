@@ -54,11 +54,13 @@ export const RATE: Ride = { f: shareRate.f / 1000, r: shareRate.r / 1000 };
 /** 底板在这两个高度时，下压力里前轴占几成。mm */
 export const shareAtHeight = (H: Ride) => { const a = downAreas(H.f / 1000, H.r / 1000); return a.f / (a.f + a.r); };
 export const shareMoved = (f: number, r: number) => RATE.f * f + RATE.r * r;
-/** 开到原始车高的极限时，两根轴各被空气压多少 N、底板在哪 mm、车速 km/h */
+/** 开到这个车高的极限时，两根轴各被空气压多少 N、底板在哪 mm、车速 km/h */
 export function atLimit(radius: number, h = STOCK) {
   const car = carAt(h), n = full(h, radius).limit, s = stanceOf(car)(n * G * radius, 0, n * G);
   return { Z: { f: s.downF, r: s.downR }, H: { f: h.f + s.zf * 1000, r: h.r + s.zr * 1000 }, kmh: Math.sqrt(n * G * radius) * 3.6, roll: s.roll };
 }
+/** 车高改成 h 以后，这个弯开到极限时，前轴占的那一份比原始多了多少。两辆车各沉各的：沉得不一样多，和停着时按 [height/share] 算的就不一样 */
+export const carried = (h: Ride, radius: number = FAST) => shareAtHeight(atLimit(radius, h).H) - shareAtHeight(atLimit(radius).H);
 /** 停着时，每根轴压着的重量 N */
 export const own: Ride = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * (1 - REF.frontWeight) };
 /** [height/tip] 前轴多分到 dη，平衡动多少 */
