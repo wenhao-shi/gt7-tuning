@@ -1,6 +1,6 @@
 import type { Trial } from "../../chapter.ts";
 import { radian, share } from "../../kit/format.ts";
-import { limits, plain, used } from "../../model/car.ts";
+import { balance, limits, plain } from "../../model/car.ts";
 import { G, REF, TYRE } from "../../model/reference.ts";
 import { axleGrip, grip, slipUse } from "../../model/tyre.ts";
 import { need } from "./bend.ts";
@@ -11,12 +11,13 @@ const Wf = REF.mass * G * REF.frontWeight, even = axleGrip(TYRE, Wf, 0);
 export const best = () => Math.min(...Object.values(limits(plain(REF, target()))));
 /** 前轴亏掉几成 */
 export const lost = (delta: number) => 1 - axleGrip(TYRE, Wf, delta) / even;
-/** 先用满的是哪根轴，在几个 g，那时另一根还剩几成 */
+/** 写成一位小数是 0.0% */
+const FLAT = 0.0005;
+/** 先用满的是哪根轴，在几个 g；B 和式子里的一样，拿后轴的极限和前轴的比；even 是两根轴一起用满 */
 export function first(lam: number) {
-  const m = plain(REF, lam), at = limits(m), end = at.f < at.r ? "f" : "r", g = at[end], u = used(m, g);
-  return { end, g, spare: 1 - Math.min(u.f, u.r) } as const;
+  const at = limits(plain(REF, lam)), end = at.f < at.r ? "f" : "r", B = balance(at);
+  return { end, g: at[end], other: at[end === "f" ? "r" : "f"], B, even: Math.abs(B) < FLAT } as const;
 }
-const FLAT = 0.005;
 
 const turning: Trial<Hands> = {
   presets: [{ name: "原始 60", set: { speed: 60 } }, { name: "慢一点 45", set: { speed: 45 } }, { name: "快一成 66", set: { speed: 66 } }, { name: "快到 100", set: { speed: 100 } }],
@@ -36,21 +37,26 @@ const slip: Trial<Hands> = {
     return u >= 0.9 ? `${heavy}已经用掉 ${share(u)}，曲线快平了：方向再多打，车几乎不多拐。` : `${heavy}用掉了最大侧向力的 ${share(u)}：方向再多打一点，力还会涨，车还听话。`;
   },
 };
+/** 整倍数不写小数；太小的不写成 0 倍 */
+const times = (x: number) => (x < 0.005 ? "不到 0.01 倍" : ` ${+x.toFixed(2)} 倍`);
 const load: Trial<Hands> = {
   presets: [{ name: "原始 1000", set: { delta: 1000 } }, { name: "压得一样", set: { delta: 0 } }, { name: "差两倍", set: { delta: 2000 } }, { name: "快离地", set: { delta: 3390 } }],
   tell: ({ delta }) => {
     const x = share(lost(delta), 1), k = delta / start.delta;
     if (!delta) return "左右压得一样重，前轴一点不亏，车头最晚滑。";
     if (k === 1) return `外侧轮多出的力，补不上内侧轮少掉的。前轴亏了 ${x} 的抓地，车头会早一点滑。`;
-    return `左右差变成原来的 ${k.toFixed(2)} 倍，亏的变成 ${(k * k).toFixed(2)} 倍，共 ${x}。车头比原来${k > 1 ? "早" : "晚"}一点滑。`;
+    return `左右差变成原来的${times(k)}，亏的变成${times(k * k)}，共 ${x}。车头比原来${k > 1 ? "早" : "晚"}一点滑。`;
   },
 };
+/** 开到 n 个 g，算不算超过了极限 */
+export const past = (n: number, g: number) => n > g + 0.001;
 const ends: Trial<Hands> = {
   presets: [{ name: "原始 0.625", set: { lam: 0.625, n: 1.3 } }, { name: "平衡点", set: { lam: 0.51, n: 1.3 } }, { name: "平衡点，开到顶", set: { lam: 0.51, n: 1.395 } }, { name: "前轴更多", set: { lam: 0.7, n: 1.35 } }, { name: "后轴更多", set: { lam: 0.35, n: 1.35 } }],
   tell: (s) => {
-    const { end, g, spare } = first(shareNow(s)), over = s.n > g + 0.001, [a, b, move] = end === "f" ? ["前", "后", "车头往外推"] : ["后", "前", "车尾往外甩"];
-    if (spare < FLAT) return `正在最好的地方：两根轴一起用满，谁也不浪费，最多 ${g.toFixed(2)} g。${over ? "现在已经超过，整辆车一起往外滑。" : "车能开到最快。"}`;
-    return `${a}轴分得太多，到 ${g.toFixed(2)} g 就先用满，${b}轴白白剩着 ${share(spare, 1)}。${over ? `现在已经超过，${move}。` : `再快下去，${move}。`}`;
+    const { end, g, B, even } = first(shareNow(s)), over = past(s.n, g), by = share(Math.abs(B), 1), much = Math.abs(B) < 0.01 ? "多了一点" : "太多";
+    const [a, rest, move] = end === "f" ? ["前", `后轴的极限高 ${by}，高出来的用不上`, "车头往外推"] : ["后", `比前轴的极限低 ${by}，前轴高出来的用不上`, "车尾往外甩"];
+    if (even) return `正在最好的地方：两根轴一起用满，谁也不浪费，最多 ${g.toFixed(2)} g。${over ? "现在已经超过，整辆车一起往外滑。" : "车能开到最快。"}`;
+    return `${a}轴分得${much}，到 ${g.toFixed(2)} g 就先用满，${rest}。${over ? `现在已经超过，${move}。` : `再快下去，${move}。`}`;
   },
 };
 export const trials = { turning, slip, load, ends };

@@ -16,9 +16,15 @@
   .tip0 { fill: var(--text); }
   .square { stroke: var(--b); stroke-width: 2; }
   .square.was { stroke: var(--a); stroke-dasharray: 6 5; }
+  .lead { stroke: #8791a5; }
   .plate { stroke: #8791a5; stroke-width: 5; }
   .art .axis text { font-size: 0.86em; }
   .base { stroke: #596172; }
   .limits-bars .bar.over { fill: var(--warn); }
+  .ends-top { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: center; }
+  .ends-car { display: flex; height: 190px; }
+  .patch.soon { fill: #f2f4f8; }
+  .patch.over { fill: var(--warn); }
   .pair { align-items: end; }
 }
+@media (width < 720px) { [data-chapter="whole"] .ends-top { grid-template-columns: minmax(0, 1fr); } }

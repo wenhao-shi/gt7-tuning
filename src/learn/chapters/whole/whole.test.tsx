@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildCar } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
-import { radian } from "../../kit/format.ts";
+import { pct, radian } from "../../kit/format.ts";
 import { balance, limits, loads, plain, used } from "../../model/car.ts";
 import { at, engine } from "../../model/gap.ts";
 import { G, RADIUS, REF, TYRE } from "../../model/reference.ts";
@@ -83,17 +83,19 @@ describe("整体：跟着滑块走的那句话", () => {
       if (!delta) { expect(s).toContain("一点不亏"); expect(x).toBe(0); continue; }
       expect(percent(s)).toEqual([+(x * 100).toFixed(1)]);
       if (delta === start.delta) continue;
-      const [k, kk] = [...s.matchAll(/([\d.]+) 倍/g)].map((m) => +m[1]!); expect(k).toBeCloseTo(delta / 1000, 2); expect(Math.abs(kk! - x / lost(1000))).toBeLessThan(0.006);
+      const [k, kk] = [...s.matchAll(/([\d.]+) 倍/g)].map((m) => +m[1]!), four = x / lost(1000); expect(k).toBeCloseTo(delta / 1000, 2); expect(s).not.toMatch(/\.\d?0 倍/); if (s.includes("不到")) expect(four).toBeLessThan(kk!); else expect(Math.abs(kk! - four)).toBeLessThan(0.006);
       expect(s.includes("比原来早")).toBe(demand(delta) > demand(1000)); expect(s.includes("比原来晚")).toBe(demand(delta) < demand(1000));
     }
   });
   test("ends：先用满的是哪一头、在几个 g、剩多少；在平衡点的哪一边；有没有超过", () => {
     for (const lam of range(0.3, 0.8, 0.005)) {
-      const L = limits(plain(REF, lam)), low = Math.min(L.f, L.r), u = used(plain(REF, lam), low), spare = 1 - Math.min(u.f, u.r); expect(first(lam).g).toBe(low);
+      const L = limits(plain(REF, lam)), low = Math.min(L.f, L.r), B = L.r / L.f - 1; expect(first(lam).g).toBe(low);
       for (const n of [0, 1.3, 1.35, 1.39, 1.395, 1.4, 1.45, 1.6]) {
         const s = trials.ends.tell({ ...start, lam, n }); short(s); expect(s).toContain(`${low.toFixed(2)} g`); expect(s.includes("已经超过")).toBe(n > low + 0.001);
-        if (s.includes("最好的地方")) { expect(Math.abs(lam - neutralShare())).toBeLessThan(0.0101); expect(spare).toBeLessThan(0.005); expect(low).toBeGreaterThan(best() - 0.004); continue; }
-        expect(s.startsWith("前轴分得太多")).toBe(lam > neutralShare()); expect(s.includes("车头往外推")).toBe(L.f < L.r); expect(s.includes("车尾往外甩")).toBe(L.r < L.f); expect(percent(s)).toEqual([+(spare * 100).toFixed(1)]);
+        if (s.includes("最好的地方")) { expect(Math.abs(lam - neutralShare())).toBeLessThan(0.001); expect(pct(B)).toBe("0.0%"); expect(low).toBeGreaterThan(best() - 0.001); continue; }
+        expect(/^前轴分得(太多|多了一点)/.test(s)).toBe(lam > neutralShare()); expect(s.includes("太多")).toBe(Math.abs(B) >= 0.01);
+        // 句子里的百分数就是读数里的 B：高是后轴比前轴高，低也是后轴比前轴低
+        expect(pct(B)).toBe(`${s.includes("后轴的极限高") ? "+" : s.includes("比前轴的极限低") ? "−" : "?"}${percent(s)[0]!.toFixed(1)}%`); expect(s.includes("后轴的极限高")).toBe(L.r > L.f); expect(s.includes("车头往外推")).toBe(L.f < L.r); expect(s.includes("车尾往外甩")).toBe(L.r < L.f); expect(percent(s).length).toBe(1);
       }
     }
   });
@@ -139,4 +141,12 @@ describe("整体：定义图", () => {
 test("整体：超过极限的那根轴才是琥珀色", async () => {
   const over = async (lam: number, n: number) => ((await render("whole", reader({ whole: { lam, n } }))).match(/class="bar over"/g) ?? []).length;
   expect(await over(0.625, 1.3)).toBe(0); expect(await over(0.7, 1.35)).toBe(1); expect(await over(0.51, 1.5)).toBe(2);
+});
+test("整体：没到极限的车走在线上，只标哪一头会先用满；超过了才画它滑出去", async () => {
+  const see = async (lam: number, n: number) => { const s = await render("whole", reader({ whole: { lam, n } })), at = s.indexOf('class="ends-car"'), car = s.slice(at, s.indexOf("</svg>", at)); return { car, soon: car.match(/patch soon/g)?.length ?? 0, turn: +car.match(/rotate\((-?[\d.]+)\)/)![1]! }; };
+  for (const [lam, says, slid] of [[0.625, "前轴会先用满", "车头往外推"], [0.35, "后轴会先用满", "车尾往外甩"], [0.51, "两头一起用满", "整辆车往外滑"]] as const) {
+    const calm = await see(lam, 1.3), gone = await see(lam, 1.5); expect(calm.soon).toBe(lam === 0.51 ? 4 : 2); expect(gone.soon).toBe(0);
+    expect(calm.car).toContain(says); expect(calm.car).toContain("现在还没有滑"); expect(calm.car).not.toContain('class="arrow'); expect(calm.turn).toBeCloseTo(-28.65, 1);
+    expect(gone.car).toContain(slid); expect(gone.car).not.toContain("还没有滑"); expect(gone.car).toContain("patch over"); if (lam !== 0.51) expect(gone.turn < calm.turn).toBe(lam < 0.51);
+  }
 });

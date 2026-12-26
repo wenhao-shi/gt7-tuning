@@ -1,5 +1,5 @@
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
-import { A, Art, line, Vec, type P2 } from "../../kit/draw.tsx";
+import { A, arc, Art, line, Vec, type P2 } from "../../kit/draw.tsx";
 import { pct, radian as rad } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
@@ -10,7 +10,7 @@ import { hands } from "../../state.ts";
 import { need } from "./bend.ts";
 import { HALF, HT, LF, LR, Mark, plot, RearCar, Tag, TopCar, Way } from "./car.tsx";
 import { shareNow, start, target } from "./start.ts";
-import { best, first, lost } from "./trials.ts";
+import { best, first, lost, past } from "./trials.ts";
 import "./style.css";
 
 export { Bodies, Circle, Limits, Missing, Question, Rubber, Shift } from "./scenes.tsx";
@@ -33,8 +33,9 @@ export function Turning() {
       <div className="sheet tall"><Art h={420} label={`俯视图：车以每小时 ${speed} 公里左转，四块接地面上的侧向力都指向弯心。红箭头是现在，蓝箭头是原始车速`}>
         <Way /><TopCar at={C} k={k} />
         {[-LF, LR].map((y) => [-HT, HT].map((x) => { const from: P2 = [C[0] + x * k, C[1] + y * k]; return <g key={`${x}${y}`}><Vec className="b" from={from} to={[from[0] - far(n), from[1]]} /><Vec className="a" from={[from[0], from[1] + 13]} to={[from[0] - far(was), from[1] + 13]} /></g>; }))}
-        <Mark s="F" anchor="end" at={[C[0] - 110, C[1] + 6]} before="四支红的加起来是 " />
-        <Mark s="v" at={[C[0] + 12, C[1] - 48 - speed]}><Vec from={C} to={[C[0], C[1] - 60 - speed]} /></Mark>
+        <Mark s="F" anchor="end" at={[C[0] - 110, C[1] + 6]} before="同色的四支加起来是 " />
+        {/* 车速画在车外面，长短按比例，不和侧向力的箭头挤在一起 */}
+        <Mark s="v" at={[636, 300 - speed * 0.9]}><Vec className="b" from={[606, 300]} to={[606, 300 - speed * 1.8]} /><Vec className="a" from={[620, 300]} to={[620, 300 - start.speed * 1.8]} /></Mark>
       </Art></div>
       <Plot label={`车速 ${speed} 公里每小时，横向加速度 ${n.toFixed(2)} 个 g；原始 ${was.toFixed(2)}。这辆车最多 ${top.toFixed(2)}`} height={260} x={{ min: 40, max: 110, ticks: [40, 60, 80, 100], name: "车速（km/h）" }} y={{ min: 0, max: 1.8, ticks: [0, 0.5, 1, 1.5], name: "四块接地面平均要达到的摩擦系数 n" }}>
         {({ X, Y, curve }) => <>
@@ -141,32 +142,50 @@ export function EndsReads() {
   const at = limits(plain(REF, use(shareNow))), was = limits(plain(REF, start.lam)), B = (x: typeof at) => pct(x.r / x.f - 1);
   return <Reads><Read name={<>前轴的极限 {m`\vnf`}</>} was={`原始 ${was.f.toFixed(2)}`}>{at.f.toFixed(2)} g</Read><Read name={<>后轴的极限 {m`\vnr`}</>} was={`原始 ${was.r.toFixed(2)}`}>{at.r.toFixed(2)} g</Read><Read name={<>平衡 {m`\vB`}</>} was={`原始 ${B(was)}`}>{B(at)}</Read></Reads>;
 }
+/** 和 question 里同一辆车、同一个弯。没到极限，车好好地走在线上，只标出哪一头会先用满；超过了，才画它滑出去 */
+export function EndsCar({ end, over, f, r }: { end: "f" | "r" | "both"; over: boolean; f: boolean; r: boolean }) {
+  const O: P2 = [-120, 292], R = 330, on = 0.5, [turn, out] = !over ? [on * 57.3, 0] : end === "f" ? [12, 48] : end === "r" ? [56, 8] : [on * 57.3, 48], at: P2 = [O[0] + (R + out) * Math.cos(on), O[1] - (R + out) * Math.sin(on)];
+  const lit = (axle: "f" | "r", hot: boolean) => (hot ? "over" : !over && (end === "both" || end === axle) ? "soon" : ""), axle = (y: number, x = 1.15): P2 => { const q = (turn / 180) * Math.PI; return [at[0] + 33 * (x * Math.cos(q) + y * Math.sin(q)), at[1] + 33 * (y * Math.cos(q) - x * Math.sin(q))]; };
+  const says = over ? { f: "车头往外推", r: "车尾往外甩", both: "整辆车往外滑" }[end] : { f: "前轴会先用满", r: "后轴会先用满", both: "两头一起用满" }[end], spot = axle(end === "f" ? -LF : end === "r" ? LR : 0), go = axle(end === "f" ? -LF : end === "r" ? LR : 0, 1.3);
+  return (
+    <div className="ends-car"><Art w={380} h={270} label={`从上面看左转的车。${says}${over ? "" : "，现在还没有滑"}`}>
+      <path className="span dash" d={arc(O, R, 0.02, 0.86)} />
+      <TopCar at={at} k={33} turn={turn} tyres={{ f: lit("f", f), r: lit("r", r) }} />
+      {over ? <Vec from={go} to={[go[0] + 46, go[1] + (end === "r" ? 34 : 8)]} /> : <path className="thin" d={line([spot[0] + 4, spot[1]], [spot[0] + 24, spot[1]])} />}
+      <text x={over ? 372 : spot[0] + 30} y={over ? 258 : spot[1] + 6} textAnchor={over ? "end" : "start"}>{says}</text>
+      {!over && <text x={372} y={258} textAnchor="end" className="dim">现在还没有滑</text>}
+    </Art></div>
+  );
+}
 export function Ends() {
   const lam = use(shareNow), n = use((s) => s.n), [ref, w] = useWidth(), now = plain(REF, lam), was = plain(REF, start.lam), u = used(now, n), u0 = used(was, start.n), N = loads(now, n), star = target();
-  const L = 48, full = (w - L - 64) / 1.15, bar = (x: number) => full * Math.min(x, 1.15), one = first(lam), other = limits(now)[one.end === "f" ? "r" : "f"];
+  const L = 48, full = (w - L - 46) / 1.15, bar = (x: number) => full * Math.min(x, 1.15), one = first(lam);
   return (
     <>
+      <div className="ends-top">
       <div ref={ref} className="limits-bars">
         <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${pc(u.f, 1)}，后轴用掉 ${pc(u.r, 1)}`}>
           <text x={0} y={12} className="dim">现在用掉了几成抓地</text><path className="mark" d={`M${L + full} 18V146`} /><text x={L + full} y={12} textAnchor="middle">用满</text>
           {([["前轴", u.f, u0.f, N.fi, N.fo], ["后轴", u.r, u0.r, N.ri, N.ro]] as const).map(([name, x, x0, i, o], j) => { const y = 28 + j * 62; return (
             <g key={name}>
               <text x={0} y={y + 17}>{name}</text><rect className="track" x={L} y={y} width={full} height={24} /><rect className={x > 1.0005 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={24} />
-              <path className="line b" d={`M${L + bar(x)} ${y - 4}v32`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v32`} /><text x={L + Math.max(bar(x), bar(x0)) + 8} y={y + 17}>{pc(x, 0)}</text>
+              <path className="line b" d={`M${L + bar(x)} ${y - 4}v32`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v32`} /><text x={w} y={y + 17} textAnchor="end">{pc(x, 0)}</text>
               <text x={L} y={y + 42} className="dim">内侧轮 {round(i)} N　外侧轮 {round(o)} N</text>
             </g>); })}
         </svg>
       </div>
+      <EndsCar end={one.even ? "both" : one.end} over={past(n, one.g)} f={u.f > 1.0005} r={u.r > 1.0005} />
+      </div>
       <Plot label={`前后轴各自的极限随 λ 怎么变。两条线在 ${star.toFixed(2)} 相交，那里整车的极限最高。现在 λ 是 ${lam.toFixed(3)}`} height={360} x={{ min: LAMS[0], max: LAMS[1], ticks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8], name: "前轴分走几成 λ" }} y={{ min: 1.2, max: 1.5, ticks: [1.2, 1.3, 1.4, 1.5], name: "用满时是几个 g" }}>
-        {({ X, Y, curve }) => { const f = (x: number) => limits(plain(REF, x)).f, r = (x: number) => limits(plain(REF, x)).r, y = Math.max(1.2, Math.min(1.5, n)); return <>
+        {({ X, Y, curve }) => { const f = (x: number) => limits(plain(REF, x)).f, r = (x: number) => limits(plain(REF, x)).r, y = Math.max(1.2, Math.min(1.5, n)), left = X(lam) + 84 > X(LAMS[1]); return <>
           <path className="mark" d={`M${X(star)} ${Y(1.2)}V${Y(1.5)}`} /><text x={X(star)} y={Y(1.2) - 40} textAnchor="end" className="dim">车尾先滑 ←　</text><text x={X(star)} y={Y(1.2) - 40} className="dim">　→ 车头先滑</text><text x={X(star) + 8} y={Y(1.48)}>平衡点 {star.toFixed(2)}</text>
           <path className="line" d={curve(f, ...LAMS, 40)} /><path className="line soft" d={curve(r, ...LAMS, 40)} />
-          <text x={X(0.31)} y={Y(f(0.31)) + 32}>前轴的极限</text><text x={X(0.31)} y={Y(r(0.31)) + 32}>后轴的极限</text>
-          {one.spare > 0.005 && <path className="gap" d={`M${X(lam)} ${Y(one.g)}V${Y(other)}`} strokeDasharray="none" />}{one.spare > 0.03 && <text x={X(lam) + 10} y={Y((one.g + other) / 2) + 4}>白白剩着</text>}
+          <text x={X(0.795)} y={Y(f(0.8)) + 24} textAnchor="end">前轴的极限</text><text x={X(0.795)} y={Y(r(0.8)) - 12} textAnchor="end">后轴的极限</text>
+          {!one.even && <path className="span" d={`M${X(lam)} ${Y(one.g)}V${Y(one.other)}`} />}{Math.abs(one.B) > 0.03 && <g className="def" data-s={of("B")}><text x={X(lam) + (left ? -10 : 10)} y={Y((one.g + one.other) / 2) + 4} textAnchor={left ? "end" : "start"}><tspan className="it">B</tspan> {pct(one.B)}</text></g>}
           <circle className="now" cx={X(lam)} cy={Y(y)} r={6} /><circle className="was" cx={X(start.lam)} cy={Y(start.n)} r={5} />
         </>; }}
       </Plot>
-      <p className="key"><i className="a dot" />原始<i className="b dot" />现在开到的 λ 和 g<i className="b" />另一根轴用不上的<span>琥珀色是超过了极限</span></p>
+      <p className="key"><i className="a dot" />原始<i className="b dot" />现在开到的 λ 和 g<span>竖线：两根轴的极限差多少，就是 B</span><span>琥珀色：超过了极限</span></p>
     </>
   );
 }

@@ -18,14 +18,14 @@ export function Tag({ s, at, anchor, on, before, after, say, children }: { s: ke
 }
 
 /** 从上面看，车头朝上。at 是重心在哪里，k 是一米几格，turn 是车头往左多转几度 */
-export function TopCar({ at, k, turn = 0, quiet = false }: { at: Live<P2>; k: Live<number>; turn?: number; quiet?: boolean }) {
+export function TopCar({ at, k, turn = 0, quiet = false, tyres }: { at: Live<P2>; k: Live<number>; turn?: number; quiet?: boolean; /** 前后轴的轮胎要不要换个颜色 */ tyres?: { f: string; r: string } }) {
   const pos = (t: number) => (typeof at === "function" ? at(t) : at), size = (t: number) => (typeof k === "function" ? k(t) : k);
   const f = -LF, r = LR, w = 0.93;
   return (
     <A as="g" transform={(t: number) => `translate(${pos(t).map((x) => x.toFixed(1)).join(" ")}) rotate(${-turn}) scale(${size(t).toFixed(3)})`}>
       <path className="body solid" d={`M${-w} ${f - 0.45}Q${-w} ${f - 0.95} 0 ${f - 1}Q${w} ${f - 0.95} ${w} ${f - 0.45}V${r + 0.55}Q${w} ${r + 0.8} ${w - 0.25} ${r + 0.8}H${0.25 - w}Q${-w} ${r + 0.8} ${-w} ${r + 0.55}Z`} />
       {!quiet && <path className="body" d={`M-0.66 -0.35Q0 -0.75 0.66 -0.35L0.56 0.05H-0.56ZM-0.56 1.05H0.56L0.64 1.4H-0.64Z`} />}
-      {[f, r].map((y) => [-HT, HT].map((x) => <rect key={`${x}${y}`} className="patch" x={x - 0.14} y={y - 0.33} width={0.28} height={0.66} rx={0.06} />))}
+      {[f, r].map((y) => [-HT, HT].map((x) => <rect key={`${x}${y}`} className={`patch ${tyres?.[y === f ? "f" : "r"] ?? ""}`} x={x - 0.14} y={y - 0.33} width={0.28} height={0.66} rx={0.06} />))}
       <circle className="dot" r={0.065} />
     </A>
   );

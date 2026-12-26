@@ -38,9 +38,9 @@ export function Tread() {
       <Show on={only(2)}>{rows.slice(1).map((u) => <Vec key={u} className="soft" from={left(0, u)} to={left(want(T0, u), u)} />)}<text x={AXIS} y={78} textAnchor="end">每米胎面出多少力</text></Show>
       <Mark s="q" on={only(2)} anchor="end" at={[left(q0, AT)[0] - 12, Y(AT) + 6]}><Vec from={left(0, AT)} to={left(q0, AT)} /></Mark>
       <Mark s="k" on={only(2)} at={[40, 548]} after={<> = <It>q</It> ÷ 歪开的距离</>} />
-      <Tag s="ell" on={only(2)} anchor="middle" at={[ROOT - (HAIR * q0) / 2, Y(AT) + 30]} after={<><It>u</It> tan <It>α</It></>}><Span from={[ROOT, Y(AT) + 9]} to={[ROOT - HAIR * q0, Y(AT) + 9]} /></Tag>
+      <Tag s="ell" on={only(2)} at={[583, Y(AT) + 62]} after={<><It>u</It> tan <It>α</It></>}><path className="thin lead" d={line([ROOT + 2, Y(AT) + 10], [584, Y(AT) + 40])} /><Span from={[ROOT, Y(AT) + 9]} to={[ROOT - HAIR * q0, Y(AT) + 9]} /></Tag>
       <Tag s="ell" on={only(2)} at={[606, Y(AT / 2)]} after={<It>u</It>}><Span from={[594, Y(0)]} to={[594, Y(AT)]} /></Tag>
-      <Tag s="ell" on={only(2)} at={[670, Y(0.5)]}><Span from={[656, Y(0)]} to={[656, Y(1)]} /></Tag>
+      <Tag s="ell" on={only(2)} anchor="end" at={[694, Y(0.86)]}><Span from={[704, Y(0)]} to={[704, Y(1)]} /></Tag>
       <Mark s="u" on={(t) => since(t, 2)} at={[584, Y(0) - 14]} after=" = 0 前端" /><Mark s="u" on={(t) => since(t, 2)} at={[584, Y(1) + 28]} after=" = 1 后端" />
       <Show on={only(3)}><path className="area" d={`${plot((u) => left(most(u), u), 0, 1)}Z`} /></Show>
       <Show on={(t) => since(t, 3)}><path className="line soft" d={plot((u) => left(most(u), u), 0, 1)} /></Show>
