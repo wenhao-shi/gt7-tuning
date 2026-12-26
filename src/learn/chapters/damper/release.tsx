@@ -38,7 +38,7 @@ const M = modesOf(FRONT), GIVE = FRONT.kw / (FRONT.kw + FRONT.kt);
 export const LOOP = 3 / M.slow.hz;
 /** modes：先看一个角上量哪些东西；再放两种晃法，各由哪根弹簧管；最后看减振器在每一种里走多少 */
 export function Modes() {
-  const at = useContext(At), big: Spot = { x: 316, y: 546, k: 1.28 }, one: Spot = { x: 176, y: 392, k: 0.94 }, two: Spot = { x: 536, y: 392, k: 0.94 }, A0 = 46;
+  const at = useContext(At), big: Spot = { x: 316, y: 546, k: 1.28 }, one: Spot = { x: 176, y: 392, k: 0.94 }, two: Spot = { x: 518, y: 392, k: 0.94 }, A0 = 46;
   const first: F = () => during(at.t, 0), pair: F = () => since(at.t, 1), play: F = () => during(at.t, 1), knob: F = () => since(at.t, 2), grow = () => ramp(at.t, -0.9, 0);
   /** 最后一屏停在最低处，不再晃 */
   const held = () => ramp(at.t, 1.3, 1.9), sway = (hz: number, low: number): F => (t) => { const u = held(); return A0 * ((1 - u) * Math.cos(TAU * hz * t) + u * low); };

@@ -1,15 +1,21 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="links"] {
-  svg.below { display: block; margin-top: 18px; }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  svg.below { margin-top: 18px; }
   .tyre { fill: #0e1016; stroke: #4a5263; stroke-width: 1.5; }
+  .art .body.clear { fill: #ffffff08; }
   .arm { stroke: var(--b); stroke-width: 5; stroke-linecap: round; }
+  .arm.quiet { stroke: #8791a5; }
   .joint { fill: var(--ink); stroke: var(--read); stroke-width: 1.5; }
-  .reach { stroke: #6b7385; stroke-width: 1.2; stroke-dasharray: 5 5; }
+  .reach { stroke: #7c879c; stroke-width: 1.4; stroke-dasharray: 5 5; }
+  .reach.b { stroke: var(--b); }
+  .art .base, .below .base { stroke: #8791a5; stroke-width: 1.4; }
+  .line.bold { stroke-width: 4; }
+  .coil.heavy { stroke-width: 3; }
   rect.passed { fill: var(--b); }
-  rect.held { fill: #a9b1c1; }
-  /* 数写在条的右边，可能正好落在别的线上：给字垫一圈底色 */
-  rect.passed ~ text, path.size + text, circle.now + text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
-  .can { fill: #ffffff0f; }
+  rect.held, rect.front { fill: #a9b1c1; }
+  rect.rear { fill: #6b7385; }
+  rect.lost { fill: none; stroke: var(--b); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .can { fill: #ffffff14; }
   .key i.held { background: #a9b1c1; }
-  .key i.soft { border-top-color: #8791a5; }
 }

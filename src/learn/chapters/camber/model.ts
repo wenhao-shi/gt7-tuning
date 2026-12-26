@@ -3,6 +3,7 @@ import { align } from "../../../assembly/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import { tyre } from "../../../parts/index.ts";
 import type { Term } from "../../chapter.ts";
+import { once } from "../../kit/format.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
 import { at, carOf } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
@@ -28,6 +29,9 @@ export function rollOf(a: Axle, n: number, setup: Partial<Setup> = {}, car: Simp
 }
 /** 横向 n 个 g：这根轴的外侧轮、内侧轮朝弯内倒多少 rad */
 export const leanAt = (a: Axle, n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF) => leans(settingOf(a, setup), rollOf(a, n, setup, car).lost);
+
+/** 横向 n 个 g：里外两个轮子相对车身，顶部朝车身倒多少 rad。路面上看到的，加回车身歪的 */
+export function againstBody(a: Axle, n: number, setup: Partial<Setup> = {}) { const { roll } = rollOf(a, n, setup), x = leanAt(a, n, setup); return { out: x.out + roll, in: -(x.in + roll) }; }
 
 /** 这一章讲细了哪一项：每个轮子最多能出的侧向力，和最多能往前推的力，各乘上倾斜带来的倍数 */
 export const termWith = (law: Lean): Term => ({
@@ -60,6 +64,14 @@ export function axleMost(a: Axle, set: number, law = STOCK, n = EDGE) {
 }
 /** 式子给出的最好的外倾，度 */
 export const bestOf = (a: Axle, best = STOCK.best, n = EDGE) => { const F = most(a, n); return bestSet(best, rollOf(a, n).lost, F.out, F.in) / DEG; };
+/** 一格一格算出来，哪个外倾让这根轴最多，度。式子把除法当成平方，和它差一点点 */
+export function topOf(law = STOCK, a: Axle = "f") {
+  const key = `${a} ${law.best} ${law.more}`, seen = tops.get(key); if (seen !== undefined) return seen;
+  let top = 0, high = 0; for (let i = 0; i <= 800; i++) { const now = axleMost(a, i / 100, law); if (now > high + 1e-9) { high = now; top = i / 100; } }
+  tops.set(key, top); return top;
+}
+/** 拖滑块时一帧要问好几遍，找过的记下来 */
+const tops = new Map<string, number>();
 /** 只顾外侧轮时，外倾装多少度 */
 export const outerOnly = (a: Axle = "f") => (STOCK.best + rollOf(a, EDGE).lost) / DEG;
 
@@ -85,6 +97,18 @@ export function search(law = STOCK, radius = 55) {
 }
 /** 中速弯入弯、弯中、出弯的平衡 */
 export function phases(f: number, r: number) { const { cells } = balanceTable(lab(f, r), [CORNERS.find((c) => c.radius === 55)!])[0]!; return { entry: cells.entry.balance, mid: cells.mid.balance, exit: cells.exit.balance }; }
+
+/** 假设的两个数取到合理范围的两头 */
+const law = (best: number, more: number): Lean => ({ best: best * DEG, more });
+export const LAWS = { mid: STOCK, low: law(1.5, 0.03), high: law(5, 0.03), flat: law(3, 0.001), steep: law(3, 0.1), worst: law(1.5, 0.1) };
+export type LawId = keyof typeof LAWS;
+/** 每一种假设下，完整计算找到的最好的一对外倾 */
+export const found = Object.fromEntries(Object.entries(LAWS).map(([k, l]) => [k, once(() => search(l))])) as Record<LawId, () => ReturnType<typeof search>>;
+/** 换成这一对外倾，最多能到的横向加速度比那种假设下最好的少几成 */
+export const short = (k: LawId, f: number, r: number) => 1 - limitOf(f, r, LAWS[k]) / found[k]().limit;
+/** 只动一头的五种设定，在三个阶段的平衡：a 原始，b 前 0°，c 前 5°，d 后 0°，e 后 5° */
+export const PAIRS = { a: [SET.f, SET.r], b: [0, SET.r], c: [5, SET.r], d: [SET.f, 0], e: [SET.f, 5] } as const;
+export const ROWS = Object.fromEntries(Object.entries(PAIRS).map(([k, [f, r]]) => [k, once(() => phases(f, r))])) as Record<keyof typeof PAIRS, () => ReturnType<typeof phases>>;
 
 /* ---------- 换一个瞬心 ---------- */
 /** 直线刹车 ax 个 g 时，前轮收进去多少 m */

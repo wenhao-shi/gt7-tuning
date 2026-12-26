@@ -314,6 +314,9 @@ th { font-weight: 500; color: var(--dim); text-align: left; }
 .debts th, .debts td { padding: 8px 16px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .debts thead th { border-top: 0; font-size: 13px; }
 .play button:disabled { color: var(--dim); border-color: var(--line); }
+/* 实验下面那句话里的引用是链接，不画成按钮 */
+.play .ref { padding: 0; border: 0; border-bottom: 1px dotted var(--dim); border-radius: 0; background: none; font-size: inherit; line-height: 1.3; }
+.play .ref:hover:enabled { border-bottom-style: solid; }
 /* 正文里要强调的词 */
 .sec em { font-style: normal; border-bottom: 1px solid var(--dim); }
 /* 几种调法放在一起比的小表格 */

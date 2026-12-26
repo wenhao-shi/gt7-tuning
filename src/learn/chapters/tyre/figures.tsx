@@ -1,147 +1,133 @@
 import "./style.css";
-import { degree, num, once, pts, radian, share } from "../../kit/format.ts";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
+import { Art, line, Vec, type P2 } from "../../kit/draw.tsx";
+import { degree, num, once, share } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
-import { Arrow, Plot } from "../../kit/plot.tsx";
-import { Rows } from "../../kit/Rows.tsx";
+import { Plot } from "../../kit/plot.tsx";
 import { G, RADIUS } from "../../model/reference.ts";
-import { hands, usePassed } from "../../state.ts";
-import { both } from "./bristle.ts";
+import { hands } from "../../state.ts";
+import { Car, Hairs, LF, LR, Mark, of, Piece } from "./car.tsx";
 import { edge, wheels } from "./drive.ts";
-import { why } from "./exit.ts";
-import { sideLeft } from "./model.ts";
-import { INNER, INNER_MOST, TENTH } from "./numbers.ts";
+import { INNER_MOST, TENTH } from "./inner.ts";
+import { PUSH_MAX, start } from "./start.ts";
+import { cruise, onCircle, pressed } from "./trials.ts";
 
-const { figName } = kit("tyre"), { use, put } = hands("tyre"), N = (x: number) => num(x, 0, "N"), deg = (rad: number) => `${degree(rad).toFixed(1)}°`;
-/** 斜体字母和它的下标，图里用 */
-const I = ({ children, sub }: { children: string; sub?: string }) => <><tspan fontStyle="italic">{children}</tspan>{sub && <><tspan dy={4} fontSize="10">{sub}</tspan><tspan dy={-4}>{"\u200b"}</tspan></>}</>;
+export { Bristles, Jobs, Rear, Round } from "./grip.tsx";
+export { Coast, Exit, Knobs, Leave, Other, Pitch, Product, Scrub, Soft, Trade } from "./drag.tsx";
 
-/** circle 左：从上往下看接地面里的刷毛；右：摩擦圆 */
+const { m } = kit("tyre"), { use, put } = hands("tyre"), N = (x: number) => num(x, 0, "N"), deg = (rad: number) => `${degree(rad).toFixed(1)}°`;
+
+/* circle ———— 摩擦圆是大的那一幅；旁边是接地面里的刷毛 */
+export const CircleKnobs = () => (
+  <div className="sliders">
+    <Range name={<>朝前推 {m`\vFx`}，一个轮子</>} of={of("Fx")} value={use((s) => s.push)} from={start.push} min={0} max={PUSH_MAX} step={1} show={N} onChange={(push) => put({ push })} />
+    <Range name={<>侧偏角 {m`\val`}</>} of={of("al")} value={use((s) => s.alpha)} from={start.alpha} min={0} max={9} step={0.1} show={(x) => `${x.toFixed(1)}°`} onChange={(alpha) => put({ alpha })} />
+  </div>
+);
+export function CircleReads() {
+  const s = use((h) => h), now = onCircle(s), was = onCircle(start);
+  return <Reads><Read name={<>现在的侧向力 {m`\vFy`}</>} was={`原始 ${(was.y * INNER_MOST).toFixed(0)}`}>{N(now.y * INNER_MOST)}</Read><Read name="侧面最多还剩" was={`原始 ${N(INNER_MOST)}`}>{N(now.left * INNER_MOST)}</Read><Read name={<>在滑的占 {m`\vt`}</>} was={`原始 ${share(was.slide)}`}>{share(now.slide)}</Read></Reads>;
+}
 export function Circle() {
-  const alpha = use((s) => s.alpha), push = use((s) => s.push), passed = usePassed("tyre/circle"), [ref, w] = useWidth(), wide = w > 560, half = wide ? (w - 28) / 2 : w, h = 320;
-  const f = both(radian(alpha), push / INNER_MOST), Fy = f.y * INNER_MOST, all = f.use * INNER_MOST, left = sideLeft(INNER_MOST, push);
-  const pw = 128, ph = 232, px = half / 2 - pw / 2 - 20, top = 44, long = 24, edgeY = top + ph * (1 - f.slide), size = Math.hypot(f.x, f.y) || 1;
-  // 刷毛歪多少：粘住的越靠后越歪，在滑的由压力封顶
-  const bend = (u: number) => Math.min(6 * f.slide * u, 6 * u * (1 - u)) * long, rows = Array.from({ length: 12 }, (_, i) => (i + 0.5) / 12);
-  const R = Math.min(118, half * 0.34), cx = half / 2, cy = h / 2 + 8, at = (x: number, y: number) => [cx - (x / INNER_MOST) * R, cy - (y / INNER_MOST) * R] as const, [tx, ty] = at(Fy, push), [lx] = at(left, push);
+  const s = use((h) => h), now = onCircle(s), was = onCircle(start), R = 210, C: P2 = [300, 262], at = (side: number, ahead: number): P2 => [C[0] - side * R, C[1] - ahead * R], left = at(now.left, now.x), size = Math.hypot(now.x, now.y) || 1;
+  const x = 34, y = 44, w = 140, h = 400, cut = y + h * (1 - now.slide);
   return (
     <>
-      <div ref={ref} className={wide ? "side" : "side stacked"} style={wide ? { gap: 28 } : undefined}>
-        <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label={`从上往下看接地面：侧偏角 ${alpha.toFixed(1)} 度，朝前推 ${N(push)}，后面 ${share(f.slide)} 在滑`}>
-          <text x={0} y={14}>从上往下看接地面</text>
-          <rect className="fill stick" x={px} y={top} width={pw} height={edgeY - top} />{f.slide > 0.002 && <rect className="fill slide" x={px} y={edgeY} width={pw} height={top + ph - edgeY} />}
-          <rect className="tread" x={px} y={top} width={pw} height={ph} rx={8} />
-          {rows.map((u) => [0.2, 0.5, 0.8].map((c) => { const x = px + pw * c + 8, y = top + ph * u, d = bend(u); return <g key={`${u}${c}`}><circle className="root" cx={x} cy={y} r={1.8} /><path className={u > 1 - f.slide ? "hair slip" : "hair"} d={`M${x} ${y}l${(-d * f.y) / size} ${(-d * f.x) / size}`} /></g>; }))}
-          <text x={px + pw / 2} y={top - 9} textAnchor="middle" className="dim">前端</text><text x={px + pw / 2} y={top + ph + 19} textAnchor="middle" className="dim">后端</text>
-          {f.slide < 0.9 && <text x={px + pw + 12} y={(top + edgeY) / 2 + 4}>粘住</text>}{f.slide > 0.08 && <text x={px + pw + 12} y={(edgeY + top + ph) / 2 + 4}>在滑</text>}
-          <text x={0} y={h / 2} className="dim">← 弯心</text>
-        </svg>
-        <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label={`摩擦圆：朝前 ${N(push)}，朝弯心 ${N(Fy)}，合力是最大值的 ${share(f.use)}`}>
-          <text x={0} y={14}>合起来的力</text>
-          <circle className="ring" cx={cx} cy={cy} r={R} /><path className="cross" d={`M${cx - R} ${cy}H${cx + R}M${cx} ${cy - R}V${cy + R}`} />
-          <text x={cx} y={cy - R - 10} textAnchor="middle" className="dim">朝前推</text><text x={cx - R - 10} y={cy + 4} textAnchor="end" className="dim">弯心</text>
-          <path className="way" d={`M${cx} ${ty}H${lx}M${tx} ${ty}V${cy}`} />
-          <Arrow x1={cx} y1={cy} x2={cx} y2={ty} className="soft" /><Arrow x1={cx} y1={cy} x2={tx} y2={cy} className="soft" /><Arrow x1={cx} y1={cy} x2={tx} y2={ty} />
-          <circle className="was" cx={cx - R} cy={cy} r={5} /><circle className="now" cx={lx} cy={ty} r={5} />
-        </svg>
+      <div className="circle-pair">
+        <div className="sheet"><Art w={560} h={510} label={`摩擦圆：朝前 ${share(now.x)}，朝弯心 ${share(now.y)}，侧面最多还剩 ${share(now.left)}，不推时是 100%`}>
+          <circle className="ring" cx={C[0]} cy={C[1]} r={R} /><path className="cross" d={line([C[0] - R - 16, C[1]], [C[0] + R + 16, C[1]]) + line([C[0], C[1] - R - 16], [C[0], C[1] + R + 16])} />
+          <text x={C[0]} y={26} textAnchor="middle" className="dim">朝前</text><text x={C[0] - R - 18} y={C[1] + 7} textAnchor="end" className="dim">弯心</text>
+          <path className="span dash" d={line([C[0], left[1]], left, [left[0], C[1]])} />
+          {/* 侧面亏掉的那一段，画在朝弯心的那根轴上 */}
+          <path className="gap" d={line(at(1, 0), [left[0], C[1]])} />
+          <Vec className="b" from={C} to={at(now.y, now.x)} /><Vec className="a" from={C} to={at(was.y, was.x)} />
+          <circle className="now" cx={left[0]} cy={left[1]} r={7} /><circle className="was" cx={C[0] - R} cy={C[1]} r={7} />
+          <Mark s="Fx" at={[C[0] + 14, Math.min(C[1] - 14, (C[1] + left[1]) / 2 + 8)]} after={` ${share(now.x)}`} />
+          {now.left < 0.9995 && <text x={C[0] - R + 16} y={C[1] + 50}>亏掉 {share(1 - now.left, 1 - now.left < 0.1 ? 1 : 0)}</text>}
+          <Mark s="mu" at={[C[0] + 92, C[1] + 80]} after={<tspan className="it">N</tspan>}><Vec className="soft" from={C} to={[C[0] + R * Math.cos(0.9), C[1] + R * Math.sin(0.9)]} /></Mark>
+        </Art></div>
+        <div className="sheet"><Art w={250} h={510} label={`接地面：后面 ${share(now.slide)} 在滑`}>
+          <text x={x + w / 2} y={26} textAnchor="middle" className="dim">前端</text><rect className="contact" x={x} y={y} width={w} height={h} rx={14} /><rect className="sliding" x={x} y={cut} width={w} height={y + h - cut} />
+          <Hairs x={x} y={y} w={w} h={h} bend={(u) => Math.min(6 * now.slide * u, 6 * u * (1 - u)) * 26} way={[now.x / size, now.y / size]} slid={now.slide} rows={11} />
+          <text x={x + w / 2} y={y + h + 32} textAnchor="middle" className="dim">后端</text>{now.slide < 0.9 && <text x={x + w + 10} y={(y + cut) / 2 + 6}>粘住</text>}{now.slide > 0.08 && <text x={x + w + 10} y={(cut + y + h) / 2 + 6}>在滑</text>}
+        </Art></div>
       </div>
-      <p className="key"><i className="a dot" />不推车时，侧面最多到这里<i className="b dot" />推着车，侧面最多到这里</p>
-      <div className="sliders">
-        <Range name="侧偏角" value={alpha} min={0} max={9} step={0.1} show={(x) => `${x.toFixed(1)}°`} onChange={(alpha) => put({ alpha })} />
-        <Range name="朝前推" value={push} from={0} min={0} max={2800} step={1} show={N} onChange={(push) => put({ push })} />
-      </div>
-      <Reads><Read name="现在的侧向力">{N(Fy)}</Read><Read name="合力是最大值的">{share(all / INNER_MOST)}</Read><Read name="在滑的占">{share(f.slide)}</Read>{passed && <Read name="侧面最多还剩" was={`不推车时 ${N(INNER_MOST)}`}>{N(left)}</Read>}</Reads>
+      <p className="key"><i className="a dot" />不推车时，侧面最多到这里<i className="b dot" />现在最多到这里<span>箭头是现在真正出的力，箭尖不能出圈。粗红线是亏掉的</span></p>
     </>
   );
 }
 
-/** scrub 左：一个前轮；右：整辆车往前、往后的力 */
-export function Scrub() {
-  const [ref, w] = useWidth(), wide = w > 560, half = wide ? w / 2 : w, h = 340, A = radian(24), c = half / 2 + 20, y0 = 190, L = 130, s = Math.sin(A), k = Math.cos(A);
-  const X = half / 2 + 8, T = 104, front = 104, rear = 254, st = radian(20), wheel = (x: number, y: number, turn: number) => <rect className="patch" x={x - 8} y={y - 17} width={16} height={34} rx={3} transform={`rotate(${-turn} ${x} ${y})`} />;
-  return (
-    <div ref={ref} className={wide ? "side" : "side stacked"}>
-      <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label="一个斜着滚的前轮：侧向力垂直于轮子，所以有一份朝后，大小是 F 乘 α 的正弦">
-        <text x={0} y={14}>一个前轮</text>
-        <rect className="patch" x={c - 13} y={y0 - 38} width={26} height={76} rx={5} transform={`rotate(-24 ${c} ${y0})`} />
-        <path className="way" d={`M${c} ${y0}l${-s * 150} ${-k * 150}`} /><Arrow x1={c} y1={y0} x2={c} y2={y0 - 142} className="soft" />
-        <text x={c + 10} y={y0 - 128} className="dim">真正走的方向</text><text x={c - s * 150 - 8} y={y0 - k * 150 + 6} textAnchor="end" className="dim">轮子朝着的方向</text><text x={c - 25} y={y0 - 92}><I>α</I></text>
-        <path className="way" d={`M${c - L * k} ${y0 + L * s}V${y0}M${c - L * k} ${y0 + L * s}H${c}`} />
-        <Arrow x1={c} y1={y0} x2={c} y2={y0 + L * s} /><Arrow x1={c} y1={y0} x2={c - L * k} y2={y0 + L * s} />
-        <text x={c - L * k - 4} y={y0 + L * s + 20}><I>F</I></text><text x={c + 18} y={y0 + L * s + 14}>拖拽 <I sub="d">F</I> = <I>F</I> sin <I>α</I></text>
-        <text x={0} y={y0 + 4} className="dim">← 弯心</text>
-      </svg>
-      <svg width={half} height={h} viewBox={`0 0 ${half} ${h}`} role="img" aria-label="整辆车：前轮的侧向力朝后歪，空气往后拖，两个后轮一共往前推 P">
-        <text x={0} y={14}>整辆车</text>
-        <rect className="body" x={X - T / 2} y={front - 36} width={T} height={rear - front + 72} rx={26} />
-        {[-1, 1].map((i) => <g key={i}>{wheel(X + (i * T) / 2, front, 20)}{wheel(X + (i * T) / 2, rear, 0)}
-          <Arrow x1={X + (i * T) / 2} y1={front} x2={X + (i * T) / 2 - 62 * Math.cos(st)} y2={front + 62 * Math.sin(st)} className="soft" /><Arrow x1={X + (i * T) / 2} y1={rear} x2={X + (i * T) / 2 - 66} y2={rear} className="soft" /><Arrow x1={X + (i * T) / 2} y1={rear} x2={X + (i * T) / 2} y2={rear - 58} /></g>)}
-        <Arrow x1={X - 24} y1={front + 50} x2={X - 24} y2={front + 88} />
-        <text x={X - 14} y={front + 72}>空气 <I sub="a">F</I></text><text x={X + T / 2 + 14} y={rear - 42}>每个后轮推 <I>P</I>/2</text>
-        <text x={Math.max(67, X - T / 2 - 70)} y={front + 14} textAnchor="end">前轮的力</text><text x={Math.max(67, X - T / 2 - 70)} y={front + 32} textAnchor="end" className="dim">有一点朝后</text>
-      </svg>
-    </div>
-  );
-}
-
+/* steady ———— 三段接起来就是要推的 */
 /** 滑块最多到这里，前轴差一点用满；曲线一直画到前轴用满 */
-const LIMIT = 1.345, MOST = 8700;
+const LIMIT = 1.345;
 /** 三条曲线上的点，只算一次。快到头时很陡，多取一些 */
 const climb = once(() => { const end = edge(0, "f") - 1e-4; return [...Array.from({ length: 40 }, (_, i) => 0.4 + (0.9 * i) / 40), ...Array.from({ length: 41 }, (_, i) => 1.3 + ((end - 1.3) * i) / 40)].map((n) => wheels(n)); });
-/** steady 左：四个轮子各自的圆；右：一共要推多少 */
+const kmh = (n: number) => (Math.sqrt(n * G * RADIUS) * 3.6).toFixed(0), kW = (n: number) => (wheels(n).P * Math.sqrt(n * G * RADIUS)) / 1000;
+export const SteadyKnob = () => <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0.4} max={LIMIT} step={0.005} show={(x) => `${x.toFixed(3)} g，${kmh(x)} km/h`} onChange={(n) => put({ n })} />;
+export function SteadyReads() {
+  const n = use((s) => s.n), now = cruise(n), was = cruise(start.n);
+  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.P.toFixed(0)}`}>{N(now.P)}</Read><Read name="发动机出力" was={`原始 ${kW(start.n).toFixed(0)}`}>{num(kW(n), 0, "kW")}</Read><Read name={<>侧偏角 {m`\valf`}，{m`\valr`}</>} was={`原始 ${deg(was.alf)}，${deg(was.alr)}`}>{deg(now.alf)}，{deg(now.alr)}</Read></Reads>;
+}
 export function Steady() {
-  const n = use((s) => s.n), passed = usePassed("tyre/steady"), drawn = usePassed("tyre/circle"), [ref, w] = useWidth(320), now = wheels(n), { most } = now, H = 410;
-  const R = Math.min(86, w * 0.235) / MOST, xs = [w * 0.25, w * 0.75] as const, ys = [96, 300] as const, used = [now.useF, now.use] as const;
-  const four = [{ name: "内侧前轮", g: most.fi, x: xs[0], y: ys[0], a: 0 }, { name: "外侧前轮", g: most.fo, x: xs[1], y: ys[0], a: 0 }, { name: "内侧后轮", g: most.ri, x: xs[0], y: ys[1], a: 1 }, { name: "外侧后轮", g: most.ro, x: xs[1], y: ys[1], a: 1 }] as const;
+  const n = use((s) => s.n), now = wheels(n), was = wheels(start.n), k = 680 / 2800, bar = (w: typeof now, y: number, h: number) => <><Piece x={10} y={y} w={w.air * k} h={h} tone="pale" /><Piece x={10 + w.air * k} y={y} w={w.front * k} h={h} /><Piece x={10 + (w.air + w.front) * k} y={y} w={w.rear * k} h={h} tone="dark" /></>;
   return (
     <>
-      <div className="pair">
+      <div className="sheet low"><Art h={232} label={`空气 ${N(now.air)}，前轮的拖拽 ${N(now.front)}，后轮自己的 ${N(now.rear)}，加起来是 ${N(now.P)}；原始 ${N(was.P)}`}>
+        <text x={10} y={26} className="dim">原始</text>{bar(was, 38, 26)}<path className="line a" d={line([10 + was.P * k, 30], [10 + was.P * k, 178])} />
+        <text x={10} y={112} className="dim">现在</text>{bar(now, 124, 46)}<path className="line b" d={line([10 + now.P * k, 114], [10 + now.P * k, 178])} />
+        <Mark s="P" anchor={now.P > 1900 ? "end" : "start"} at={[10 + now.P * k + (now.P > 1900 ? -4 : 4), 222]} before="接起来：" after={` ${now.P.toFixed(0)} N`}><path className="span" d={line([10, 190], [10 + now.P * k, 190])} /></Mark>
+      </Art></div>
+      <p className="key"><i className="box pale" />空气<i className="box" />前轮的拖拽<i className="box dark" />后轮自己的</p>
+      <Plot label="匀速过弯，横向越大，后轮要推得越多，而且越来越陡" height={330} x={{ min: 0.4, max: 1.4, ticks: [0.4, 0.6, 0.8, 1, 1.2, 1.4], name: "横向加速度 n（g）", show: (x) => x.toFixed(1) }} y={{ min: 0, max: 3000, ticks: [0, 1000, 2000, 3000], name: "往后拖的力，也就是要推的（N）" }}>
+        {({ X, Y }) => { const up = (f: (x: ReturnType<typeof wheels>) => number) => climb().map((s, i) => `${i ? "L" : "M"}${X(s.n).toFixed(1)} ${Y(f(s)).toFixed(1)}`).join(""); return <>
+          <path className="line faint" d={up((s) => s.air)} /><path className="line soft" d={up((s) => s.air + s.front)} /><path className="line" d={up((s) => s.P)} />
+          <path className="mark" d={`M${X(0.4)} ${Y(2 * TENTH)}H${X(1.4)}`} /><text x={X(0.42)} y={Y(2 * TENTH) - 8} className="dim">推到这里，内侧后轮的侧面少一成</text>
+          <path className="line b" d={`M${X(n)} ${Y(0)}V${Y(now.P)}`} /><path className="line a" d={`M${X(start.n)} ${Y(0)}V${Y(was.P)}`} /><circle className="now" cx={X(n)} cy={Y(now.P)} r={6} /><circle className="was" cx={X(start.n)} cy={Y(was.P)} r={6} />
+        </>; }}
+      </Plot>
+      <p className="key"><i className="a" />原始 {start.n.toFixed(1)} g<i className="b" />现在 {n.toFixed(3)} g<span>三条线从下到上：空气；加上前轮；再加后轮，就是全部</span></p>
+    </>
+  );
+}
+
+/* throttle ———— 两根轴各用掉几成，用满的线在哪里 */
+export const ThrottleKnobs = () => (
+  <div className="sliders">
+    <Range name={<>向前的加速度 {m`\vax`}，油门</>} of={of("ax")} value={use((s) => s.ax)} from={start.ax} min={0} max={0.5} step={0.005} show={(x) => `${x.toFixed(3)} g`} onChange={(ax) => put({ ax })} />
+    <Range name={<>横向加速度 {m`\vn`}，方向</>} of={of("n")} value={use((s) => s.nx)} from={start.nx} min={0.8} max={1.4} step={0.005} show={(x) => `${x.toFixed(3)} g`} onChange={(nx) => put({ nx })} />
+  </div>
+);
+export function ThrottleReads() {
+  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = wheels(nx, ax), was = wheels(start.nx, start.ax);
+  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.P.toFixed(0)}`}>{N(now.P)}</Read><Read name="其中用来加速的" was="原始 0">{N(now.speedUp)}</Read></Reads>;
+}
+export function Throttle() {
+  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = pressed({ nx, ax }), was = pressed(start), over = now.state === "over", [ref, w] = useWidth(), L = 44, full = (w - L - 10) / 1.2, bar = (x: number) => full * Math.min(x, 1.2), rear = now.end === "r";
+  const C: P2 = [150, 120], turn = over ? (rear ? 28 : -6) : 10, q = (turn * Math.PI) / 180, k = 42, spot: P2 = rear ? [C[0] + LR * k * Math.sin(q) + 46, C[1] + LR * k * Math.cos(q)] : [C[0] - LF * k * Math.sin(q) + 46, C[1] - LF * k * Math.cos(q)];
+  return (
+    <>
+      <div className="used">
         <div ref={ref}>
-          <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={`横向 ${n.toFixed(2)} g 匀速过弯：前轮用掉 ${share(Math.min(1, used[0]))}，后轮除了侧向力还要朝前推`}>
-            {four.map(({ name, g, x, y, a }) => { const fx = a ? now.P / 2 : 0, fy = sideLeft(g, fx) * Math.min(1, used[a]); return (
-              <g key={name}><circle className="ring" cx={x} cy={y} r={g * R} /><path className="cross" d={`M${x - g * R} ${y}H${x + g * R}M${x} ${y - g * R}V${y + g * R}`} />{a === 1 && <path className="chord" d={`M${x} ${y - fx * R}H${x - sideLeft(g, fx) * R}`} />}
-                <Arrow x1={x} y1={y} x2={x - fy * R} y2={y - fx * R} /><text x={x} y={y + MOST * R * (g > 5000 ? 1 : 0.62) + 20} textAnchor="middle" className="dim">{name}</text></g>); })}
+          <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${share(now.f)}，后轴用掉 ${share(now.r)}；原始 ${share(was.f)} 和 ${share(was.r)}`}>
+            <text x={0} y={12} className="dim">各用掉了几成</text><path className="mark" d={`M${L + full} 18V146`} /><text x={L + full} y={12} textAnchor="middle">用满</text>
+            {([["前轴", now.f, was.f], ["后轴", now.r, was.r]] as const).map(([name, x, x0], i) => { const y = 30 + i * 62; return (
+              <g key={name}><text x={0} y={y + 19}>{name}</text><rect className="track" x={L} y={y} width={full} height={28} /><rect className={x > 1.0005 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={28} />
+                <path className="line b" d={`M${L + bar(x)} ${y - 4}v36`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v36`} /><text x={L + 8} y={y + 19} className="in">{share(x, x > 0.985 && x < 1.015 ? 1 : 0)}</text></g>); })}
           </svg>
         </div>
-        <Plot label={`匀速过弯，横向越大，后轮要推得越多，而且越来越陡`} height={H} x={{ min: 0.4, max: 1.4, ticks: [0.4, 0.6, 0.8, 1, 1.2, 1.4], name: "横向加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: 0, max: 3200, ticks: [0, 1000, 2000, 3000], name: "往后拖的力（N）" }}>
-          {({ X, Y }) => { const cap = (f: (x: ReturnType<typeof wheels>) => number) => climb().map((s, i) => `${i ? "L" : "M"}${X(s.n).toFixed(1)} ${Y(f(s)).toFixed(1)}`).join(""); return <>
-            <path className="line faint" d={cap((s) => s.air)} /><path className="line soft" d={cap((s) => s.air + s.front)} /><path className="line" d={cap((s) => s.P)} />
-            {drawn && <><path className="mark" d={`M${X(0.4)} ${Y(2 * TENTH)}H${X(1.4)}`} /><text x={X(0.42)} y={Y(2 * TENTH) - 8} className="dim">两个后轮都推 {figName("circle")} 里那么多</text></>}
-            <text x={X(0.9)} y={Y(170)} className="dim">空气</text><text x={X(1.09)} y={Y(620)} className="dim">加上前轮的拖拽</text><text x={X(0.98)} y={Y(1330)} textAnchor="end">再加后轮自己的</text>
-            <circle className="here" cx={X(n)} cy={Y(now.P)} r={5} />
-          </>; }}
-        </Plot>
+        <div className="slide"><Art w={300} h={230} label={over ? (rear ? "车尾往外甩" : "车头往外推") : "车在线上"}>
+          <Car at={C} k={k} turn={turn} tone={{ f: over && now.f > 1.0005 ? "over" : "", r: over && now.r > 1.0005 ? "over" : "" }} />{over && <Vec from={spot} to={[spot[0] + 54, spot[1] + (rear ? 14 : 0)]} />}<text x={296} y={222} textAnchor="end">{over ? (rear ? "车尾往外甩" : "车头往外推") : "还在线上"}</text>
+        </Art></div>
       </div>
-      <Range name="横向加速度" value={n} min={0.4} max={LIMIT} step={0.005} show={(x) => `${x.toFixed(3)} g，${(Math.sqrt(x * G * RADIUS) * 3.6).toFixed(0)} km/h`} onChange={(n) => put({ n })} />
-      <Reads>
-        <Read name="前轴的侧向力">{N(now.Ff)}</Read><Read name="前轮侧偏角">{deg(now.alf)}</Read><Read name="后轴的侧向力">{N(now.Fr)}</Read><Read name="后轮侧偏角">{deg(now.alr)}</Read><Read name="空气阻力">{N(now.air)}</Read>
-        {passed && <><Read name="两个后轮一共推">{N(now.P)}</Read><Read name="发动机出力">{num((now.P * Math.sqrt(n * G * RADIUS)) / 1000, 0, "kW")}</Read></>}
-      </Reads>
-    </>
-  );
-}
-
-/** throttle：加速和拐弯，两根轴各自最多做到哪里 */
-export function Throttle() {
-  const ax = use((s) => s.ax), nx = use((s) => s.nx), w = wheels(nx, ax), over = Math.max(w.useF, w.useR) > 1.0005, first = w.useR >= w.useF ? "后" : "前";
-  return (
-    <>
-      <Plot label={`向前加速 ${ax.toFixed(3)} g，横向 ${nx.toFixed(3)} g，${over ? `${first}轴不够用` : "两根轴都够用"}`} height={330} x={{ min: 0, max: 0.5, ticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], name: "向前的加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: 0.8, max: 1.5, ticks: [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5], name: "横向加速度（g）", show: (x) => x.toFixed(1) }}>
+      <Plot label={`向前加速 ${ax.toFixed(3)} g，横向 ${nx.toFixed(3)} g`} height={360} x={{ min: 0, max: 0.5, ticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], name: "向前的加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: 0.8, max: 1.45, ticks: [0.8, 1, 1.2, 1.4], name: "横向加速度（g）", show: (x) => x.toFixed(1) }}>
         {({ X, Y, curve }) => <>
+          <path className="area" d={`${curve((a) => Math.min(edge(a, "f"), edge(a, "r")), 0, 0.5, 40)}L${X(0.5)} ${Y(0.8)}L${X(0)} ${Y(0.8)}Z`} />
           <path className="line soft" d={curve((a) => edge(a, "f"), 0, 0.5, 30)} /><path className="line" d={curve((a) => edge(a, "r"), 0, 0.5, 30)} />
-          <text x={X(0.4)} y={Y(edge(0.4, "f")) - 12} className="dim">前轴用满</text><text x={X(0.34)} y={Y(edge(0.34, "r")) + 26} textAnchor="end">后轴用满</text>
-          <path className="mark" d={`M${X(0)} ${Y(nx)}H${X(ax)}V${Y(0.8)}`} /><circle className="here" cx={X(ax)} cy={Y(nx)} r={5} />
+          <text x={X(0.49)} y={Y(edge(0.4, "f")) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.36)} y={Y(edge(0.36, "r")) + 28} textAnchor="end">后轴用满</text><text x={X(0.03)} y={Y(0.87)} className="dim">线以下，两根轴都够用</text>
+          <path className="line b" d={`M${X(start.ax)} ${Y(start.nx)}L${X(ax)} ${Y(nx)}`} strokeDasharray="2 4" /><circle className="now" cx={X(ax)} cy={Y(nx)} r={7} /><circle className="was" cx={X(start.ax)} cy={Y(start.nx)} r={6} />
         </>}
       </Plot>
-      <div className="sliders">
-        <Range name="横向加速度" value={nx} min={0.8} max={1.4} step={0.005} show={(x) => `${x.toFixed(3)} g`} onChange={(nx) => put({ nx })} />
-        <Range name="向前的加速度" value={ax} min={0} max={0.5} step={0.005} show={(x) => `${x.toFixed(3)} g`} onChange={(ax) => put({ ax })} />
-      </div>
-      <p className="say" role="status">{over ? `${first}轴不够用了：${first === "后" ? "油门踩多了，车尾往外甩" : "车头往外推"}。` : "两根轴都还够用。"}</p>
+      <p className="key"><i className="a dot" />原始，匀速<i className="b dot" />现在<span>琥珀色：要出的比能出的多，这一头滑了</span></p>
     </>
   );
 }
-
-const CAUSES = [["slipDrag", "轮胎斜着滚的拖拽"], ["pedal", "加速"], ["airDrag", "空气阻力"], ["yaw", "车头要停下转动"], ["diff", "差速器"], ["downforce", "下压力"]] as const;
-/** exit：出弯那一格，每次关掉一件事 */
-export const Exit = () => <Rows label="实验室的中速弯出弯，每件事让平衡变几个百分点" min={-0.14} max={0.05} sides={["转向过度", "转向不足"]} rows={CAUSES.map(([id, name], i) => ({ id, name, from: 0, to: why()[id], say: pts(why()[id]), gap: i === 3 }))} />;

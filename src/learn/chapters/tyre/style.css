@@ -1,11 +1,33 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="tyre"] {
-  .hair { stroke: #c3c9d6; stroke-width: 1.5; }
+  .tyre { fill: #14171f; stroke: #596172; }
+  .contact { fill: #1b202b; stroke: #8791a5; }
+  .sliding { fill: #ffffff24; }
+  .hair { stroke: #c3c9d6; stroke-width: 2; }
   .hair.slip { stroke: #6b7385; }
   .root { fill: #8791a5; }
-  .ring { stroke: #8791a5; stroke-width: 1.5; }
-  .cross { stroke: #1b1f28; }
-  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
-  .chord { stroke: #596172; }
-  .tread { stroke: #6b7385; fill: #ffffff08; }
+  .tip0 { fill: var(--text); }
+  .ring { stroke: #a9b1c1; stroke-width: 2; }
+  .cross { stroke: #3c4352; }
+  .cube { stroke: #8791a5; }
+  .gap { stroke-width: 7; }
+  .area { fill: #ffffff12; }
+  .area.now { fill: #ff244724; }
+  .base { stroke: #596172; }
+  .piece { fill: #a9b1c1; }
+  .piece.pale { fill: #596172; }
+  .piece.dark { fill: #7c879c; }
+  .piece.b { fill: var(--b); }
+  .key i.pale { background: #596172; }
+  .key i.box { background: #a9b1c1; }
+  .key i.pale.box { background: #596172; }
+  .key i.dark.box { background: #7c879c; }
+  text.blue { fill: #6ba8ff; }
+  .patch.over { fill: var(--warn); }
+  .sheet { display: flex; height: clamp(290px, 54svh, 540px); }
+  .sheet.low { height: auto; aspect-ratio: 720 / 232; }
+  .circle-pair { display: grid; grid-template-columns: 2.24fr 1fr; gap: 12px; }
+  .used { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 20px; align-items: center; }
+  .slide { display: flex; height: 180px; }
+  @media (width < 720px) { .circle-pair { gap: 4px; } .circle-pair .sheet { height: auto; aspect-ratio: 560 / 510; } .circle-pair .sheet + .sheet { aspect-ratio: 250 / 510; } .used { grid-template-columns: minmax(0, 1fr); } .slide { height: 150px; } }
 }

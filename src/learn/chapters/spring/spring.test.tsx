@@ -29,7 +29,7 @@ checkChapter("spring", {
     roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+3.1%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
     springHigh: "+5.6%", springLow: "−2.9%", square: "0.65", squash: "+3.9%", stiffer: "1.8", sumX: "338", thicker: "20%", twist: "2.4°", wireR: "15.6 mm",
   },
-  given: ["GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点", "没拧时是 0", "从 0 量起", "前 380、后 210 N"],
+  given: ["0.5 到 1.5 Hz", "1.5 到 2 Hz", "3 到 5 Hz", "GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点", "没拧时是 0", "从 0 量起", "前 380、后 210 N"],
   done: { spring: { front: SOFT, pick: FIXED } },
 });
 
@@ -144,8 +144,8 @@ describe("弹簧：跟着滑块走的那句话", () => {
     const dive = (k: number) => -stanceOf(carOf(at({ "spring.f": k })))(1e-6, -G, 0).zf, sag = (k: number) => G / (2 * Math.PI * hertzOf("f", { "spring.f": k })) ** 2;
     for (const front of list(REACH.f, REACH.step)) {
       const s = trials.hertz.tell({ ...start, front }), k = front / STOCK.f, f = hertzOf("f", { "spring.f": front }) / hertzOf("f"), mm = (rest(front) - rest(STOCK.f)) * 1000; expect(s.split("。").length).toBe(3); expect(f).toBeCloseTo(Math.sqrt(k), 9);
-      if (front === STOCK.f) { expect(s).toContain("3.72 次"); expect(s).toContain("13 mm"); continue; }
-      const soft = front < STOCK.f; expect(s).toContain(`弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(k - 1))}`); expect(s).toContain(`${soft ? "多" : "少"}压短 ${Math.abs(mm).toFixed(1)} mm`); expect(mm > 0).toBe(soft);
+      if (front === STOCK.f) { expect(s).toContain("3.7 次"); expect(s).toContain("13 mm"); continue; }
+      const soft = front < STOCK.f; expect(s).toContain(`弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(k - 1))}`); expect(s).toContain(`${soft ? "多" : "少"}压短 ${Math.abs(mm) < 9.95 ? Math.abs(mm).toFixed(1) : Math.round(Math.abs(mm))} mm`); expect(mm > 0).toBe(soft);
       expect(s).toContain(`只${soft ? "少" : "多"} ${share(Math.abs(f - 1))}`); expect(Math.abs(f - 1)).toBeLessThan(Math.abs(k - 1));
       expect([s.includes("更慢、更大"), s.includes("沉得更多"), s.includes("更快、更小"), s.includes("沉得更少")]).toEqual([soft, soft, !soft, !soft]); expect(sag(front) > sag(STOCK.f)).toBe(soft); expect(dive(front) > dive(STOCK.f)).toBe(soft);
     }
@@ -162,7 +162,7 @@ describe("弹簧：跟着滑块走的那句话", () => {
       if (s.includes("正好抵消")) must(Math.abs(kf) < 0.02 && Math.abs(kr) < 0.02 && ((f - STOCK.f) * (barF - STOCK.barF) < 0 || (r - STOCK.r) * (barR - STOCK.barR) < 0), "抵消"); if (s.includes("差不多硬")) must(Math.abs(kf) < 0.02 && Math.abs(kr) < 0.02, "差不多硬");
       if (s.includes("车身")) must(s.includes(`${roll > 0 ? "多" : "少"}歪 ${share(Math.abs(roll))}`), "歪"); else must(Math.abs(roll) < 0.01, "歪没说");
       must(s.includes("平衡几乎不动") === Math.abs(by) < 0.003, "几乎不动");
-      if (Math.abs(by) >= 0.003) { must(s.includes(`${lam > 0 ? "前" : "后"}轴多搬 ${Math.abs(lam * 100).toFixed(1)}`), "多搬"); must(by > 0 === lam > 0, "分法和平衡同向"); must(s.includes("更容易推头") === by > 0 && s.includes("往甩尾走") === by < 0, "方向"); }
+      if (Math.abs(by) >= 0.003) { must(s.includes(`${lam > 0 ? "前" : "后"}轴多搬 ${Math.abs(lam) < 0.0995 ? Math.abs(lam * 100).toFixed(1) : Math.round(Math.abs(lam * 100))} 个`), "多搬"); must(by > 0 === lam > 0, "分法和平衡同向"); must(s.includes("更容易推头") === by > 0 && s.includes("往甩尾走") === by < 0, "方向"); }
       const near = Math.abs(now.balance) < 0.003; must(s.includes("差不多同时滑") === near, "同时"); if (!near) must(s.includes("车头先滑") === now.f < now.r && s.includes("车尾先滑") === now.r < now.f, "谁先滑");
       if (bad.length) expect([pick, s, bad]).toEqual([]);
     }
