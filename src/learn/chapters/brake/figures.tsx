@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
 import { Art, Letter, line, Span, type P2 } from "../../kit/draw.tsx";
 import { num, pct } from "../../kit/format.ts";
-import { Holds } from "../../kit/Holds.tsx";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Plot } from "../../kit/plot.tsx";
@@ -92,12 +91,9 @@ export function Rain() {
 /* ---------- corner ---------- */
 const NAMES = ["低速弯", "中速弯", "高速弯"];
 export function CornerKnobs() {
-  const front = use(turnNow), kept = use((s) => s.turn === null), { e, tail, front: enough, spare } = standing(front);
+  const front = use(turnNow), kept = use((s) => s.turn === null);
   return (
-    <>
-      <Range name={<>前轴出几成 {m`\vbe`}</>} of={of("be")} value={front} from={STOCK} min={MIN} max={MAX} step={1} show={(x) => (kept ? `${x}%，雨天那里留下的` : `${x}%`)} onChange={(turn) => put({ turn })} />
-      <Holds label="入弯要同时成立的" items={[...NAMES.map((name, i) => ({ name: `${name}的车尾守得住`, ok: tail[i]!, now: pct(e[i]!) })), { name: "前轴没有多给", ok: enough, now: spare > 1 ? `多 ${spare} 个点` : spare >= 0 ? "刚好" : "还不够" }]} />
-    </>
+    <Range name={<>前轴出几成 {m`\vbe`}</>} of={of("be")} value={front} from={STOCK} min={MIN} max={MAX} step={1} show={(x) => (kept ? `${x}%，雨天那里留下的` : `${x}%`)} onChange={(turn) => put({ turn })} />
   );
 }
 /** corner：三个弯入弯的平衡，和它们随比例怎么走 */

@@ -1,5 +1,6 @@
 /* 只有这一章用的样式 */
 [data-chapter="brake"] {
+  .bare text { stroke: none; }
   .rigs { height: clamp(230px, 38svh, 400px); }
   .rigs[data-tall] { height: 400px; }
   .fillbox { height: 100%; }

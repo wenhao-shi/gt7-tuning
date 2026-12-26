@@ -37,13 +37,13 @@ export function Disc() {
       </Show>
       <Mark s="pb" on={only(0)} anchor="middle" after={<Letter s={of("Ac")} />} at={[cut[0], cut[1] - D - 32]} say="每面"><Vec from={[cut[0] - 120, cut[1] - D + 39]} to={[cut[0] - 36, cut[1] - D + 39]} /><Vec from={[cut[0] + 120, cut[1] - D + 39]} to={[cut[0] + 36, cut[1] - D + 39]} /></Mark>
       <Mark s="Ac" on={only(0)} anchor="middle" at={[cut[0], cut[1] + D + 46]} before="活塞面积 " say="只算一侧" />
-      <Mark s="mup" on={only(0)} anchor="end" at={[712, C[1] + 122]} after={<Letter s={of("pb")} />} before="摩擦力 "><Vec from={[C[0] + mid, C[1]]} to={[C[0] + mid, C[1] + 96]} /></Mark>
+      <Mark s="mup" on={only(0)} anchor="end" at={[712, C[1] + 122]} after={<><Letter s={of("pb")} /><Letter s={of("Ac")} /></>} before="摩擦力 "><Vec from={[C[0] + mid, C[1]]} to={[C[0] + mid, C[1] + 96]} /></Mark>
       <Mark s="rd" on={only(0)} anchor="middle" at={[C[0] + 52, C[1] - 12]}><Span from={C} to={[C[0] + mid, C[1]]} /></Mark>
       <Mark s="M" on={only(0)} at={[C[0] - 26, C[1] - D - 40]}><Turn at={C} r={D + 22} from={rad(130)} to={rad(50)} /></Mark>
       <Show on={only(0)}><Turn at={C} r={60} from={rad(200)} to={rad(340)} /><text x={C[0]} y={C[1] + D + 46} textAnchor="middle" className="dim">盘跟着轮子转</text></Show>
 
       <Show on={only(1)}><path className="ground" d={line([60, floor], [660, floor])} /><Wheel x={W[0]} y={floor} r={RW} state="plain" /><text x={60} y={40} className="dim">← 车往这边开</text></Show>
-      <Mark s="M" on={only(1)} anchor="middle" at={[W[0], W[1] - RW * 0.72 + 42]} say="制动器让它停"><Turn at={W} r={RW * 0.72} from={rad(125)} to={rad(35)} /></Mark>
+      <g className="bare"><Mark s="M" on={only(1)} anchor="middle" at={[W[0], W[1] - RW * 0.72 + 42]} say="制动器让它停"><Turn at={W} r={RW * 0.72} from={rad(125)} to={rad(35)} /></Mark></g>
       <Mark s="X" on={only(1)} at={[W[0] + 40, floor + 58]} say="地面往后拉，让它接着转"><Vec from={[W[0], floor + 14]} to={[W[0] + 210, floor + 14]} /></Mark>
       <Mark s="rw" on={only(1)} at={[W[0] + 12, W[1] + RW * 0.62]}><Span from={W} to={[W[0], floor]} /></Mark>
 
