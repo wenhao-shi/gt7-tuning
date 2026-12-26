@@ -1,23 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { tyresOf } from "../../../engine/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
 import { balance, limits } from "../../model/car.ts";
 import { at, carWith, engine, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF, TYRE } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
-import { checkChapter, integral } from "../../testing.tsx";
+import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import arb, { STEPS } from "../arb/index.ts";
 import links from "../links/index.ts";
 import spring from "../spring/index.ts";
-import { checks } from "./checks.ts";
+import { Across, Angles, Arc, Back, Both, CarAxles, Design, Hill, Laps, Laws } from "./figures.tsx";
 import { times, timesLong, type Lean } from "./lean.ts";
-import { axleMost, bestOf, cancel, DEG, design, EDGE, lab, leanAt, limitOf, most, outerOnly, perDegree, phases, rollOf, search, SET, simple, STOCK, term, termWith } from "./model.ts";
+import { againstBody, axleMost, bestOf, cancel, DEG, design, EDGE, lab, leanAt, limitOf, most, outerOnly, perDegree, phases, rollOf, search, SET, simple, STOCK, term, termWith, topOf } from "./model.ts";
+import { LIMIT, start } from "./start.ts";
+import { about, brakeLoss, each, EASY, FLAT, NEAR, OUTER, plateau, SAME, shifted, TOP, trials, under, versus } from "./trials.ts";
+import { SKEW, strip } from "./tyre.tsx";
 import { ACTS, LINE, points, strokes, VIEW } from "./upright.ts";
 
-checkChapter("camber", { said: { setF: "3°", setR: "2.5°", perDeg: "6 mm", giving: "0.267", edge: "1.37", roll: "1.29°", lost: "1.09°", per: "0.85°", outF: "1.9°", inF: "4.1°", outR: "1.4°", inR: "3.6°", outer: "4.1°", best: "3°", thrust: "0.08°", more: "3%", third: "4.7%", skew: "0.8", sixLong: "11%", stockLong: "3%", bestF: "3.2°", bestR: "2.2°", within1: "0.5%", was: "+2.6%", B: "+1.2%", by: "−1.4", gainF: "+1.0%", gainR: "−0.6%", pMid: "3.3° / 2.1°", pLow: "2.2° / 1.4°", pHigh: "4.9° / 3.2°", pFlat: "3.1° / 1.9°", pSteep: "3.7° / 2.7°", pWorst: "2.4° / 1.9°", zMid: "1.4%", zLow: "2.3%", zHigh: "1.2%", zFlat: "0.0%", zSteep: "5.7%", zWorst: "9.3%", sMid: "0.0%", sLow: "1.2%", sHigh: "0.1%", sFlat: "0.0%", sSteep: "0.1%", sWorst: "1.4%", xO: "3.2 m", xHalf: "1.6 m", xNone: "0.49 m", l0: "1.3°", lNow: "1.1°", lHalf: "0.9°", lNone: "0.0°", j0: "0.0°", jNow: "0.5°", jHalf: "1.1°", jNone: "3.5°", h0: "0 mm", hNow: "45 mm", hHalf: "91 mm", hNone: "297 mm", a1: "+4.6%", a2: "−2.5%", a3: "−19.0%", b1: "+4.4%", b2: "+0.4%", b3: "−15.6%", c1: "+7.5%", c2: "−1.8%", c3: "−19.0%", d1: "+3.3%", d2: "−3.1%", d3: "−18.6%", e1: "+3.5%", e2: "−4.9%", e3: "−22.5%", aL: "1.460", bL: "1.447", cL: "1.458", dL: "1.446", eL: "1.431" }, given: [
-  "GT7", "GT3", "1°", "1 米", "15 cm", "6°", "3.5°", "3.0°", "30 mm", "前 3°", "后 2°", "5°", "0°",
+checkChapter("camber", { said: { setF: "3°", setR: "2.5°", perDeg: "6 mm", giving: "0.267", edge: "1.37", roll: "1.29°", lost: "1.09°", per: "0.85°", outF: "1.9°", inF: "4.1°", outR: "1.4°", inR: "3.6°", outer: "4.1°", best: "3°", bodyOut: "3.2°", bodyIn: "2.8°", thrust: "0.08°", more: "3%", third: "4.7%", skew: "0.8", sixLong: "11%", stockLong: "3%", bestF: "3.2°", bestR: "2.2°", within1: "0.5%", topF: "3.4°", was: "+2.6%", B: "+1.2%", by: "−1.4", gainF: "+1.0%", gainR: "−0.6%", pMid: "3.3° / 2.1°", pLow: "2.2° / 1.4°", pHigh: "4.9° / 3.2°", pFlat: "3.1° / 1.9°", pSteep: "3.7° / 2.7°", pWorst: "2.4° / 1.9°", zMid: "1.4%", zLow: "2.3%", zHigh: "1.2%", zFlat: "0.0%", zSteep: "5.7%", zWorst: "9.3%", sMid: "0.0%", sLow: "1.2%", sHigh: "0.1%", sFlat: "0.0%", sSteep: "0.1%", sWorst: "1.4%", xO: "3.2 m", xHalf: "1.6 m", xNone: "0.49 m", l0: "1.3°", lNow: "1.1°", lHalf: "0.9°", lNone: "0.0°", j0: "0.0°", jNow: "0.5°", jHalf: "1.1°", jNone: "3.5°", h0: "0 mm", hNow: "45 mm", hHalf: "91 mm", hNone: "297 mm", a1: "+4.6%", a2: "−2.5%", a3: "−19.0%", b1: "+4.4%", b2: "+0.4%", b3: "−15.6%", c1: "+7.5%", c2: "−1.8%", c3: "−19.0%", d1: "+3.3%", d2: "−3.1%", d3: "−18.6%", e1: "+3.5%", e2: "−4.9%", e3: "−22.5%", aL: "1.460", bL: "1.447", cL: "1.458", dL: "1.446", eL: "1.431" }, given: [
+  "GT7", "GT3", "1°", "1 米", "15 cm", "6°", "3.5°", "3.0°", "30 mm", "前 3°", "后 2°", "5°", "0°", "都是 0", "立直是 0", "压匀时是 0", "前端是 0", "后端是 1", "不从 0 开始",
 ], done: { camber: { n: 1.37, front: 3.2 } } });
 
 const mine: CauseId[] = [...term.needs ?? [], ...term.covers], HEAVY = { ...REF, mass: 1600, cgHeight: 0.5 }, SETS = [0, 1.5, 3, 4.5, 6], AXLES = ["f", "r"] as const;
@@ -102,9 +104,8 @@ describe("外倾角：放回整车", () => {
     const row = [0, 0.314, 0.628, cancel()].map(design); row.slice(1).forEach((d, i) => { expect(d.lost).toBeLessThan(row[i]!.lost); expect(d.bump).toBeGreaterThan(row[i]!.bump); expect(d.set).toBeLessThan(row[i]!.set); });
     expect(row[3]!.lost).toBeCloseTo(0, 9); expect(row[3]!.set / DEG).toBeCloseTo(3, 9);
   });
-  test("检查：手算四舍五入也能过，滑块停在最近的一档也对得上", () => {
-    for (const v of [4.05, 4.09, 4.1]) expect(mark(checks.lean, v).ok).toBe(true); for (const v of [3.15, 3.19, 3.2]) expect(mark(checks.axle, v).ok).toBe(true);
-    expect(leanAt("f", 1.37, { "camber.f": 4.1 }).out / DEG).toBeCloseTo(3, 1); expect(axleMost("f", 3.2) / axleMost("f", bestOf("f"))).toBeCloseTo(1, 4);
+  test("停在滑块格子上的两个答案，和算出来的对得上", () => {
+    expect([OUTER, TOP]).toEqual([4.1, 3.2]); expect(leanAt("f", LIMIT, { "camber.f": OUTER }).out / DEG).toBeCloseTo(3, 1); expect(axleMost("f", TOP) / axleMost("f", bestOf("f"))).toBeCloseTo(1, 4);
   });
 });
 
@@ -114,4 +115,73 @@ test("外倾角：线条图都在画面以内；装歪朝里倒，车身歪了�
   // 图注说灰线竖直，画出来就得竖直
   const [low, high] = [see([1, 0, LINE.z]), see([1, LINE.top, LINE.z])]; expect(high[0]).toBeCloseTo(low[0], 9);
   expect(roll!).toBeLessThan(set!); expect(rise!).toBeGreaterThan(set!);
+});
+
+const TENTHS = Array.from({ length: 61 }, (_, i) => i / 10), whole = (n: number, set: number) => { const F = most("f", n), x = leanAt("f", n, { "camber.f": set }), one = (f: number, c: number) => f * ((1 + STOCK.more) / (1 + STOCK.more * (1 - c / STOCK.best) ** 2)); return one(F.out, x.out) + one(F.in, x.in); };
+/** 滑块能到的每一处，那句话说了什么，就拿模型核对什么 */
+describe("外倾角：跟着滑块走的那句话", () => {
+  const two = (s: string) => { expect(s.endsWith("。")).toBe(true); expect(s.split("。").length).toBe(3); }, number = (s: string, word: string) => Number(s.match(new RegExp(`${word}大约 ([\\d.]+)%`))?.[1]);
+  test("lean：外侧轮朝哪边、剩几度；前轴比原来多抓还是少抓；离极限远不远", () => {
+    for (let n = 0; n <= LIMIT + 1e-9; n += n < 1.3 ? 0.05 : 0.01) for (const front of TENTHS) {
+      const s = trials.lean.tell({ ...start, n, front }), where = [n, front, s];
+      if (n === 0) { two(s); const x = brakeLoss(front); if (front === 0) expect(s).toContain("都立直"); else { expect(s).toContain(`朝车身倒 ${front.toFixed(1)}°`); if (x < SAME) expect(s).toContain("几乎不少抓"); else expect(Math.abs(number(s, "少抓") / 100 - x)).toBeLessThan(0.0051); } continue; }
+      two(s); const out = leanAt("f", n, { "camber.f": front }).out / DEG;
+      if (s.includes("最喜欢")) expect([where, Math.abs(out - 3) < 0.1]).toEqual([where, true]); else if (s.includes("正好立直")) expect(Math.abs(out)).toBeLessThan(0.05); else expect([where, s.includes(`朝弯${out > 0 ? "内只剩" : "外倒了"} ${Math.abs(out).toFixed(1)}°`)]).toEqual([where, true]);
+      // 车身一歪，外侧轮总是比停着时站起来一点
+      expect(out).toBeLessThan(front);
+      const F = most("f", n), by = whole(n, front) / (front === SET.f ? F.out + F.in : whole(n, SET.f)) - 1; expect(versus(front, n, front === SET.f ? undefined : SET.f)).toBeCloseTo(by, 9);
+      expect([where, s.includes("最多能抓的") ? (s.includes("时多大约") || s.includes("来多大约") ? "多" : "少") : "同"]).toEqual([where, Math.abs(by) <= SAME ? "同" : by > 0 ? "多" : "少"]);
+      if (Math.abs(by) > SAME) { expect(Math.abs(number(s, "[多少]") / 100 - Math.abs(by))).toBeLessThan(0.0051); expect([s.includes("离极限还远"), s.includes("更肯转"), s.includes("更早往外推")]).toEqual([EASY > n, !(EASY > n) && by > 0, !(EASY > n) && by < 0]); }
+      else { const e = each(front, n, front === SET.f ? undefined : SET.f); expect(s.includes("一个赚、一个亏")).toBe(e.out * e.in < 0); if (!s.includes("一个赚")) expect([where, Math.max(Math.abs(e.out), Math.abs(e.in)) < 0.02]).toEqual([where, true]); }
+    }
+  });
+  test("开得越快，外侧轮越直，内侧轮越往弯外倒；后来的每一档都是", () => {
+    for (const front of [0, 3, 6]) for (let n = 0.1; n <= LIMIT; n += 0.1) { const a = leanAt("f", n - 0.1, { "camber.f": front }), b = leanAt("f", n, { "camber.f": front }); expect(b.out).toBeLessThan(a.out); expect(b.in).toBeLessThan(a.in); }
+  });
+  test("axle：在山顶的哪一边，弯里少抓多少，直着刹车少抓多少", () => {
+    const high = Math.max(...Array.from({ length: 801 }, (_, i) => whole(EDGE, i / 100))), kinds = new Set<string>();
+    for (const front of TENTHS) {
+      const s = trials.axle.tell({ ...start, front }), lost = 1 - whole(EDGE, front) / high, right = front > topOf(), brake = brakeLoss(front); expect(under(front)).toBeCloseTo(lost, 9);
+      const kind = s.includes("平平的山顶上") ? "顶" : s.startsWith("离山顶还差一点") ? "差一点" : s.startsWith("刚过") ? "刚过" : s.startsWith("装少了") ? "少" : "多"; kinds.add(kind);
+      expect([front, kind]).toEqual([front, lost < FLAT ? "顶" : lost < NEAR ? (right ? "刚过" : "差一点") : right ? "多" : "少"]);
+      if (kind !== "顶") expect(s).toContain(`少抓${about(lost)}`); if (brake < SAME) expect(s).toContain("几乎不少抓"); else expect(s).toContain(`前轮少抓${about(brake)}`);
+      const x = leanAt("f", EDGE, { "camber.f": front }), at = leanAt("f", EDGE, { "camber.f": topOf() });
+      if (kind === "少") expect(x.out).toBeLessThan(at.out - 0.5 * DEG); if (kind === "多") { expect(x.in).toBeLessThan(at.in - 0.5 * DEG); expect(versus(front, EDGE, SET.f)).toBeLessThan(0); }
+      expect(s.startsWith("原始")).toBe(front === SET.f); two(s);
+    }
+    expect([...kinds].sort()).toEqual(["刚过", "多", "少", "差一点", "顶"].sort()); expect(under(SET.f)).toBeLessThan(FLAT);
+    const { from, to } = plateau(); expect(under(from - 0.05)).toBeGreaterThan(FLAT); expect(under(to + 0.05)).toBeGreaterThan(FLAT); expect(from).toBeLessThan(TOP); expect(to).toBeGreaterThan(topOf());
+  });
+  test("other：山顶挪没挪、还装 3° 少抓多少；多出几成只让山顶挪半度左右", () => {
+    for (let best = 1.5; best <= 5; best += 0.5) for (let more = 0; more <= 10; more++) {
+      const s = trials.other.tell({ ...start, best, more }), l = { best: best * DEG, more: more / 100 }; two(s);
+      if (!more) { for (const x of [0, 3, 6]) expect(axleMost("f", x, l)).toBeCloseTo(axleMost("f", 0, l), 6); continue; }
+      const top = topOf(l), lost = 1 - axleMost("f", SET.f, l) / axleMost("f", top, l); expect(shifted({ best, more })).toEqual({ top, lost }); expect(Math.abs(topOf({ ...l, more: 0.01 }) - top)).toBeLessThan(0.7);
+      if (best === start.best && more === start.more) expect(s).toContain("3.4°"); else { expect(s.includes("几乎没挪")).toBe(Math.abs(top - topOf()) < 0.2); if (!s.includes("几乎没挪")) expect(s).toContain(`挪到 ${top.toFixed(1)}°`); }
+      expect(s.includes("还在山顶上")).toBe(lost < FLAT); if (lost >= FLAT) expect(s).toContain(`少抓${about(lost)}`);
+    }
+  });
+});
+
+describe("外倾角：定义图", () => {
+  const ALL = { Angles: [<Angles />, 3], Back: [<Back />, 1], Arc: [<Arc />, 2], Across: [<Across />, 3], Hill: [<Hill />, 2], Both: [<Both />, 2], CarAxles: [<CarAxles />, 2], Laws: [<Laws />, 1], Design: [<Design />, 1], Laps: [<Laps />, 3] } as const;
+  test("换屏时两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(ALL)) expect([name, mixed(el, n)]).toEqual([name, []]); });
+  test("相对车身：外侧轮多一点，内侧轮少一点，都是摆臂扳回来的那一份；加上车身歪的，就是相对路面", () => {
+    for (const n of [0, 0.7, EDGE]) { const b = againstBody("f", n), g = leanAt("f", n), { roll, lost } = rollOf("f", n), set = SET.f * DEG; expect(b.out).toBeCloseTo(set + roll - lost, 12); expect(b.in).toBeCloseTo(set - roll + lost, 12); expect(b.out - roll).toBeCloseTo(g.out, 12); expect(-b.in - roll).toBeCloseTo(g.in, 12); }
+    expect(Math.abs(againstBody("f", EDGE).out / DEG - SET.f)).toBeLessThan(0.25);
+  });
+  test("车轮画的方向：外侧轮往左倒是正，内侧轮往右倒；每个角的大小都是真的四倍", () => {
+    const turns = (t: number) => [...drawAt(<Angles />, t).matchAll(/<rect class="patch"[^>]*rotate\((-?[\d.]+)/g)].map((x) => -Number(x[1]) / 4), now = leanAt("f", EDGE);
+    expect(turns(0)).toEqual([-3, 3]); expect(turns(2)[0]).toBeCloseTo(now.in / DEG, 1); expect(turns(2)[1]).toBeCloseTo(now.out / DEG, 1); expect(turns(1)).toEqual(turns(2));
+  });
+  test("每条量角的弧，从哪条线到哪条线、往哪边转，都和算出来的一样", () => {
+    const now = leanAt("f", EDGE), roll = rollOf("f", EDGE).roll / DEG, out = now.out / DEG, inn = now.in / DEG, set = SET.f, feet = [[150, 486], [360, 442], [570, 486]] as const;
+    const arcs = [...drawAt(<Angles />, 2).matchAll(/class="arrow turn[^>]*><path d="M([^"]+)"/g)].map((m) => { const pts = m[1]!.split("L").map((x) => x.split(" ").map(Number)), ends = [pts[0]!, pts.at(-1)!], [x, y] = feet.find(([x]) => Math.abs(x - ends[0]![0]!) < 100)!; return ends.map((e) => Math.atan2(x - e[0]!, y - e[1]!) / DEG / 4); });
+    const want = [[0, -set], [0, set], [0, -roll], [-roll, inn], [-roll, out], [0, inn], [-set, inn], [0, out], [set, out]]; expect(arcs.length).toBe(want.length);
+    want.forEach((w, i) => w.forEach((x, k) => expect([i, Math.abs(arcs[i]![k]! - x) < 0.02]).toEqual([i, true])));
+  });
+  test("压偏的一条：外边多出的抵不上里边少掉的，差的正好是 sω²/3", () => {
+    expect(strip(SKEW, 1) - 1).toBeLessThan(1 - strip(SKEW, -1)); expect(1 - integral((x) => strip(SKEW, x) / 2, -1, 1)).toBeCloseTo((TYRE.s * SKEW ** 2) / 3, 6);
+    const N = TYRE.N0; for (const x of [-1, 0, 0.5, 1]) expect(strip(SKEW, x)).toBeCloseTo((grip(TYRE, N * (1 + SKEW * x))) / grip(TYRE, N), 9);
+  });
 });
