@@ -37,14 +37,14 @@ export function Slot() {
       </Show>
       <Show on={at(1)}>
         <Mark s="Cf" at={[mid, top - 24]} anchor="middle" after={<> · ½<L s="ra" /><L s="w" />²</>}>{[0.3, 0.55, 0.8, 1.05].map((u) => { const x = a + (b - a) * u * 0.92; return <Vec key={u} from={[x, top + 9]} to={[x - 46, top + 9]} />; })}</Mark>
-        <Mark s="w" at={[a + 40, g - 6]} anchor="end"><Vec from={[mid + 6, g - 22]} to={[mid + 110, g - 22]} /></Mark>
+        <Mark s="w" at={[mid + 122, g - 16]}><Vec from={[mid + 6, g - 22]} to={[mid + 110, g - 22]} /></Mark>
         <text x={360} y={474} textAnchor="middle">底板往回拖空气，每平方米这么大的力</text><text x={360} y={514} textAnchor="middle" className="dim">缝越窄，同样的拖拽要由越少的空气来扛</text>
       </Show>
       <Show on={at(2)}>
         <Axes x={[80, 680]} y={[490, 90]} xs={[0, 20, 40, 60, 80, 100, 120].map((h) => [PX(h / 1000), `${h}`])} ys={[0, 0.5, 1].map((v) => [PY(v), `${v}`])} name="底板离地 H（mm）" side="式子分母里的两份；越小，空气越快" />
         <path className="line soft" d={plot((h) => [PX(h), PY(out(h))], 0, 0.12)} /><path className="line faint2" d={plot((h) => [PX(h), PY(drag(h))], 0.008, 0.12)} /><path className="line" d={plot((h) => [PX(h), PY(all(h))], 0.0083, 0.1155)} />
         <text x={PX(0.092)} y={PY(0.5) + 26} >出口</text><text x={PX(0.092)} y={PY(0.085) - 14}>摩擦</text><text x={PX(0.068)} y={PY(0.68)} textAnchor="end">合起来</text>
-        <Mark s="Hb" at={[PX(star) + 12, PY(all(star)) + 66]} after={` ${mm(star)} mm`}><path className="span dash" d={line([PX(star), 490], [PX(star), PY(all(star))])} /><circle className="here" cx={PX(star)} cy={PY(all(star))} r={6} /></Mark>
+        <Mark s="Hb" anchor="middle" at={[PX(star), PY(all(star)) - 44]} after={` ${mm(star)} mm`}><path className="span dash" d={line([PX(star), 490], [PX(star), PY(all(star))])} /><circle className="here" cx={PX(star)} cy={PY(all(star))} r={6} /></Mark>
       </Show>
     </Art>
   );
@@ -52,8 +52,8 @@ export function Slot() {
 
 /** measure：风洞里称出面积；底板前后离地多高；总量和前轴的一份各怎么跟着变 */
 export function Measure() {
-  const k = 96, y = 270, p = spot(380, y, k), A = areaOf(), side = (a: number) => Math.sqrt(a) * 100, q = spot(360, 260, 100), high: P2 = [0.16, 0.26], areas = downAreas(0.06, 0.09), eta = areas.f / (areas.f + areas.r), E0 = 60, E1 = 660;
-  const X = (h: number) => 80 + (h / 0.14) * 600, Y = (v: number) => 480 - v * 370, one = (a: "f" | "r") => (h: number) => 1 / (1 + fade[a] * (h - best[a]) ** 2), now = { f: start.gap / 1000, r: 0.09 }, peak = narrowing(bestGap()) - 1;
+  const k = 96, y = 270, p = spot(380, y, k), A = areaOf(), side = (a: number) => Math.sqrt(a) * 100, q = spot(360, 170, 100), deep = 330, still = { f: start.gap / 1000, r: 0.09 }, under = (z: number): P2 => [q(z, 0)[0], deep - 1000 * (still.f + ((still.r - still.f) * (z - WHEEL.f)) / (WHEEL.r - WHEEL.f))], areas = downAreas(0.06, 0.09), eta = areas.f / (areas.f + areas.r), E0 = 60, E1 = 660;
+  const X = (h: number) => 80 + (h / 0.14) * 600, Y = (v: number) => 480 - v * 370, one = (a: "f" | "r") => (h: number) => 1 / (1 + fade[a] * (h - best[a]) ** 2), peak = narrowing(bestGap()) - 1;
   return (
     <Art label="车放在风洞里，两根轴下面各有一个秤，称出空气多压的 Z_f 和 Z_r；除以风的一份得到面积 A_f 和 A_r。底板在前轴处离地 H_f，在后轴处离地 H_r。前后各有一个最好的高度">
       <Show on={at(0)}>
@@ -66,21 +66,21 @@ export function Measure() {
         <Mark s="A" at={[380, 580]} anchor="middle" after={<> = <L s="Af" /> + <L s="Ar" /> = {(A.f + A.r).toFixed(1)} m²</>} />
       </Show>
       <Show on={at(1)}>
-        <text x={30} y={40} className="dim">车底画高了</text>
-        <SideCar x={360} y={260} k={100} floor={high} />
-        {(["f", "r"] as const).map((a, i) => { const x = q(WHEEL[a], 0)[0]; return <Mark key={a} s={a === "f" ? "Hf" : "Hr"} at={[x, 296]} anchor="middle" say={a === "f" ? "前轴处，底板到地面" : "后轴处，底板到地面"}><path className="span dash" d={line([x, 90], [x, 260 - high[i]! * 100])} /><Span from={[x, 260]} to={[x, 260 - high[i]! * 100]} /></Mark>; })}
-        <text x={E0} y={376} className="dim">空气一共压的，前后怎么分</text>
-        <rect className="front" x={E0} y={436} width={(E1 - E0) * eta} height={36} /><rect className="rear" x={E0 + (E1 - E0) * eta} y={436} width={(E1 - E0) * (1 - eta)} height={36} />
-        <Mark s="et" at={[E0 + ((E1 - E0) * eta) / 2, 414]} anchor="middle" after={` 前轴占 ${share(eta)}`}><Span from={[E0, 426]} to={[E0 + (E1 - E0) * eta, 426]} /></Mark>
-        <text x={360} y={520} textAnchor="middle">车头低、车尾高：<L s="et" /> 变大</text>
+        <SideCar x={360} y={170} k={100} />
+        <text x={14} y={deep + 6} className="dim">车底放大</text><path className="ground" d={line([130, deep], [640, deep])} /><path className="floorline" d={line(under(-1.9), under(1.75))} />
+        {(["f", "r"] as const).map((a) => { const x = q(WHEEL[a], 0)[0]; return <Mark key={a} s={a === "f" ? "Hf" : "Hr"} at={[x + 14, deep - 20]} say={a === "f" ? "前轴处" : "后轴处"}><path className="span dash" d={line([x, 135], [x, deep - still[a] * 1000])} /><Span from={[x, deep]} to={[x, deep - still[a] * 1000]} /></Mark>; })}
+        <text x={E0} y={394} className="dim">空气一共压的，前后怎么分</text>
+        <rect className="front" x={E0} y={452} width={(E1 - E0) * eta} height={36} /><rect className="rear" x={E0 + (E1 - E0) * eta} y={452} width={(E1 - E0) * (1 - eta)} height={36} />
+        <Mark s="et" at={[E0 + ((E1 - E0) * eta) / 2, 432]} anchor="middle" after={` 前轴占 ${share(eta)}`}><Span from={[E0, 442]} to={[E0 + (E1 - E0) * eta, 442]} /></Mark>
+        <text x={360} y={536} textAnchor="middle">车头低、车尾高：<L s="et" /> 变大</text>
       </Show>
       <Show on={at(2)}>
-        <Axes x={[80, 680]} y={[480, 90]} xs={[0, 20, 40, 60, 80, 100, 120, 140].map((h) => [X(h / 1000), `${h}`])} ys={[0, 0.5, 1].map((v) => [Y(v), `${v}`])} name="底板离地（mm）" side="剩下最好时的几成" />
+        <Axes x={[80, 680]} y={[480, 60]} xs={[0, 20, 40, 60, 80, 100, 120, 140].map((h) => [X(h / 1000), `${h}`])} ys={[0, 0.5, 1].map((v) => [Y(v), `${v}`])} name="底板离地（mm）" side="剩下最好时的几成" />
         <path className="line faint" d={plot((h) => [X(h), Y(Math.max(0, narrowing(Math.max(h, 1e-4)) - 1) / peak)], 0.001, 0.12, 120)} />
         <path className="line" d={plot((h) => [X(h), Y(one("f")(h))], 0.01, 0.14)} /><path className="line soft" d={plot((h) => [X(h), Y(one("r")(h))], 0.01, 0.14)} />
         <Mark s="Hf" at={[X(best.f) - 8, Y(1) - 14]} anchor="middle" after={` ${mm(best.f)}`}><circle className="here" cx={X(best.f)} cy={Y(1)} r={6} /></Mark><Mark s="Hr" at={[X(best.r) + 22, Y(1) - 14]} anchor="middle" after={` ${mm(best.r)}`}><circle className="here" cx={X(best.r)} cy={Y(1)} r={6} /></Mark>
-        {(["f", "r"] as const).map((a) => <circle key={a} className="hollow" cx={X(now[a])} cy={Y(one(a)(now[a]))} r={6} />)}
-        <text x={X(0.14)} y={Y(one("f")(0.14)) + 32} textAnchor="end">只动前面</text><text x={X(0.14)} y={Y(one("r")(0.14)) - 16} textAnchor="end">只动后面</text><text x={X(0.098)} y={Y(0.1)} className="dim">只算一条缝</text>
+        {(["f", "r"] as const).map((a) => <circle key={a} className="hollow" cx={X(still[a])} cy={Y(one(a)(still[a]))} r={6} />)}
+        <text x={X(0.14)} y={Y(one("f")(0.14)) + 32} textAnchor="end">只动前面</text><text x={X(0.14)} y={Y(one("r")(0.14)) + 36} textAnchor="end">只动后面</text><text x={X(0.09)} y={Y(0.25)} className="dim">只算一条缝</text>
       </Show>
     </Art>
   );

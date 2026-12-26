@@ -26,9 +26,9 @@ const press: Trial<Hands> = {
   presets: [{ name: `原始 ${start.speed}`, set: { speed: start.speed } }, { name: "停着", set: { speed: 0 } }, { name: "加倍 200", set: { speed: 200 } }, { name: "快到顶 270", set: { speed: 270 } }],
   tell: ({ speed }) => {
     if (!speed) return "没有风，空气一点也不压。抓地全靠车自己的重量。";
-    const Z = pressed(STOCK, speed), more = share(gripTimes(Z) - 1), load = share(loadTimes(Z) - 1), end = `后轴按自己的重量算，多得的是前轴的约 ${relative(STOCK, speed).toFixed(1)} 倍：车尾占的便宜更大`;
+    const Z = pressed(STOCK, speed), more = share(gripTimes(Z) - 1), load = share(loadTimes(Z) - 1), end = `按各自的重量算，车尾得的帮助是车头的约 ${relative(STOCK, speed).toFixed(1)} 倍`;
     if (speed === start.speed) return `空气压的是车重的 ${load}，抓地多了 ${more}。${end}。`;
-    return `车速是原来的 ${+(speed / start.speed).toFixed(2)} 倍，空气压的是原来的${rough(sum(speed) / sum(start.speed))} 倍，抓地比没有风多 ${more}。${end}。`;
+    return `车速是原来的 ${+(speed / start.speed).toFixed(2)} 倍，空气压的是原来的${rough(sum(speed) / sum(start.speed))} 倍。${end}。`;
   },
 };
 
@@ -36,8 +36,8 @@ const press: Trial<Hands> = {
 export const STILL = { limit: 0.005, top: 1, balance: 0.01 };
 const split: Trial<Hands> = {
   presets: [
-    { name: "原始", set: { front: STOCK.f, rear: STOCK.r } }, { name: "只加前 122", set: { front: 122, rear: 100 } }, { name: "只减前 60", set: { front: 60, rear: 100 } },
-    { name: "只加后 140", set: { front: 100, rear: 140 } }, { name: "都做到", set: { front: 80, rear: 120 } },
+    { name: "原始", set: { front: STOCK.f, rear: STOCK.r } }, { name: "加前 122", set: { front: 122, rear: 100 } }, { name: "减前 60", set: { front: 60, rear: 100 } },
+    { name: "加后 140", set: { front: 100, rear: 140 } }, { name: "都做到", set: { front: 80, rear: 120 } },
   ],
   tell: ({ front, rear }) => {
     const w = { f: front, r: rear }, { apart, holds, fast, limit, was, top: speed } = standing(w), first = fast < -STILL.balance ? "快弯里车尾先滑" : fast > STILL.balance ? "快弯里车头先滑" : "快弯里两头差不多一起滑";

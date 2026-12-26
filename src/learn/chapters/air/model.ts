@@ -68,7 +68,7 @@ export const SLOW = 20, FAST = 130;
 export const GOAL = { apart: 0.01, top: 268 };
 export function standing(w: Wings) {
   const mid = full(w).balance, fast = full(w, FAST), was = full(STOCK, FAST), speed = top(w), apart = fast.balance - mid;
-  return { mid, fast: fast.balance, apart, limit: fast.limit, was: was.limit, top: speed, holds: { apart: Math.abs(apart) <= GOAL.apart, limit: fast.limit >= was.limit, top: speed >= GOAL.top } };
+  return { mid, fast: fast.balance, apart, limit: fast.limit, was: was.limit, top: speed, holds: { apart: Math.abs(apart) <= GOAL.apart, limit: +fast.limit.toFixed(3) >= +was.limit.toFixed(3), top: speed >= GOAL.top } };
 }
 
 const flat = (Z: Wings) => axleGrip(TYRE, WEIGHT.f + Z.f, 0) + axleGrip(TYRE, WEIGHT.r + Z.r, 0);

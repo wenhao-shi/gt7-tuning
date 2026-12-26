@@ -15,8 +15,8 @@ export default function Air() {
       <p>能不能只加压力，不加质量？<P id="whole" />说过，碰得到车的只有地面和空气。地面是被压的一方，剩下的只有空气。这一页先看清楚这样做值不值，再从牛顿定律弄明白空气凭什么压得住车，最后算它要收多少钱。</p>
 
       <Beside id="load" picture={<Load />} notes={[
-        <>{m`\vW`} 和 {m`\vZ`} 都是一整根轴的，左右两个轮子加起来，往下是正，单位 N。{m`\vZ`} 停着是 0，图里是 200 km/h。{m`\vz`} 是两者相除，没有单位。</>,
-        <>灰的一样高：没有加东西时，要出的侧向力和能出的侧向力各算作 1。加的都是整车重量的 <V id="part" />。能出的按左右压得一样算。</>,
+        <>{m`\vW`} 和 {m`\vZ`} 都是一整根轴的，左右两个轮子加起来，往下是正，单位 N。{m`\vZ`} 停着时是零，图里是时速两百公里。{m`\vz`} 是两者相除，没有单位。</>,
+        <>灰的一样高：没有加东西时，要出的侧向力和能出的侧向力各算作一份。加的都是整车重量的 <V id="part" />。能出的按左右压得一样算。</>,
         <>两根轴都多压自己重量的 {m`\vz`} 那么多，过中速弯。蓝虚线是什么都不加。</>,
       ]}>
         <Block id="push" big title="压着的力，分两种">
@@ -134,7 +134,7 @@ export default function Air() {
 
       <Beside id="measure" picture={<Measure />} notes={[
         <>{m`\vA`} 是称出来的力除以 {m`\tfrac12\vra\vv^2`}，单位 m²，前后轴分开，各是一整根轴的。方块就画成这么大，和车同一个比例，不是车上的哪一块板。</>,
-        <>{m`\vHf`} 和 {m`\vHr`} 在前后轴的正上方量，从地面到底板，单位 m；式子里用毫米。车跑着时量，不是停着时。{m`\vet`} 从 0 到 1，没有单位。</>,
+        <>{m`\vHf`} 和 {m`\vHr`} 在前后轴的正上方量，从地面到底板，单位 m；式子里用毫米。按车跑着时的高度算，图里画的是停着时。{m`\vet`} 从零到一，没有单位。</>,
         <>白点是最好的高度，空心圈是车停着时的高度。白线只动前面，灰线只动后面，另一头都放在最好处。最淡的虚线是前面那一条缝。</>,
       ]}>
         <Block id="down" big title="一共压多少">
@@ -196,7 +196,7 @@ export default function Air() {
         </Block>
       </Beside>
 
-      <Beside id="price" picture={<Price />} notes={[<>{m`\vS`} 迎着风量，单位 m²。{m`u_y`} 是这股空气多出来的往上的速度，原来是 0。{m`\vZ`} 往下是正，{m`\vFd`} 往后是正，单位 N。{m`\vAd`} 是 {m`\vFd`} 除以 {m`\tfrac12\vra\vv^2`}，单位 m²。</>]}>
+      <Beside id="price" picture={<Price />} notes={[<>{m`\vS`} 迎着风量，单位 m²。{m`u_y`} 是这股空气多出来的往上的速度，原来是零。{m`\vZ`} 往下是正，{m`\vFd`} 往后是正，单位 N。{m`\vAd`} 是 {m`\vFd`} 除以 {m`\tfrac12\vra\vv^2`}，单位 m²。</>]}>
         <Block id="price" big title="空气要收两次钱：第一次在直道上">
           <Step kind="approx">尾翼每秒把一股空气往上推，截面积 {m`\vS`}，每秒流过的质量是 {m`\vra\vS\vv`}。它得到向上的速度 {m`u_y`}，车就得到向下的力 {m`\vZ = \vra\vS\vv\,u_y`}。这股空气原来没有向上的动能，现在每秒多出 {m`\tfrac12\vra\vS\vv\,u_y^2`}，只能由车来付：阻力乘车速就是每秒做的功。两边消去 {m`u_y`}：</Step>
           <Eq id="price" />
@@ -221,10 +221,10 @@ export default function Air() {
       </Beside>
       <Explore id="split" code={MODEL} controls={<SplitKnobs />} reads={<SplitReads />} notes={<>
         <p>前面加到 <V id="even" />，两根轴多压得一样多，快弯却从 <V id="BFast" /> 走到 <V id="evenB" />。下压力那一份确实不推了，可是阻力还在。<strong>后轴要多得一些帮助，才付得起推车的那一份。</strong></p>
-        <p>只减前面，快弯的极限会掉；只加后面，直道又太慢。前面减一点、后面加一点，三样才都够。</p>
+        <p>只减前面，极限掉；只加后面，直道太慢。各动一点才都够。</p>
       </>}><Split /></Explore>
 
-      <Beside id="use" picture={<Use />} notes={[<>每一列的蓝虚线是原始，红的是变了多少。平衡从 0 量起，正是车头先滑，负是车尾先滑；0 在灰虚线上。车速的单位是 km/h。</>]}>
+      <Beside id="use" picture={<Use />} notes={[<>每一列的蓝虚线是原始，红的是变了多少。平衡从零量起，正是车头先滑，负是车尾先滑；零在灰虚线上。车速的单位是 km/h。</>]}>
         <Block id="use" big title="动哪一头">
           <p>先看毛病出在哪里。<strong>慢弯也有，就别动空力</strong>，去找防倾杆、弹簧和差速器。慢弯正常，越快越偏，才轮到它：</p>
           <ul>

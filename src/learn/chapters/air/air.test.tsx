@@ -30,7 +30,7 @@ checkChapter("air", {
     rearB: "+1.2%", bothLim: "1.73", bothTop: "258 km/h",
     noseLim: "1.60", noseB: "−15.6%", noseTop: "271 km/h", lessTop: "277 km/h", bothB: "−7.3%",
   },
-  given: ["20 m", "55 m", "130 m", "GT7", "268 km/h", "1 个点", "140%", "60%", "80%", "120%", "60 到 140"],
+  given: ["20 m", "55 m", "130 m", "GT7", "268 km/h", "1.605 g", "1 个点", "140%", "60 到 140"],
   done: { air: { gap: 39, speed: 200, front: 80, rear: 120 } },
 });
 
@@ -178,9 +178,9 @@ describe("下压力：跟着滑块走的那句话", () => {
     for (let speed = 0; speed <= 270; speed += 5) {
       const s = trials.press.tell({ ...start, speed }), Z = pressed(STOCK, speed); if (!speed) { expect(Z.f + Z.r).toBe(0); expect(s).toContain("一点也不压"); continue; }
       const more = flat(Z) / flat({ f: 0, r: 0 }) - 1, n = (re: RegExp) => +s.match(re)![1]!; expect(gripTimes(Z) - 1).toBeCloseTo(more, 12); expect(more).toBeGreaterThan(last); last = more; expect(more).toBeLessThan(loadTimes(Z) - 1);
-      expect(Math.abs(n(/多(?:了)? (\d+)%/) / 100 - more)).toBeLessThan(0.0051); expect(Math.abs(n(/前轴的约 ([\d.]+) 倍/) - relative(STOCK, speed))).toBeLessThan(0.0501); expect(relative(STOCK, speed)).toBeGreaterThan(1.1);
-      if (speed === start.speed) { expect(Math.abs(n(/车重的 (\d+)%/) / 100 - (loadTimes(Z) - 1))).toBeLessThan(0.0051); continue; }
-      const times = sum(speed) / sum(start.speed), said = s.match(/原来的(?:约|不到) ([\d.]+) 倍，抓地/)!; expect(n(/原来的 ([\d.]+) 倍/)).toBeCloseTo(speed / 100, 6); if (s.includes("不到 0.1")) expect(times).toBeLessThan(0.1); else expect(Math.abs(+said[1]! - times)).toBeLessThan(0.0501);
+      expect(Math.abs(n(/车头的约 ([\d.]+) 倍/) - relative(STOCK, speed))).toBeLessThan(0.0501); expect(relative(STOCK, speed)).toBeGreaterThan(1.1);
+      if (speed === start.speed) { expect(Math.abs(n(/抓地多了 (\d+)%/) / 100 - more)).toBeLessThan(0.0051); expect(Math.abs(n(/车重的 (\d+)%/) / 100 - (loadTimes(Z) - 1))).toBeLessThan(0.0051); continue; }
+      const times = sum(speed) / sum(start.speed), said = s.match(/原来的(?:约|不到) ([\d.]+) 倍。/)!; expect(n(/原来的 ([\d.]+) 倍/)).toBeCloseTo(speed / 100, 6); if (s.includes("不到 0.1")) expect(times).toBeLessThan(0.1); else expect(Math.abs(+said[1]! - times)).toBeLessThan(0.0501);
     }
   });
   const FRONTS = Array.from({ length: 9 }, (_, i) => 60 + i * 9);
@@ -194,7 +194,7 @@ describe("下压力：跟着滑块走的那句话", () => {
       expect([f, r, s.includes("能开得更快"), s.includes("只能开得更慢")]).toEqual([f, r, by > STILL.limit, by < -STILL.limit]);
       const say = s.match(/直道(快|慢)约 (\d+)/); if (say) { expect(Math.abs((say[1] === "快" ? 1 : -1) * +say[2]! - more)).toBeLessThan(0.51); } else expect(Math.abs(more)).toBeLessThan(1);
     }
-  }, 20000);
+  });
 });
 
 describe("下压力：定义图", () => {

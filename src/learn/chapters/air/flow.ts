@@ -114,11 +114,11 @@ export function outline(percent: number): P3[] {
 }
 /** 画面上的名字：写在哪里、写什么、是哪个字母 */
 export const NAMES: Record<Act, { at: P3; say: string; s?: string; lit?: boolean }[]> = {
-  where: [{ at: [-1, 0.3, -2.62], say: "前唇", lit: true }, { at: [-0.95, 1.42, 2.3], say: "尾翼", lit: true }, { at: [-1, -0.12, 0], say: "底板在车底下", lit: true }, { at: [0, 1.62, -1.37], say: "压前轴", s: "air/Zf" }, { at: [0, 1.86, 1.26], say: "压后轴", s: "air/Zr" }],
-  wing: [{ at: [PLANE.wing, 1.33, 2.14], say: "慢，压强高", s: "air/P", lit: true }, { at: [PLANE.wing, 1.045, 2.14], say: "快，压强低", s: "air/P", lit: true }, { at: [PLANE.wing, 1.44, 1.56], say: "空气从这边来 →" }],
-  tilt: [{ at: [PLANE.wing, 1.0, 2.14], say: "下面的先到后缘", s: "air/w", lit: true }, { at: [PLANE.wing, 1.46, 1.6], say: "空气从这边来 →" }],
-  floor: [{ at: [PLANE.floor, 0.19, LIP.z - 0.42], say: "空气从这边来 →" }, { at: [PLANE.floor, -0.075, LIP.z + 0.45], say: "窄缝里快，压强低", s: "air/P", lit: true }, { at: [PLANE.floor, 0.12, LIP.z - 0.02], say: "前唇", lit: true }],
-  shape: [{ at: [-0.92, 1.42, 2.1], say: "立板", lit: true }, { at: [0, 1.42, 1.9], say: "从上面吊着的支架", lit: true }],
+  where: [{ at: [-1, -0.2, -2.35], say: "前唇", lit: true }, { at: [-0.95, 1.64, 2.3], say: "尾翼", lit: true }, { at: [-1, -0.12, 0], say: "底板在车底下", lit: true }, { at: [0, 1.62, -1.37], say: "压前轴", s: "air/Zf" }, { at: [0, 1.86, 1.26], say: "压后轴", s: "air/Zr" }],
+  wing: [{ at: [PLANE.wing, 1.54, 2.32], say: "上面慢，压强高", s: "air/P", lit: true }, { at: [PLANE.wing, 0.94, 2.52], say: "下面快，压强低", s: "air/P", lit: true }, { at: [PLANE.wing, 1.54, 1.68], say: "空气从这边来 →" }],
+  tilt: [{ at: [PLANE.wing, 0.94, 2.52], say: "下面的先到后缘", s: "air/w", lit: true }, { at: [PLANE.wing, 1.6, 1.68], say: "空气从这边来 →" }],
+  floor: [{ at: [PLANE.floor, 0.27, LIP.z - 0.29], say: "空气从这边来 →" }, { at: [PLANE.floor, -0.075, LIP.z + 0.45], say: "窄缝里快，压强低", s: "air/P", lit: true }, { at: [PLANE.floor, 0.1, LIP.z - 0.07], say: "前唇", lit: true }],
+  shape: [{ at: [-0.92, 1.42, 2.1], say: "立板", lit: true }, { at: [0, 1.68, 1.9], say: "从上面吊着的支架", lit: true }],
 };
 export function strokes(act: Act, wheels: { x: number; z: Record<"f" | "r", number>; r: number }, push: Record<"f" | "r", number>): Stroke[] {
   const flow = placed(act).map(({ at }): Stroke => ({ at: at.filter((_, i) => i % 4 === 0), size: 0.004 }));

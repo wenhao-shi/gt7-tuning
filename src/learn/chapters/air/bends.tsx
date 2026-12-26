@@ -31,7 +31,7 @@ export function Limit() {
         <text x={30} y={36} className="dim">从上面看，都是横向 1 g</text>
         {two.map(([name, R, c, y, a]) => { const r = R * k, on: P2 = [c[0] + r * Math.cos(a), c[1] - r * Math.sin(a)], v = speedAt(1, R), long = v * 0.95, zeta = perG(ALL, TOTAL, R), bar = 400; return <g key={name}>
           <path className="road" d={arc(c, r, -0.05, 1.35)} /><circle className="dot" cx={c[0]} cy={c[1]} r={4} />
-          <Mark s="R" at={R > 50 ? [c[0] + r * 0.5, c[1] - 12] : [c[0] + r * 0.5, c[1] + 26]} anchor="middle" after={` ${R} m`}><Span from={c} to={[c[0] + r * Math.cos(0.02), c[1]]} /></Mark>
+          <Mark s="R" at={R > 50 ? [c[0] + r * 0.5, c[1] - 12] : [c[0] + r * 0.5, c[1] + 34]} anchor="middle" after={` ${R} m`}><Span from={c} to={[c[0] + r * Math.cos(0.02), c[1]]} /></Mark>
           <Mark s="v" at={R > 50 ? [on[0] + 24, on[1] - 20] : [on[0] - 10, on[1] - long - 12]} anchor={R > 50 ? "start" : "middle"} after={` ${v.toFixed(0)} km/h`}><Vec from={on} to={[on[0] - long * Math.sin(a), on[1] - long * Math.cos(a)]} /></Mark><TopCar x={on[0]} y={on[1]} k={9} turn={(a * 180) / Math.PI} />
           <text x={84} y={y + 21} textAnchor="end">{name}</text><rect className="track" x={96} y={y} width={bar} height={28} /><rect className="fresh" x={96} y={y} width={bar * zeta} height={28} />
           <Mark s="z" at={[96 + bar + 14, y + 21]} after={` = ${share(zeta)}`} />
@@ -39,9 +39,9 @@ export function Limit() {
       </Show>
       <Show on={at(1)}>
         <Axes x={[80, 680]} y={[500, 100]} xs={[20, 55, 90, 130].map((R) => [X(R), `${R}`])} ys={[1.2, 1.3, 1.4, 1.5, 1.6, 1.7].map((n) => [Y(n), n.toFixed(1)])} name="弯的半径 R（m）" side="最多几个 g" />
-        <path className="line faint" d={plot((R) => [X(R), Y(plain(R))], 0, 76)} /><text x={X(80)} y={Y(1.66)} className="dim">如果 <L s="mu" /> 不下降</text>
+        <path className="line faint" d={plot((R) => [X(R), Y(plain(R))], 0, 57)} /><text x={X(62)} y={Y(1.67)} className="dim">如果 <L s="mu" /> 不下降</text>
         <path className="line soft" d={poly(none)} /><path className="line" d={poly(air)} /><path className="line dotted" d={poly(lab)} />
-        <text x={X(134)} y={Y(none.at(-1)![1]) - 14} textAnchor="end" className="dim">没有空气</text><text x={X(100)} y={Y(simple(STOCK, 100).limit) - 26} textAnchor="end">有空气</text>
+        <text x={X(118)} y={Y(none.at(-1)![1]) + 32} textAnchor="end" className="dim">没有空气</text><text x={X(100)} y={Y(simple(STOCK, 100).limit) - 26} textAnchor="end">有空气</text>
         {[SLOW, RADIUS, FAST].map((R) => { const n = full(STOCK, R).limit, b = full(STOCK, R, ["down"]).limit; return <g key={R}><path className="span" d={line([X(R), Y(b)], [X(R), Y(n)])} /><circle className="hollow" cx={X(R)} cy={Y(b)} r={5} /><circle className="here" cx={X(R)} cy={Y(n)} r={6} /></g>; })}
       </Show>
     </Art>
@@ -121,10 +121,12 @@ const bare = (x: string) => x.replace(" km/h", "");
 /** use：四种调法，和原始比 */
 export function Use() {
   const X = (c: number, x: number) => { const { min, max } = COLS[c]!; return 150 + c * 192 + ((x - min) / (max - min)) * 168; };
+  /** 数写在变的那一侧，不压在竖线上 */
+  const beside = (c: number, a: number, b: number) => (c === 1 ? { x: a + 8 } : b <= a ? { x: a - 8, textAnchor: "end" as const } : { x: (c ? a : X(0, 0)) + 8 });
   return (
     <Art label={WAYS.map(({ name, says }) => `${name}：${says().map((x, i) => `${COLS[i]!.name} ${x}`).join("，")}`).join("；")}>
       {COLS.map((c, i) => { const was = c.of(STOCK); return <g key={c.name}><text x={150 + i * 192} y={50} className="dim">{c.name}</text><path className="line a" d={line([X(i, was), 104], [X(i, was), 540])} /><text x={X(i, was)} y={92} textAnchor="middle" className="blue">{bare(c.was())}</text>{!i && <path className="span dash" d={line([X(0, 0), 112], [X(0, 0), 540])} />}
-        {WAYS.map(({ name, w, says }, j) => { const y = 160 + j * 104, now = c.of(w), a = X(i, was), b = X(i, now); return <g key={name}><path className="base" d={line([150 + i * 192, y + 11], [318 + i * 192, y + 11])} />{Math.abs(b - a) > 3 ? <rect className="more" x={Math.min(a, b)} y={y} width={Math.abs(b - a)} height={22} /> : <circle className="now" cx={b} cy={y + 11} r={7} />}<text x={b} y={y + 52} textAnchor="middle">{bare(says()[i]!)}</text></g>; })}</g>; })}
+        {WAYS.map(({ name, w, says }, j) => { const y = 160 + j * 104, now = c.of(w), a = X(i, was), b = X(i, now); return <g key={name}><path className="base" d={line([150 + i * 192, y + 11], [318 + i * 192, y + 11])} />{Math.abs(b - a) > 3 ? <rect className="more" x={Math.min(a, b)} y={y} width={Math.abs(b - a)} height={22} /> : <circle className="now" cx={b} cy={y + 11} r={7} />}<text {...beside(i, a, b)} y={y + 52}>{bare(says()[i]!)}</text></g>; })}</g>; })}
       {WAYS.map(({ name }, j) => <text key={name} x={14} y={177 + j * 104}>{name}</text>)}
       <text x={X(0, 0)} y={568} textAnchor="middle" className="dim">0</text>
     </Art>

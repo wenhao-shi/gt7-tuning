@@ -51,9 +51,9 @@ export function Throat() {
         {({ X, Y, curve }) => { const ideal = (mm: number) => ((FLOOR.exit / (mm / 1000)) ** 2 - 1) / PEAK, from = (FLOOR.exit * 1000) / Math.sqrt(1 + 1.2 * PEAK), best = H0 * 1000, now = suck(gap); return <>
           <path className="line faint" d={curve(ideal, from, 120)} /><text x={X(from) + 14} y={Y(1.1)} className="dim">没有摩擦</text>
           <path className="line" d={curve(suck, 1, 120, 160)} />
-          <path className="mark" d={`M${X(best)} ${Y(0)}V${Y(1)}`} /><text x={X(best)} y={Y(0.34)} textAnchor="middle">最好 {best.toFixed(0)}</text>
-          <text x={X(best) - 12} y={Y(0.1)} textAnchor="end" className="dim">← 摩擦拖住</text><text x={X(best) + 12} y={Y(0.1)} className="dim">缝宽，不用挤 →</text>
+          <path className="mark" d={`M${X(best)} ${Y(0)}V${Y(1)}`} /><text x={X(best)} y={Y(1.08)} textAnchor="middle">最好 {best.toFixed(0)}</text>
           <path className="line b" d={`M${X(gap)} ${Y(0)}V${Y(now)}`} /><path className="line a" d={`M${X(start.gap)} ${Y(0)}V${Y(suck(start.gap))}`} /><circle className="now" cx={X(gap)} cy={Y(now)} r={6} /><circle className="was" cx={X(start.gap)} cy={Y(suck(start.gap))} r={5} />
+          <text x={X(best) - 12} y={Y(0.1)} textAnchor="end" className="dim">{wide ? "← 摩擦拖住" : "← 摩擦"}</text><text x={X(best) + 12} y={Y(0.1)} className="dim">{wide ? "缝宽，不用挤 →" : "缝宽 →"}</text>
         </>; }}
       </Plot>
       <p className="key"><i className="a" />原始 {start.gap} mm<i className="b" />现在 {gap} mm<span>上面的缝，高度放大了，长度没有</span></p>

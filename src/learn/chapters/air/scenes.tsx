@@ -16,7 +16,7 @@ const L = ({ s }: { s: Parameters<typeof of>[0] }) => <Letter s={of(s)} />;
 const lines = once(() => (["air", "iron"] as const).map((kind) => Array.from({ length: 21 }, (_, i): P2 => [i / 20, limitWith(i / 20, kind)])));
 export function Load() {
   const k = 105, p = spot(360, 300, k), px = 0.0155, tip = 172, bar = 420 / WEIGHT.r, X0 = 96;
-  const X = (z: number) => 80 + z * 600, Y = (n: number) => 500 - (n - 1) * 560, [air, iron] = lines(), end = (l: P2[]) => l.at(-1)!, now = { air: limitWith(ALL, "air"), iron: limitWith(ALL, "iron"), was: limitWith(0, "air") };
+  const X = (z: number) => 80 + z * 600, Y = (n: number) => 500 - (n - 1) * 290, [air, iron] = lines(), end = (l: P2[]) => l.at(-1)!, now = { air: limitWith(ALL, "air"), iron: limitWith(ALL, "iron"), was: limitWith(0, "air") };
   return (
     <Art label="从左边看一辆车：前后每根轴各有自己的重量 W 和空气多压的 Z，两个相除是 ζ；加铁块时要出的侧向力也变多，加空气时不变；极限随 ζ 的变化，空气往上走，铁块往下走">
       <Show on={at(0)}>
@@ -41,10 +41,10 @@ export function Load() {
         </g>; })}
       </Show>
       <Show on={at(2)}>
-        <Axes x={[80, 680]} y={[500, 80]} xs={[0, 0.25, 0.5, 0.75, 1].map((z) => [X(z), `${z}`])} ys={[1, 1.2, 1.4, 1.6].map((n) => [Y(n), n.toFixed(1)])} name="多压自己重量的几成 ζ" side="最多几个 g" />
+        <Axes x={[80, 680]} y={[500, 80]} xs={[0, 0.25, 0.5, 0.75, 1].map((z) => [X(z), `${z}`])} ys={[1, 1.4, 1.8, 2.2].map((n) => [Y(n), n.toFixed(1)])} name="多压自己重量的几成 ζ" side="最多几个 g" />
         <path className="line a" d={line([X(0), Y(now.was)], [X(1), Y(now.was)])} /><path className="line" d={line(...air!.map(([z, n]): P2 => [X(z), Y(n)]))} /><path className="line soft" d={line(...iron!.map(([z, n]): P2 => [X(z), Y(n)]))} />
         <Mark s="z" at={[X(ALL) + 10, 484]} after={` = ${ALL.toFixed(2)}`}><path className="span dash" d={line([X(ALL), 500], [X(ALL), 100])} /></Mark>
-        <text x={X(1)} y={Y(end(air!)[1]) - 18} textAnchor="end">空气压的</text><text x={X(1)} y={Y(end(iron!)[1]) - 18} textAnchor="end" className="dim">真的加重</text>
+        <text x={X(0.8) - 14} y={Y(limitWith(0.8, "air")) - 10} textAnchor="end">空气压的</text><text x={X(1)} y={Y(end(iron!)[1]) - 26} textAnchor="end" className="dim">真的加重</text>
         {([["air", -14, "end"], ["iron", 32, "end"]] as const).map(([kind, dy, a]) => <g key={kind}><circle className="here" cx={X(ALL)} cy={Y(now[kind])} r={6} /><text x={X(ALL) - 10} y={Y(now[kind]) + dy} textAnchor={a}>{now[kind].toFixed(2)} g</text></g>)}
       </Show>
     </Art>
@@ -90,7 +90,7 @@ export function Flow() {
         <Mark s="rc" at={[O[0] - r * 0.5 * Math.sin(q) - 14, O[1] + r * 0.5 * Math.cos(q)]} anchor="end"><Span from={O} to={[O[0] - r * Math.sin(q), O[1] + r * Math.cos(q)]} /></Mark>
         <path className="body" d={`${arc(O, r - th, -Math.PI / 2 - 0.12, -Math.PI / 2 + 0.12)}${arc(O, r + th, -Math.PI / 2 + 0.12, -Math.PI / 2 - 0.12).replace("M", "L")}Z`} />
         <Mark s="P" at={[374, O[1] + r + th + 66]} after=" 高"><Vec from={[360, O[1] + r + th + 108]} to={[360, O[1] + r + th + 5]} /></Mark>
-        <Mark s="P" at={[374, O[1] + r - th - 34]} after=" 低"><Vec className="soft" from={[360, O[1] + r - th - 58]} to={[360, O[1] + r - th - 5]} /></Mark>
+        <Mark s="P" at={[374, O[1] + r - th - 11]} after=" 低"><Vec className="soft" from={[360, O[1] + r - th - 58]} to={[360, O[1] + r - th - 5]} /></Mark>
         <g><Span from={[318, O[1] + r - th - 4]} to={[318, O[1] + r + th - 3]} /><text x={308} y={O[1] + r + 6} textAnchor="end">d<L s="rc" /></text></g>
         <Mark s="w" at={[520, O[1] + r - 44]} ><Vec from={arcAt(O, r, 0.2)} to={arcAt(O, r, 0.52)} /></Mark>
         <text x={360} y={570} textAnchor="middle">外侧推得比内侧重：流线往圆心弯</text>
