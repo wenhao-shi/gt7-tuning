@@ -1,4 +1,5 @@
 import { HALF, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
+import { path } from "../../kit/scrub.ts";
 import type { P3, View } from "../../three/camera.ts";
 import { ring, type Stroke } from "../../three/strokes.ts";
 
@@ -26,6 +27,9 @@ export const trace = (which: "low" | "high", n = 24): P3[] => Array.from({ lengt
 
 const SIDE: View = { from: [-0.62, 0.42, 1.25], at: [0.6, 0.4, 0], half: [0.62, 0.48] }, ABOVE: View = { from: [-0.12, 1.5, 0.16], at: [0.6, 0.3, 0], half: [0.6, 0.45] };
 export const viewOf = (act: Act) => (act === "top" ? ABOVE : SIDE);
+/** 读到第 t 屏时车轮抬了多高、镜头在哪里 */
+export const liftAt = (t: number) => path(t, ACTS.map((a) => GOAL[a.id]));
+export function viewAt(t: number): View { const u = Math.min(1, Math.max(0, t - 1)), mix = (a: number[], b: number[]) => a.map((x, i) => x + (b[i]! - x) * u); return { from: mix(SIDE.from, ABOVE.from) as P3, at: mix(SIDE.at, ABOVE.at) as P3, half: mix(SIDE.half, ABOVE.half) as [number, number] }; }
 
 /** 同一样东西的线条版 */
 export function strokes(act: Act): Stroke[] {

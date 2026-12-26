@@ -1,9 +1,9 @@
-import { PIVOT, STOCK, drawnHeight, type Heights } from "./model.ts";
+import { PIVOT, STOCK, type Heights } from "./model.ts";
 
 export interface Hands {
-  /** 第一个实验：上摆臂的车身端离地多高 mm */
+  /** 图 pivot：上摆臂的车身端离地多高 mm */
   pivot: number;
-  /** 第二个实验：前后侧倾中心的高度 m。后轴一开始是硬点画出来的，做完第一个实验换成调出来的 */
+  /** 图 height：前后侧倾中心的高度 m。一开始是实验室用的；挪动上摆臂以后，后轴换成画出来的那个高度，见 handed */
   hc: Heights;
 }
-export const start: Hands = { pivot: PIVOT, hc: { f: STOCK.f, r: Math.round(drawnHeight() * 1000) / 1000 } };
+export const start: Hands = { pivot: PIVOT, hc: STOCK };

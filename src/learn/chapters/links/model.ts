@@ -1,5 +1,5 @@
 import { assess, type Axle } from "../../../engine/index.ts";
-import { LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
+import { buildCar, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
@@ -109,8 +109,19 @@ export function squeeze() {
   return { force, short: (force * (lower.pivot.across - lower.ball.across)) / (205e9 * 2e-4) };
 }
 
-/** 第二个实验做完以后：后轴用第一个实验调出来的，前轴抬到摆臂不动平衡的高度。滑块五毫米一档 */
-export const STEP = 5;
+/** 滑块一档多少 mm */
+export const STEP = 1;
+/** 摆臂不改变 λ 时，前轴的侧倾中心要多高 m：后轴是 r */
 export const evenFront = (r = GOAL) => { const { f, r: b } = sidesOf(STOCK); return ((f.K / f.W) / (b.K / b.W)) * r; };
-export const EVEN: Heights = { f: Math.round((evenFront() * 1000) / STEP) * STEP / 1000, r: GOAL };
+export const EVEN: Heights = { f: Math.round(evenFront() * 1000) / 1000, r: GOAL };
+/** 只抬后轴，和两头一起抬而 λ 不变。前轴的高度从 λ 解出来 */
+export const REAR: Heights = { f: STOCK.f, r: 0.15 };
+export const TOGETHER: Heights = (() => { const r = 0.13, goal = splitOf().share; let lo = 0, hi = 0.43; for (let i = 0; i < 30; i++) { const f = (lo + hi) / 2; if (splitOf({ f, r }).share < goal) lo = f; else hi = f; } return { f: Math.round(lo * 1000) / 1000, r }; })();
+/** 上摆臂挪到 mm 以后，交给图 height 的后轴高度 m。放在原处时用实验室假设的，挪动过就用画出来的，取整到 1 mm */
+export const handed = (mm: number) => (mm === PIVOT ? STOCK.r : Math.round(pivotHeight(mm) * 1000) / 1000);
+/** 前后车身都降 mm 以后，重心高 h 和按重量平均的侧倾中心高 hc，单位 m */
+export function lowered(mm: number) {
+  const setup = { "ride.f": DEFAULT_SETUP["ride.f"] - mm, "ride.r": DEFAULT_SETUP["ride.r"] - mm }, hc = heightsOf(setup);
+  return { h: buildCar({ ...DEFAULT_SETUP, ...setup }).body.cgHeight, hc: hc.f * REF.frontWeight + hc.r * (1 - REF.frontWeight) };
+}
 export { AXLES };
