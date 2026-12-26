@@ -19,6 +19,8 @@ export const FRONT = cornerOf("f"), REAR = cornerOf("r"), CORNER: Record<Axle, C
 /** 压缩和回弹平均占百分之几。两个方向走得一样快时，来回一趟收走多少能量只看这个数 */
 export const meanOf = ({ bump, rebound }: Valve) => (bump + rebound) / 2;
 export const MEAN = meanOf(VALVE);
+/** 前面的角，车轮不动、不装减振器：每秒转过几弧度 */
+export const OWN = Math.sqrt(FRONT.kw / FRONT.ms);
 
 /** [damper/zeta] 车轮处的临界阻尼 N·s/m：一个质量压在弹簧上，刚好不来回。滑块的 100% 就是它 */
 export const critical = ({ kw, ms }: Corner) => 2 * Math.sqrt(kw * ms);
@@ -34,6 +36,9 @@ export function release(ratio: number, omega: number, t: number): number {
 }
 /** [damper/over] 第一次冲过头几成 */
 export const overshoot = (ratio: number) => (ratio < 1 ? Math.exp((-Math.PI * ratio) / Math.sqrt(1 - ratio ** 2)) : 0);
+const five = Math.log(20);
+/** 正好冲过头 5% 时的阻尼 %：[damper/over] 等于 0.05，两边取对数、平方，解出 ζ */
+export const solved = (100 * five) / Math.hypot(Math.PI, five);
 /** 多久以后一直留在 5% 以内 s */
 export function calm(ratio: number, omega: number): number {
   let last = 0;
@@ -50,6 +55,7 @@ export function stateOf({ ms, mu, kw, kt }: Corner, c: number): number[][] {
     [kw / mu, -(kw + kt) / mu, c / mu, -c / mu],
   ];
 }
+
 
 /** 不装减振器时的两种晃法。y 是车身动 1 时车轮动多少 */
 export function modesOf(x: Corner) {

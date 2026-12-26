@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { C, M, once } from "../../../parts/shape.ts";
-import { CUT, lanes, moment, PISTON, STILL } from "./inside.ts";
+import type { Clock } from "../../kit/Play.tsx";
+import { CUT, lanes, moment, openAt, PISTON } from "./inside.ts";
 
 const { bore, wall, rod, half, outer, inner, top, bottom, lift } = CUT;
 const flat = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
@@ -57,31 +58,26 @@ const way = once(() => new THREE.ShapeGeometry(new THREE.Shape().moveTo(0, -0.00
 const HEADS = 7, dart = once(() => new THREE.ConeGeometry(0.00105, 0.0028, 14));
 
 /** 减振器从中间切开，正对切面。活塞往下：油从外圈的孔往上走，上面的薄片弯开；往上：油从里圈的孔往下走，下面的薄片弯开 */
-export function Section() {
-  const { invalidate, gl } = useThree(), p = paint(), g = fixed(), m = M(), seen = useRef(false), at = useRef<THREE.Group>(null), arrow = useRef<THREE.Mesh>(null), ways = useRef<(THREE.Group | null)[]>([]), darts = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const up = useMemo(() => shim(top, 1), []), low = useMemo(() => shim(bottom, -1), []), flow = useMemo(() => [streams(true), streams(false)], []), open = useRef([1, 0]), tmp = useMemo(() => new THREE.Object3D(), []), Y = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+export function Section({ clock }: { clock: Clock }) {
+  const { invalidate } = useThree(), p = paint(), g = fixed(), m = M(), at = useRef<THREE.Group>(null), arrow = useRef<THREE.Mesh>(null), ways = useRef<(THREE.Group | null)[]>([]), darts = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const up = useMemo(() => shim(top, 1), []), low = useMemo(() => shim(bottom, -1), []), flow = useMemo(() => [streams(true), streams(false)], []), tmp = useMemo(() => new THREE.Object3D(), []), Y = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   useEffect(() => () => { for (const s of [up, low]) { s.body.dispose(); s.edge.forEach((e) => e.dispose()); } flow.forEach((f) => f.trails.forEach((t) => t.dispose())); }, [up, low, flow]);
-  useEffect(() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, o = new IntersectionObserver(([e]) => { seen.current = !!e?.isIntersecting && !calm; invalidate(); });
-    o.observe(gl.domElement); return () => o.disconnect();
-  }, [gl, invalidate]);
-  useFrame((_, dt) => {
-    const t = seen.current ? performance.now() / 1000 : STILL, { down, place } = moment("oil", t);
+  useEffect(() => { invalidate(); return clock.on(() => invalidate()); }, [clock, invalidate]);
+  useFrame(() => {
+    const t = clock.t, open = openAt(t), { down, place } = moment("oil", t);
     at.current?.position.setY(PISTON - place);
     arrow.current?.rotation.set(0, 0, down ? 0 : Math.PI);
     [down, !down].forEach((on, i) => {
-      const was = open.current[i]!, now = seen.current ? was + ((on ? 1 : 0) - was) * (1 - Math.exp(-dt * 14)) : on ? 1 : 0; open.current[i] = now;
-      (i ? low : up).set(now);
+      (i ? low : up).set(open[i]!);
       const group = ways.current[i], heads = darts.current[i]; if (group) group.visible = on;
       if (on && heads) {
         flow[i]!.curves.forEach((c, k) => { for (let n = 0; n < HEADS; n++) {
-          const u = (n / HEADS + (t * 0.55) % 1 + (k % 2) * 0.5 / HEADS) % 1;
+          const u = (n / HEADS + (t * 2.75) % 1 + (k % 2) * 0.5 / HEADS) % 1;
           c.getPointAt(u, tmp.position); tmp.quaternion.setFromUnitVectors(Y, c.getTangentAt(u)); tmp.scale.setScalar(Math.min(1, 6 * u, 6 * (1 - u))); tmp.updateMatrix(); heads.setMatrixAt(k * HEADS + n, tmp.matrix);
         } });
         heads.instanceMatrix.needsUpdate = true;
       }
     });
-    if (seen.current) invalidate();
   });
   return (
     <>

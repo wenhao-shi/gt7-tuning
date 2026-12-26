@@ -2,27 +2,56 @@
 [data-chapter="damper"] {
   .loop { fill: #ffffff1c; stroke: var(--read); stroke-width: 1.8; }
   .loop.small { fill: #ffffff24; stroke: #8791a5; }
-  .oil { fill: #ffffff12; }
+  .loop.flat { fill: #ffffff10; }
   .solid { fill: #3c4352; }
-  .shim { stroke: var(--b); stroke-width: 3; stroke-linecap: round; }
-  .band { fill: #ffffff14; }
+  .rodbody { fill: #596172; }
+  .shim { stroke: var(--b); stroke-width: 4; stroke-linecap: round; }
+  .band { fill: #ffffff1a; }
   circle.path { fill: #596172; }
   .off { stroke: var(--a); stroke-width: 2; }
   .off.now { stroke: var(--b); }
-  .coil { stroke: #a9b1c1; stroke-width: 2; stroke-linejoin: round; }
-  .mass { fill: #232834; stroke: #6b7385; }
-  .rest { stroke: #596172; stroke-dasharray: 3 4; }
-  .flow { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.6em; align-items: center; gap: 2px 14px; font-size: 13px; line-height: 1.7; color: var(--dim); }
-  .flow i { height: 6px; border-radius: 2px; background: #a9b1c1; transform-origin: left; }
-  .flow [data-on] { color: var(--text); }
-  .flow output { color: var(--read); text-align: right; }
+  .grid { stroke: #1b1f28; }
+  .ground { stroke: #8791a5; stroke-width: 2; }
+  .arm { stroke: #a9b1c1; stroke-width: 7; stroke-linecap: round; }
+  .ghost { stroke: #7c879c; stroke-dasharray: 4 4; }
+  .around { stroke: #a9b1c1; stroke-dasharray: 7 6; }
+  .lockpin { stroke: var(--text); stroke-width: 4; }
+  .front { fill: #a9b1c1; } .rear { fill: #6b7385; } .more { fill: var(--b); }
+  .tipdot { fill: var(--text); }
+  text.blue { fill: #6ba8ff; }
+  /* 一个角：质量是灰的，原始蓝虚线，现在红实线 */
+  .corner .coil { stroke: #a9b1c1; stroke-width: 2; stroke-linejoin: round; }
+  .mass { fill: #232834; stroke: #6b7385; stroke-width: 1.4; }
+  .mass.still { fill: #14171f; }
+  .mass.a { fill: #11151d; stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
+  .mass.b { fill: #11151d; stroke: var(--b); stroke-width: 2; }
+  .tube2 { stroke: #a9b1c1; stroke-width: 2; }
+  .rod2 { stroke: #a9b1c1; stroke-width: 3; }
+  .stage { display: flex; }
+  .stage.low { height: clamp(210px, 32svh, 330px); }
+  .playing > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .flow { flex: none; display: grid; gap: 2px; margin: 8px 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
+  .flow p { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4.6em; align-items: center; gap: 14px; }
+  .flow i { height: 6px; border-radius: 2px; background: #596172; }
+  .flow output { text-align: right; }
+  .flow [data-now] { color: var(--text); }
+  .flow [data-now] i { background: #c3c9d6; }
   .four { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  .flat > .key { margin-top: 14px; }
   .cars { width: 100%; }
-  .cars :is(th, td) { padding: 5px 0 5px 14px; text-align: right; border-top: 1px solid #1b1f28; }
-  .cars th:first-child { padding-left: 0; text-align: left; }
+  .cars :is(th, td) { padding: 6px 0 6px 18px; text-align: left; border-top: 1px solid #1b1f28; }
+  .cars td { width: 40%; }
+  .cars th:first-child { padding-left: 0; }
   .cars thead th { border-top: 0; font-size: 13px; line-height: 1.5; vertical-align: bottom; }
-  .cars small { display: block; line-height: 1.3; }
   .cars button { padding: 1px 10px; font-size: 14px; white-space: nowrap; }
-  .play[inert] .cars { display: none; }
-  @media (width < 720px) { .four { grid-template-columns: minmax(0, 1fr); } .cars :is(th, td) { padding-left: 8px; } .cars button { padding: 1px 6px; font-size: 13px; } }
+  .cars td > output { font-size: 13px; color: var(--read); }
+  .cars td { white-space: nowrap; }
+  .gauge { display: inline-block; vertical-align: middle; position: relative; width: calc(100% - 4.2em); height: 12px; margin-right: 0.7em; }
+  .gauge i { position: absolute; top: 0; bottom: 0; }
+  .gauge .same { background: #a9b1c1; }
+  .gauge .over { background: var(--b); }
+  .gauge .under { border: 1.5px solid var(--b); }
+  .gauge .tick { top: -4px; bottom: -4px; border-left: 2px dashed var(--a); }
+  .beside .values { font-size: 14px; }
+  @media (width < 720px) { .stage.low { height: 170px; } .four { gap: 8px 14px; } .cars :is(th, td) { padding-left: 10px; } .cars td { width: 34%; } .cars button { padding: 1px 6px; font-size: 13px; } .flow { font-size: 12px; gap: 0; } .flow p { grid-template-columns: 7.6em minmax(0, 1fr) 4em; } }
 }
