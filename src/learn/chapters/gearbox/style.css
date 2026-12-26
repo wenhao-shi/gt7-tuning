@@ -20,7 +20,7 @@
   text.red { fill: #ff6f86; }
   .key-a { stroke: var(--a); stroke-width: 2.4; stroke-dasharray: 6 5; } .key-b { stroke: var(--b); stroke-width: 2.4; }
   .toothb, .tootha { stroke-width: 2; stroke-linejoin: round; }
-  .toothb { fill: #ff244714; stroke: var(--b); } .tootha { fill: none; stroke: var(--a); stroke-dasharray: 6 5; }
+  .toothfill { fill: #ff244714; } .toothb { fill: none; stroke: var(--b); } .tootha { fill: none; stroke: var(--a); stroke-dasharray: 6 5; }
   .dial { stroke: #6b7385; stroke-width: 4; } .over:not(.bar) { stroke: var(--warn); stroke-width: 6; } .tick { stroke: #a9b1c1; stroke-width: 1.6; } .needle { stroke: var(--text); stroke-width: 4; stroke-linecap: round; }
   .cut { fill: #ffffff0f; }
   .zone { fill: #ffffff10; } .zone.two { fill: #ffffff26; } .zone.three { fill: #ffffff14; }

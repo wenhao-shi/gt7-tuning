@@ -202,7 +202,15 @@ describe("动力：定义图", () => {
     for (let k = 60; k < 170; k++) for (const f of [hi, low]) expect(f(k)).toBeLessThanOrEqual(pushAt(WHEEL, k / 3.6) + 0.5);
   });
   test("时间的面积就是那几秒；六个挡的线从不高过天花板", () => { for (const [a, b] of [[50, 100], [100, 200], [200, 240]] as const) expect(integral(perKmh(WHEEL), a, b)).toBeCloseTo(gain(WHEEL, REF.mass, kmh(a), kmh(b)), 3); for (const cut of [100, 70]) for (const [, w] of delivered(cut)) expect(w).toBeLessThanOrEqual((WHEEL * cut) / 100 + 1); });
-  test("分界线：和 edgeAt 一样；超出图的不画", () => { for (const n of [0, 0.5, 1, 1.2]) for (const cut of [100, 70, 40]) expect(seam(n, cut)!).toBeCloseTo(edgeAt(n, (WHEEL * cut) / 100) * 3.6, 3); });
+  test("分界车速：横向很大时也找得到，而且是最低的那个", () => {
+    for (const [n, k] of [[1.26, 165], [1.3, 187]] as const) {
+      const v = edgeAt(n); expect(Math.round(v * 3.6)).toBe(k); expect(hookAt(n, v) / pushAt(WHEEL, v)).toBeCloseTo(1, 6);
+      for (let slow = 5; slow < v - 0.1; slow += 0.5) expect(hookAt(n, slow)).toBeLessThan(pushAt(WHEEL, slow));
+      expect(hookAt(n, v + 1)).toBeGreaterThan(pushAt(WHEEL, v + 1));
+    }
+    expect(edgeAt(1.4)).toBe(Infinity);
+  });
+  test("分界线：和 edgeAt 一样；超出图的不画", () => { expect(seam(1.4)).toBeUndefined(); for (const n of [0, 0.5, 1, 1.2, 1.3]) for (const cut of [100, 70, 40]) expect(seam(n, cut)!).toBeCloseTo(edgeAt(n, (WHEEL * cut) / 100) * 3.6, 3); });
   test("小孔的流量：声速处最大，是 0.58", () => { expect(flux(1)).toBeCloseTo(CHOKE_SHARE, 9); for (let x = 0.05; x < 1.8; x += 0.05) expect(flux(x)).toBeLessThanOrEqual(flux(1)); });
   test("加速度的那张图：和直接算的一样；重心到前轴的距离和整车模型一样", () => { const v = kmh(220); expect(pace(WAYS.ballast)(220)).toBeCloseTo((WHEEL / v - K * v ** 2) / (REF.mass + KG), 9); expect(COG).toBeCloseTo(WHEELBASE * (1 - REF.frontWeight), 9); });
 });

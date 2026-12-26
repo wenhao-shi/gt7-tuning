@@ -170,7 +170,7 @@ export default function Transient() {
           <Step kind="derive">二阶矩阵的逆写得出来，由<R eq="joint" />，{m`J_{22}-J_{12} = \det\vJ/\vcf`}，{m`J_{11}-J_{21} = \det\vJ/\vcr`}。所以</Step>
           <Eq id="roots" />
           <p>{m`\det\vJ`} 总是正的，它改得了多快，改不了正负。正负只看方括号：{m`1/\vv^2`} 随车速缩短，另一段只看前后轴差多少。</p>
-          <Aside title="旁证：为什么只剩下 c_f 和 c_r"><p>这不是凑巧。积是零的时候，有一种偏差停在那里不动；不动就是稳稳地过弯，两头要的 g 一样，只认稳态的曲线。</p></Aside>
+          <Aside title={<>旁证：为什么只剩下 {m`\vcf`} 和 {m`\vcr`}</>}><p>这不是凑巧。积是零的时候，有一种偏差停在那里不动；不动就是稳稳地过弯，两头要的 g 一样，只认稳态的曲线。</p></Aside>
         </Block>
         <Block id="critical" title="临界车速：比它快，就不再自己回来">
           <p><strong>后轴更硬，{m`\vcr>\vcf`}</strong>：方括号永远是正的，多快都回得来。快到一定程度，车尾会左右摆几下再停。越快，停得越慢。</p>

@@ -49,11 +49,14 @@ export function gainOnTyres(power: number, mass: number, from: number, to: numbe
   return t;
 }
 
-/** [power/edge] 横向 n 个 g 时，车速过了多少 m/s，后轮才接得住全部功率。超过 100 m/s 就算接不住 */
+/** [power/edge] 横向 n 个 g 时，车速过了多少 m/s，后轮才接得住全部功率。到 100 m/s 还接不住，就算没有 */
 export function edgeAt(n: number, power = WHEEL, car = REF) {
-  let lo = 1, hi = 100;
-  if (hookAt(n, hi, car) < pushAt(power, hi)) return Infinity;
-  for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2; if (hookAt(n, v, car) < pushAt(power, v)) lo = v; else hi = v; }
+  const slips = (v: number) => hookAt(n, v, car) < pushAt(power, v);
+  // 从慢往快一格一格找。不能只看两头：横向很大时，车速再高，后轮又会接不住
+  let hi = 1;
+  while (slips(hi)) if (++hi > 100) return Infinity;
+  let lo = hi - 1;
+  for (let i = 0; i < 40; i++) { const v = (lo + hi) / 2; if (slips(v)) lo = v; else hi = v; }
   return hi;
 }
 

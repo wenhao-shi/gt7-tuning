@@ -10,7 +10,9 @@ const { Mark } = kit("gearbox"), step = (i: number) => (t: number) => during(t, 
 
 /** 放大的一个齿：宽的一头长在齿轮上。x 是齿根正中，y 是齿根，m 是模数画成几格，往后退的方向画齿宽 */
 export const profile = (x: number, y: number, m: number): P2[] => [[x - m, y], [x - 0.42 * m, y - 2.25 * m], [x + 0.42 * m, y - 2.25 * m], [x + m, y]];
-export const solid = (x: number, y: number, m: number, back: P2) => { const p = profile(x, y, m), q = p.map(([a, b]): P2 => [a + back[0], b + back[1]]); return `${line(...p)}Z${line(p[1]!, q[1]!, q[2]!, p[2]!)}${line(q[2]!, q[3]!, p[3]!)}`; };
+export const solid = (x: number, y: number, m: number, back: P2) => { return `${line(...profile(x, y, m))}Z${depth(x, y, m, [0, 0], back)}`; };
+/** 一个齿往里伸的那几条边，从 from 画到 to */
+export const depth = (x: number, y: number, m: number, from: P2, to: P2) => { const at = ([dx, dy]: P2) => profile(x, y, m).map(([a, b]): P2 => [a + dx, b + dy]), p = at(from), q = at(to); return `${line(p[1]!, q[1]!, q[2]!, p[2]!)}${line(q[2]!, q[3]!, p[3]!)}`; };
 
 /** mesh：两个齿轮各推各的；一个齿当成一头长牢的短梁 */
 export function Mesh() {
