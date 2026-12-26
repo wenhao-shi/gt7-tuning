@@ -8,7 +8,7 @@ import { nameOf, type Bars } from "../arb/index.ts";
 import { LUMP } from "../ballast/index.ts";
 import { drive, ninety, reachIn, when, type Way } from "./drive.ts";
 import { edgeWith, growth, pushOnly } from "./lab.ts";
-import { CALM, critical, grips, lag, left, need, smallEdge, speedAt, stiff, topOf } from "./model.ts";
+import { CALM, critical, fineEdge, grips, lag, left, need, smallEdge, speedAt, stiff, topOf } from "./model.ts";
 import { ASK, HELD } from "./start.ts";
 
 /** λ 是 0.46、开到 1.30 g 的那一点上，前后各有多硬，临界车速多少 km/h */
@@ -39,7 +39,7 @@ export const numbers = {
   /* 推一下 */
   odd: () => kmh(critical(grips((n) => need(0.51, n), 0.4))), top0: () => num(topOf(0.51), 3), top1: () => num(topOf(lam), 3), bal: () => pct(topBalance(lam)),
   own: () => num(stiff(lam, HELD)[0]![0]!, 1), other: () => num(-stiff(lam, HELD)[1]![0]!, 1),
-  askF: () => num(asked.f, 1), askR: () => num(asked.r, 1), askV: () => num(askedSpeed, 0, "km/h"), car: () => kmh(speedAt(ASK.n, RADIUS)), edge: () => num(smallEdge(lam, RADIUS)!, 2, "g"), edgeLost: () => share(1 - smallEdge(lam, RADIUS)! / topOf(lam), 1),
+  askF: () => num(asked.f, 1), askR: () => num(asked.r, 1), askV: () => num(askedSpeed, 0, "km/h"), car: () => kmh(speedAt(ASK.n, RADIUS)), edge: () => num(smallEdge(lam, RADIUS)!, 2, "g"), edgeLost: () => share(1 - smallEdge(lam, RADIUS)! / topOf(lam), 1), edgeEven: () => num(fineEdge(0.51, RADIUS)!, 3, "g"), evenLost: () => share(1 - fineEdge(0.51, RADIUS)! / topOf(0.51), 1),
   edgeFast: () => num(smallEdge(lam, fast)!, 2, "g"), vSlow: () => kmh(speedAt(1.25, RADIUS)), vFast: () => kmh(speedAt(1.25, fast)), hold: () => kmh(critical(grips((n) => need(lam, n), 1.25))), rest: () => num(left(lam, fast, 3), 1),
   full6: () => num(smallEdge(lam, RADIUS, tyreWith(6))!, 2, "g"), full10: () => num(smallEdge(lam, RADIUS, tyreWith(10))!, 2, "g"),
   /* 整车 */

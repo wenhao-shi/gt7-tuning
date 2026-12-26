@@ -1,7 +1,7 @@
 import type { Trial } from "../../chapter.ts";
 import { RADIUS } from "../../model/reference.ts";
 import { target } from "../whole/index.ts";
-import { lag, left, matrix, roots, smallEdge, speedAt, stiff, topOf } from "./model.ts";
+import { lag, left, matrix, roots, smallEdge, speedAt, stiff, topOf, UNSEEN } from "./model.ts";
 import { ASK, FLOOR, HELD, REST, start, type Hands } from "./start.ts";
 
 /** 车头转到九成：几秒，这段时间车走了几米。v 是 m/s */
@@ -22,16 +22,16 @@ export const EVEN = 0.004;
 /** 这个 λ 时，哪一头先用满 */
 export const firstOf = (lam: number) => (Math.abs(lam - target()) < EVEN ? "both" : lam < target() ? "rear" : "front");
 const WHO = { both: "两根轴一起用满", rear: "后轴先用满", front: "前轴先用满" }, gap = (part: number) => `${(part * 100).toFixed(part < 0.0095 ? 1 : 0)}%`;
-/** edge 里实际摆着的 g：开不到那么多时，停在极限上 */
+/** edge 里实际摆着的 g：开不到那么多时，停在极限跟前，差 0.002 g */
 export const reached = (lam: number, n: number) => Math.min(n, topOf(lam) - 0.002);
 const edge: Trial<Hands> = {
   presets: [
     { name: "原始 0.51，1.30 g", set: { lam: start.lam, n: start.n } }, { name: "前轴少分 0.46", set: { ...ASK } }, { name: "0.46，只开到 1.00 g", set: { lam: ASK.lam, n: 1 } }, { name: "前轴多分 0.56", set: { lam: 0.56, n: start.n } },
   ],
   tell: ({ lam, n }) => {
-    const top = topOf(lam), at = smallEdge(lam, RADIUS), who = WHO[firstOf(lam)];
-    if (n > reached(lam, n)) return `${who}，这辆车到不了这么多 g，停在极限上。${at === null ? "在那以前，碰歪了都会自己回来。" : `从约 ${at.toFixed(2)} g 起，碰歪了就要车手去修。`}`;
-    if (at === null) return firstOf(lam) === "both" ? "前后轴一起变软，后轴不比前轴先软。一直到极限，碰歪了都会自己回来。" : `前轴比后轴先软，极限是 ${top.toFixed(2)} g。一直到极限，碰歪了都会自己回来。`;
+    const top = topOf(lam), at = smallEdge(lam, RADIUS), who = WHO[firstOf(lam)], held = `查到离极限 ${gap(UNSEEN)} 的地方，碰歪了都会自己回来。`;
+    if (n > reached(lam, n)) return `${who}，这辆车到不了这么多 g，停在极限跟前。${at === null ? held : `从约 ${at.toFixed(2)} g 起，碰歪了就要车手去修。`}`;
+    if (at === null) return firstOf(lam) === "both" ? `前后轴几乎一起变软。${held}` : `前轴比后轴先软，极限是 ${top.toFixed(2)} g。${held}`;
     if (n < at) return `后轴还够硬，碰歪了会自己回来。再快到约 ${at.toFixed(2)} g 就不会了，那时离极限还有 ${gap(1 - at / top)}。`;
     return `后轴已经太软，碰歪了不再自己回来，要车手去修。可是离极限还有 ${gap(1 - n / top)}，抓地并没有用完。`;
   },
