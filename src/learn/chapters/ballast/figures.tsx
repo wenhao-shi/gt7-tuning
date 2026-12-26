@@ -35,7 +35,7 @@ export function Low() {
     <>
       <div className="sheet low"><Cell wide={1} tall={560}><Art h={590} label={`从车后面看，配重离地 ${height.toFixed(2)} 米。比不加时，自己太重多扣 ${now.own.toFixed(3)}，左右不匀变 ${now.uneven.toFixed(3)}，合起来多扣 ${now.all.toFixed(3)} g`}>
         <Rear x={c} y={g} k={k} />
-        <rect className="steel was" x={c - 34} y={Y(was) - 8} width={68} height={16} rx={2} /><Steel x={c} y={Y(height)} w={68} /><circle className="was" cx={c - 60} cy={Y(REF.cgHeight)} r={6} /><circle className="now" cx={c - 60} cy={Y(car.cgHeight)} r={6} />
+        <rect className="steel was" x={c - 34} y={Y(was) - 8} width={68} height={16} rx={2} /><Steel x={c} y={Y(height)} w={68} /><circle className="was" cx={c - 60} cy={Y(REF.cgHeight)} r={6} /><circle className="now" cx={c - 60} cy={Y(height === was ? REF.cgHeight : car.cgHeight)} r={6} />
         <text x={c - 74} y={Y(REF.cgHeight) + 6} textAnchor="end">重心</text>
         <Mark s="hb" at={[side + 12, (Y(height) + g) / 2 + 6]}><path className="span dash" d={line([c + 34, Y(height)], [side, Y(height)])} /><Span from={[side, Y(height)]} to={[side, g]} /></Mark>
         <text className="dim" x={X(0) - 10} y={314} textAnchor="end">← 少扣</text><text className="dim" x={X(0) + 10} y={314}>同样快，比不加时多扣几个 g →</text>
@@ -64,7 +64,7 @@ export function Move() {
         <Side s={s} /><Top s={s} />
         <Steel was x={b0} y={s.side - 22} /><Steel was x={b0} y={s.top} h={46} /><Steel x={b} y={s.side - 22} /><Steel x={b} y={s.top} h={46} />
         <circle className="dot" cx={g} cy={s.top - 44} r={5} />
-        {([[s.x, f, f0], [r, a, a0]] as const).map(([x, v, w]) => <g key={x}><Vec className="a" from={[x - 7, 140 + len(w)]} to={[x - 7, 138]} /><Vec className="b" from={[x + 7, 140 + len(v)]} to={[x + 7, 138]} /></g>)}
+        {([[s.x, f, f0], [r, a, a0]] as const).map(([x, v, w]) => <g key={x}><Vec className="a" from={[x - 7, 140 + len(w)]} to={[x - 7, 138]} />{position !== 0 && <Vec className="b" from={[x + 7, 140 + len(v)]} to={[x + 7, 138]} />}</g>)}
         <text x={s.x - 26} y={186} textAnchor="end">前轴 {f.toFixed(0)} kg</text><text x={r + 26} y={186}>后轴 {a.toFixed(0)} kg</text>
         {Math.abs(b - g) > 14 && <Mark s="xb" anchor={b < g ? "start" : "end"} at={[g + (b < g ? 12 : -12), s.top - 38]}><Span from={[g, s.top - 44]} to={[b, s.top - 44]} /></Mark>}
         <path className="span" d={line([at(s, L / 2 + backOf(-50) - backOf(0)), s.top + 34], [at(s, L / 2 + backOf(50) - backOf(0)), s.top + 34])} />{[-50, 0, 50].map((p) => <g key={p}><path className="span" d={line([at(s, CG + backOf(p)), s.top + 28], [at(s, CG + backOf(p)), s.top + 40])} /><text className="dim" x={at(s, CG + backOf(p))} y={s.top + 60} textAnchor="middle">{p < 0 ? "−50" : p}</text></g>)}

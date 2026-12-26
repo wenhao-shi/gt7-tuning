@@ -85,7 +85,7 @@ export function Ease() {
 
 /** turn 的上半：钢板离重心多远，和它多出来的惯量，用同一把横着的尺子 */
 export function Apart({ apart }: { apart: number }) {
-  const s: Spot = { x: 360 - CG * 130, k: 130, side: 0, top: 122 }, y0 = 392, one = (x: number) => (KG / 2) * x * x, Y = (v: number) => y0 - v * 0.74, X = (x: number) => 360 + x * s.k, more = split(apart) - YAW, B = (v: number) => 40 + (v / 2800) * 640, near = apart < 0.16 ? 0.13 : apart;
+  const s: Spot = { x: 360 - CG * 130, k: 130, side: 0, top: 122 }, y0 = 392, one = (x: number) => (KG / 2) * x * x, Y = (v: number) => y0 - v * 0.74, X = (x: number) => 360 + x * s.k, more = split(apart) - YAW, B = (v: number) => 40 + (v / 2800) * 640, near = Math.max(apart, 0.13 + apart / 5);
   return (
     <Art h={492} label={`从上往下看，两块 50 公斤的钢板各离重心 ${apart.toFixed(2)} 米；下面是每块多出来的横摆惯量，跟着距离的平方走`}>
       <Top s={s} /><circle className="dot" cx={360} cy={s.top} r={6} />
@@ -111,7 +111,7 @@ export function Bend({ apart }: { apart: number }) {
         <A as="g" transform={spot}><rect className="body solid" x={-34} y={-15} width={68} height={30} rx={8} />{[-22, 22].flatMap((x) => [-15, 15].map((y) => <rect key={`${x}${y}`} className="patch" x={x - 7} y={y - 4} width={14} height={8} rx={2} />))}<A className="line push" d={(t: number) => line([22, 0], [22, -tip(t)])} /><A className="line push" d={(t: number) => line([-22, 0], [-22, tip(t)])} /></A>
         <path className="more pale" d={`${line(...curve(now), ...curve(was).reverse())}Z`} /><path className="base thin" d={line([X(0), Y(0)], [X(LONG), Y(0)])} />
         <path className="line b" d={line(...curve(now))} /><path className="line a" d={line(...curve(was))} />
-        <A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(now(t))} />
+        <A as="circle" className="here" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(now(t))} />
       </InTime>
       {([["入弯", turnIn, mid, 32], ["弯中", mid, exit, -14], ["出弯", exit, end, -14]] as const).map(([n, p, q, d]) => <text key={n} x={X(((p + q) / 2 - FROM) / SPEED)} y={Y(0) + d} textAnchor="middle">{n}</text>)}
       <text className="dim" x={X(0) + 126} y={24}>前轴要多出的力 <It>δF</It></text>
