@@ -1,12 +1,12 @@
 import type { Trial } from "../../chapter.ts";
 import { share } from "../../kit/format.ts";
 import { give } from "./bench.ts";
-import { lean, shareOf, STEPS, STOCK } from "./model.ts";
+import { drift, lean, shareOf, STEPS, STOCK } from "./model.ts";
 import type { Hands } from "./start.ts";
 
 const TURN = ["调软", "", "调硬"] as const, FEEL = ["变软", "", "变硬"] as const;
-/** 前轴分走的比例动了不到两个百分点，就当没有动 */
-const STILL = 0.02;
+/** 每句话最后都落到整章要问的事：哪一头先滑 */
+const ENDS = { still: "平衡几乎不动，还是车头先滑。", more: "车头更早滑，转向不足更重。", less: "车头晚一点滑，但还是它先滑。" };
 
 const bench: Trial<Hands> = {
   presets: [{ name: `原始 D${STOCK.f}`, set: { step: STOCK.f } }, { name: "最软 D1", set: { step: 1 } }, { name: `最硬 D${STEPS.f}`, set: { step: STEPS.f } }],
@@ -24,14 +24,11 @@ const share_: Trial<Hands> = {
     { name: "都最软", set: { bars: { f: 1, r: 1 } } }, { name: "都最硬", set: { bars: STEPS } },
   ],
   tell: ({ bars }) => {
-    const f = Math.sign(bars.f - STOCK.f), r = Math.sign(bars.r - STOCK.r), by = shareOf(bars) - shareOf(STOCK), points = `${Math.abs(by * 100).toFixed(1)} 个百分点`;
-    if (!f && !r) return `前轴比后轴硬，所以搬得多：载荷转移的 ${share(shareOf(bars))} 归它。这份硬大半是弹簧给的，不是防倾杆。`;
-    if (f && f === r) {
-      const body = `车身${f > 0 ? "少" : "多"}歪 ${share(Math.abs(lean(bars) - 1))}`;
-      return Math.abs(by) < STILL ? `两头一起${FEEL[f + 1]}，${body}；可是谁比谁硬几乎没变，载荷的分法也就几乎没动。` : `两头一起${FEEL[f + 1]}，${body}；${by > 0 ? "前" : "后"}轴硬得更多，所以多搬 ${points}。`;
-    }
+    const now = drift(bars), f = Math.sign(bars.f - STOCK.f), r = Math.sign(bars.r - STOCK.r), by = shareOf(bars) - shareOf(STOCK), end = by > 0 ? "前" : "后", points = `${Math.abs(by * 100).toFixed(1)} 个百分点`;
+    if (now === "same") return `前轴比后轴硬，大半是弹簧给的，所以载荷转移它搬 ${share(shareOf(bars))}。超过了平衡点，车头先滑。`;
+    if (f === r) return `两头一起${FEEL[f + 1]}，车身${f > 0 ? "少" : "多"}歪 ${share(Math.abs(lean(bars) - 1))}；${now === "still" ? "谁比谁硬几乎没变" : `${end}轴硬得更多，多搬 ${points}`}。${ENDS[now]}`;
     const did = [f && `前杆${TURN[f + 1]}`, r && `后杆${TURN[r + 1]}`].filter(Boolean).join("、");
-    return `${did}，${by > 0 ? "前" : "后"}轴相对更硬，就多搬 ${points}。只挪了这么点，因为抵抗侧倾的大头是弹簧。`;
+    return `${did}，${end}轴就多搬 ${points}；大头是弹簧，只挪得了这么点。${ENDS[now]}`;
   },
 };
 export const trials = { bench, share: share_ };

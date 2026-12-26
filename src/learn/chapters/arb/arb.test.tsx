@@ -1,14 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { GT3 } from "../../../library/index.ts";
 import { arbRate } from "../../../parts/index.ts";
-import { used } from "../../model/car.ts";
+import { balance, limits, plain, used } from "../../model/car.ts";
 import { engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
+import { REF } from "../../model/reference.ts";
 import { checkChapter, integral, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { armAt, benchStrokes, BENCH_VIEW, bent, give, PUSH, RULER } from "./bench.ts";
 import { ACTS, GOAL, pose, strokes, viewOf } from "./mechanism.ts";
-import { barK, barRate, EVERY, lean, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
+import { barK, barRate, drift, even, EVERY, lean, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
 import { start } from "./start.ts";
 import { trials } from "./trials.ts";
 
@@ -51,7 +52,11 @@ describe("防倾杆：说法", () => {
     // 完整计算里，前轴分得多、亏得也多，先滑的却是后轴
     expect(engine(withBars(STOCK)).balance).toBeLessThan(0); expect(shareOf(STOCK)).toBeGreaterThan(0.6);
   });
-  test("想要的 λ 来自读者前面调出来的", async () => { expect(await render("arb", reader({ whole: { lam: 0.53 } }, { passed: { "whole/ends": true } }))).toContain("0.53"); });
+  test("画的是平衡点，不是读者在前面留下的 λ：那个滑块过了检查还能再拖走", async () => {
+    const page = await render("arb", reader({ whole: { lam: 0.7 } }, { passed: { "whole/ends": true } })); expect(page).toContain("平衡点 0.51"); expect(page).not.toContain("0.70");
+    // 平衡点上两根轴同时用满；往两边走，先滑的那一头正好相反
+    const B = (lam: number) => balance(limits(plain(REF, lam))); expect(B(even())).toBeCloseTo(0, 6); expect(B(even() + 0.02)).toBeGreaterThan(0); expect(B(even() - 0.02)).toBeLessThan(0);
+  });
 });
 
 /** 滑块能到的每一档，那句话说了什么，就拿模型核对什么 */
@@ -74,16 +79,22 @@ describe("防倾杆：跟着滑块走的那句话", () => {
       const s = tells(b), by = shareOf(b) - shareOf(STOCK), f = b.f - STOCK.f, r = b.r - STOCK.r, springs = (springK("f") + springK("r")) / (K("f", b) + K("r", b));
       // “大头是弹簧”
       expect(springs).toBeGreaterThan(0.55);
-      if (!f && !r) { expect(s).toContain("63%"); expect(K("f", b)).toBeGreaterThan(K("r", b)); expect(springK("f")).toBeGreaterThan(barK("f", b.f) * 2); continue; }
+      // 哪一头先滑：每一档都在平衡点右边，都是车头；和原始比，早了还是晚了、转向不足重了还是轻了
+      const now = simple(b), was = simple(STOCK), turn = now.balance - was.balance; expect(shareOf(b)).toBeGreaterThan(even()); expect(now.f).toBeLessThan(now.r);
+      expect(drift(b)).toBe(!f && !r ? "same" : f * r > 0 && Math.abs(by) < 0.02 ? "still" : turn > 0 ? "more" : "less");
+      expect([s.endsWith("车头先滑。"), s.includes("平衡几乎不动"), s.endsWith("车头更早滑，转向不足更重。"), s.endsWith("车头晚一点滑，但还是它先滑。")]).toEqual([["same", "still"].includes(drift(b)), drift(b) === "still", drift(b) === "more", drift(b) === "less"]);
+      if (drift(b) === "still") expect(Math.abs(turn)).toBeLessThan(0.01); if (drift(b) === "more") { expect(now.f).toBeLessThan(was.f); expect(turn).toBeGreaterThan(0.005); } if (drift(b) === "less") { expect(now.f).toBeGreaterThan(was.f); expect(turn).toBeLessThan(-0.005); }
+      expect(s.split("。").length).toBe(3);
+      if (!f && !r) { expect(s).toContain("63%"); expect(K("f", b)).toBeGreaterThan(K("r", b)); expect(springK("f")).toBeGreaterThan(barK("f", b.f) * 2); expect(s).toContain("超过了平衡点"); continue; }
       if (f * r > 0) {
-        expect(s).toContain(f > 0 ? "一起变硬" : "一起变软"); expect(s).toContain(`${f > 0 ? "少" : "多"}歪 ${Math.round(Math.abs(lean(b) - 1) * 100)}%`); expect(lean(b) < 1).toBe(f > 0); expect(s.includes("几乎没动")).toBe(Math.abs(by) < 0.02);
+        expect(s).toContain(f > 0 ? "一起变硬" : "一起变软"); expect(s).toContain(`${f > 0 ? "少" : "多"}歪 ${Math.round(Math.abs(lean(b) - 1) * 100)}%`); expect(lean(b) < 1).toBe(f > 0); expect(s.includes("几乎没变")).toBe(Math.abs(by) < 0.02);
         if (Math.abs(by) < 0.02) continue;
         expect(K("f", b) / K("f", STOCK) > K("r", b) / K("r", STOCK)).toBe(by > 0); expect(s).toContain(`${by > 0 ? "前" : "后"}轴${f > 0 ? "硬得更多" : ""}`);
       } else {
         expect([s.includes("前杆调硬"), s.includes("前杆调软"), s.includes("后杆调硬"), s.includes("后杆调软")]).toEqual([f > 0, f < 0, r > 0, r < 0]);
-        expect(s).toContain(`${by > 0 ? "前" : "后"}轴相对更硬`); expect(by > 0).toBe(f > 0 || r < 0);
+        expect(by > 0).toBe(f > 0 || r < 0);
       }
-      expect(s).toContain(`多搬 ${Math.abs(by * 100).toFixed(1)} 个百分点`); expect(Math.abs(by)).toBeGreaterThan(0.005); expect(Math.abs(by)).toBeLessThan(0.08);
+      expect(s).toMatch(by > 0 ? /前轴(就|硬得更多，)多搬/ : /后轴(就|硬得更多，)多搬/); expect(s).toContain(`多搬 ${Math.abs(by * 100).toFixed(1)} 个百分点`); expect(Math.abs(by)).toBeGreaterThan(0.005); expect(Math.abs(by)).toBeLessThan(0.08);
     }
   });
   test("车身少歪多少：同样的力矩除以两根轴加起来的硬度", () => { expect(lean(STOCK)).toBe(1); for (const b of EVERY) expect(lean(b) * (springK("f") + springK("r") + barK("f", b.f) + barK("r", b.r))).toBeCloseTo(springK("f") + springK("r") + barK("f", STOCK.f) + barK("r", STOCK.r), 3); });
@@ -94,6 +105,11 @@ describe("防倾杆：跟着滑块走的那句话", () => {
 });
 
 describe("防倾杆：画面", () => {
+  test("条上面写的结论，和那句话是同一个意思", async () => {
+    const all = ["转向不足更重 →", "← 转向不足变轻", "平衡几乎不动</text>"], shown = async (bars: typeof STOCK) => { const page = await render("arb", reader({ arb: { bars } })); return all.map((x) => page.includes(x)); };
+    expect(await shown(STOCK)).toEqual([false, false, false]); expect(await shown({ ...STOCK, f: STEPS.f })).toEqual([true, false, false]); expect(await shown({ ...STOCK, r: STEPS.r })).toEqual([false, true, false]);
+    for (const bars of [{ f: 1, r: 1 }, STEPS]) expect(await shown(bars)).toEqual([false, false, true]);
+  });
   test("两轮一起抬，杆只跟着转；一高一低，抬起的一边往下压，落下的一边往上拉", () => {
     const up = pose(GOAL.heave), roll = pose(GOAL.roll); expect(up.bend).toEqual([0, 0]); expect(up.root[0]).toBe(up.root[1]!); for (const x of up.push) expect(x).toBeCloseTo(0, 12);
     expect(Math.abs(roll.bend[1])).toBeGreaterThan(0.05); roll.go.forEach((z, i) => expect(Math.sign(roll.push[i]!)).toBe(-Math.sign(z)));

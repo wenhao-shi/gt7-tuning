@@ -8,17 +8,14 @@ import { Arrow, Plot } from "../../kit/plot.tsx";
 import { Story } from "../../kit/Story.tsx";
 import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
-import { target } from "../whole/index.ts";
 import { benchStrokes, BENCH_VIEW, give, TIMES } from "./bench.ts";
 import { ACTS, SPEC as spec, strokes, viewOf, type Act } from "./mechanism.ts";
-import { barK, barRate, lean, nameOf, shareOf, springK, STEPS, STOCK } from "./model.ts";
+import { barK, barRate, drift, even, lean, nameOf, shareOf, springK, STEPS, STOCK } from "./model.ts";
 import { Sliders } from "./view.tsx";
 import "./style.css";
 
-const { m } = kit("arb"), { use, put } = hands("arb"), whole = hands("whole");
+const { m } = kit("arb"), { use, put } = hands("arb");
 const Mechanism = live(() => import("./Mechanism.tsx")), BenchView = live(() => import("./Bench.tsx"));
-/** 读者在第一页调出来的 λ */
-export const useTarget = () => whole.use((h, s) => target(h, s.passed));
 const I = ({ children }: { children: string }) => <tspan fontStyle="italic">{children}</tspan>;
 
 /** 两端相差的那部分转动，管子和胳膊各担多少 */
@@ -114,10 +111,12 @@ export function Bench() {
 
 /** share 的滑块 */
 export const ShareKnobs = () => <Sliders bars={use((s) => s.bars)} onChange={(bars) => put({ bars })} />;
-/** share：哪根轴更硬，载荷因此怎么分，车身歪多少 */
+/** 分法变了，对车意味着什么 */
+const VERDICT = { same: "", still: "平衡几乎不动", more: "转向不足更重 →", less: "← 转向不足变轻" };
+/** share：哪根轴更硬，载荷因此怎么分，哪一头先滑，车身歪多少 */
 export function Share() {
-  const bars = use((s) => s.bars), want = useTarget(), [ref, w] = useWidth(), wide = w > 720, c = wide ? w - 270 : w;
-  const L = 40, R = 8, span = c - L - R, scale = span / 420, lam = shareOf(bars), was = shareOf(STOCK), X = (l: number) => L + l * span, low = shareOf({ f: 1, r: STEPS.r }), high = shareOf({ f: STEPS.f, r: 1 }), bare = springK("f") / (springK("f") + springK("r"));
+  const bars = use((s) => s.bars), balanced = even(), [ref, w] = useWidth(), wide = w > 720, c = wide ? w - 270 : w;
+  const L = 40, R = 8, span = c - L - R, scale = span / 420, lam = shareOf(bars), was = shareOf(STOCK), X = (l: number) => L + l * span, low = shareOf({ f: 1, r: STEPS.r }), high = shareOf({ f: STEPS.f, r: 1 });
   const rows = (["f", "r"] as const).map((a) => ({ a, name: a === "f" ? "前轴" : "后轴", spring: springK(a) / 1000, bar: barK(a, bars[a]) / 1000, was: barK(a, STOCK[a]) / 1000 }));
   return (
     <>
@@ -133,15 +132,18 @@ export function Share() {
                 <path className="line a" d={`M${blue} ${y - 5}v50`} /><Change x1={blue} y1={y + 39} x2={end} y2={y + 39} />
                 <text x={L + 8} y={y + 20} className="in">弹簧 {spring.toFixed(0)}</text><text x={from + 6} y={y + 20} className="in">杆 {bar.toFixed(0)}</text></g>); })}
           </svg>
-          <svg width={c} height={130} viewBox={`0 0 ${c} 130`} role="img" aria-label={`载荷转移前轴搬 ${share(lam)}，原始 ${share(was)}。两根杆能调到的范围是 ${low.toFixed(3)} 到 ${high.toFixed(3)}，想要的是 ${want.toFixed(3)}`}>
+          <svg width={c} height={142} viewBox={`0 0 ${c} 142`} role="img" aria-label={`载荷转移前轴搬 ${share(lam)}，原始 ${share(was)}。平衡点是 ${balanced.toFixed(2)}，比它大车头先滑，比它小车尾先滑。两根杆能调到 ${low.toFixed(3)} 到 ${high.toFixed(3)}，都是车头先滑`}>
             <text x={0} y={12} className="dim">一共要搬的载荷不变，前后怎么分</text>
-            <rect className="front" x={X(0)} y={26} width={X(Math.min(lam, was)) - X(0)} height={34} /><rect className="rear" x={X(Math.max(lam, was))} y={26} width={X(1) - X(Math.max(lam, was))} height={34} />
-            <rect className="more" x={X(Math.min(lam, was))} y={26} width={Math.abs(X(lam) - X(was))} height={34} />
-            <path className="line a" d={`M${X(was)} 20v46`} /><path className="line b" d={`M${X(lam)} 20v46`} />
-            <text x={X(0) + 8} y={48} className="in">前轴搬 {share(lam)}</text><text x={X(1) - 8} y={48} textAnchor="end" className="in">后轴 {share(1 - lam)}</text>
-            <path className="reach" d={`M${X(low)} 80H${X(high)}`} /><text x={X(high) + 10} y={84} className="dim">能调到的范围</text>
-            <path className="line soft" d={`M${X(want)} 66v24`} /><text x={X(want) + 14} y={106} textAnchor="end">你想要的 {want.toFixed(2)}</text>
-            <path className="line soft" d={`M${X(bare)} 74v12`} /><text x={X(bare) + 4} y={106} className="dim">只有弹簧 {bare.toFixed(2)}</text>
+            <rect className="front" x={X(0)} y={42} width={X(Math.min(lam, was)) - X(0)} height={34} /><rect className="rear" x={X(Math.max(lam, was))} y={42} width={X(1) - X(Math.max(lam, was))} height={34} />
+            <rect className="more" x={X(Math.min(lam, was))} y={42} width={Math.abs(X(lam) - X(was))} height={34} />
+            <text x={X(0) + 8} y={64} className="in">前轴搬 {share(lam)}</text><text x={X(1) - 8} y={64} textAnchor="end" className="in">后轴 {share(1 - lam)}</text>
+            {/* 平衡点把整条分成两边：往右车头先滑，往左车尾先滑 */}
+            <path className="even edge" d={`M${X(balanced)} 38V138`} /><path className="even" d={`M${X(balanced)} 38V138`} /><text x={X(balanced) + 6} y={31} textAnchor="end">平衡点 {balanced.toFixed(2)}</text>
+            <text x={X(balanced) + 22} y={31}>{VERDICT[drift(bars)]}</text>
+            <path className="reach" d={`M${X(low)} 90H${X(high)}`} /><text x={X(high) + 10} y={94} className="dim">能调到的范围</text>
+            <path className="line a" d={`M${X(was)} 38v60`} /><path className="line b" d={`M${X(lam)} 38v52`} /><circle className="now" cx={X(lam)} cy={90} r={6} />
+            <text x={X(balanced) - 10} y={118} textAnchor="end">← 车尾先滑</text><text x={X(balanced) - 10} y={136} textAnchor="end" className="dim">转向过度</text>
+            <text x={X(balanced) + 10} y={118}>车头先滑 →</text><text x={X(balanced) + 10} y={136} className="dim">转向不足</text>
           </svg>
         </div>
         <Lean by={lean(bars)} w={wide ? 220 : w} />

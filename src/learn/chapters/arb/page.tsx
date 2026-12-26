@@ -1,20 +1,18 @@
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Sec, Step } from "../../kit/Prose.tsx";
-import { Bench, BenchKnob, Mechanics, Share, ShareKnobs, Twist, useTarget } from "./figures.tsx";
+import { Bench, BenchKnob, Mechanics, Share, ShareKnobs, Twist } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Figure, Explore } = kit("arb");
 
 /** 每个实验背后正在跑的代码 */
 const BENCH = codeOf("parts/arb/law.ts", "bladeAngle", "polar", "arbCompliance", "arbRate"), SHARE = codeOf("learn/chapters/arb/roll.ts");
 
-const Want = () => m`\vlam = ${useTarget().toFixed(2)}`;
-
 export default function Arb() {
   return (
     <>
       <p className="lead"><P id="whole" />剩下一个问题：过弯时一共要搬多少载荷，车身说了算；可是前后两根轴各搬多少，还没有人管。</p>
-      <p>两根轴想同时用满，前轴应当分走 <Want />。这一页先弄清楚这个比例由什么决定，再从钢的变形开始，把决定它的那个零件一步步算出来。</p>
+      <p>两根轴想同时用满，前轴应当分走 {m`\vlam = ${q("whole/star")}`}，这叫<strong>平衡点</strong>：比它大，车头先滑；比它小，车尾先滑。这一页先弄清楚这个比例由什么决定，再从钢的变形开始，把决定它的那个零件一步步算出来。</p>
 
       <Sec title="谁硬，谁多分">
         <p>过弯时车身往弯外歪，这叫<strong>侧倾</strong>，歪的角度记作 {m`\vph`}。先写下两条假设：</p>
@@ -119,7 +117,7 @@ export default function Arb() {
         <Eq id="answer" />
         <p><P id="whole" />的未知数，现在是一串从钢的性质一路算下来的数。前杆 D3 给 <V id="KbF" />，后杆 D4 给 <V id="KbR" /> kN·m/rad，加上弹簧的 <V id="KsF" /> 和 <V id="KsR" />，这辆车 {m`\vlam = ${q("lam")}`}。</p>
         <Explore id="share" code={SHARE} controls={<ShareKnobs />}><Share /></Explore>
-        <p>前杆最软、后杆最硬，{m`\vlam`} 最小，是 <V id="lamMin" />；反过来最大，是 <V id="lamMax" />。想要的 <Want /> 在范围外面。原始档位下，整车抵抗侧倾的本事里两根杆一共只占 <V id="barPart" />，剩下的都在弹簧手里，而弹簧自己就要 <V id="springOnly" />。</p>
+        <p>前杆最软、后杆最硬，{m`\vlam`} 最小，是 <V id="lamMin" />；反过来最大，是 <V id="lamMax" />。平衡点 <V id="whole/star" /> 在范围外面，所以按这个小模型，两根杆怎么调都是车头先滑。原始档位下，整车抵抗侧倾的本事里两根杆一共只占 <V id="barPart" />，剩下的都在弹簧手里，而弹簧自己就要 <V id="springOnly" />。</p>
         <p>你留在滑块上的这一对档位，会带到<P id="again" />。</p>
       </Sec>
 

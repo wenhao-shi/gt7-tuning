@@ -12,6 +12,9 @@
   rect.rear, rect.rod { fill: #6b7385; }
   rect.more { fill: var(--b); }
   .reach { stroke: #8791a5; stroke-width: 5; stroke-linecap: round; }
+  .even { stroke: var(--text); stroke-width: 2; }
+  /* 压在浅灰的条上也看得清 */
+  .even.edge { stroke: var(--ink); stroke-width: 6; }
   .side { justify-content: space-between; }
   .bench3d { height: 290px; }
   @media (width < 720px) { .bench3d { height: 220px; } }

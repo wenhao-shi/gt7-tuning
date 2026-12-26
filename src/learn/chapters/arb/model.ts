@@ -6,6 +6,8 @@ import { balance, limits } from "../../model/car.ts";
 import { at } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { BAR_ARM, REF, WHEEL_RATE } from "../../model/reference.ts";
+import { once } from "../../kit/format.ts";
+import { neutralShare } from "../whole/index.ts";
 import { barRoll, frontShare, springRoll } from "./roll.ts";
 
 /** 两根防倾杆各在第几档 */
@@ -29,6 +31,12 @@ export const shareOf = (b: Bars, T = REF.track) => frontShare(springK("f", T) + 
 const whole = (b: Bars) => springK("f") + springK("r") + barK("f", b.f) + barK("r", b.r);
 /** 车身歪多少，原始档位算 1：要扳回来的力矩一样，两根轴加起来越硬，歪得越少（[arb/moment]） */
 export const lean = (b: Bars) => whole(STOCK) / whole(b);
+
+/** 平衡点：λ 是多少时，两根轴同时用满。比它大，前轴先滑；比它小，后轴先滑（[whole/balance]） */
+export const even = once(() => neutralShare());
+/** 和原始档位比，转向不足更重还是更轻。λ 动了不到两个百分点，平衡也动不到一个点，就当没有动 */
+export type Drift = "same" | "still" | "more" | "less";
+export const drift = (b: Bars): Drift => { const by = shareOf(b) - shareOf(STOCK); return sameBars(b, STOCK) ? "same" : Math.abs(by) < 0.02 && (b.f - STOCK.f) * (b.r - STOCK.r) > 0 ? "still" : by > 0 ? "more" : "less"; };
 
 /** 这一章讲细了哪一项：λ 不再是假设的数。它本来就是小模型缺的一块，没有替完整计算补上哪件事 */
 export const term: Term = {
