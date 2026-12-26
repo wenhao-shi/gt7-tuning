@@ -71,8 +71,12 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
 }) {
   const c = BOOK.page(id);
   let first = "", last = "", noted = "", sources = "";
+  // 每个钩子各有 5 秒。整章的数和三次渲染放在一起，慢的机器上会超时，所以一个数、一次渲染各算一个；算过的都记住，总时间不变
+  for (const n of Object.keys(c.numbers)) beforeAll(() => { BOOK.quote(`${id}/${n}`); });
+  beforeAll(async () => { first = await render(id); });
+  beforeAll(async () => { last = await render(id, reader(done)); });
+  beforeAll(async () => { noted = await render(id, reader(), true); });
   beforeAll(async () => {
-    [first, last, noted] = [await render(id), await render(id, reader(done)), await render(id, reader(), true)];
     const dir = new URL(`./chapters/${id}/`, import.meta.url).pathname;
     for await (const f of new Bun.Glob("*.{ts,tsx}").scan(dir)) if (!f.includes(".test.")) sources += await Bun.file(dir + f).text();
   });

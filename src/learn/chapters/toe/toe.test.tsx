@@ -129,10 +129,11 @@ describe("束角：实验", () => {
     }
     for (const t of [0.1, 0.2, 0.3, -0.1, -0.2, -0.5]) expect(Math.abs(top(t).n / rearLimit() - 0.6)).toBeLessThan(0.08);
   });
-  // 每一个滑块位置都查，一共 10201 个；分成四份，每份都很快
-  for (const part of [0, 1, 2, 3]) test(`back 的那句话：每一对前后束角都和算出来的走法一样（${part + 1}/4）`, () => {
+  // 每一个滑块位置都查，一共 10201 个；分成十二份，慢的机器上每份也不到两秒
+  const PARTS = 12;
+  for (let part = 0; part < PARTS; part++) test(`back 的那句话：每一对前后束角都和算出来的走法一样（${part + 1}/${PARTS}）`, () => {
     const was = course(STOCK.r, STOCK.f), bad: unknown[] = [];
-    for (const toe of TOES.filter((_, i) => i % 4 === part)) for (const front of TOES) {
+    for (const toe of TOES.filter((_, i) => i % PARTS === part)) for (const front of TOES) {
       const s = trials.back.tell({ ...start, toe, front }), { run, time, end } = course(toe, front), must = (ok: boolean, why: string) => { if (!ok) bad.push([toe, front, why, s]); };
       must(s.split("。").length === 3, "两句"); must(!/越歪越多|救|自己转回来/.test(s), "旧的说法");
       // 哪里都会对齐，哪里都回不到原来的方向
