@@ -5,21 +5,22 @@ import { align, HALF } from "../../../assembly/index.ts";
 import { bodyParts, cornerParts, newFrames, solveFrames, springLength } from "../../../assembly/view.ts";
 import { DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { buildSpring, C, M, once, tyreShape } from "../../../parts/shape.ts";
-import { Scene, useEase } from "../../three/Scene.tsx";
+import type { Scrub } from "../../kit/scrub.ts";
+import { Scene } from "../../three/Scene.tsx";
 import { DEG } from "./model.ts";
-import { actOf, LINE, points, VIEW, type Act, type Pose } from "./upright.ts";
+import { LINE, points, poseAt, VIEW } from "./upright.ts";
 
 /* 右前轮和它的悬挂，零件和位置都是实验室车上的那一份。只点亮上摆臂：调外倾角改的就是它的长度 */
 const parts = once(() => cornerParts("f")), frame = once(() => bodyParts.filter((p) => p.name.endsWith(" f")));
 
-function Parts({ act }: { act: Act }) {
-  const invalidate = useThree((s) => s.invalidate), ease = useEase(), m = M(), frames = useMemo(newFrames, []), now = useRef<Pose>({ ...actOf(act) }), all = useRef<THREE.Group>(null), plumb = useRef<THREE.Mesh>(null), axis = useRef<THREE.Mesh>(null);
+function Parts({ at: read }: { at: Scrub }) {
+  const invalidate = useThree((s) => s.invalidate), m = M(), frames = useMemo(newFrames, []), all = useRef<THREE.Group>(null), plumb = useRef<THREE.Mesh>(null), axis = useRef<THREE.Mesh>(null);
   const spring = useMemo(() => buildSpring(GT3.spring.value, DEFAULT_SETUP["spring.f"] * 1000), []);
   const paint = useMemo(() => ({ red: new THREE.MeshStandardMaterial({ color: C.b, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.42 }), way: new THREE.MeshBasicMaterial({ color: "#7d869a" }), aim: new THREE.MeshBasicMaterial({ color: C.text }) }), []);
   useEffect(() => () => { spring.g.dispose(); for (const x of Object.values(paint)) x.dispose(); }, [spring, paint]);
-  useEffect(() => invalidate(), [act, invalidate]);
-  useFrame((_, dt) => {
-    const goal = actOf(act), p = now.current; p.set = ease(p.set, goal.set, dt); p.roll = ease(p.roll, goal.roll, dt); p.up = ease(p.up, goal.up, dt);
+  useEffect(() => read.on(() => invalidate()), [read, invalidate]);
+  useFrame(() => {
+    const p = poseAt(read.t);
     solveFrames("f", p.roll * DEG, 0, frames, -p.up, align(p.set * DEG, 0)); spring.set(springLength("f", frames));
     const { at, lean } = points(p), foot = at(HALF, 0), mid = at(HALF, LINE.top / 2);
     plumb.current!.position.set(foot[0], LINE.top / 2, LINE.z); axis.current!.position.set(mid[0], mid[1], LINE.z); axis.current!.rotation.z = lean;
@@ -39,6 +40,7 @@ function Parts({ act }: { act: Act }) {
     </>
   );
 }
-export default function Upright({ act, label }: { act: Act; label: string }) {
-  return <Scene label={label} view={VIEW}><Parts act={act} /></Scene>;
+/** 姿态跟着读到的地方走，不自己播放 */
+export default function Upright({ at, label }: { at: Scrub; label: string }) {
+  return <Scene label={label} view={VIEW}><Parts at={at} /></Scene>;
 }

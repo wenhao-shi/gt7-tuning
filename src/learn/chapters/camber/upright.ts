@@ -1,4 +1,5 @@
 import { align, HALF, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
+import { path } from "../../kit/scrub.ts";
 import type { P3, View } from "../../three/camera.ts";
 import { ring, type Stroke } from "../../three/strokes.ts";
 import { DEG } from "./model.ts";
@@ -15,6 +16,8 @@ export const ACTS: { id: Act; name: string; label: string; set: number; roll: nu
 ];
 export const actOf = (act: Act) => ACTS.find((a) => a.id === act)!;
 export interface Pose { set: number; roll: number; up: number }
+/** 读到第 t 屏时的姿态：两屏之间按比例走 */
+export const poseAt = (t: number): Pose => ({ set: path(t, ACTS.map((a) => a.set)), roll: path(t, ACTS.map((a) => a.roll)), up: path(t, ACTS.map((a) => a.up)) });
 /** from 是方向，不是位置。高低取 0，也就是平着看，竖直的线在画面里才是竖直的 */
 export const VIEW: View = { from: [-0.42, 0, 1.35], at: [0.62, 0.385, 0], half: [0.56, 0.43] };
 /** 灰线和白线画在车轮后面，不会被轮胎挡住 */
