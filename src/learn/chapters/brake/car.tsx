@@ -12,11 +12,11 @@ export type State = "roll" | "lock" | "plain";
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 /** 从左边看的一个轮子，车往左开，所以逆时针转 */
-export function Wheel({ x, y, r, state = "plain", small = false }: { x: number; y: number; /** y 是地面 */ r: number; state?: State; small?: boolean }) {
+export function Wheel({ x, y, r, state = "plain", small = false, trail = 2.9 }: { x: number; y: number; /** y 是地面 */ r: number; state?: State; small?: boolean; /** 印子拖几个半径长 */ trail?: number }) {
   const cy = y - r, a = r * 0.62;
   return (
     <g>
-      {state === "lock" && <path className="smear" d={line([x + r * 0.35, y + 1], [x + r * 2.9, y + 1])} />}
+      {state === "lock" && <path className="smear" d={line([x + r * 0.35, y + 1], [x + r * trail, y + 1])} />}
       <circle className={state === "lock" ? "wheel locked" : "wheel"} cx={x} cy={cy} r={r} />
       {!small && <circle className="rim" cx={x} cy={cy} r={r * 0.2} />}
       {state === "lock" ? <path className="stop" d={line([x - a * 0.6, cy - a * 0.6], [x + a * 0.6, cy + a * 0.6]) + line([x - a * 0.6, cy + a * 0.6], [x + a * 0.6, cy - a * 0.6])} /> : state === "roll" && <Roll at={[x, cy]} r={a} />}

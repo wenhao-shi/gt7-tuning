@@ -44,9 +44,9 @@ function Bar({ f }: { f: number }) {
   return (
     <Art h={250} label={`踏板推在杆上：离前主缸 ${100 - f} 份，离后主缸 ${f} 份；前主缸受力占 ${f}%`}>
       <path className="beam" d={line([L, y], [R, y])} />{[L, R].map((at) => <circle key={at} className="tipdot" cx={at} cy={y} r={7} />)}
-      {[push(x, "b"), push(x0, "a")].map(([a, b, tone]) => <Go key={tone} from={a} to={b} tone={tone} />)}<text x={x + (f > 78 ? 14 : -14)} y={34} textAnchor={f > 78 ? "start" : "end"}>踏板</text>
+      {[push(x, "b"), push(x0, "a")].map(([a, b, tone]) => <Go key={tone} from={a} to={b} tone={tone} />)}<text x={x + (f < STOCK ? 14 : -14)} y={34} textAnchor={f < STOCK ? "start" : "end"}>踏板</text>
       <Mark s="xf" anchor="middle" at={[(L + x) / 2, y + 60]}><Span from={[L, y + 30]} to={[x, y + 30]} /></Mark><Mark s="xr" anchor="middle" at={[(R + x) / 2, y + 60]}><Span from={[x, y + 30]} to={[R, y + 30]} /></Mark>
-      {ends.map(([name, at, s, of]) => { const out = at === L ? -1 : 1; return <g key={s}><Go tone="b" from={[at + out * 8, y + 12]} to={[at + out * 8, y + 12 + long * of(f / 100)]} /><Go tone="a" from={[at + out * 22, y + 12]} to={[at + out * 22, y + 12 + long * of(STOCK / 100)]} /><Mark s={s} anchor={out < 0 ? "end" : "start"} at={[at + out * 40, y + 60]} /><text x={at + out * 34} y={y + 6} textAnchor={out < 0 ? "end" : "start"}>{name}</text></g>; })}
+      {ends.map(([name, at, s, of]) => { const out = at === L ? -1 : 1; return <g key={s}>{f !== STOCK && <Go tone="b" from={[at + out * 8, y + 12]} to={[at + out * 8, y + 12 + long * of(f / 100)]} />}<Go tone="a" from={[at + out * 22, y + 12]} to={[at + out * 22, y + 12 + long * of(STOCK / 100)]} /><Mark s={s} anchor={out < 0 ? "end" : "start"} at={[at + out * 40, y + 60]} /><text x={at + out * 34} y={y + 6} textAnchor={out < 0 ? "end" : "start"}>{name}</text></g>; })}
     </Art>
   );
 }
@@ -107,8 +107,8 @@ export function Corner() {
   return (
     <>
       <Sheet h={372}><BendsArt front={front} /></Sheet>
-      <p className="key"><i className="a" />原始 {STOCK}%<i className="b dot" />现在 {front}%<span>浅色的一条是 ±2%，算中性。琥珀色的是先滑的那一头</span></p>
-      <Plot label="前轴比例越大，三个弯入弯都越偏向转向不足；高速弯的线整条低一截" height={220} x={{ min: MIN, max: MAX, ticks: [50, 60, 70, 80], name: "前轴出几成", show: percent }} y={{ min: -0.25, max: 0.25, ticks: [-0.2, 0, 0.2], name: "入弯的平衡", show: (x) => pct(x, 0) }}>
+      <p className="key"><i className="a dot" />原始 {STOCK}%<i className="b dot" />现在 {front}%<span>浅色的一条是 ±2%，算中性。琥珀色的是先滑的那一头</span></p>
+      <Plot label="前轴比例越大，三个弯入弯都越偏向转向不足；高速弯的线整条低一截" height={190} x={{ min: MIN, max: MAX, ticks: [50, 60, 70, 80], name: "前轴出几成", show: percent }} y={{ min: -0.25, max: 0.25, ticks: [-0.2, 0, 0.2], name: "入弯的平衡", show: (x) => pct(x, 0) }}>
         {({ X, Y }) => { const path = (v: number[]) => v.map((y, j) => `${j ? "L" : "M"}${X(GRID[j]!)} ${Y(y)}`).join(""); return <>
           <path className="mark" d={`M${X(MIN)} ${Y(0)}H${X(MAX)}`} /><path className="line faint" d={path(mine)} /><text x={X(84)} y={Y(mine[7]!) + 2} textAnchor="end" className="dim">小模型，中速弯</text>
           {lab.map((v, i) => <g key={i}><path className={i === 1 ? "line soft" : "line"} d={path(v)} /><circle className="now" cx={X(front)} cy={Y(now[i]!)} r={5} /><circle className="was open" cx={X(STOCK)} cy={Y(was[i]!)} r={5} /></g>)}

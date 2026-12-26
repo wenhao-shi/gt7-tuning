@@ -41,22 +41,22 @@ export function Road() {
     <Art h={540} label={`横轴是减速几个 g，竖轴是前轴出几成。每种路面能刹到的地方是一块尖角，尖在理想的线上。70% 在滑的路上先碰到前轮锁死的边，在粘的路上先碰到后轮锁死的边；算上摩擦系数随载荷下降，70% 在 ${lim.d.toFixed(2)} g 先碰到前轮的边`}>
       <Show on={only(0)}>
         <Axes x={[90, 680]} y={[440, 90]} xs={[0, 0.5, 1, 1.5].map((d) => [X(d), String(d)])} ys={[0.5, 0.6, 0.7, 0.8].map((v) => [Y(v), share(v)])} side="制动力里，前轴出几成" name="减速几个 g" />
-        <path className="line soft" d={plot((d) => [X(d), Y(idealShare(d))], 0, 1.7, 2)} /><path className="line edge" d={edge(wet, X, Y, 0.5, 0.86)} /><path className="line edge" d={edge(dry, X, Y, 0.5, 0.86)} />
+        <path className="line soft" d={plot((d) => [X(d), Y(idealShare(d))], 0, 1.7, 2)} /><path className="line edge" d={edge(wet, X, Y, 0.55, 0.86)} /><path className="line edge" d={edge(dry, X, Y, 0.55, 0.86)} />
         <path className="line a" d={line([X(0), Y(beta)], [X(b), Y(beta)])} />
-        {[[a, "前轮先锁", -14], [b, "后轮先锁", 34]].map(([d, say, dy]) => <g key={say}><circle className="caught" cx={X(+d!)} cy={Y(beta)} r={8} /><text x={X(+d!) - 14} y={Y(beta) + +dy!} textAnchor="end">{say}</text></g>)}
-        <text x={X(0.03)} y={Y(beta) - 12}>默认 70%</text><text x={X(0.06)} y={Y(0.505) + 4} className="dim">理想的比例</text>
-        <text x={X(0.72)} y={Y(0.53)} textAnchor="end" className="dim">滑的路</text><text x={X(1.05)} y={Y(0.53)} textAnchor="end" className="dim">粘的路</text>
+        {[[a, "前轮先锁", -14], [b, "后轮先锁", -14]].map(([d, say, dy], i) => <g key={say}><circle className="caught" cx={X(+d!)} cy={Y(beta)} r={8} /><text x={X(+d!) - 14 - i * 22} y={Y(beta) + +dy!} textAnchor="end">{say}</text></g>)}
+        <text x={X(0.03)} y={Y(beta) - 12}>默认 70%</text><text x={680} y={Y(0.79)} textAnchor="end" className="dim">理想的比例</text>
+        <text x={X(0.58)} y={Y(0.83)} textAnchor="end" className="dim">滑的路</text><text x={X(1.18)} y={Y(0.83)} textAnchor="end" className="dim">粘的路</text>
         <circle className="here" cx={X(wet)} cy={Y(idealShare(wet))} r={7} /><circle className="here" cx={X(dry)} cy={Y(idealShare(dry))} r={7} />
       </Show>
-      <Mark s="mu" on={only(0)} anchor="middle" at={[X(dry / 2), 402]} before="粘的路：到尖上是 " after={` = ${dry}`}><path className="mark" d={line([X(dry), Y(idealShare(dry))], [X(dry), 422])} /><Span from={[X(0), 418]} to={[X(dry), 418]} /></Mark>
+      <Mark s="mu" on={only(0)} anchor="middle" at={[X(dry / 2), 407]} before="粘的路：到尖上是 " after={` = ${dry}`}><path className="mark" d={line([X(dry), Y(idealShare(dry))], [X(dry), 422])} /><Span from={[X(0), 418]} to={[X(dry), 418]} /></Mark>
       <Show on={only(1)}>
         <Axes x={[90, 680]} y={[440, 90]} xs={[1.2, 1.3, 1.4, 1.5].map((d) => [X2(d), d.toFixed(1)])} ys={[0.65, 0.7, 0.75].map((v) => [Y2(v), share(v)])} side="凑近看干地那个尖" name="减速几个 g" />
-        <path className="line faint" d={plot((d) => [X2(d), Y2(idealShare(d))], 1.2, 1.56, 2)} /><path className="line faint" d={edge(dry, X2, Y2, 0.645, 0.77)} />
+        <path className="line faint" d={plot((d) => [X2(d), Y2(idealShare(d))], 1.42, 1.56, 2)} /><path className="line faint" d={edge(dry, X2, Y2, 0.645, 0.77)} />
         <path className="line soft" d={plot((d) => [X2(d), Y2(evenShare(d))], 1.2, 1.56, 30)} /><path className="line edge" d={line(...now)} />
         <path className="line a" d={line([X2(1.2), Y2(beta)], [X2(lim.d), Y2(beta)])} /><path className="span dash" d={line([X2(lim.d), Y2(beta)], [X2(same()), Y2(beta)])} />
         <circle className="hollow" cx={X2(same())} cy={Y2(beta)} r={7} /><circle className="caught" cx={X2(lim.d)} cy={Y2(beta)} r={8} /><circle className="here" cx={X2(best.d)} cy={Y2(best.beta)} r={7} />
-        <text x={X2(lim.d) - 12} y={Y2(beta) - 14} textAnchor="end">{lim.d.toFixed(2)} g，前轮先锁</text><text x={X2(same()) + 12} y={Y2(beta) - 8}>交点 {same().toFixed(2)}</text>
-        <text x={X2(1.21)} y={Y2(beta) + 30}>默认 70%</text><text x={X2(best.d) - 12} y={Y2(best.beta) + 40} textAnchor="end">尖：{share(best.beta, 1)}</text><text x={X2(1.215)} y={424} className="dim">虚点线：打折以前</text>
+        <text x={X2(1.4)} y={Y2(beta) - 14} textAnchor="end">前轮先锁 {lim.d.toFixed(2)} g</text><text x={X2(1.487)} y={Y2(beta) - 26}>交点 {same().toFixed(2)}</text>
+        <text x={X2(1.21)} y={Y2(beta) + 30}>默认 70%</text><text x={X2(best.d) + 14} y={Y2(best.beta) + 36}>尖：{share(best.beta, 1)}</text><text x={X2(1.215)} y={424} className="dim">虚点线：打折以前</text>
       </Show>
     </Art>
   );
@@ -66,7 +66,7 @@ export const bentAt = same;
 const peaks = once(() => [1, WET].map((wet) => Array.from({ length: MAX - MIN + 1 }, (_, i) => hardest((MIN + i) / 100, wet).d)));
 /** rain：干地和雨天，各刹到有一头正要锁死 */
 export function RainArt({ share: b }: { share: number }) {
-  const rows = [["干地", 1], ["雨天", WET]] as const, L = 300, W = 330;
+  const rows = [["干地", 1], ["雨天", WET]] as const, L = 300, W = 312;
   return (
     <Art h={430} label={rows.map(([name, wet]) => { const h = hardest(b / 100, wet); return `${name}最多减速 ${h.d.toFixed(2)} g，前轴用掉 ${share(h.use.f)}，后轴用掉 ${share(h.use.r)}`; }).join("；")}>
       {rows.map(([name, wet], i) => { const now = hardest(b / 100, wet), was = hardest(beta, wet), y = i * 222, both = Math.min(now.use.f, now.use.r) > 0.985, lock = (a: "f" | "r") => (now.first === a || both ? "lock" as const : "roll" as const); return (

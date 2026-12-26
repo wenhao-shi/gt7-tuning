@@ -53,14 +53,14 @@ export function CrossArt({ d }: { d: number }) {
   return (
     <Art h={560} label={`减速 ${d.toFixed(2)} g：前轴每压 1 牛要出 ${now.f.toFixed(2)} 牛制动力，后轴 ${now.r.toFixed(2)} 牛；轻刹 ${START} g 时是 ${was.f.toFixed(2)} 和 ${was.r.toFixed(2)}`}>
       <g className={over.f || over.r ? "beyond" : undefined}><SideCar x={X0} y={B} k={108} f={over.f ? "lock" : "roll"} r={over.r ? "lock" : "roll"} />
-        {force(X0 - LF * 108, N0.f, beta * X1, "a")}{force(X0 + LR * 108, N0.r, (1 - beta) * X1, "a")}{force(X0 - LF * 108, N.f, beta * X, "b")}{force(X0 + LR * 108, N.r, (1 - beta) * X, "b")}</g>
+        {force(X0 - LF * 108, N0.f, beta * X1, "a")}{force(X0 + LR * 108, N0.r, (1 - beta) * X1, "a")}{d !== START && <>{force(X0 - LF * 108, N.f, beta * X, "b")}{force(X0 + LR * 108, N.r, (1 - beta) * X, "b")}</>}</g>
       <text x={0} y={26} className="dim">← 车往这边开</text>{(over.f || over.r) && <text x={720} y={26} textAnchor="end" className="warned">后轮锁死，刹不到这么狠</text>}
       <g className="def" data-s={of("Nf")}><text x={a(X0 - LF * 108)[0] - 24} y={B + 96} textAnchor="end"><Letter s={of("Nf")} /></text></g><g className="def" data-s={of("Nr")}><text x={a(X0 + LR * 108)[0] + 26} y={B + 72}><Letter s={of("Nr")} /></text></g>
       <g className="def" data-s={of("Xf")}><text x={X0 - 60} y={B + 56} textAnchor="middle"><Letter s={of("Xf")} /></text></g><g className="def" data-s={of("Xr")}><text x={X0 + LR * 108 + 62} y={B + 46}><Letter s={of("Xr")} /></text></g>
       <text x={0} y={402}>每压 1 N，要出几 N 制动力</text>
       {rows.map(([k, name, y]) => { const v = GX(now[k]), w = GX(was[k]); return (
         <g key={k}><text x={0} y={y + 24}>{name}</text><rect className="track" x={G0} y={y} width={540} height={34} /><rect className="front" x={G0} y={y} width={Math.min(v, w) - G0} height={34} />{v > w && <rect className="more" x={w} y={y} width={v - w} height={34} />}
-          <path className="line a" d={line([w, y - 4], [w, y + 38])} />{v !== w && <path className="line b" d={line([v, y - 4], [v, y + 38])} />}{now[k] > TYRE.mu0 ? <text x={v + 10} y={y + 24}>{now[k].toFixed(2)}</text> : v - G0 > 84 ? <text className="in" x={Math.min(v, w) - 8 > G0 + 70 ? Math.min(v, w) - 8 : v - 8} y={y + 24} textAnchor="end">{now[k].toFixed(2)}</text> : <text x={v + 14} y={y + 24}>{now[k].toFixed(2)}</text>}</g>); })}
+          <path className="line a" d={line([w, y - 4], [w, y + 38])} />{v !== w && <path className="line b" d={line([v, y - 4], [v, y + 38])} />}{now[k] > TYRE.mu0 ? <text x={v + 10} y={y + 24}>{now[k].toFixed(2)}</text> : v - G0 > 84 ? <text className={v - w > 70 ? "on" : "in"} x={v - w > 70 || v < w ? v - 8 : w - 8} y={y + 24} textAnchor="end">{now[k].toFixed(2)}</text> : <text x={v + 14} y={y + 24}>{now[k].toFixed(2)}</text>}</g>); })}
       <path className="cap" d={line([GX(TYRE.mu0), 420], [GX(TYRE.mu0), 538])} /><text x={GX(TYRE.mu0)} y={402} textAnchor="middle">干地最多 {TYRE.mu0}</text>
     </Art>
   );

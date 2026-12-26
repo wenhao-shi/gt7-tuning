@@ -40,23 +40,24 @@ export function Disc() {
       <Mark s="mup" on={only(0)} anchor="end" at={[712, C[1] + 122]} after={<Letter s={of("pb")} />} before="摩擦力 "><Vec from={[C[0] + mid, C[1]]} to={[C[0] + mid, C[1] + 96]} /></Mark>
       <Mark s="rd" on={only(0)} anchor="middle" at={[C[0] + 52, C[1] - 12]}><Span from={C} to={[C[0] + mid, C[1]]} /></Mark>
       <Mark s="M" on={only(0)} at={[C[0] - 26, C[1] - D - 40]}><Turn at={C} r={D + 22} from={rad(130)} to={rad(50)} /></Mark>
-      <Show on={only(0)}><g className="rolls"><path d={arcOf(C, 60, 200, 340)} /></g><text x={C[0]} y={C[1] + D + 46} textAnchor="middle" className="dim">盘跟着轮子转</text></Show>
+      <Show on={only(0)}><Turn at={C} r={60} from={rad(200)} to={rad(340)} /><text x={C[0]} y={C[1] + D + 46} textAnchor="middle" className="dim">盘跟着轮子转</text></Show>
 
       <Show on={only(1)}><path className="ground" d={line([60, floor], [660, floor])} /><Wheel x={W[0]} y={floor} r={RW} state="plain" /><text x={60} y={40} className="dim">← 车往这边开</text></Show>
-      <Mark s="M" on={only(1)} at={[W[0] + 120, W[1] - RW - 14]} say="制动器让它停"><Turn at={W} r={RW * 0.72} from={rad(125)} to={rad(35)} /></Mark>
+      <Mark s="M" on={only(1)} anchor="middle" at={[W[0], W[1] - RW * 0.72 + 42]} say="制动器让它停"><Turn at={W} r={RW * 0.72} from={rad(125)} to={rad(35)} /></Mark>
       <Mark s="X" on={only(1)} at={[W[0] + 40, floor + 58]} say="地面往后拉，让它接着转"><Vec from={[W[0], floor + 14]} to={[W[0] + 210, floor + 14]} /></Mark>
       <Mark s="rw" on={only(1)} at={[W[0] + 12, W[1] + RW * 0.62]}><Span from={W} to={[W[0], floor]} /></Mark>
 
       <Show on={(t) => since(t, 2)}>
-        <path className="ground" d={line([40, one[1]], [700, one[1]])} /><Wheel x={one[0]} y={one[1]} r={r} state="roll" /><Wheel x={two[0]} y={two[1]} r={r} state="lock" />
+        <path className="ground" d={line([40, one[1]], [700, one[1]])} /><Wheel x={one[0]} y={one[1]} r={r} state="roll" /><Wheel x={two[0]} y={two[1]} r={r} state="lock" trail={1.7} />
         <text x={one[0]} y={120} textAnchor="middle">还在滚</text><text x={two[0]} y={120} textAnchor="middle">锁死，拖着滑</text>
         <text x={one[0]} y={160} textAnchor="middle" className="dim">踩得轻</text><text x={two[0]} y={160} textAnchor="middle" className="dim">踩得太重</text>
         <path className="span dash" d={line([one[0] + 140, one[1] + 10], [one[0] + 140, one[1] + 46]) + line([two[0] + 140, two[1] + 10], [two[0] + 140, two[1] + 46])} />
       </Show>
+      <Mark s="N" on={(t) => since(t, 2)} at={[one[0] + 14, 214]}><Vec from={[one[0], 176]} to={[one[0], 230]} /></Mark>
+      <Mark s="N" on={(t) => since(t, 2)} at={[two[0] + 14, 214]}><Vec from={[two[0], 176]} to={[two[0], 230]} /></Mark>
       <Mark s="X" on={(t) => since(t, 2)} at={[one[0] - 10, one[1] + 66]}><Vec from={[one[0], one[1] + 26]} to={[one[0] + 84, one[1] + 26]} /></Mark>
       <Mark s="mu" on={(t) => since(t, 2)} after={<Letter s={of("N")} />} before="最多 " anchor="middle" at={[one[0] + 140, one[1] + 110]} />
       <Mark s="mu" on={(t) => since(t, 2)} after={<><Letter s={of("N")} />，到头了</>} before="" anchor="middle" at={[two[0] + 70, two[1] + 74]}><Vec from={[two[0], two[1] + 26]} to={[two[0] + 140, two[1] + 26]} /></Mark>
     </Art>
   );
 }
-const arcOf = ([x, y]: P2, r: number, a: number, b: number) => line(...Array.from({ length: 20 }, (_, i): P2 => { const u = rad(a + ((b - a) * i) / 19); return [x + r * Math.cos(u), y - r * Math.sin(u)]; }));

@@ -6,19 +6,22 @@ import { brake } from "../../../parts/index.ts";
 import { brakeShape } from "../../../parts/shape.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
-import { checkChapter, render } from "../../testing.tsx";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, benchView } from "./bench.ts";
 import { turnBalance } from "./corner.ts";
 import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, safeShare, STOCK, TILT, WET } from "./model.ts";
 import { start, turnNow, type Hands } from "./start.ts";
-import { standing } from "./trials.ts";
+import { atCross, safe as SAFE, standing, trials, wetBest, wetRough } from "./trials.ts";
+import { ends, needs, START } from "./need.ts";
+import { evenShare } from "./map.tsx";
+import { Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Road, Side, Turning, Yaw } from "./figures.tsx";
 import { feather, skid } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
 checkChapter("brake", {
   said: {
-    apart: "14.5", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", dFast: "1.11 g", dMid: "0.84 g", dSlow: "0.72 g", disc: "8 kg",
+    apart: "14.5", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", cEnd: "1.43 g", dFast: "1.11 g", dMid: "0.84 g", dSlow: "0.72 g", disc: "8 kg",
     drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast70: "−4.3%",
     half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
     labSlow: "69%", mid70: "+4.6%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
@@ -26,7 +29,7 @@ checkChapter("brake", {
     smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", f60: "27 倍", f80: "10 倍", f70: "2.8 倍", tight: "0.96 倍", tightRear: "99.5%", tilt: "16.3", times: "21",
     warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
-  given: ["GT7", "13-H", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "99%", "30%", "−2%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
+  given: ["GT7", "13-H", "1 弧度", "左头 50%", "右头 85%", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "99%", "30%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
   done: { brake: { bench: 60, d: 1.35, rain: 61, turn: 72 } } });
 
 const ALL = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i), DEG = Math.PI / 180;
@@ -148,5 +151,70 @@ describe("制动平衡：零件和发动机制动", () => {
   test("短而高的车，理想比例更靠前", () => { const van = loadAt(1, { ...REF, cgHeight: 0.6 }, 2.4); expect(van.f).toBeGreaterThan(loadAt(1).f); expect(TILT).toBeCloseTo(REF.cgHeight / WHEELBASE, 12); expect(g).toBe(G); expect(GT3.body.value.mass).toBe(REF.mass); expect(brakeUse(0.7, 1).f).toBeLessThan(1); });
   test("线条图里的零件和箭头都在画面以内", () => {
     for (const wide of [true, false]) for (const f of [MIN, STOCK, MAX]) { const view = benchView(wide), see = project(view), aspect = view.half[0] / view.half[1]; for (const { at } of benchStrokes(f, wide)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(0.99); expect(Math.abs(x)).toBeLessThan(0.99 * aspect); } }
+  });
+});
+
+describe("制动平衡：那句话和模型一致，整条滑块上都是", () => {
+  const steps = (lo: number, hi: number, by: number) => Array.from({ length: Math.round((hi - lo) / by) + 1 }, (_, i) => Math.round((lo + i * by) * 1e4) / 1e4);
+  const END = { f: "前轮先锁，车直着往前滑", r: "后轮先锁，车会掉头" }, short = (s: string) => expect([s, s.split("。").length <= 3]).toEqual([s, true]);
+  test("bench：往哪边挪、哪一头多分、哪一头先锁", () => {
+    for (const f of ALL) { const s = trials.bench.tell({ ...start, bench: f }); short(s); expect(s).toContain(END[hardest(f / 100).first]); if (f !== STOCK) expect(s).toContain(f > STOCK ? "往前挪，前轮多分" : "往后挪，后轮多分"); else expect(s).toContain("前轮分到七成"); }
+  });
+  test("cross：哪根轴更吃力、差几倍、锁了会怎样；吃力等于制动力除以压着的重量", () => {
+    for (const d of steps(0.1, 1.55, 0.01)) {
+      const s = trials.cross.tell({ ...start, d }), N = loadAt(d), W = REF.mass * G * d, f = (0.7 * W) / N.f, r = (0.3 * W) / N.r, n = needs(d); short(s);
+      expect(n.f).toBeCloseTo(f, 9); expect(n.r).toBeCloseTo(r, 9);
+      if (s.includes("一样吃力")) expect(Math.abs(f / r - 1)).toBeLessThan(0.021); else if (s.includes("比干地能给的还多")) expect(r).toBeGreaterThan(TYRE.mu0); else expect([d, s.includes("前轴更吃力")]).toEqual([d, f > r]);
+      const said = s.match(/的 ([\d.]+) 倍/)?.[1]; if (said) expect(Math.abs(+said - f / r)).toBeLessThan(0.051);
+      expect(f).toBeLessThan(TYRE.mu0); if (r <= TYRE.mu0) expect(s).not.toContain("还多");
+      if (!s.includes("一样吃力")) expect(s.includes("掉头")).toBe(r > f);
+      // 路变滑到 mu 时，先用满的就是说的那一根
+      if (Math.abs(f / r - 1) > 0.021) expect(ends(0.7, Math.max(f, r)).first).toBe(f > r ? "f" : "r");
+    }
+    expect(trials.cross.tell({ ...start, d: atCross })).toContain("正好"); expect(atCross).toBe(1.35); expect(needs(ends(0.7).d).r).toBeCloseTo(TYRE.mu0, 6);
+  });
+  test("rain：雨天哪头先锁、另一头剩几成、雨停了会怎样；最好的那一档真的最好", () => {
+    for (const f of ALL) {
+      const s = trials.rain.tell({ ...start, rain: f }), wet = hardest(f / 100, WET), rest = 1 - Math.min(wet.use.f, wet.use.r); short(s); expect(s).toContain(`雨停了还用它，${END[hardest(f / 100).first]}`);
+      if (s.includes("几乎一起用满")) { expect(rest).toBeLessThan(0.016); expect(wet.d).toBeGreaterThan(0.99 * bestShare(WET).d); } else { expect(s).toContain(`雨天${wet.first === "f" ? "前" : "后"}轮先锁`); expect(Math.abs(+s.match(/还剩 ([\d.]+)%/)![1]! / 100 - rest)).toBeLessThan(0.0051); }
+    }
+    for (const f of ALL) expect(hardest(f / 100, WET).d).toBeLessThanOrEqual(hardest(wetBest / 100, WET).d + 1e-9);
+    expect(wetRough).toBe(63); expect(trials.rain.tell({ ...start, rain: wetBest })).toContain("几乎一起用满");
+  });
+  test("corner：点名的弯真的守不住，没点名的都守住；说推头的真的推头", () => {
+    const names = ["低速弯", "中速弯", "高速弯"];
+    for (const f of ALL) {
+      const s = trials.corner.tell({ ...start, turn: f }), e = entry(f), lost = names.filter((_, i) => e[i]! < -0.0205); short(s);
+      if (s.includes("三个弯的车尾都守不住")) expect(lost.length).toBe(3); else if (s.includes("守不住")) { expect(lost.length).toBeGreaterThan(0); for (const n of names) expect([f, n, s.split("守不住")[0]!.includes(n)]).toEqual([f, n, lost.includes(n)]); } else expect(lost).toEqual([]);
+      if (s.includes("代价是低速弯推头")) { expect(e[0]).toBeGreaterThan(0.1); expect(Math.abs(+s.match(/早用满约 (\d+)%/)![1]! / 100 - e[0]!)).toBeLessThan(0.0051); }
+      if (s.includes("前轮还在多干活")) { expect(f).toBeGreaterThan(SAFE); e.forEach((x, i) => expect(x).toBeGreaterThan(entry(SAFE)[i]!)); expect(hardest(f / 100).d).toBeLessThan(hardest(SAFE / 100).d); }
+    }
+  });
+  test("雨天留下的比例带到入弯；设定了自己的就用自己的，回到雨天一动又接上", () => {
+    expect(turnNow({ ...start, rain: 58 })).toBe(58); expect(turnNow({ ...start, rain: 58, turn: 72 })).toBe(72);
+    for (const p of trials.rain.presets) expect(turnNow({ ...start, turn: 80, ...p.set })).toBe(p.set.rain!);
+    expect(turnNow({ ...start, rain: 58, turn: 80, ...trials.corner.presets[0]!.set })).toBe(58);
+  });
+  test("图说清楚入弯的比例从哪里来", async () => { const at = (h: Partial<Hands>) => render("brake", reader({ brake: h }) ); expect(await at({ rain: 61 })).toContain("61%，雨天那里留下的"); expect(await at({ rain: 61, turn: 72 })).not.toContain("雨天那里留下的"); });
+});
+
+describe("制动平衡：画出来的和算的一样", () => {
+  const PINNED = { pedal: [<Pedal />, 1], disc: [<Disc />, 3], side: [<Side />, 3], lines: [<Lines />, 1], road: [<Road />, 2], lab: [<Lab />, 1], lock: [<Lock />, 3], yaw: [<Yaw />, 2], law: [<Law />, 1], turn: [<Turning />, 2], gap: [<Gap />, 2], heat: [<Heat />, 3], dial: [<Dial />, 2], engine: [<Engine />, 1] } as const;
+  test("换屏时两屏的字不会同时出现，滚到哪里都画得出来", () => { for (const [name, [el, n]] of Object.entries(PINNED)) { expect([name, mixed(el, n)]).toEqual([name, []]); for (let t = -1; t <= n; t += 0.25) expect([name, t, /NaN|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); } });
+  /** 一个量的箭头或尺寸线，从哪到哪 */
+  const drawn = (html: string, s: string) => [...html.matchAll(new RegExp(`<g class="def" data-s="brake/${s}">(.*?)</text>`, "g"))].map((m) => m[1]!.match(/d="M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)/)!.slice(1).map(Number) as [number, number, number, number]);
+  test("平衡杆：力臂和力成反比，两边力矩相等", () => {
+    const html = drawAt(<Pedal />, 0), len = (s: string) => { const [a, b, c, d] = drawn(html, s)[0]!; return Math.hypot(c - a, d - b); };
+    expect(len("xr") / (len("xf") + len("xr"))).toBeCloseTo(0.7, 2);
+  });
+  test("侧视图：h、l_f、l_r、L 是同一个比例尺；制动力七比三，朝后", () => {
+    const at = (t: number, s: string) => drawn(drawAt(<Side />, t), s), len = ([a, b, c, d]: number[]) => Math.hypot(c! - a!, d! - b!), lf = WHEELBASE * (1 - REF.frontWeight);
+    const k = len(at(1, "L")[0]!) / WHEELBASE; expect(len(at(1, "h")[0]!) / k).toBeCloseTo(REF.cgHeight, 2); expect(len(at(1, "lf")[0]!) / k).toBeCloseTo(lf, 2); expect(len(at(1, "lr")[0]!) / k).toBeCloseTo(WHEELBASE - lf, 2);
+    // 车头在左，所以朝后是往右；箭身比箭头短一截，两根短得一样多
+    for (const s of ["Xf", "Xr"]) { const [x0, , x1] = at(0, s)[0]!; expect(x1).toBeGreaterThan(x0); }
+  });
+  test("打完折的交点：两根轴在那里真的一样吃力", () => { for (const d of [0.4, 0.9, 1.3, 1.5]) { const u = brakeUse(evenShare(d), d); expect(u.f / u.r).toBeCloseTo(1, 3); } expect(START).toBe(0.4); });
+  test("入弯的两个后轮：内侧用掉的更多，两个都还没用满", () => {
+    const { frame } = moment(STOCK, 1), [, , a, b] = frame.wheels, X = -(a!.fx + b!.fx) / 2, use = [a!, b!].map((w) => X / grip(TYRE, w.load)).sort((x, y) => y - x); expect(use[0]).toBeLessThan(1); expect(use[0]).toBeGreaterThan(2 * use[1]!); expect(-frame.wheels[2]!.fx).not.toBeCloseTo(X, 0);
   });
 });

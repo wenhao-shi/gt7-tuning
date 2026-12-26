@@ -33,8 +33,8 @@ export function Engine() {
   const k = 100, x: P2 = [350, 230], hard = hardware(STOCK / 100, 1.4), rows = [["干地全力", 1.4], ["雨天全力", 0.85], ["轻轻一点", 0.4]] as const, L = 190, W = 480, X = (s: number) => L + W * s;
   return (
     <Art h={580} label={`后轮的制动力里有发动机拖住的一份 E。制动器固定给前轴 ${share(hard)}，轮胎处前轴的那一份，干地全力时 ${share(atTyres(hard, 1.4))}，雨天 ${share(atTyres(hard, 0.85))}，轻点一下只有 ${share(atTyres(hard, 0.4))}`}>
-      <SideCar x={x[0]} y={x[1]} k={k} f="roll" r="roll" /><rect className="slab" x={x[0] - 0.95 * k} y={x[1] - 0.68 * k} width={62} height={34} rx={4} /><path className="shaft" d={line([x[0] - 0.33 * k, x[1] - 0.5 * k], [x[0] + LR * k, x[1] - 0.33 * k])} /><text x={x[0] - 0.62 * k} y={x[1] - 0.86 * k - 24} textAnchor="middle">发动机</text>
-      <Mark s="E" at={[x[0] + LR * k + 98, x[1] + 46]}><Vec className="b" from={[x[0] + LR * k, x[1] + 34]} to={[x[0] + LR * k + 88, x[1] + 34]} /></Mark>
+      <SideCar x={x[0]} y={x[1]} k={k} f="roll" r="roll" /><rect className="slab" x={x[0] - 0.95 * k} y={x[1] - 0.68 * k} width={62} height={34} rx={4} /><path className="shaft" d={line([x[0] - 0.33 * k, x[1] - 0.5 * k], [x[0] + LR * k, x[1] - 0.33 * k])} /><text x={x[0] - 0.95 * k} y={x[1] - 1.12 * k} textAnchor="middle">发动机</text>
+      <Mark s="E" at={[x[0] + LR * k + 98, x[1] + 52]}><Vec className="b" from={[x[0] + LR * k, x[1] + 40]} to={[x[0] + LR * k + 88, x[1] + 40]} /></Mark>
       <text x={x[0] + LR * k + 70} y={x[1] + 20}>制动器</text><Vec from={[x[0] + LR * k, x[1] + 12]} to={[x[0] + LR * k + 62, x[1] + 12]} />
       <Mark s="beh" at={[0, 340]} before="制动器始终分给前轴 " after={` = ${share(hard)}`} />
       {rows.map(([name, d], i) => { const v = atTyres(hard, d), y = 366 + i * 62, X0 = DRAGGED / (REF.mass * G * d); return <g key={name}><text x={0} y={y + 26}>{name}</text><rect className="front" x={L} y={y} width={W * v - 2} height={38} /><rect className="rear" x={X(v)} y={y} width={W * (1 - v - X0) - 1} height={38} /><rect className="more" x={X(1 - X0)} y={y} width={W * X0} height={38} /><text className="in" x={L + 10} y={y + 26}>前轴 {share(v)}</text></g>; })}
