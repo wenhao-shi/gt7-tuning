@@ -1,29 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import { assess, bump, type BumpCase, type CarModel } from "../../../engine/index.ts";
 import { GT3 } from "../../../library/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
-import { checkChapter, integral, render, reader } from "../../testing.tsx";
+import type { ReactNode } from "react";
+import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
-import { checks } from "./checks.ts";
 import { eigen, hz, swings, zeta } from "./eigen.ts";
-import { ACTS, forceOf, strokes, viewOf } from "./inside.ts";
-import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, eaten, endHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, ratios, REAR, release, rollDamping, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
+import { Band, Contact, Holes, Inside, Loops, Modes, Release, Sides, ValveMap } from "./figures.tsx";
+import { ACTS, CYCLE, forceOf, moment, openAt, strokes, viewOf } from "./inside.ts";
+import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, eaten, endHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, OWN, ratios, REAR, release, rollDamping, solved, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, OIL, PIPE, twoLines, withValve } from "./oil.ts";
-import { alone, answer, ride } from "./ride.ts";
+import { alone, answer, DROP, drop, read, ride, shaken, swing } from "./ride.ts";
+import { start } from "./start.ts";
+import { dip, LIMIT, NEAR, SAME, SLACK, standing, STILL, stopsAt, top, trials } from "./trials.ts";
 
 checkChapter("damper", {
   said: {
     mu: "45 kg", kt: "340 N/mm", bump: "45%", rebound: "90%", stock: "45/90", flip: "90/45", more: "30/105", slowRoad: "100 km/h", tap: "35 下",
     ms: "301 kg", kw: "164 N/mm", own: "3.72 Hz", stuck: "3.1 mm", face: "13.2 cm²", knee: "40 mm/s", kneeForce: "478 N", hole: "1.5 mm", pipe: "6 cm", times: "21 倍", fitWorst: "10%",
-    i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", atHundred: "203 ms",
+    i: "1.375", square: "1.89", cc: "14038 N·s/m", ccR: "10888 N·s/m", mean: "67.5%", found: "69%", best: "188 ms", quick: "124 ms", atHundred: "203 ms",
     slow: "3.03 Hz", fast: "17.0 Hz", slowR: "2.33 Hz", fastR: "15.6 Hz", slowNear: "3.05 Hz", fastNear: "16.8 Hz", give: "0.67", wheelC: "9524 N·s/m", wheelAt: "68%",
-    promise: "0.68", body: "0.33", bodyR: "0.50", top: "0.34", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz",
+    promise: "0.68", body: "0.33", bodyR: "0.50", top: "0.34", peak: "77%", twice: "0.22", once: "0.33", topR: "0.58", lock: "4.99 Hz",
     cross: "3.8 Hz", long: "7.4 m", end: "13.8 Hz", endLong: "2 m", swayLow: "0.9 倍", swayHigh: "2.5 倍", humpLab: "18.0%", humpOwn: "18.0%", roughLab: "17.7%", roughOwn: "18.5%", kerbLab: "31.0%", kerbOwn: "35.7%", kerbBoth: "35.1%", teethLab: "38.0%", teethOwn: "37.8%",
     kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltTeeth: "14.2", joltTeethFlip: "16.9", joltRough: "5.2", joltRoughFlip: "5.5", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", eatRough: "72 J", eatRoughFlip: "73 J", eatHump: "85 J", eatHumpFlip: "68 J", sink: "0.8 mm",
     kerbSpeed: "1.2 m/s", kerbLeft: "52%", kerbStraight: "35.3%", rollF: "13.7", rollR: "10.6",
   },
-  // 45/90、30/105 只在选项题里手写，下面有一条测试看着
-  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "45/90 改成 30/105", "29%", "0.3 个百分点", "10%", "20%", "起伏 5 次", "35%", "140%", "1% 上下"],
+  given: ["0 是没有阻尼，1 是刚好不来回", "位置是 1，", "GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "10%", "20%", "起伏 5 次", "35%", "140%", "1% 上下", "1/s", "29%", "0.3 个百分点"],
   done: { damper: { percent: 69, valve: { bump: 30, rebound: 105 } } },
 });
 
@@ -49,7 +50,7 @@ describe("减振器：能量和油", () => {
     // 阀片：缝和压差成正比、流速和压差的平方根成正比
     const dp = (x: number) => withValve(x) / FACE.bump, open = (x: number) => (FACE.bump * x) / Math.sqrt((2 * dp(x)) / OIL.density); near(open(0.2) / open(0.08), dp(0.2) / dp(0.08), 1e-9);
     // 快到三倍，力只到两倍
-    for (const down of [true, false]) near(forceOf("fast", down) / forceOf("oil", down), 2, 1e-9);
+    for (const s of [1, -1]) near(STOCK.axle.f.damper(s * 3 * KNEE) / STOCK.axle.f.damper(s * KNEE), 2, 1e-9);
   });
   test("阀片比只有孔时软得多；车轮处的阻尼是减振器处的 1/i²", () => {
     expect(holeOnly(1) / withValve(1)).toBeGreaterThan(50);
@@ -69,7 +70,7 @@ describe("减振器：特征值", () => {
   });
   test("一个质量：第一次冲过头和松手以后一步步算出来的一样；停得最快的就是正好冲过 5% 的", () => {
     const w = 23; for (const r of [0.2, 0.5, 0.69]) near(-Math.min(...Array.from({ length: 6000 }, (_, i) => release(r, w, i * 1e-4))), overshoot(r), 1e-3);
-    const answer = checks.settle.answer / 100, at = calm(answer - 1e-4 + 2e-4, w); for (let r = 0.3; r < 1.5; r += 0.01) expect(calm(r, w)).toBeGreaterThan(at - 3e-3);
+    const answer = solved / 100, at = calm(answer - 1e-4 + 2e-4, w); for (let r = 0.3; r < 1.5; r += 0.01) expect(calm(r, w)).toBeGreaterThan(at - 3e-3);
     expect(overshoot(answer)).toBeCloseTo(0.05, 10);
   });
   test("两种晃法：近似的式子差不到 1.5%；慢的主要是车身，快的主要是车轮", () => {
@@ -182,8 +183,8 @@ describe("减振器：压缩和回弹", () => {
   });
   test("实验的目标达得到，不止一种办法；只加总量达不到；压缩减得太多，后轮在路肩上离地", () => {
     expect(lab({ bump: 10, rebound: 125 }, "kerb").airborne[3]).toBeGreaterThan(0); expect(lab(MORE, "kerb").jolt).toBeGreaterThan(lab(VALVE, "kerb").jolt - 0.1);
-    expect(checks.split({ percent: 69, both: null, road: "kerb", valve: MORE })).toBe("");
-    for (const v of [{ bump: 90, rebound: 90 }, { bump: 90, rebound: 45 }, { bump: 45, rebound: 150 }, { bump: 10, rebound: 45 }]) expect(checks.split({ percent: 69, both: null, road: "kerb", valve: v })).not.toBe("");
+    const all = (v: Valve) => Object.values(standing(v).holds).every(Boolean); for (const v of [MORE, { bump: 30, rebound: 110 }]) expect(all(v)).toBe(true);
+    for (const v of [VALVE, { bump: 90, rebound: 90 }, { bump: 90, rebound: 45 }, { bump: 45, rebound: 150 }, { bump: 10, rebound: 45 }]) expect(all(v)).toBe(false);
     expect([VALVE.bump, VALVE.rebound]).toEqual([45, 90]);
   });
   test("阀片的用处：不让它打开，压上路肩更不稳也更冲", () => { const bent = lab(VALVE, "kerb"), straight = unbent("kerb"); expect(straight.variation[1]).toBeGreaterThan(bent.variation[1] + 0.03); expect(straight.jolt).toBeGreaterThan(bent.jolt); });
@@ -195,9 +196,71 @@ describe("减振器：留给后面的", () => {
     const track = GT3.body.value.track; for (const [a, x] of sides) { const rate = 1e-3, v = (rate * track) / 2, one = (s: number) => STOCK.axle[a].damper((s * v) / x.i) / x.i; near(((one(1) - one(-1)) * track) / 2 / rate, rollDamping(a), 1e-6); }
     
   });
-  test("做完一个实验，下一个从它的结果出发；手算四舍五入以后也能过", async () => {
-    expect(mark(checks.settle, 69).ok && mark(checks.lock, 5).ok).toBe(true); expect(checks.settle.then!(69.01)).toMatchObject({ percent: 69, both: null });
-    expect(await render("damper", reader({ damper: { percent: 69 } }))).toContain("阻尼 69% 时四个特征值");
-  });
   test("线条图都在画面以内", () => { for (const { id } of ACTS) { const view = viewOf(id), see = project(view), wide = view.half[0] / view.half[1]; for (const { at, as } of strokes(id)) if (as) for (const p of at) { const [x, y] = see(p); if (id !== "oil") expect(Math.abs(y)).toBeLessThan(0.98); expect(Math.abs(x)).toBeLessThan(wide); } } });
+});
+
+/** 滑块能到的每一格，那句话说了什么，就拿模型核对什么 */
+describe("减振器：跟着滑块走的那句话", () => {
+  const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by), two = (s: string) => expect(s.split("。").length).toBeLessThanOrEqual(3);
+  test("settle：冲过头多少、出没出 ±5% 的边、早停还是晚停、再动一点会怎样，每一格都对", () => {
+    const was = stopsAt(MEAN);
+    for (const p of range(10, 150, 0.5)) {
+      const s = trials.settle.tell({ ...start, percent: p }), late = stopsAt(p) - was, past = overshoot(p / 100), more = calm((p + 10) / 100, OWN) - calm(p / 100, OWN); two(s);
+      expect(s.includes("一点都不冲过头")).toBe(p >= 100); if (/冲过头 \d/.test(s)) expect(s).toContain(`${(past * 100).toFixed(1)}%`);
+      // 出了边的，停稳的时刻一定在第一次冲过头之后；没出的，在它之前
+      if (p < 100) { const half = Math.PI / (OWN * Math.sqrt(1 - (p / 100) ** 2)); expect(/没有出/.test(s)).toBe(past < 0.05); expect(calm(p / 100, OWN) > half).toBe(past > 0.05); }
+      if (p === MEAN) { expect(calm(solved / 100 + 0.005, OWN)).toBeLessThan(calm(MEAN / 100, OWN) - 0.05); continue; }
+      expect([s.includes("几乎同时"), s.includes("晚 "), s.includes("早 ")]).toEqual([Math.abs(late) <= SAME, late > SAME, late < -SAME]);
+      if (/再硬就爬得更慢|再硬还要慢/.test(s)) expect(more).toBeGreaterThan(0);
+    }
+    // “再小晃得更厉害”
+    for (const p of range(15, 67, 1)) expect(overshoot((p - 5) / 100)).toBeGreaterThan(overshoot(p / 100));
+  });
+  test("lock：到顶以前越硬沉得越浅，过了顶越硬沉得越深；顶在哪里由阻尼比说", () => {
+    for (const p of range(5, 150, 0.5)) {
+      const s = trials.lock.tell({ ...start, both: p }), { body, wheel } = ratios(FRONT, p); two(s); expect(s).toContain(`又沉下去 ${Math.round(dip(p) * 100)}%`);
+      if (p === MEAN) { expect(top().body - body).toBeLessThan(NEAR); for (const q of range(p, 150, 1)) expect(dip(p) - dip(q)).toBeLessThan(0.035); continue; }
+      const flat = body > top().body - NEAR; expect([s.includes("就在顶上"), s.includes("阻尼不够"), s.includes("过了顶")]).toEqual([flat, !flat && p < top().at, !flat && p > top().at]);
+      if (flat) { expect(Math.abs(dip(p) - dip(MEAN))).toBeLessThan(0.035); expect(dip(150)).toBeGreaterThan(dip(p) + 0.05); } else expect(dip(p + 2) < dip(p)).toBe(p < top().at);
+      if (!flat) expect(s.includes("车轮也跟着跳")).toBe(wheel < 1);
+    }
+    expect(start.both).toBe(MEAN); expect(trials.lock.tell({ ...start, both: null })).toBe(trials.lock.tell(start));
+  });
+  test("lock：图里松手以后的样子，走的就是矩阵那条方程", () => {
+    for (const p of [20, 67.5, 150]) {
+      const run = drop(FRONT, p), c = wheelDamping(FRONT, p); let z = -1, y = -FRONT.kw / (FRONT.kw + FRONT.kt), vz = 0, vy = 0; const dt = 1e-5;
+      for (let n = 0; n <= DROP / dt; n++) { const t = n * dt; if (n % 5000 === 0) { expect(Math.abs(read(run.z, t) - z)).toBeLessThan(0.01); expect(Math.abs(read(run.y, t) - y)).toBeLessThan(0.01); } const f = FRONT.kw * (y - z) + c * (vy - vz); vz += (f / FRONT.ms) * dt; vy += ((-FRONT.kt * y - f) / FRONT.mu) * dt; z += vz * dt; y += vy * dt; }
+    }
+  });
+  test("split：平均、压缩、路肩、离地、粗糙路面，每一格都对；几件事成不成立，和句子说的不打架", () => {
+    const was = lab(VALVE, "kerb").variation[1], rough = lab(VALVE, "rough");
+    for (const bump of range(10, 150, 20)) for (const rebound of range(10, 150, 20)) {
+      const v = { bump, rebound }, s = trials.split.tell({ ...start, valve: v }), k = lab(v, "kerb"), r = lab(v, "rough"), by = k.variation[1] - was, more = [1, 3].map((i) => r.variation[i as 1 | 3] - rough.variation[i as 1 | 3]), mean = (bump + rebound) / 2 - MEAN; two(s);
+      expect([s.includes("平均变大"), s.includes("平均变小")]).toEqual([mean > 0, mean < 0]); expect([s.includes("压缩更硬"), s.includes("压缩更软")]).toEqual([bump > 45, bump < 45]);
+      expect([s.includes("贴得更稳"), s.includes("跳得更厉害")]).toEqual([by < -STILL, by > STILL]); expect(s.includes("离了地")).toBe(k.airborne[1] + k.airborne[3] > 0);
+      expect(s.includes("抓地变差")).toBe(Math.max(...more) > STILL); if (s.includes("抓地更稳")) expect(Math.min(...more)).toBeLessThan(-STILL);
+      const { holds } = standing(v); expect(holds).toEqual({ kerb: k.variation[1] <= LIMIT, air: !/离了地/.test(s), front: more[0]! <= SLACK, rear: more[1]! <= SLACK }); expect(holds.front && holds.rear).toBe(!s.includes("抓地变差"));
+    }
+    // 名字说的那几种：修好一样、弄坏一样；全都成立
+    const holds = (name: string) => Object.values(standing(trials.split.presets.find((p) => p.name === name)!.set.valve!).holds); expect(holds("压缩换给回弹")).toEqual([true, true, true, true]); expect(holds("只减压缩")).toEqual([true, false, true, true]); expect(holds("都加硬")).toEqual([false, true, false, false]); expect(holds("反过来装")[0]).toBe(false);
+  }, 20000);
+});
+
+describe("减振器：图", () => {
+  test("几屏共用的图：换屏的时候，两屏的字不会叠在一起", () => {
+    for (const [name, el, n] of [["loops", <Loops />, 2], ["inside", <Inside />, 2], ["holes", <Holes />, 4], ["release", <Release />, 2], ["modes", <Modes />, 3], ["band", <Band />, 2], ["sides", <Sides />, 2], ["map", <ValveMap />, 2]] as [string, ReactNode, number][]) expect([name, mixed(el, n)]).toEqual([name, []]);
+  });
+  test("每个字母都标在讲它的那一屏", () => {
+    /** 这一屏看得见的定义 */
+    const seen = (el: ReactNode, t: number) => { const out = new Set<string>(), open: boolean[] = []; for (const [tag, close, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)g((?:\s[^>]*)?)>/g)) { if (close) open.pop(); else if (!tag.endsWith("/>")) { open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); const s = attrs.match(/data-s="damper\/(\w+)"/)?.[1]; if (s && open.at(-1)) out.add(s); } } return [...out]; };
+    for (const [el, t, want] of [[<Loops />, 0, ["Fo", "X", "z"]], [<Loops />, 1, ["cw", "X", "Wo", "Eo", "om"]], [<Holes />, 0, ["vd", "Fd", "Ap", "Ah", "Q", "dp"]], [<Holes />, 1, ["Lh", "eta", "dp", "Ah"]], [<Holes />, 2, ["ro", "Q", "Ah"]], [<Holes />, 3, ["dp", "Ah"]], [<Release />, 0, ["S", "z", "ze", "cw"]], [<Release />, 1, ["om"]], [<Modes />, 0, ["z", "y", "r", "ms", "mw", "kw", "cw", "kt"]], [<Modes />, 1, ["kst", "omo", "omt"]], [<Contact />, 0, ["N", "g"]], [<Band />, 1, ["omx"]], [<Sides />, 0, ["cb", "cr"]], [<Sides />, 1, ["Fm", "vm", "cb", "cr"]]] as [ReactNode, number, string[]][]) expect(seen(el, t)).toEqual(expect.arrayContaining(want));
+  });
+  test("剖面里的油：往下是压缩，力往上；掉头以后阀片换边，任何一刻都跟得上钟", () => {
+    for (const { id } of ACTS) { const T = CYCLE[id]; expect(moment(id, T * 0.1).down).toBe(true); expect(moment(id, T * 0.6).down).toBe(false); expect(moment(id, T * 0.1).force).toBeCloseTo(forceOf(true), 6); expect(-moment(id, T * 0.6).force).toBeCloseTo(forceOf(false), 6); near(moment(id, T * 0.4999).place, moment(id, T * 0.5001).place, 0.01); }
+    const T = CYCLE.oil; expect(openAt(T * 0.4)).toEqual([1, 0]); expect(openAt(T * 0.9)).toEqual([0, 1]); expect(openAt(T * 0.5001)[0]).toBeGreaterThan(0.99);
+  });
+  test("路面一直起伏时画的那一刻，就是两条方程的解", () => {
+    const f = 5, w = 2 * Math.PI * f, run = shaken(FRONT, MEAN / 100, f), c = wheelDamping(FRONT, MEAN), h = 1e-4, at = (k: "z" | "y", t: number) => swing(run[k], f, t), v = (k: "z" | "y", t: number) => (at(k, t + h) - at(k, t - h)) / 2 / h, a = (k: "z" | "y", t: number) => (at(k, t + h) - 2 * at(k, t) + at(k, t - h)) / h ** 2;
+    for (const t of [0.01, 0.05, 0.13]) { const push = FRONT.kw * (at("y", t) - at("z", t)) + c * (v("y", t) - v("z", t)), size = FRONT.kt; expect(Math.abs(FRONT.ms * a("z", t) - push) / size).toBeLessThan(1e-4); expect(Math.abs(FRONT.mu * a("y", t) + push - FRONT.kt * (Math.sin(w * t) - at("y", t))) / size).toBeLessThan(1e-4); }
+  });
 });

@@ -4,7 +4,7 @@ import { plain, limits } from "../../model/car.ts";
 import { G, REF, TYRE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import { need } from "./bend.ts";
-import { Axes, HALF, LF, LR, Mark, plot, RearCar, Tag, TopCar, Way, type Num } from "./car.tsx";
+import { Axes, HALF, LF, LR, Mark, plot, RearCar, TopCar, Way, type Num } from "./car.tsx";
 import { target } from "./start.ts";
 
 /* 整车的定义图。左转；从后面看和从上面看都一样，弯心在左，外侧在右 */
@@ -176,7 +176,7 @@ export function Rubber() {
       <Mark s="b" on={two} at={[x0 + 14, M(1.12)]} before="斜率：每多压 1 N 少 " />
       <Show on={three}><g className="axis">{[3, 6, 9, 12].map((v) => <g key={v}><path d={line([x0, H(v * 1000)], [x1, H(v * 1000)])} /><text x={x0 - 10} y={H(v * 1000) + 5} textAnchor="end">{v}</text></g>)}<text x={x0} y={y1 - 16}>最多能出的侧向力（kN）</text></g>
         <path className="line faint" d={line([N(0), H(0)], [N(7400), H(a * 7400)])} /><path className="line" d={plot((n) => [N(n), H(grip(TYRE, n))], 0, 7400)} /></Show>
-      <Tag s="Fax" on={three} at={[N(4300), H(grip(TYRE, 4300)) + 42]} />
+      <Mark s="Fax" on={three} at={[N(4300), H(grip(TYRE, 4300)) + 42]} />
       <Mark s="a" on={three} anchor="end" at={[N(5000) - 14, H(a * 5000) - 10]} after={<It>N</It>} say="摩擦系数不变的话" />
       <Mark s="b" on={three} anchor="start" at={[N(big) + 12, H((a * big + grip(TYRE, big)) / 2) + 6]} after={<><It>N</It>²</>}><Span from={[N(big), H(a * big)]} to={[N(big), H(grip(TYRE, big))]} /></Mark>
       <Mark s="N" on={three} at={[N(big) + 10, y0 - 14]}><path className="span dash" d={line([N(big), H(grip(TYRE, big))], [N(big), y0])} /></Mark>

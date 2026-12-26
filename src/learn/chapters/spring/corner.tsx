@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { At } from "../../kit/Beside.tsx";
 import { A, Art, It, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
 import { kit } from "../../kit/kit.tsx";
+import { InTime, Play } from "../../kit/Play.tsx";
 import { path, since, until } from "../../kit/scrub.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
-import { Film } from "./Film.tsx";
 import { brakeLoad, cornerMass, hertzOf, wheelRateOf } from "./model.ts";
 import { hertz } from "./rates.ts";
 
@@ -121,11 +120,11 @@ function Ends() {
     </>
   );
 }
-/** cars 在某一刻的样子。外面的 At 说读到第几屏，clock 说放到第几秒 */
-export const CarsArt = ({ clock }: { clock: Parameters<typeof At>[0]["value"] }) => (
+/** cars 在某一刻的样子。外面的 At 说读到第几屏，Play 的钟说放到第几秒 */
+export const CarsArt = () => (
   <Art h={560} label="左边三块轻重不同的车身，弹簧一样硬，越重晃得越慢；右边频率一样，压缩一样多，动得一模一样。再往后是一辆车，车头和车尾各有各的频率">
-    <Show on={(t) => until(t, 0)}><At value={clock}><Three x0={30} name="弹簧一样硬" k={() => wheelRateOf("f")} /><Three x0={418} name="频率一样" k={(m) => m * (TAU * hertzOf("f")) ** 2} /></At></Show>
-    <Show on={(t) => since(t, 1)}><At value={clock}><Ends /></At></Show>
+    <Show on={(t) => until(t, 0)}><InTime><Three x0={30} name="弹簧一样硬" k={() => wheelRateOf("f")} /><Three x0={418} name="频率一样" k={(m) => m * (TAU * hertzOf("f")) ** 2} /></InTime></Show>
+    <Show on={(t) => since(t, 1)}><InTime><Ends /></InTime></Show>
   </Art>
 );
-export const Cars = () => <Film length={SPAN} still={0.4} slow={5}>{(clock) => <CarsArt clock={clock} />}</Film>;
+export const Cars = () => <Play name="压一下再放开" length={SPAN} rest={0.4} slow={5} hold={0.7}><CarsArt /></Play>;

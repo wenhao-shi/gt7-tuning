@@ -6,12 +6,12 @@ import { springState, wireOf } from "../../../parts/index.ts";
 import { at, atLimit, CAUSES, carOf, engine, type CauseId } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
 import { degree, share } from "../../kit/format.ts";
-import { makeScrub } from "../../kit/scrub.ts";
 import { checkChapter, drawAt, integral, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { STEPS } from "../arb/index.ts";
 import { benchStrokes, BENCH_VIEW, plate, press, rest, TIMES } from "./bench.ts";
 import { ACTS, GOAL as POSE, LENGTH, motionAt, RADIUS, strokes, twistPerTurn, viewAt, viewOf, wire } from "./coil.ts";
+import { Play } from "../../kit/Play.tsx";
 import { bounce, CarsArt } from "./corner.tsx";
 import { Agree, Cars, Corner, Jobs, Lean, Sag, Split, Turns, Tyre, Use, Wheel, Wire } from "./figures.tsx";
 import { brakeLoad, brakeOf, cornerMass, extraOf, FIXED, goalRate, hertzOf, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, term, toSetup, tyreRoll, TYRE_RATE, wheelRateOf } from "./model.ts";
@@ -29,7 +29,7 @@ checkChapter("spring", {
     roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+3.1%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
     springHigh: "+5.6%", springLow: "−2.9%", square: "0.65", squash: "+3.9%", stiffer: "1.8", sumX: "338", thicker: "20%", twist: "2.4°", wireR: "15.6 mm",
   },
-  given: ["GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点", "5 倍", "4 倍", "没拧时是 0", "从 0 量起", "前 380、后 210 N"],
+  given: ["GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点", "没拧时是 0", "从 0 量起", "前 380、后 210 N"],
   done: { spring: { front: SOFT, pick: FIXED } },
 });
 
@@ -189,7 +189,7 @@ describe("弹簧：画面", () => {
     ACTS.forEach(({ id }, i) => { expect(motionAt(i)).toEqual(POSE[id]); expect(viewAt(i)).toEqual(viewOf(id)); }); expect(motionAt(-1)).toEqual(POSE.spring); expect(motionAt(1.5).curl).toBeCloseTo(0.5, 9);
   });
   test("会放的画面只看时间：同一刻画出来一模一样；右边三角车身每一刻都一样高，左边不是", () => {
-    const at = (t: number) => drawAt(<CarsArt clock={makeScrub(t)} />, 0), dots = (t: number) => [...at(t).matchAll(/<circle class="here" r="5" cx="[\d.]+" cy="([\d.]+)"/g)].map((x) => +x[1]!); expect(at(0.37)).toBe(at(0.37)); expect(at(0.37)).not.toBe(at(0.2));
+    const at = (t: number) => drawAt(<Play name="压一下再放开" length={1} rest={t}><CarsArt /></Play>, 0), dots = (t: number) => [...at(t).matchAll(/<circle class="here" r="5" cx="[\d.]+" cy="([\d.]+)"/g)].map((x) => +x[1]!); expect(at(0.37)).toBe(at(0.37)); expect(at(0.37)).not.toBe(at(0.2));
     expect(dots(0.4)).toHaveLength(4); expect(new Set(dots(0.4).slice(0, 3).map((y) => y.toFixed(1))).size).toBe(3);
     const bottoms = [...at(0.4).matchAll(/<rect class="mass"[^>]*? height="([\d.]+)" y="([\d.-]+)"/g)].map((x) => +x[1]! + +x[2]!); expect(bottoms).toHaveLength(6); expect(new Set(bottoms.slice(3).map((y) => y.toFixed(3))).size).toBe(1); expect(new Set(bottoms.slice(0, 3).map((y) => y.toFixed(3))).size).toBe(3);
     // 越重的停得越低、晃得越慢；从最低处放开，过一个来回又在最低处

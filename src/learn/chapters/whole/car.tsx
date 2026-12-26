@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
-import { A, line, Show, type P2 } from "../../kit/draw.tsx";
+import { A, line, type Live, type P2 } from "../../kit/draw.tsx";
 import { kit } from "../../kit/kit.tsx";
-import { It, Sub, type Live } from "../../kit/draw.tsx";
 import { REF, WHEELBASE } from "../../model/reference.ts";
 
 /* 这一章反复用的几样：从上面看、从后面看的车，坐标轴。整章都是左转，所以弯心在左，外侧在右 */
@@ -9,13 +7,6 @@ export const { Mark } = kit("whole");
 export type Num = (t: number) => number;
 /** 重心到前轴、到后轴，半个轮距，单位 m */
 export const LF = WHEELBASE * (1 - REF.frontWeight), LR = WHEELBASE * REF.frontWeight, HT = REF.track / 2;
-
-/** ℓ 和 F_max 的写法，kit 里的 Letter 还不认识。别的都和 Mark 一样 */
-const SPECIAL = { ell: <tspan className="it">ℓ</tspan>, Fax: <><It>F</It><Sub>max</Sub></> };
-export function Tag({ s, at, anchor, on, before, after, say, children }: { s: keyof typeof SPECIAL; at: Live<P2>; anchor?: "start" | "middle" | "end"; on?: Num; before?: ReactNode; after?: ReactNode; say?: string; children?: ReactNode }) {
-  const spot = (t: number) => (typeof at === "function" ? at(t) : at);
-  return <Show on={on}><g className="def" data-s={`whole/${s}`}>{children}<A as="text" x={(t: number) => spot(t)[0]} y={(t: number) => spot(t)[1]} textAnchor={anchor}>{before}{SPECIAL[s]}{after}{say && <tspan className="say-more">{`\u2002${say}`}</tspan>}</A></g></Show>;
-}
 
 /** 从上面看，车头朝上。at 是重心在哪里，k 是一米几格，turn 是车头往左多转几度 */
 export function TopCar({ at, k, turn = 0, quiet = false, tyres }: { at: Live<P2>; k: Live<number>; turn?: number; quiet?: boolean; /** 前后轴的轮胎要不要换个颜色 */ tyres?: { f: string; r: string } }) {

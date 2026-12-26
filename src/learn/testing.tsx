@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BOOK, symbolsIn, type ChapterId, type Hands } from "./book.ts";
 import type { Reach, Sum } from "./chapter.ts";
-import { At } from "./kit/Beside.tsx";
+import { At, EveryNote } from "./kit/Beside.tsx";
 import { mark } from "./kit/Experiment.tsx";
 import { isAt } from "./kit/Explore.tsx";
 import { makeScrub } from "./kit/scrub.ts";
@@ -33,13 +33,13 @@ export function mixed(el: ReactNode, n: number): string[] {
 type SomeHands = { [C in ChapterId]?: Partial<Hands<C>> };
 /** 一个走到这一步的读者。hands 只写和开头不同的数 */
 export const reader = (hands: SomeHands = {}, rest: Partial<Learn> = {}): Learn => { const s = fresh(); return { ...s, ...rest, hands: Object.fromEntries(Object.entries(s.hands).map(([id, h]) => [id, { ...h, ...hands[id as ChapterId] }])) }; };
-/** 这位读者看到的一页 */
-export async function render(id: ChapterId, state = reader()) {
+/** 这位读者看到的一页。钉住的图下面一次只有一句话；every 把每一屏的都写出来 */
+export async function render(id: ChapterId, state = reader(), every = false) {
   await loadPage(id);
   // 在服务器上渲染时读的是初始状态，所以直接改它，用完放回去
   const now = useLearn.getInitialState(), before = { ...now };
   Object.assign(now, state);
-  try { return renderToStaticMarkup(<Reader start={id} />); } finally { Object.assign(now, before); }
+  try { return renderToStaticMarkup(<EveryNote value={every}><Reader start={id} /></EveryNote>); } finally { Object.assign(now, before); }
 }
 
 /** 每一章都要过的检查。它们是给写的人用的：哪里不对就指到哪里 */
@@ -54,9 +54,9 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
   const c = BOOK.page(id), trials = Object.keys(c.figures).filter((f) => f in c.checks), passed = Object.fromEntries(BOOK.pages.slice(0, c.no).flatMap((p) => p.tries).map((t) => [t, true]));
   const reaches = Object.entries(c.checks).filter((x): x is [string, Reach] => typeof x[1] === "function"), sums = Object.entries(c.checks).filter((x): x is [string, Sum] => typeof x[1] !== "function");
   const guess = (i: number) => Object.fromEntries(c.tries.map((t) => [t, i])), finished = reader(done, { guess: guess(0), passed });
-  let first = "", last = "", opened = "", sources = "";
+  let first = "", last = "", opened = "", noted = "", sources = "";
   beforeAll(async () => {
-    [first, last, opened] = [await render(id), await render(id, finished), await render(id, reader({}, { guess: guess(SKIP) }))];
+    [first, last, opened, noted] = [await render(id), await render(id, finished), await render(id, reader({}, { guess: guess(SKIP) })), await render(id, reader(), true)];
     const dir = new URL(`./chapters/${id}/`, import.meta.url).pathname;
     for await (const f of new Bun.Glob("*.{ts,tsx}").scan(dir)) if (!f.includes(".test.")) sources += await Bun.file(dir + f).text();
   });
@@ -66,7 +66,7 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
     test("登记过的数都用上了", () => { expect(Object.keys(c.numbers).filter((n) => !(first + last).includes(`<data value="${id}/${n}"`) && !new RegExp(`(\\b(q|quote)\\(|id=)"${n}"`).test(sources))).toEqual([]); });
     test("正文里没有手写的数字", () => {
       const used = new Set<string>(), bad = new Set<string>();
-      for (const s of [first, last, opened]) {
+      for (const s of [first, last, opened, noted]) {
         let text = strip(s, "svg", "pre", "span class=\"m\"", "span class=\"part\"", "span class=\"no\"", "data", "button", "output", "dl", "nav", "p class=\"key\"", "table class=\"cars\"").replace(/<[^>]*>/g, "\u0001").replaceAll("\u00a0", " ");
         for (const g of [...given].sort((x, y) => y.length - x.length)) { if (text.includes(g)) used.add(g); text = text.replaceAll(g, ""); }
         // 图注和标题里的编号；选项原样抄回来的那句
