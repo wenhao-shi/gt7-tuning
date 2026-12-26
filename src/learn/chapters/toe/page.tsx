@@ -237,11 +237,12 @@ export default function Toe() {
             <tr><th scope="row">几秒对齐</th><td><V id="tOut5" /></td><td><V id="tOut2" /></td><td><V id="tFlat" /></td><td><V id="tIn2" /></td><td><V id="tIn5" /></td></tr>
             <tr><th scope="row">最后偏出去（°）</th><td><V id="eOut5" /></td><td><V id="eOut2" /></td><td><V id="eFlat" /></td><td><V id="eIn2" /></td><td><V id="eIn5" /></td></tr>
           </tbody></table>
-          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意一直修方向。车越快越要小心：用实验室的轮胎算，外束 0.5° 到了约 <V id="lost" />，两个方向就不再对齐，歪一点会一直歪下去。这辆车能开到 <V id="top" />。</p>
+          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意一直修方向。车越快越要小心。外束 0.5° 时，对齐要花的时间，<V id="slowV" /> 是 <V id="slowT" />，200 km/h 是 <V id="midT" />，<V id="fastV" /> 是 <V id="fastT" />。</p>
+          <p>再快下去，总有一个车速，两个方向不再对齐：夹角停在一个小角度，车自己一直拐，要等车手修正。到底是多快，要看轮胎倾斜时的抓地怎么算，所以这里不给数。</p>
         </Block>
         <Block id="front" title="前轮从零开始，一次动 0.1°">
           <ul>
-            <li><strong>前轮从零开始。</strong>方向打得一样多，外束略钝、更稳，内束更敏感；过同一个弯，外束要多打一点方向，车头早一点点到位。两样都很小，两边各试 0.2°，相信你试出来的。</li>
+            <li><strong>前轮从零开始。</strong>方向打得一样多，外束略钝、更稳，被推歪以后，外束 0.2° 偏出去的少 <V id="frontLess" />；内束反过来，更敏感。过同一个弯，外束要多打一点方向，车头早一点点到位。两边各试 0.2°，相信你试出来的。</li>
             <li><strong>弯中推头或者甩尾，不要找它。</strong>到了极限它就没有了，去调防倾杆、弹簧和空力。</li>
             <li><strong>一次动 0.1°，不要动 0.01°。</strong>最管用的时候，0.01° 也只换来 <V id="hairN" />。</li>
           </ul>

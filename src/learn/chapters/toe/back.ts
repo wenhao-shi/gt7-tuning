@@ -7,20 +7,21 @@ import { each, lf, lr, most, moved, WEIGHT } from "./pair.ts";
 
 /** 直着开 200 km/h，车被推歪了 1° */
 export const SPEED = 200, KNOCK = DEG;
-const press = downforce(carOf(at()), SPEED / 3.6), W = { f: WEIGHT.f + press.f, r: WEIGHT.r + press.r };
-const sum = (x: { out: number; in: number }) => x.out + x.in;
-
 /** 前轴、后轴各一个数 */
 type Two = { f: number; r: number };
+/** 开到 kmh 时，前后轴各压着多少 N：车重加空气 */
+const pressed = (kmh: number): Two => { const air = downforce(carOf(at()), kmh / 3.6); return { f: WEIGHT.f + air.f, r: WEIGHT.r + air.r }; };
+const sum = (x: { out: number; in: number }) => x.out + x.in, W = pressed(SPEED);
+
 /** 两根轴各斜 al，载荷搬完以后横向有几个 g。力让载荷搬过去，载荷又改变力，从 n 猜起，反复代入到不再变 */
-function settled(toe: Two, al: Two, n = 0) {
-  for (let i = 0; i < 40; i++) { const { F } = push(toe, n, al), next = (F.f + F.r) / (REF.mass * G), still = Math.abs(next - n) < 1e-10; n = next; if (still) break; }
+function settled(toe: Two, al: Two, n = 0, w = W) {
+  for (let i = 0; i < 40; i++) { const { F } = push(toe, n, al, w), next = (F.f + F.r) / (REF.mass * G), still = Math.abs(next - n) < 1e-10; n = next; if (still) break; }
   return n;
 }
 
 /** [toe/back] 载荷搬了 n 个 g 那么多，两根轴各斜 al：各出多少侧向力，合起来有多大的力矩把车头转回去。束角的单位是 rad */
-export function push(toe: Two, n: number, al: Two) {
-  const m = { f: most(W.f, moved("f", n)), r: most(W.r, moved("r", n)) }, F = { f: sum(each(m.f, al.f, toe.f)), r: sum(each(m.r, al.r, toe.r)) };
+export function push(toe: Two, n: number, al: Two, w = W) {
+  const m = { f: most(w.f, moved("f", n)), r: most(w.r, moved("r", n)) }, F = { f: sum(each(m.f, al.f, toe.f)), r: sum(each(m.r, al.r, toe.r)) };
   return { n, most: m, F, M: F.r * (lr + arm(toe.r)) - F.f * (lf - arm(toe.f)) };
 }
 /** 刚歪了 al，车头还没有转起来。over 是载荷搬完了没有。搬多少按没有束角的车算，这样各种束角比的是同样的载荷 */
@@ -28,18 +29,19 @@ export const back = (toe: Two, over: boolean, al = KNOCK) => push(toe, over ? se
 
 /** 被推歪以后的一刻。角度 rad，都从原来的方向量起，朝歪的那一边为正 */
 export interface Moment { t: number; /** 车头朝着哪里 */ nose: number; /** 车往哪里走 */ path: number; /** 车头转得多快，rad/s */ spin: number }
-const V = SPEED / 3.6, INERTIA = GT3.body.value.yawInertia;
+const INERTIA = GT3.body.value.yawInertia;
 /** [toe/turn] 从歪了 KNOCK 起，一小步一小步往下算，到两个方向对齐为止。方向盘不动，车速不变。late 是载荷慢几秒才跟上，0 就是立刻搬完 */
-export function after(toe: Two, late = 0, step = 0.01, knock = KNOCK): Moment[] {
+export function after(toe: Two, late = 0, step = 0.01, kmh = SPEED): Moment[] {
+  const V = kmh / 3.6, w = kmh === SPEED ? W : pressed(kmh);
   type State = [nose: number, path: number, spin: number, n: number];
   let guess = 0;
   const rate = ([nose, path, spin, n]: State): State => {
     // 车头在转，前轴和后轴就斜得不一样
-    const al = { f: nose - path - (lf * spin) / V, r: nose - path + (lr * spin) / V }, all = (guess = settled(toe, al, guess)), { F, M } = push(toe, late ? n : all, al);
+    const al = { f: nose - path - (lf * spin) / V, r: nose - path + (lr * spin) / V }, all = (guess = settled(toe, al, guess, w)), { F, M } = push(toe, late ? n : all, al, w);
     return [spin, (F.f + F.r) / (REF.mass * V), -M / INERTIA, late ? (all - n) / late : 0];
   };
   const go = (x: State, k: State, h: number): State => [x[0] + h * k[0], x[1] + h * k[1], x[2] + h * k[2], x[3] + h * k[3]], out: Moment[] = [];
-  let x: State = [knock, 0, 0, 0];
+  let x: State = [KNOCK, 0, 0, 0];
   for (let i = 0; ; i++) {
     out.push({ t: i * step, nose: x[0], path: x[1], spin: x[2] });
     if (i * step >= SHOWN && Math.abs(x[0] - x[1]) + Math.abs(x[2]) < 1e-6 || i * step > 12) return out;

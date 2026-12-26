@@ -7,10 +7,10 @@ import { grow } from "../../model/grow.ts";
 import { REF, TYRE } from "../../model/reference.ts";
 import arb from "../arb/index.ts";
 import tyre from "../tyre/index.ts";
-import { back, course, KNOCK, SPEED, turnIn } from "./back.ts";
+import { after, back, course, KNOCK, outcome, SPEED, turnIn } from "./back.ts";
 import { arm, term } from "./model.ts";
 import { bite, each, gain, lr, most, rear, rearLimit, WEIGHT } from "./pair.ts";
-import { lost, price, table } from "./lab.ts";
+import { price, table } from "./lab.ts";
 import { ROD, shorten } from "./rod.ts";
 import { STOCK } from "./start.ts";
 
@@ -32,6 +32,8 @@ const small = (setup: Partial<Setup>) => balance(limits(grow([arb.model, tyre.mo
 const turn = (toe: number, over: boolean) => () => num(turnIn(deg(1), deg(toe), over), 0);
 /** 四个轮子平行，刚被推歪时：车走的方向每秒转几度；后来车头往回转得最快时，每秒几度 */
 const pathRate = () => { const { F } = hold(0); return (F.f + F.r) / (REF.mass * (SPEED / 3.6)) / DEG; }, noseRate = () => Math.max(...course(0, 0).run.map((m) => -m.spin)) / DEG;
+/** 后轮外束 0.5°，另外两个车速：几秒对齐 */
+const SLOW = 120, FAST = 260, lined = (kmh: number) => num(outcome(after({ f: 0, r: deg(-0.5) }, 0, 0.01, kmh)).time, 1, "秒");
 const when = (rear: number) => () => num(course(rear, 0).time, 2), off = (rear: number) => () => num(course(rear, 0).end, 2);
 
 export const numbers = {
@@ -43,9 +45,9 @@ export const numbers = {
   M0: () => num(hold(0).M, 0, "N·m"), arms: () => num((hold(0).F.r * lr) / 1000, 1, "kN·m"), rise: () => share(hold(TOE).F.r / hold(0).F.r - 1, 1), riseM: () => share(hold(TOE).M / hold(0).M - 1),
   l2: () => num(parts(0.2).load, 0), b2: () => num(parts(0.2).bend, 0), r2: () => num(parts(0.2).arm, 0), net2: () => N(parts(0.2).load + parts(0.2).bend), l5: () => num(parts(0.5).load, 0), b5: () => num(parts(0.5).bend, 0), r5: () => num(parts(0.5).arm, 0),
   way: () => `${num(pathRate(), 1)}°`, noseRate: () => `${num(noseRate(), 1)}°`, soon: () => num(course(0, 0).time, 1, "秒"), turned: () => `${num(1 - course(0, 0).end, 1)}°`, rest: () => `${num(course(0, 0).end, 1)}°`,
-  less: () => share(1 - course(TOE, 0).end / course(0, 0).end), worse: () => (course(-0.5, 0).end / course(TOE, 0).end).toFixed(1),
+  less: () => share(1 - course(TOE, 0).end / course(0, 0).end), frontLess: () => share(1 - course(TOE, -0.2).end / course(TOE, 0).end), worse: () => (course(-0.5, 0).end / course(TOE, 0).end).toFixed(1),
   tOut5: when(-0.5), tOut2: when(-0.2), tFlat: when(0), tIn2: when(0.2), tIn5: when(0.5), eOut5: off(-0.5), eOut2: off(-0.2), eFlat: off(0), eIn2: off(0.2), eIn5: off(0.5),
-  lost: () => num(lost(-0.5), 0, "km/h"), top: () => num(straight(carOf(at({ "toe.f": 0, "toe.r": -0.5 }))).topSpeed * 3.6, 0, "km/h"),
+  slowV: () => num(SLOW, 0, "km/h"), slowT: () => lined(SLOW), midT: () => lined(SPEED), fastV: () => num(FAST, 0, "km/h"), fastT: () => lined(FAST),
   tOut: turn(-0.2, false), t0: turn(0, false), tIn: turn(0.2, false), tOutLate: turn(-0.2, true), t0Late: turn(0, true), tInLate: turn(0.2, true),
   drag2: () => num(price(0, TOE), 0, "N"), drag5: () => num(price(0, 0.5), 0, "N"),
   track: () => num(REF.track / 2, 2, "m"),

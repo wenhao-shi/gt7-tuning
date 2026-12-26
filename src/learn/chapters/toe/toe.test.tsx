@@ -1,18 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { CORNERS, DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import { solve } from "../../../assembly/index.ts";
-import { DEG, downforce, G, straight, tyresOf } from "../../../engine/index.ts";
+import { DEG, downforce, G, tyresOf } from "../../../engine/index.ts";
 import { slipFor } from "../tyre/index.ts";
 import { balance, limits } from "../../model/car.ts";
 import { at, carOf, CAUSES, carWith, engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
-import { REF, TYRE } from "../../model/reference.ts";
+import { REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import arb from "../arb/index.ts";
 import tyre from "../tyre/index.ts";
 import { after, back, course, KNOCK, LEFT, outcome, righting, SHOWN as SHOWN_S, SPEED, steerFor, turnIn } from "./back.ts";
 import { Curve, Fight, Knock, Steer, Stop, Ruler } from "./figures.tsx";
-import { lost, price } from "./lab.ts";
+import { price } from "./lab.ts";
 import { arm, term } from "./model.ts";
 import { bite, each, extra, gain, lf, lr, most, moved, rear, rearLimit, WEIGHT } from "./pair.ts";
 import { ACTS, ROD, shorten, shownAt, TIMES } from "./rod.ts";
@@ -26,8 +26,8 @@ checkChapter("toe", {
     nr: "1.43 g", peak: "0.86 g", best: "107 N", bestPart: "1.7%", hairN: "6 N", end: "0.02%", track: "0.85 m", slid: "3.0 mm", byArm: "+0.24", bySmall: "+0.13", byReal: "+0.13",
     aS: "+2.3%", aM: "−2.8%", aF: "−7.2%", bS: "+2.8%", bM: "−2.5%", bF: "−6.8%", cS: "+3.0%", cM: "−2.3%", cF: "−6.6%",
     arms: "6.3 kN·m", M0: "274 N·m", rise: "1.7%", riseM: "44%", l2: "108", b2: "−25", r2: "12", net2: "83 N", drag2: "4 N", drag5: "24 N", l5: "269", b5: "−155", r5: "29",
-    way: "6.7°", noseRate: "0.3°", soon: "0.3 秒", turned: "0.1°", rest: "0.9°", less: "4%", worse: "1.8",
-    tOut5: "0.59", tOut2: "0.33", tFlat: "0.28", tIn2: "0.27", tIn5: "0.28", eOut5: "1.57", eOut2: "1.02", eFlat: "0.90", eIn2: "0.87", eIn5: "0.90", lost: "268 km/h", top: "274 km/h",
+    way: "6.7°", noseRate: "0.3°", soon: "0.3 秒", turned: "0.1°", rest: "0.9°", less: "4%", frontLess: "14%", worse: "1.8",
+    tOut5: "0.59", tOut2: "0.33", tFlat: "0.28", tIn2: "0.27", tIn5: "0.28", eOut5: "1.57", eOut2: "1.02", eFlat: "0.90", eIn2: "0.87", eIn5: "0.90", slowV: "120 km/h", slowT: "0.3 秒", midT: "0.6 秒", fastV: "260 km/h", fastT: "1.1 秒",
     tOut: "3359", t0: "3376", tIn: "3359", tOutLate: "3144", t0Late: "3327", tInLate: "3478",
   },
   given: ["GT7", "0.01°", "0.1°", "0.2°", "0.5°", "1°", "200 km/h", "15 cm", "8°", "16 倍", "24 倍", "40 倍", "12 倍", "60 倍", "14 倍", "16 mm", "2 mm", "0.1 秒", "0.1 到 0.2 秒"],
@@ -157,15 +157,15 @@ describe("束角：实验", () => {
  * 被推歪以后。这里另写一遍：直接从四个轮子的力和两条运动方程出发，不用 back.ts，步子也细得多。
  * tyre 换掉轮胎的两条假设：straight 是曲线从头直到尾，flat 是侧向刚度不跟着载荷涨
  */
-function drive(rear: number, front: number, { late = 0, tyre = "", dt = 1e-3 } = {}) {
-  const v = SPEED / 3.6, press = downforce(carOf(at()), v), m = REF.mass, W = { f: WEIGHT.f + press.f, r: WEIGHT.r + press.r }, I = GT3.body.value.yawInertia, cap = (N: number) => TYRE.mu0 * N * (1 + TYRE.s * (1 - N / TYRE.N0));
+function drive(rear: number, front: number, { late = 0, tyre = "", dt = 1e-3, kmh = SPEED, until = 7 } = {}) {
+  const v = kmh / 3.6, press = downforce(carOf(at()), v), m = REF.mass, W = { f: WEIGHT.f + press.f, r: WEIGHT.r + press.r }, I = GT3.body.value.yawInertia, cap = (N: number) => TYRE.mu0 * N * (1 + TYRE.s * (1 - N / TYRE.N0));
   const use = (a: number) => (tyre === "straight" ? (3 * a) / TYRE.full : Math.sign(a) * (1 - (1 - Math.min(1, Math.abs(a) / TYRE.full)) ** 3)), pair = (W: number, D: number, a: number, e: number) => { const move = tyre === "flat" ? 0 : D; return cap(W / 2 + move) * use(a + e) + cap(W / 2 - move) * use(a - e); };
   let gap = DEG, spin = 0, nose = DEG, held = 0, time = 0;
   const forces = (n: number, gap: number, spin: number) => ({ f: pair(W.f, moved("f", n), gap - (lf * spin) / v, front * DEG), r: pair(W.r, moved("r", n), gap + (lr * spin) / v, rear * DEG) });
   // 中点法：先走半步，用半路上的变化率走完一整步
   const rate = (gap: number, spin: number, held: number) => { let n = held; for (let i = 0; i < 8; i++) { const F = forces(late ? held : n, gap, spin); n = (F.f + F.r) / (m * G); } const F = forces(late ? held : n, gap, spin), half = REF.track / 2; return { gap: spin - (F.f + F.r) / (m * v), spin: (F.f * (lf - half * Math.sin(front * DEG)) - F.r * (lr + half * Math.sin(rear * DEG))) / I, nose: spin, held: late ? (n - held) / late : 0 }; };
-  for (let t = 0; t < 7; t += dt) { if (Math.abs(gap) > LEFT * DEG) time = t; const a = rate(gap, spin, held), b = rate(gap + (a.gap * dt) / 2, spin + (a.spin * dt) / 2, held + (a.held * dt) / 2); gap += b.gap * dt; spin += b.spin * dt; nose += b.nose * dt; held += b.held * dt; if (t > 1.5 && Math.abs(gap) + Math.abs(spin) < 1e-7) break; }
-  return { time, end: nose / DEG };
+  for (let t = 0; t < until; t += dt) { if (Math.abs(gap) > LEFT * DEG) time = t; const a = rate(gap, spin, held), b = rate(gap + (a.gap * dt) / 2, spin + (a.spin * dt) / 2, held + (a.held * dt) / 2); gap += b.gap * dt; spin += b.spin * dt; nose += b.nose * dt; held += b.held * dt; if (t > 1.5 && Math.abs(gap) + Math.abs(spin) < 1e-7) break; }
+  return { time, end: nose / DEG, gap: gap / DEG, spin: spin / DEG };
 }
 describe("束角：被推歪以后", () => {
   const PLACES = [[0.2, 0], [0, 0], [0.5, 0], [-0.5, 0], [-0.2, 0], [0.2, -0.2], [0.2, 0.2], [-0.5, 0.5], [0.5, -0.5]] as const, run = (rear: number, front: number, late = 0, step?: number) => outcome(after({ f: front * DEG, r: rear * DEG }, late, step));
@@ -187,9 +187,23 @@ describe("束角：被推歪以后", () => {
     for (const tyre of ["", "straight", "flat"]) expect(drive(-0.5, 0, { tyre }).end).toBeGreaterThan(1.2 * drive(0, 0, { tyre }).end);
     for (const t of [0.2, 0.5]) expect(drive(t, 0, { tyre: "flat" }).end).toBeGreaterThan(drive(0, 0, { tyre: "flat" }).end);
   });
-  test("用实验室的轮胎：外束 0.5° 在最高车速以内就不再对齐，别的都在最高车速以外；从多缓的弯去问，只差几 km/h", () => {
-    const top = straight(carOf(at({ "toe.f": 0, "toe.r": -0.5 }))).topSpeed * 3.6; expect(lost(-0.5)).toBeLessThan(top); for (const t of [-0.4, -0.2, 0, 0.2, 0.5]) expect(lost(t)).toBeGreaterThan(top);
-    for (const n of [0.001, 0.01, 0.05]) expect(Math.abs(lost(-0.5, n) - lost(-0.5))).toBeLessThan(4);
+  test("外束 0.5°：越快，对齐要的时间越长；三个车速和另写的一遍一样", () => {
+    const time = (kmh: number) => outcome(after({ f: 0, r: -0.5 * DEG }, 0, 0.01, kmh)).time; for (let v = 80; v < 270; v += 10) expect([v, time(v + 10) > time(v)]).toEqual([v, true]);
+    for (const kmh of [120, 200, 260]) expect(Math.abs(time(kmh) - drive(-0.5, 0, { kmh }).time)).toBeLessThan(0.003);
+  });
+  test("再快下去就不再对齐：夹角停在一个小角度，车一直拐。平行和内束 0.2° 的车同样快时还能对齐", () => {
+    const far = drive(-0.5, 0, { kmh: 330, dt: 4e-3, until: 24 }), later = drive(-0.5, 0, { kmh: 330, dt: 4e-3, until: 30 }); expect(far.gap).toBeGreaterThan(0.2); expect(far.gap).toBeLessThan(1); expect(Math.abs(later.gap / far.gap - 1)).toBeLessThan(0.02);
+    expect(far.spin).toBeGreaterThan(1); expect(later.end - far.end).toBeGreaterThan(6); for (const t of [0, 0.2]) expect(Math.abs(drive(t, 0, { kmh: 330, dt: 4e-3 }).gap)).toBeLessThan(0.001);
+  });
+  test("不再对齐的车速要看倾斜怎么算：实验室的整辆车，轮胎理不理会倾斜，答案差好几 km/h，所以正文不给数", async () => {
+    // 弯再急一点，本来要多打方向；到了这个车速，反而不用多打：L·g/v² 加上两根轴侧偏角的差，不再随 n 变大。在几乎直着开的地方问
+    const lost = (upright: boolean) => {
+      const car = carOf(at({ "toe.f": 0, "toe.r": -0.5 })), { gripX, gripY } = car.tyre, tyres = tyresOf(upright ? { ...car, tyre: { ...car.tyre, gripX: (N) => gripX(N, 0), gripY: (N) => gripY(N, 0) } } : car);
+      const more = (kmh: number) => { const v2 = (kmh / 3.6) ** 2, slip = (n: number) => { const s = tyres({ curvature: (n * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip; return s.f - s.r; }; return (WHEELBASE * G) / v2 + (slip(0.03) - slip(0.01)) / 0.02; };
+      let lo = 100, hi = 340; for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (more(mid) > 0) lo = mid; else hi = mid; } return lo;
+    };
+    const a = lost(false), b = lost(true); expect(b - a).toBeGreaterThan(5); for (const v of [a, b]) { expect(v).toBeGreaterThan(260); expect(v).toBeLessThan(300); }
+    const page = await render("toe", reader({ toe: {} })); expect(page).toContain("所以这里不给数"); expect(page).not.toContain("一直歪下去");
   });
   test("图：两条线从 1° 和 0° 出发，在画完以前就合到一起，停在读数写的那个角度；后轮外束明显停得更远", async () => {
     const drawn = async (hands: object) => { const page = await render("toe", reader({ toe: hands })), part = page.slice(page.indexOf('id="toe/fig-back"')), ends = (c: string) => [...part.matchAll(new RegExp(`class="line ${c} (?:nose|way)" d="M[\\d.]+ ([\\d.]+)[^"]* ([\\d.]+)"`, "g"))].map((x) => [+x[1]!, +x[2]!]); return { a: ends("a"), b: ends("b") }; };
