@@ -57,8 +57,8 @@ export function Settle() {
       <Plot label={`松手以后车身的位置，阻尼 ${percent}%`} height={310} x={{ min: 0, max: T, ticks: [0, 0.2, 0.4, 0.6], name: "松手以后（秒）" }} y={{ min: -1, max: 0.8, ticks: [-1, -0.5, 0, 0.5], name: "离停稳的位置还有几成", show: (x) => String(x).replace("-", "−") }}>
         {({ X, Y, curve }) => <>
           <rect className="band" x={X(0)} width={X(T) - X(0)} y={Y(0.05)} height={Y(-0.05) - Y(0.05)} /><text x={X(T)} y={Y(0.05) - 8} textAnchor="end" className="dim">±5% 以内算停稳</text>
-          <path className="line b" d={curve(z(k), 0, T, 240)} /><path className="line a" d={curve(z(MEAN / 100), 0, T, 160)} />
-          {([["a", was, -0.42], ["b", stop, -0.66]] as const).map(([c, at, y]) => <g key={c}>{at <= T ? <><path className={`line ${c}`} d={`M${X(at)} ${Y(0)}V${Y(y)}`} /><text x={X(at) + 6} y={Y(y) + 4}>{num(at * 1000)} ms 停稳</text></> : <text x={X(T)} y={Y(y) + 4} textAnchor="end">{num(at * 1000)} ms 才停稳，在图外面 →</text>}</g>)}
+          <path className="line b" d={curve(z(k), 0, T, 240)} /><path className="line a" d={curve(z(MEAN / 100), 0, T, 240)} />
+          {([["a", was, -0.42], ["b", stop, -0.66]] as const).filter(([c]) => c === "a" || percent !== MEAN).map(([c, at, y]) => <g key={c}>{at <= T ? <><path className={`line ${c}`} d={`M${X(at)} ${Y(0)}V${Y(y)}`} /><text x={X(at) + 6} y={Y(y) + 4}>{num(at * 1000)} ms 停稳</text></> : <text x={X(T)} y={Y(y) + 4} textAnchor="end">{num(at * 1000)} ms 才停稳，在图外面 →</text>}</g>)}
           <InTime><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(z(k)(t))} /><A as="circle" className="was" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(z(MEAN / 100)(t))} /></InTime>
         </>}
       </Plot>

@@ -1,7 +1,8 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
 import { BOOK, type ChapterId } from "../book.ts";
 import { hands } from "../state.ts";
 import type { Listing } from "./code.ts";
+import { watchOverlap } from "./overlap.ts";
 import { Code } from "./Prose.tsx";
 import { Room } from "./room.tsx";
 
@@ -25,7 +26,8 @@ export function Explore({ id, controls, reads, children, notes, code }: {
   notes: ReactNode;
   code: Listing;
 }) {
-  const { chapter, id: own, no, name } = BOOK.fig(id), { presets, tell } = BOOK.trial(id), { use, put } = hands(chapter.id as ChapterId), now = use((h) => h), room = useContext(Room);
+  const { chapter, id: own, no, name } = BOOK.fig(id), { presets, tell } = BOOK.trial(id), { use, put } = hands(chapter.id as ChapterId), now = use((h) => h), room = useContext(Room), play = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (play.current ? watchOverlap(play.current) : undefined), []);
   if (room) return room.only && room.only !== own ? null : <div data-shot={`${own}@`}>{children}</div>;
   return (
     <section className="block" id={`${chapter.id}/at-${own}`} data-block={name}>
@@ -36,7 +38,7 @@ export function Explore({ id, controls, reads, children, notes, code }: {
           {controls}
           <output className="tell">{tell(now)}</output>
         </div>
-        <div className="play">{children}</div>
+        <div className="play" ref={play}>{children}</div>
         <div className="after">{reads}{notes}<Code {...code} /></div>
       </figure>
     </section>

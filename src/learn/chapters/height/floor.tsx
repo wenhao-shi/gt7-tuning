@@ -95,7 +95,7 @@ export function Run() {
   return (
     <Art label={`车越快底板越低。${says.map(([v, f, r, k]) => `时速 ${v}：前 ${f}，后 ${r}，车尾高出 ${k}`).join("；")}`}>
       <Axes x={[80, 690]} y={[500, Y(100)]} xs={[0, 100, 200, 250].map((v) => [X(v), String(v)])} ys={[0, 20, 40, 60, 80, 100].map((v) => [Y(v), String(v)])} name="车速（km/h）" side="底板离地（mm）" />
-      {([["bestF", BEST.f, "前面最好"], ["bestR", BEST.r, "后面最好"]] as const).map(([id, mm, name], i) => <g key={id}><path className="mark" d={line([80, Y(mm)], [690, Y(mm)])} /><text x={X(12)} y={Y(mm) + (i ? 30 : 32)} className="dim">{name} {quote(id)}</text></g>)}
+      {([["bestF", BEST.f, "前面最好"], ["bestR", BEST.r, "后面最好"]] as const).map(([id, mm, name], i) => <g key={id}><path className="mark" d={line([80, Y(mm)], [690, Y(mm)])} /><text x={i ? 690 : X(12)} y={Y(mm) + (i ? -10 : 32)} textAnchor={i ? "end" : "start"} className="dim">{name} {quote(id).replace(" mm", "")}</text></g>)}
       <path className="line soft" d={curve((v) => [X(v), Y(running(STOCK, v).H.r)], 0, 250)} /><path className="line" d={curve((v) => [X(v), Y(running(STOCK, v).H.f)], 0, 250)} />
       {says.map(([v, f, r, rake]) => { const { H } = running(STOCK, v), x = X(v), end = v === 250; return <g key={v}><Span from={[x, Y(H.f) - 6]} to={[x, Y(H.r) + 6]} /><Dot x={x} y={Y(H.f)} /><Dot x={x} y={Y(H.r)} />
         <text x={end ? x + 8 : x + 12} y={Y((H.f + H.r) / 2) + (v === 200 ? 2 : 6)} className="dim">{rake.replace(" mm", "")}</text><text x={x + (v ? 0 : 10)} y={Y(H.r) - 14} textAnchor={v ? "middle" : "start"}>{r.replace(" mm", "")}</text><text x={x + (v ? 0 : 10)} y={Y(H.f) + 32} textAnchor={v ? "middle" : "start"}>{f.replace(" mm", "")}</text></g>; })}
