@@ -3,18 +3,21 @@ import { AXLE_Z, HALF } from "../../../assembly/index.ts";
 import { AERO_AT } from "../../../assembly/view.ts";
 import { AIR_DENSITY, assess, downforce } from "../../../engine/index.ts";
 import { wingShape, wingTilt } from "../../../parts/shape.ts";
-import { mark } from "../../kit/Experiment.tsx";
 import { balance, limits } from "../../model/car.ts";
 import { at, carOf, CAUSES, engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, RADIUS, REF, TYRE } from "../../model/reference.ts";
-import { checkChapter, integral } from "../../testing.tsx";
+import { checkChapter, drawAt, integral, mixed, render, reader } from "../../testing.tsx";
+import { axleGrip } from "../../model/tyre.ts";
 import { project } from "../../three/camera.ts";
 import arb from "../arb/index.ts";
-import { checks } from "./checks.ts";
 import { bestGap, downAreas, FLOOR, narrowing, nearness } from "./floor.ts";
+import { Both, Even, Flow, Limit, Load, Measure, Price, Slot, Use } from "./figures.tsx";
+import { thickAt } from "./slot.tsx";
+import { start } from "./start.ts";
+import { NEAR, STILL, suck, trials } from "./trials.ts";
 import { ACTS, around, DROOP, floorLines, foilLines, LIP, OVER, placed, section, strokes, tiltOf, UNDER, viewOf, WING_AT } from "./flow.ts";
-import { ceiling, FAST, full, GOAL, left, perG, pressed, RANGE, relative, simple, SLOW, STOCK, term, top, WEIGHT, withWings, type Wings } from "./model.ts";
+import { ceiling, FAST, full, GOAL, gripTimes, limitWith, loadTimes, perG, pressed, RANGE, relative, simple, SLOW, standing, STOCK, term, top, WEIGHT, withWings, type Wings } from "./model.ts";
 
 checkChapter("air", {
   said: {
@@ -28,7 +31,7 @@ checkChapter("air", {
     noseLim: "1.60", noseB: "−15.6%", noseTop: "271 km/h", lessTop: "277 km/h", bothB: "−7.3%",
   },
   given: ["20 m", "55 m", "130 m", "GT7", "268 km/h", "1 个点", "140%", "60%", "80%", "120%", "60 到 140"],
-  done: { air: { speed: 200, front: 80, rear: 120 } },
+  done: { air: { gap: 39, speed: 200, front: 80, rear: 120 } },
 });
 
 const ROUGH: Wings[] = [60, 80, 100, 120, 140].flatMap((f) => [60, 80, 100, 120, 140].map((r) => ({ f, r }))), CORNERS = [SLOW, RADIUS, FAST];
@@ -141,15 +144,83 @@ describe("下压力：极限和平衡", () => {
   });
 });
 
+/** 几件事里还差哪一件 */
+const missing = (w: Wings) => Object.entries(standing(w).holds).filter(([, ok]) => !ok).map(([k]) => k);
 describe("下压力：实验", () => {
-  test("读数除以重量、四舍五入以后也能过", () => { expect(mark(checks.press, 1.22).ok).toBe(true); expect(mark(checks.press, 1.2).ok).toBe(true); });
   test("只动一头，三件事做不全；前减后加能做到", () => {
-    for (let x = RANGE.min; x <= RANGE.max; x += 2) { expect(left({ f: x, r: STOCK.r })).not.toBe(""); expect(left({ f: STOCK.f, r: x })).not.toBe(""); }
-    expect(left({ f: 80, r: 120 })).toBe(""); expect(left({ f: 122, r: 100 })).toContain("后轴相对前轴压得还不够"); expect(left({ f: 60, r: 100 })).toContain("极限"); expect(left({ f: 100, r: 130 })).toContain("最高车速"); expect(GOAL.top).toBe(268);
+    for (let x = RANGE.min; x <= RANGE.max; x += 2) { expect(missing({ f: x, r: STOCK.r })).not.toEqual([]); expect(missing({ f: STOCK.f, r: x })).not.toEqual([]); }
+    expect(missing({ f: 80, r: 120 })).toEqual([]); expect(missing({ f: 122, r: 100 })).toContain("apart"); expect(standing({ f: 122, r: 100 }).apart).toBeLessThan(0); expect(missing({ f: 60, r: 100 })).toEqual(["limit"]); expect(missing({ f: 100, r: 130 })).toContain("top"); expect(missing({ f: 100, r: 140 })).toEqual(["top"]); expect(GOAL.top).toBe(268);
+    expect(standing(STOCK).holds).toEqual({ apart: false, limit: true, top: true });
   });
   test("加在没有先滑的那一头，快不了；加后面，快弯的极限和平衡一起变好", () => {
     expect(Math.abs(full({ f: 140, r: 100 }, FAST).limit - full(STOCK, FAST).limit)).toBeLessThan(0.005); expect(full({ f: 100, r: 140 }, FAST).limit).toBeGreaterThan(full(STOCK, FAST).limit + 0.08);
     expect(STOCK.f - top({ f: 140, r: 100 })).toBeGreaterThan(STOCK.f - top(STOCK)); expect(top(STOCK) - top({ f: 140, r: 100 })).toBeLessThan((top(STOCK) - top({ f: 100, r: 140 })) / 2);
     expect(CAUSES).toContain("air");
+  });
+  test("前后一起加，极限涨得最多，直道也丢得最多", () => {
+    const ways = [{ f: 100, r: 140 }, { f: 60, r: 100 }, { f: 140, r: 100 }], both = { f: 140, r: 140 };
+    for (const w of ways) { expect(full(both, FAST).limit).toBeGreaterThan(full(w, FAST).limit); expect(top(both)).toBeLessThan(top(w)); }
+  });
+});
+
+describe("下压力：跟着滑块走的那句话", () => {
+  test("throat：每一毫米上，在最好高度的哪一边、松了多少、往哪边走更紧", () => {
+    const best = bestGap() * 1000; expect(start.gap).toBe(carOf(withWings(STOCK)).axle.f.rideHeight * 1000);
+    for (let gap = 10; gap <= 110; gap++) {
+      const s = trials.throat.tell({ ...start, gap }), now = suck(gap), near = now > 1 - NEAR;
+      expect([gap, s.includes("最紧，轮子压得最重"), s.startsWith("比最好的低"), s.startsWith("比最好的高")]).toEqual([gap, near, !near && gap < best, !near && gap > best]);
+      if (near) { expect(Math.abs(gap - best)).toBeLessThan(10); continue; }
+      expect(Math.abs(+s.match(/约 (\d+)%/)![1]! / 100 - now)).toBeLessThan(0.0251); expect(suck(gap - 1) < now).toBe(gap < best);
+    }
+  });
+  test("press：每一个车速上，力是几倍、抓地多几成、后轴多得几倍", () => {
+    const sum = (v: number) => { const Z = pressed(STOCK, v); return Z.f + Z.r; }, flat = (Z: Wings) => axleGrip(TYRE, WEIGHT.f + Z.f, 0) + axleGrip(TYRE, WEIGHT.r + Z.r, 0); let last = 0;
+    for (let speed = 0; speed <= 270; speed += 5) {
+      const s = trials.press.tell({ ...start, speed }), Z = pressed(STOCK, speed); if (!speed) { expect(Z.f + Z.r).toBe(0); expect(s).toContain("一点也不压"); continue; }
+      const more = flat(Z) / flat({ f: 0, r: 0 }) - 1, n = (re: RegExp) => +s.match(re)![1]!; expect(gripTimes(Z) - 1).toBeCloseTo(more, 12); expect(more).toBeGreaterThan(last); last = more; expect(more).toBeLessThan(loadTimes(Z) - 1);
+      expect(Math.abs(n(/多(?:了)? (\d+)%/) / 100 - more)).toBeLessThan(0.0051); expect(Math.abs(n(/前轴的约 ([\d.]+) 倍/) - relative(STOCK, speed))).toBeLessThan(0.0501); expect(relative(STOCK, speed)).toBeGreaterThan(1.1);
+      if (speed === start.speed) { expect(Math.abs(n(/车重的 (\d+)%/) / 100 - (loadTimes(Z) - 1))).toBeLessThan(0.0051); continue; }
+      const times = sum(speed) / sum(start.speed), said = s.match(/原来的(?:约|不到) ([\d.]+) 倍，抓地/)!; expect(n(/原来的 ([\d.]+) 倍/)).toBeCloseTo(speed / 100, 6); if (s.includes("不到 0.1")) expect(times).toBeLessThan(0.1); else expect(Math.abs(+said[1]! - times)).toBeLessThan(0.0501);
+    }
+  });
+  const FRONTS = Array.from({ length: 9 }, (_, i) => 60 + i * 9);
+  test.each(FRONTS)("split：前下压力从 %i 起的九格，后面走遍每一格，每半句都和完整计算一样", (from) => {
+    for (let f = from; f < from + 9; f++) for (let r = 60; r <= 140; r++) {
+      const w = { f, r }, s = trials.split.tell({ ...start, front: f, rear: r }), mid = full(w).balance, quick = full(w, FAST), was = full(STOCK, FAST), apart = quick.balance - mid;
+      expect([f, r, s.includes("几乎一样，"), s.includes("越快越往甩尾"), s.includes("越快越往推头")]).toEqual([f, r, Math.abs(apart) <= 0.01, apart < -0.01, apart > 0.01]);
+      expect([f, r, s.includes("车尾先滑"), s.includes("车头先滑"), s.includes("差不多一起滑")]).toEqual([f, r, quick.balance < -STILL.balance, quick.balance > STILL.balance, Math.abs(quick.balance) <= STILL.balance]);
+      if (f === 100 && r === 100) continue;
+      const by = quick.limit / was.limit - 1, more = top(w) - top(STOCK);
+      expect([f, r, s.includes("能开得更快"), s.includes("只能开得更慢")]).toEqual([f, r, by > STILL.limit, by < -STILL.limit]);
+      const say = s.match(/直道(快|慢)约 (\d+)/); if (say) { expect(Math.abs((say[1] === "快" ? 1 : -1) * +say[2]! - more)).toBeLessThan(0.51); } else expect(Math.abs(more)).toBeLessThan(1);
+    }
+  }, 20000);
+});
+
+describe("下压力：定义图", () => {
+  const ALL = { Load: [<Load />, 3], Flow: [<Flow />, 4], Slot: [<Slot />, 3], Measure: [<Measure />, 3], Limit: [<Limit />, 2], Even: [<Even />, 1], Price: [<Price />, 1], Both: [<Both />, 2], Use: [<Use />, 1] } as const;
+  const shown = (el: React.ReactNode, t: number) => drawAt(el, t).split('<g opacity="').filter((x) => !x.startsWith("0.0")).join("");
+  test("滚到哪里都画得出来；停下来的时候，看得见的字都在画布以内", () => {
+    for (const [name, [el, n]] of Object.entries(ALL)) for (let t = -1; t <= n - 1; t += 0.5) {
+      expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); if (t < 0 || t % 1) continue;
+      for (const [, x, y] of shown(el, t).matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"/g)) { expect([name, t, +x! > 8 && +x! < 712]).toEqual([name, t, true]); expect([name, t, +y! > 10 && +y! < 600]).toEqual([name, t, true]); }
+    }
+  });
+  test("换屏的时候，两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(ALL)) expect([name, mixed(el, n)]).toEqual([name, []]); });
+  test("每一屏看得见的量，正是那一屏在讲的", () => {
+    const has = (el: React.ReactNode, t: number, yes: string[], no: string[]) => { const s = new Set([...shown(el, t).matchAll(/data-s="(?:air)\/(\w+)"/g)].map((x) => x[1]!)); expect(yes.filter((x) => !s.has(x))).toEqual([]); expect(no.filter((x) => s.has(x))).toEqual([]); };
+    has(<Load />, 0, ["Wf", "Wr", "Zf", "Zr", "zf", "zr"], ["Z", "z"]); has(<Load />, 1, ["Z", "z"], ["Zf", "Wf"]); has(<Load />, 2, ["z"], ["Z", "zf"]);
+    has(<Flow />, 0, ["P", "Pz", "v", "ra"], ["S", "rc", "w"]); has(<Flow />, 1, ["P", "S", "w"], ["rc", "Pz"]); has(<Flow />, 2, ["P", "rc", "w"], ["S"]); has(<Flow />, 3, ["S", "w"], ["P", "rc"]);
+    has(<Slot />, 0, ["H", "He", "Lu", "v", "w"], ["Cf", "Hb"]); has(<Slot />, 1, ["H", "He", "Lu", "Cf", "w"], ["v", "Hb"]); has(<Slot />, 2, ["Hb"], ["H", "Cf"]);
+    has(<Measure />, 0, ["Zf", "Zr", "Af", "Ar", "A", "v"], ["Hf", "et"]); has(<Measure />, 1, ["Hf", "Hr", "et"], ["A", "Zf"]); has(<Measure />, 2, ["Hf", "Hr"], ["et", "A"]);
+  });
+  test("加同样多：能出的一样多，要出的只有铁块变多，所以铁块不够、空气有富余；越往后越不划算", () => {
+    const Z = pressed(STOCK, 200), all = loadTimes(Z) - 1, more = gripTimes(Z) - 1; expect(more).toBeGreaterThan(0); expect(more).toBeLessThan(all);
+    let up = Infinity; for (let z = 0; z < 1; z += 0.1) { const by = limitWith(z + 0.1, "air") - limitWith(z, "air"); expect(by).toBeGreaterThan(0); expect(by).toBeLessThan(up); up = by; expect(limitWith(z + 0.1, "iron")).toBeLessThan(limitWith(z, "iron")); }
+    expect(limitWith(0, "air")).toBeCloseTo(limitWith(0, "iron"), 9); expect(limitWith(all, "iron").toFixed(2)).toBe("1.23");
+  });
+  test("车底那条缝：两头都和出口一样高，中间就是 H", () => { for (const H of [0.01, 0.06, 0.11]) { expect(thickAt(0, H)).toBeCloseTo(FLOOR.exit, 12); expect(thickAt(1, H)).toBeCloseTo(FLOOR.exit, 12); expect(thickAt(0.4, H)).toBe(H); } });
+  test("图里三个条件的记号，和模型说的一样", async () => {
+    for (const { set } of trials.split.presets) { const page = await render("air", reader({ air: set })), w = { f: set.front!, r: set.rear! }; expect([...page.slice(page.indexOf('class="holds"')).matchAll(/data-ok="(\w+)"/g)].slice(0, 3).map((x) => x[1])).toEqual(Object.values(standing(w).holds).map(String)); }
   });
 });

@@ -1,171 +1,129 @@
 import type { ReactNode } from "react";
-import { AIR_DENSITY } from "../../../engine/index.ts";
 import { AXLE_Z, HALF } from "../../../assembly/index.ts";
+import { ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
-import { pct, pts } from "../../kit/format.ts";
+import { Letter } from "../../kit/draw.tsx";
+import { num, pct, pts, share } from "../../kit/format.ts";
+import { Holds } from "../../kit/Holds.tsx";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
-import { Rows } from "../../kit/Rows.tsx";
-import { Story } from "../../kit/Story.tsx";
-import { RADIUS, TYRE } from "../../model/reference.ts";
-import { axleGrip } from "../../model/tyre.ts";
-import { hands, usePassed } from "../../state.ts";
+import { RADIUS } from "../../model/reference.ts";
+import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
-import { bestGap, FLOOR, narrowing, nearness } from "./floor.ts";
-import { ACTS, strokes, viewOf, type Act } from "./flow.ts";
-import { FAST, full, nameOf, perG, pressed, RANGE, relative, simple, SLOW, STOCK, top, WEIGHT, type Wings } from "./model.ts";
-import { GT3 } from "../../../library/index.ts";
+import { bestGap, FLOOR, narrowing } from "./floor.ts";
+import { ACTS, strokes, viewOf } from "./flow.ts";
+import { FAST, full, GOAL, gripTimes, loadTimes, nameOf, pressed, RANGE, SLOW, standing, STOCK, top, WEIGHT, type Wings } from "./model.ts";
+import { NARROW, thickAt } from "./slot.tsx";
+import { start } from "./start.ts";
+import { suck } from "./trials.ts";
 import "./style.css";
 
-const { m } = kit("air"), { use, put } = hands("air");
-const View = live(() => import("./Parts.tsx"));
-const I = ({ children }: { children: string }) => <tspan fontStyle="italic">{children}</tspan>;
-const Sub = ({ children }: { children: string }) => <><tspan dy={4} fontSize="10">{children}</tspan><tspan dy={-4}>{"\u200b"}</tspan></>;
+export { Both, Even, Limit, Price, Use } from "./bends.tsx";
+export { Flow, Load } from "./scenes.tsx";
+export { Measure, Slot } from "./slot.tsx";
 
-/** flow：左，沿着流线，一小段空气被前后的压强差推快；右，横着流线，一小团空气被外侧的压强推着拐弯 */
-export function Flow() {
-  const [ref, w] = useWidth(), wide = w > 560, c = wide ? w / 2 : w, h = 230, cy = 112;
-  const x0 = 24, x1 = c - 30, at = (x: number) => { const t = (x - x0) / (x1 - x0), s = t * t * (3 - 2 * t); return 62 - 34 * s; };
-  const edge = (s: number) => Array.from({ length: 31 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / 30; return `${i ? "L" : "M"}${x.toFixed(1)} ${(cy + s * at(x)).toFixed(1)}`; }).join("");
-  const a = c * 0.42, b = c * 0.56, ox = c / 2, oy = 34, arc = (r: number) => `M${ox - r * Math.sin(1)} ${oy + r * Math.cos(1)}A${r} ${r} 0 0 0 ${ox + r * Math.sin(1)} ${oy + r * Math.cos(1)}`;
+const { m, of } = kit("air"), { use, put } = hands("air"), View = live(() => import("./Parts.tsx"));
+const WHEELS = { x: HALF, z: AXLE_Z, r: 0.35 };
+/** parts：前唇、底板、尾翼，字读到哪一屏，画面就到哪里 */
+export const Pieces = () => <ByStep>{(i) => { const { id, label } = ACTS[Math.min(i, ACTS.length - 1)]!; return <View className="stage3d" act={id} label={label} still={<Sketch view={viewOf(id)} label={label} strokes={strokes(id, WHEELS, pressed(STOCK, 200))} />} />; }}</ByStep>;
+
+/* throat ———— 一条缝，和它吸得多紧 */
+const H0 = bestGap(), PEAK = narrowing(H0) - 1, fast = (mm: number) => Math.sqrt(narrowing(mm / 1000));
+export const GapKnob = () => <Range name={<>底板离地 {m`\vH`}</>} of={of("H")} value={use((s) => s.gap)} from={start.gap} min={10} max={110} step={1} show={(x) => `${x} mm`} onChange={(gap) => put({ gap })} />;
+export function GapReads() {
+  const gap = use((s) => s.gap);
+  return <Reads><Read name={<>窄缝里的空气 {m`\vw`}，是车速的</>} was={`原始 ${fast(start.gap).toFixed(2)}`}>{fast(gap).toFixed(2)} 倍</Read><Read name="吸力，是最紧时的" was={`原始 ${share(suck(start.gap))}`}>{share(suck(gap))}</Read></Reads>;
+}
+export function Throat() {
+  const gap = use((s) => s.gap), [ref, w] = useWidth(), h = 160, g = 132, k = 860, x0 = 8, x1 = w - 46, X = (u: number) => x0 + u * (x1 - x0), roof = (mm: number, f = 1) => Array.from({ length: 61 }, (_, i) => `${i ? "L" : "M"}${X(i / 60).toFixed(1)} ${(g - f * k * thickAt(i / 60, mm / 1000)).toFixed(1)}`).join(""), mid = X((NARROW[0] + NARROW[1]) / 2), wide = w > 520;
   return (
-    <div ref={ref} className={wide ? "side" : "side stacked"}>
-      <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="一股空气从宽处流到窄处，中间一小段，后面的压强 P 大，前面的压强小，所以越来越快">
-        <text x={12} y={18}>沿着流线</text>
-        <path className="line soft" d={edge(-1)} /><path className="line soft" d={edge(1)} />
-        <path className="body" d={`M${a} ${cy - at(a)}V${cy + at(a)}L${b} ${cy + at(b)}V${cy - at(b)}Z`} />
-        <Arrow x1={a - 62} y1={cy} x2={a - 4} y2={cy} /><Arrow x1={b + 44} y1={cy} x2={b + 4} y2={cy} />
-        <text x={a - 40} y={cy - 10}><I>p</I></text><text x={b + 14} y={cy - 10}><I>p</I> + d<I>p</I></text><text x={(a + b) / 2} y={cy + 5} textAnchor="middle"><I>S</I>，<I>w</I></text>
-        <text x={12} y={h - 8} className="dim">后面推得比前面顶得重，它才会变快</text>
+    <>
+      <div ref={ref}>
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从侧面看车底：底板离地 ${gap} 毫米，原始 ${start.gap} 毫米`}>
+          <path className="ground" d={`M0 ${g}H${w}`} />{[0.25, 0.5, 0.75].map((f) => <path key={f} className="line soft" d={roof(gap, f)} />)}<path className="line b" d={roof(gap)} /><path className="line a" d={roof(start.gap)} />
+          <g className="def" data-s={of("H")}><path className="span" d={`M${mid} ${g}V${g - (k * gap) / 1000}M${mid - 5} ${g}h10M${mid - 5} ${g - (k * gap) / 1000}h10`} /><text x={mid} y={g + 20} textAnchor="middle"><Letter s={of("H")} /></text></g>
+          <g className="def" data-s={of("He")}><path className="span" d={`M${x1 + 12} ${g}V${g - k * FLOOR.exit}M${x1 + 7} ${g}h10M${x1 + 7} ${g - k * FLOOR.exit}h10`} /><text x={x1 + 20} y={g - 44}><Letter s={of("He")} /></text></g>
+          <text x={0} y={g + 20} className="dim">车头在左边</text>
+        </svg>
+      </div>
+      <Plot label={`底板离地 ${gap} 毫米时，吸力是最紧时的 ${share(suck(gap))}；最紧的高度是 ${(H0 * 1000).toFixed(0)} 毫米`} height={wide ? 380 : 270} x={{ min: 0, max: 120, ticks: [0, 20, 40, 60, 80, 100, 120], name: "底板离地 H（mm）" }} y={{ min: 0, max: 1.2, ticks: [0, 0.5, 1], name: "车底吸得多紧（最紧时是 1）" }}>
+        {({ X, Y, curve }) => { const ideal = (mm: number) => ((FLOOR.exit / (mm / 1000)) ** 2 - 1) / PEAK, from = (FLOOR.exit * 1000) / Math.sqrt(1 + 1.2 * PEAK), best = H0 * 1000, now = suck(gap); return <>
+          <path className="line faint" d={curve(ideal, from, 120)} /><text x={X(from) + 14} y={Y(1.1)} className="dim">没有摩擦</text>
+          <path className="line" d={curve(suck, 1, 120, 160)} />
+          <path className="mark" d={`M${X(best)} ${Y(0)}V${Y(1)}`} /><text x={X(best)} y={Y(0.34)} textAnchor="middle">最好 {best.toFixed(0)}</text>
+          <text x={X(best) - 12} y={Y(0.1)} textAnchor="end" className="dim">← 摩擦拖住</text><text x={X(best) + 12} y={Y(0.1)} className="dim">缝宽，不用挤 →</text>
+          <path className="line b" d={`M${X(gap)} ${Y(0)}V${Y(now)}`} /><path className="line a" d={`M${X(start.gap)} ${Y(0)}V${Y(suck(start.gap))}`} /><circle className="now" cx={X(gap)} cy={Y(now)} r={6} /><circle className="was" cx={X(start.gap)} cy={Y(suck(start.gap))} r={5} />
+        </>; }}
+      </Plot>
+      <p className="key"><i className="a" />原始 {start.gap} mm<i className="b" />现在 {gap} mm<span>上面的缝，高度放大了，长度没有</span></p>
+    </>
+  );
+}
+
+/* press ———— 上面比牛，下面比各自的几成 */
+export const SpeedKnob = () => <Range name={<>车速 {m`\vv`}</>} of={of("v")} value={use((s) => s.speed)} from={start.speed} min={0} max={270} step={5} show={(x) => `${x} km/h`} onChange={(speed) => put({ speed })} />;
+export function SpeedReads() {
+  const v = use((s) => s.speed), Z = pressed(STOCK, v), was = pressed(STOCK, start.speed), ratio = (z: Wings) => (z.f ? (z.r / WEIGHT.r / (z.f / WEIGHT.f)).toFixed(2) : "—");
+  return <Reads><Read name={<>前轴多压 {m`\vZf`}</>} was={`原始 ${num(was.f)}`}>{num(Z.f, 0, "N")}</Read><Read name={<>后轴多压 {m`\vZr`}</>} was={`原始 ${num(was.r)}`}>{num(Z.r, 0, "N")}</Read><Read name={<>{m`\vzr`} 是 {m`\vzf`} 的几倍</>} was={`原始 ${ratio(was)}`}>{ratio(Z)}</Read></Reads>;
+}
+/** 灰的不变，红的是现在，蓝虚线是原始 */
+const Tick = ({ x, y, h }: { x: number; y: number; h: number }) => <path className="line a" d={`M${x} ${y - 5}v${h + 10}`} />;
+export function Press() {
+  const v = use((s) => s.speed), Z = pressed(STOCK, v), was = pressed(STOCK, start.speed), [ref, w] = useWidth(), wide = w > 520, L = wide ? 92 : 40, s = (w - L - (wide ? 70 : 60)) / 13800, p = (w - L - 58) / 0.92;
+  const share4: [string, number, number, "zf" | "zr" | null][] = [["前轴", Z.f / WEIGHT.f, was.f / WEIGHT.f, "zf"], ["后轴", Z.r / WEIGHT.r, was.r / WEIGHT.r, "zr"], [wide ? "整车多压" : "整车", loadTimes(Z) - 1, loadTimes(was) - 1, null], [wide ? "整车多抓" : "抓地", gripTimes(Z) - 1, gripTimes(was) - 1, null]];
+  return (
+    <div ref={ref}>
+      <svg width={w} height={158} viewBox={`0 0 ${w} 158`} role="img" aria-label={`时速 ${v} 公里，空气把前轴多压 ${num(Z.f)} 牛，后轴多压 ${num(Z.r)} 牛`}>
+        <text x={0} y={12} className="dim">轮子一共压着多少（N）</text>
+        {(["f", "r"] as const).map((a, i) => { const y = 32 + i * 62, own = WEIGHT[a] * s; return <g key={a}><text x={0} y={y + 24}>{a === "f" ? "前轴" : "后轴"}</text>
+          <g className="def" data-s={of(a === "f" ? "Wf" : "Wr")}><rect className="front" x={L} y={y} width={own - 2} height={36} /><text x={L + 8} y={y + 23} className="in">重量 <Letter s={of(a === "f" ? "Wf" : "Wr")} /> {WEIGHT[a].toFixed(0)}</text></g>
+          <g className="def" data-s={of(a === "f" ? "Zf" : "Zr")}><rect className="more" x={L + own} y={y} width={Z[a] * s} height={36} /><text x={L + own + Math.max(Z[a], was[a]) * s + 9} y={y + 23}><Letter s={of(a === "f" ? "Zf" : "Zr")} />{wide ? ` ${num(Z[a])}` : ""}</text></g><Tick x={L + own + was[a] * s} y={y} h={36} /></g>; })}
       </svg>
-      <svg width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label="空气沿着圆弧走，圆心在上面。外侧压强比内侧高，把它往圆心推">
-        <text x={12} y={18}>横着流线</text>
-        {[86, 112, 138].map((r) => <path key={r} className="line soft" d={arc(r)} />)}
-        <circle className="dot" cx={ox} cy={oy} r={3} /><text x={ox + 9} y={oy + 5}>圆心</text>
-        <path className="size" d={`M${ox} ${oy + 4}L${ox - 112 * Math.sin(0.62)} ${oy + 112 * Math.cos(0.62)}`} /><text x={ox - 52} y={oy + 44} textAnchor="end"><I>r</I><Sub>c</Sub></text>
-        <rect className="body" x={ox - 17} y={oy + 99} width={34} height={26} />
-        <Arrow x1={ox} y1={oy + 172} x2={ox} y2={oy + 128} /><Arrow className="soft" x1={ox} y1={oy + 64} x2={ox} y2={oy + 97} />
-        <text x={ox + 10} y={oy + 164}><I>p</I> 高</text><text x={ox + 10} y={oy + 67}><I>p</I> 低</text>
-        <text x={12} y={h - 8} className="dim">外侧推得比内侧重，它才会拐弯</text>
+      <svg className="own" width={w} height={236} viewBox={`0 0 ${w} 236`} role="img" aria-label={share4.map(([name, x]) => `${name} ${share(x)}`).join("，")}>
+        <text x={0} y={12} className="dim">比没有风时多几成（两根轴各除以自己的重量）</text>
+        {share4.map(([name, x, x0, z], i) => { const y = 32 + i * 46 + (i > 1 ? 18 : 0), row = <><rect className="more" x={L} y={y} width={x * p} height={26} /><text x={L + Math.max(x, x0) * p + 9} y={y + 18}>{z && <><Letter s={of(z)} /> </>}{share(x)}</text></>; return <g key={name}><path className="base thin" d={`M${L} ${y - 5}v36`} /><text x={0} y={y + 18}>{name}</text>{z ? <g className="def" data-s={of(z)}>{row}</g> : row}<Tick x={L + x0 * p} y={y} h={26} /></g>; })}
       </svg>
+      <p className="key"><i className="a" />原始 {start.speed} km/h<i className="b box" />现在空气多给的<i className="box own" />重量<span>重量不随车速变</span></p>
     </div>
   );
 }
 
-const WHEELS = { x: HALF, z: AXLE_Z, r: 0.35 }, NOTE: Record<Act, string> = {
-  where: "箭头是时速两百公里时，空气折算到前后两根轴上的力。", wing: "拿掉了两端的立板。流线按二维、无摩擦算，同一条线上相邻两点隔的时间一样。",
-  tilt: "后缘抬高多少是示意，GT7 没有说每一格对应多少度。", floor: "从侧面看车头。四条线把流进车底的空气分成一样多的几份。",
-};
-/** parts：前唇、底板、尾翼，字读到哪一段，画面就到哪里 */
-export const Pieces = ({ children }: { children: Record<Act, ReactNode> }) => (
-  <Story id="air/parts" acts={ACTS} note={(act) => NOTE[act]} picture={(act) => { const { label } = ACTS.find((a) => a.id === act)!; return <View className="stage3d" act={act} label={label} still={<Sketch view={viewOf(act)} label={label} strokes={strokes(act, WHEELS, pressed(STOCK, 200))} />} />; }}>{children}</Story>
-);
-
-const H0 = bestGap(), PEAK = narrowing(H0) - 1, { best } = GT3.wing.value;
-/** throat：上，车底那条缝的侧面；下，缝有多高，吸得多紧 */
-export function Throat() {
-  const [ref, w] = useWidth(), h = 150, g = 118, k = 720, L = 30, R = w - 30, a = L + (R - L) * 0.17, b = L + (R - L) * 0.72, exit = FLOOR.exit * k, gap = H0 * k;
-  const high = (x: number) => { const s = (t: number) => t * t * (3 - 2 * t); return x < a ? exit + (gap - exit) * s((x - L) / (a - L)) : x > b ? gap + (exit - gap) * s((x - b) / (R - b)) : gap; };
-  const path = (f: number) => Array.from({ length: 61 }, (_, i) => { const x = L + ((R - L) * i) / 60; return `${i ? "L" : "M"}${x.toFixed(1)} ${(g - f * high(x)).toFixed(1)}`; }).join("");
-  return (
-    <>
-      <div ref={ref}>
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="从侧面看车底：空气从左边进来，挤过一条窄缝，再从右边翘起的车尾出去">
-          <path className="thin" d={`M${L} ${g}H${R}`} />{[0.25, 0.5, 0.75].map((f) => <path key={f} className="line soft" d={path(f)} />)}<path className="line b" d={path(1)} />
-          <path className="size" d={`M${(a + b) / 2} ${g}V${g - gap}`} /><text x={(a + b) / 2} y={g - gap - 9} textAnchor="middle"><I>H</I></text>
-          <path className="size" d={`M${R + 8} ${g}V${g - exit}`} /><text x={R + 12} y={g - exit - 8} textAnchor="middle"><I>H</I><Sub>e</Sub></text>
-          <path className="size" d={`M${a} ${g + 12}H${b}`} /><text x={(a + b) / 2} y={g + 28} textAnchor="middle"><I>L</I><Sub>u</Sub></text><text x={L} y={14} className="dim">车头在左边</text>
-        </svg>
-      </div>
-      <p className="key"><i className="b" />底板的下表面<span>上下画得比真的大，看得见缝有多窄</span></p>
-      <Plot label={`理想空气缝越窄吸得越紧；算上摩擦，在 ${(H0 * 1000).toFixed(0)} 毫米最紧`} height={270} x={{ min: 0, max: 0.12, ticks: [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], name: "底板离地 H（mm）", show: (x) => (x * 1000).toFixed(0) }} y={{ min: 0, max: 1.6, ticks: [0, 0.5, 1], name: "吸得多紧（最紧时是 1）" }}>
-        {({ X, Y, curve }) => { const ideal = (H: number) => ((FLOOR.exit / H) ** 2 - 1) / PEAK, from = FLOOR.exit / Math.sqrt(1 + 1.6 * PEAK); return <>
-          <path className="line faint" d={curve(ideal, from, 0.12)} /><text x={X(from) + 18} y={Y(1.5)} className="dim">没有摩擦</text>
-          <path className="line" d={curve((H) => Math.max(0, (narrowing(Math.max(H, 1e-5)) - 1) / PEAK), 0, 0.12, 160)} /><text x={X(0.076)} y={Y(0.24)} textAnchor="end">算上摩擦</text>
-          <path className="line soft" d={curve((H) => nearness(H, best.r), 0.02, 0.09)} /><text x={X(0.018)} y={Y(1) - 13} className="dim">整车测出来的</text>
-          <circle className="here" cx={X(H0)} cy={Y(1)} r={5} />
-        </>; }}
-      </Plot>
-    </>
-  );
+/* split ———— 平衡从慢弯到快弯怎么走 */
+const SOME = [SLOW, 30, 40, RADIUS, 75, 100, FAST], sayTop = (x: number) => num(Math.round(x), 0, "km/h");
+export function SplitKnobs() {
+  const w: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, { holds, apart, limit, was, top: speed } = standing(w);
+  return <><div className="sliders">{([["front", "前下压力", STOCK.f, "Af"], ["rear", "后下压力", STOCK.r, "Ar"]] as const).map(([k, name, from, s]) => <Range key={k} name={<>{name}，按比例改 {s === "Af" ? m`\vAf` : m`\vAr`}</>} of={of(s)} value={k === "front" ? w.f : w.r} from={from} {...RANGE} step={1} show={(x) => `${x}%`} onChange={(x) => put(k === "front" ? { front: x } : { rear: x })} />)}</div>
+    <Holds label="三件事现在各自成不成立" items={[
+      { name: `快弯和中速弯的平衡，相差不超过 ${GOAL.apart * 100} 个点`, ok: holds.apart, now: `${(Math.abs(apart) * 100).toFixed(1)} 点` }, { name: `快弯的极限，不比原始的 ${was.toFixed(3)} g 低`, ok: holds.limit, now: `${limit.toFixed(3)} g` }, { name: `最高车速不低于 ${GOAL.top} km/h`, ok: holds.top, now: speed.toFixed(1) },
+    ]} /></>;
 }
-
-const flat = (Z: Wings) => axleGrip(TYRE, WEIGHT.f + Z.f, 0) + axleGrip(TYRE, WEIGHT.r + Z.r, 0), BARE = flat({ f: 0, r: 0 });
-/** press：两根轴自己的重量，和空气多压的一份 */
-export function Press() {
-  const speed = use((s) => s.speed), passed = usePassed("air/press"), Z = pressed(STOCK, speed), [ref, w] = useWidth(), L = 44, scale = (w - L - 74) / 14000, load = (v: number) => { const z = pressed(STOCK, v); return 1 + (z.f + z.r) / (WEIGHT.f + WEIGHT.r); };
-  return (
-    <>
-      <div ref={ref}>
-        <svg width={w} height={118} viewBox={`0 0 ${w} 118`} role="img" aria-label={`时速 ${speed} 公里，空气把前轴多压 ${Z.f.toFixed(0)} 牛，后轴多压 ${Z.r.toFixed(0)} 牛`}>
-          {(["f", "r"] as const).map((a, i) => { const y = 10 + i * 56, own = WEIGHT[a] * scale, air = Z[a] * scale; return (
-            <g key={a}><text x={0} y={y + 21}>{a === "f" ? "前轴" : "后轴"}</text>
-              <rect className="own" x={L} y={y} width={own} height={32} /><text x={L + 8} y={y + 21} className="in">重量 {WEIGHT[a].toFixed(0)} N</text>
-              <rect className="air" x={L + own + 2} y={y} width={Math.max(0, air - 2)} height={32} /><text x={L + own + air + 9} y={y + 21}>+{Z[a].toFixed(0)}</text>
-            </g>); })}
-        </svg>
-        <p className="key"><i className="own box" />自己的重量<i className="b box" />空气多压的</p>
-      </div>
-      <Plot label={passed ? "车越快，压得越重，抓地也越多，但是抓地加得慢一些" : "车越快，压得越重"} height={250} x={{ min: 0, max: 280, ticks: [0, 50, 100, 150, 200, 250], name: "车速（km/h）" }} y={{ min: 1, max: 2, ticks: [1, 1.25, 1.5, 1.75, 2], name: "停着时的几倍" }}>
-        {({ X, Y, curve }) => { const grip = (v: number) => flat(pressed(STOCK, v)) / BARE; return <>
-          <path className="line soft" d={curve(load, 0, 270, 45)} />{passed && <><path className="line" d={curve(grip, 0, 270, 45)} /><text x={X(236)} y={Y(grip(230)) + 24}>抓地</text></>}
-          <text x={X(218)} y={Y(load(230)) - 6} textAnchor="end">压着的力</text>
-          <circle className="here" cx={X(speed)} cy={Y((passed ? grip : load)(speed))} r={5} />
-        </>; }}
-      </Plot>
-      <Range name="车速" value={speed} min={0} max={270} step={5} show={(x) => `${x} km/h`} onChange={(speed) => put({ speed })} />
-      <Reads><Read name={<>前轴多压 {m`\vZf`}</>}>{Z.f.toFixed(0)} N</Read><Read name={<>后轴多压 {m`\vZr`}</>}>{Z.r.toFixed(0)} N</Read>{passed && <Read name={<>后轴的 {m`\vz`} 是前轴的</>}>{speed ? `${relative(STOCK, speed).toFixed(2)} 倍` : "还没有风"}</Read>}</Reads>
-    </>
-  );
+export function SplitReads() {
+  const w: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, B = (x: Wings, R = RADIUS) => pct(full(x, R).balance);
+  return <Reads><Read name="中速弯的平衡" was={`原始 ${B(STOCK)}`}>{B(w)}</Read><Read name="快弯的平衡" was={`原始 ${B(STOCK, FAST)}`}>{B(w, FAST)}</Read></Reads>;
 }
-
-/** 时速两百公里时，两根轴加起来的下压力面积 m² */
-const AREA = (({ f, r }: Wings) => (f + r) / (0.5 * AIR_DENSITY * (200 / 3.6) ** 2))(pressed(STOCK, 200));
-const RS = Array.from({ length: 13 }, (_, i) => 20 + i * 10), poly = (X: (x: number) => number, Y: (y: number) => number, f: (R: number) => number, at = RS) => at.map((R, i) => `${i ? "L" : "M"}${X(R).toFixed(1)} ${Y(f(R)).toFixed(1)}`).join("");
-/** limit：弯越大，极限越高 */
-export function Limit() {
-  const total = WEIGHT.f + WEIGHT.r, A = AREA, plain = (R: number) => TYRE.mu0 / (1 - (TYRE.mu0 * perG(A, total, R)));
-  return (
-    <Plot label="没有空气时极限是一条平线；有下压力，弯越大极限越高" height={300} x={{ min: 20, max: 140, ticks: [20, 55, 90, 130], name: "弯的半径（m）" }} y={{ min: 1.2, max: 2, ticks: [1.2, 1.4, 1.6, 1.8, 2], name: "最多几个 g", show: (x) => x.toFixed(1) }}>
-      {({ X, Y }) => <>
-        <path className="line faint" d={poly(X, Y, plain, RS.filter((R) => R <= 110))} /><text x={X(94)} y={Y(1.93)} textAnchor="end" className="dim">如果 μ 不随载荷下降</text>
-        <path className="line soft" d={poly(X, Y, (R) => simple(STOCK, R, false).limit)} /><text x={X(138)} y={Y(simple(STOCK, 130, false).limit) + 20} textAnchor="end" className="dim">没有空气</text>
-        <path className="line" d={poly(X, Y, (R) => simple(STOCK, R).limit)} /><path className="line dotted" d={poly(X, Y, (R) => full(STOCK, R).limit)} />
-        <text x={X(100)} y={Y(simple(STOCK, 100).limit) - 14} textAnchor="end">有空气</text>
-      </>}
-    </Plot>
-  );
+/** 一条横的刻度：蓝虚线是原始，灰线是要守住的，红的是现在 */
+function Gauge({ w, y, name, min, max, now, was, goal, say }: { w: number; y: number; name: ReactNode; min: number; max: number; now: number; was: number; goal: number; say: string }) {
+  const L = w > 520 ? 118 : 0, R = w > 520 ? 90 : 0, top = w > 520 ? y : y + 18, X = (v: number) => L + ((v - min) / (max - min)) * (w - L - R), a = X(was), b = X(now), g = X(goal);
+  return <g><text x={0} y={y + 12}>{name}</text><text x={w} y={y + 12} textAnchor="end">{say}</text><rect className="track" x={L} y={top} width={w - L - R} height={16} /><rect className="enough" x={g} y={top} width={X(max) - g} height={16} /><rect className="more" x={Math.min(a, b)} y={top} width={Math.abs(b - a)} height={16} /><path className="line a" d={`M${a} ${top - 4}v24`} /><circle className="now" cx={b} cy={top + 8} r={6} /></g>;
 }
-
-/** both：下压力和阻力各把平衡往哪边推。先都关掉，再打开下压力，再打开阻力 */
-export function Both() {
-  const rows = [{ R: RADIUS, name: "中速弯" }, { R: FAST, name: "快弯" }].flatMap(({ R, name }, i) => {
-    const [none, down, all] = [full(STOCK, R, ["down", "drag"]).balance, full(STOCK, R, ["drag"]).balance, full(STOCK, R).balance], spot = (id: string, text: string, b: number, gap = false) => ({ id: id + R, name: text, from: b * 100, to: b * 100, say: pct(b), tone: "line" as const, gap });
-    return [spot("no", `${name}，没有空气`, none, i > 0), { id: `down${R}`, name: "加上下压力", from: none * 100, to: down * 100, say: pts(down - none) }, { id: `drag${R}`, name: "再加上阻力", from: down * 100, to: all * 100, say: pts(all - down) }, spot("all", "两样都有", all)];
-  });
-  return <Rows label={rows.map((r) => `${r.name} ${r.say}`).join("，")} min={-8} max={3} sides={["后轴先滑", "前轴先滑"]} rows={rows} joined aimed />;
-}
-
-const SOME = [SLOW, 30, 40, RADIUS, 75, 100, FAST];
-/** split：从慢弯到快弯，平衡怎么变 */
 export function Split() {
-  const front = use((s) => s.front), rear = use((s) => s.rear), now: Wings = { f: front, r: rear }, B = (w: Wings, R = RADIUS) => full(w, R).balance, clip = (b: number) => Math.min(12, Math.max(-24, b * 100));
+  const now: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, [ref, w] = useWidth(), wide = w > 520, B = (x: Wings, R: number) => full(x, R).balance * 100, { limit, was, top: speed } = standing(now), mid = B(now, RADIUS), quick = B(now, FAST), gap = quick - mid;
   return (
     <>
-      <Plot label={`${nameOf(now)}：中速弯 ${pct(B(now))}，快弯 ${pct(B(now, FAST))}`} height={320} x={{ min: 15, max: 135, ticks: [20, 55, 100, 130], name: "弯的半径（m）" }} y={{ min: -24, max: 12, ticks: [-24, -18, -12, -6, 0, 6, 12], name: "平衡 B（%）", show: (x) => String(x).replace("-", "−") }}>
-        {({ X, Y }) => <>
-          <path className="mark" d={`M${X(15)} ${Y(0)}H${X(135)}`} /><text x={X(16)} y={Y(9.6)} className="dim">↑ 前轴先滑</text><text x={X(16)} y={Y(-21.6)} className="dim">↓ 后轴先滑</text>
-          <path className="line a" d={poly(X, Y, (R) => clip(B(STOCK, R)), SOME)} /><path className="line b" d={poly(X, Y, (R) => clip(B(now, R)), SOME)} />
-          {[SLOW, RADIUS, FAST].map((R) => <circle key={R} className="now" cx={X(R)} cy={Y(clip(B(now, R)))} r={5} />)}
-        </>}
+      <Plot label={`${nameOf(now)}：中速弯 ${pct(mid / 100)}，快弯 ${pct(quick / 100)}`} height={wide ? 400 : 290} x={{ min: 15, max: 145, ticks: [SLOW, RADIUS, 100, FAST], name: "弯的半径（m）" }} y={{ min: -24, max: 12, ticks: [-24, -18, -12, -6, 0, 6, 12], name: "平衡 B（%）", show: (x) => String(x).replace("-", "−") }}>
+        {({ X, Y }) => { const line = (x: Wings) => SOME.map((R, i) => `${i ? "L" : "M"}${X(R).toFixed(1)} ${Y(B(x, R)).toFixed(1)}`).join(""); return <>
+          <path className="mark" d={`M${X(15)} ${Y(0)}H${X(145)}`} /><text x={X(17)} y={Y(9.4)} className="dim">↑ 车头先滑</text><text x={X(17)} y={Y(-20)} className="dim">↓ 车尾先滑</text>
+          <path className="line b" d={line(now)} /><path className="line a" d={line(STOCK)} />
+          <path className="span dash" d={`M${X(RADIUS)} ${Y(mid)}H${X(FAST) + 12}`} />{Math.abs(gap) > 1 && <Arrow x1={X(FAST) + 12} y1={Y(mid)} x2={X(FAST) + 12} y2={Y(quick)} />}<text x={X(145)} y={Y(gap > 0 ? quick : quick) + (gap > 0 ? -14 : 24)} textAnchor="end">差 {pts(gap / 100).replace(/[+−]/, "")} 点</text>
+          {[SLOW, RADIUS, FAST].map((R) => <g key={R}><circle className="now" cx={X(R)} cy={Y(B(now, R))} r={6} /><circle className="was" cx={X(R)} cy={Y(B(STOCK, R))} r={4} /></g>)}
+          {([[SLOW, "慢弯"], [RADIUS, "中速弯"], [FAST, "快弯"]] as const).map(([R, name]) => <text key={R} x={X(R) + (R === SLOW ? 2 : 0)} y={Y(-23.2)} textAnchor="middle" className="dim">{name}</text>)}
+        </>; }}
       </Plot>
-      <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b" />现在 {nameOf(now)}</p>
-      <div className="sliders">{([["front", "前下压力", STOCK.f], ["rear", "后下压力", STOCK.r]] as const).map(([k, name, from]) => <Range key={k} name={name} value={k === "front" ? front : rear} from={from} {...RANGE} step={1} show={(x) => `${x}%`} onChange={(x) => put(k === "front" ? { front: x } : { rear: x })} />)}</div>
-      <Reads>
-        <Read name="中速弯的平衡" was={`原来 ${pct(B(STOCK))}`}>{pct(B(now))}</Read><Read name="快弯的平衡" was={`原来 ${pct(B(STOCK, FAST))}`}>{pct(B(now, FAST))}</Read>
-        <Read name="快弯最多几个 g" was={`原来 ${full(STOCK, FAST).limit.toFixed(3)}`}>{full(now, FAST).limit.toFixed(3)}</Read><Read name="最高车速" was={`原来 ${top(STOCK).toFixed(0)}`}>{top(now).toFixed(0)} km/h</Read>
-      </Reads>
+      <div ref={ref}><svg width={w} height={wide ? 64 : 104} viewBox={`0 0 ${w} ${wide ? 64 : 104}`} role="img" aria-label={`快弯的极限 ${limit.toFixed(3)} g，最高车速 ${sayTop(speed)}`}>
+        <Gauge w={w} y={6} name="快弯的极限" min={1.47} max={1.74} now={limit} was={was} goal={was} say={`${limit.toFixed(3)} g`} /><Gauge w={w} y={wide ? 42 : 60} name="最高车速" min={256} max={292} now={speed} was={top(STOCK)} goal={GOAL.top} say={`${speed.toFixed(0)} km/h`} />
+      </svg></div>
+      <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b" />现在 {nameOf(now)}<span>两条横条里，浅灰的一段是够好的范围</span></p>
     </>
   );
 }
