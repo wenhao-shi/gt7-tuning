@@ -16,7 +16,7 @@ import { best, first, lost, trials } from "./trials.ts";
 
 checkChapter("whole", {
   said: {
-    n100: "1.43", v100: "100 km/h", radius: "55 m", ninety: "4.3°", trackOverR: "3%", slipGap: "0.12°", byAngle: "1735 N", byTan: "1725 N", tanGap: "0.3%", mu0: "1.5", s: "0.14", a: "1.71", bk: "0.059",
+    n100: "1.43", v100: "100 km/h", radius: "55 m", ninety: "4.3°", trackOverR: "3%", slipGap: "0.12°", byAngle: "1735 N", byTan: "1725 N", tanGap: "0.3%", muDrop: "18%", mu0: "1.5", s: "0.14", a: "1.71", bk: "0.059",
     peak: "14379 N", heavy: "6671 N", muLight: "1.65", muHeavy: "1.35", Wf: "6781 N", evenF: "10228 N", delta5: "2074 N", sum1: "3573 N",
     sum1kg: "364 kg", star: "0.51", starLimit: "1.40", flat: "−1.1%",
   },

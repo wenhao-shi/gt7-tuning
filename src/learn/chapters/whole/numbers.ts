@@ -24,6 +24,7 @@ export const numbers = {
   n100: () => num((100 / 3.6) ** 2 / RADIUS / G, 2), v100: () => "100 km/h", radius: () => num(RADIUS, 0, "m"),
   ninety: () => `${(8 * (1 - 0.1 ** (1 / 3))).toFixed(1)}°`, trackOverR: () => share(REF.track / RADIUS), slipGap: () => `${((slipGap(radian(4)) * 180) / Math.PI).toFixed(2)}°`,
   byAngle: () => num(slipUse(TYRE, radian(1)) * grip(TYRE, 3500), 0, "N"), byTan: () => num(byTan(radian(1)) * grip(TYRE, 3500), 0, "N"), tanGap: () => `${(tanGap() * 100).toFixed(1)}%`,
+  muDrop: () => share(1 - grip(TYRE, 6000) / 6000 / (grip(TYRE, 1000) / 1000)),
   mu0: () => `${TYRE.mu0}`, s: () => `${TYRE.s}`,
   a: () => num(a, 2), bk: () => num(b * 1000, 3), peak: () => num(a / (2 * b), 0, "N"), heavy: () => num(Math.max(...atLimit(at()).load), 0, "N"),
   muLight: () => mu(1000), muHeavy: () => mu(6000),
