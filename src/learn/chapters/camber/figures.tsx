@@ -1,3 +1,4 @@
+import { Cell } from "../../kit/room.tsx";
 import { useId } from "react";
 import { ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
@@ -77,12 +78,14 @@ export function Axles() {
           <text x={X(1.05)} y={Y(PERCENT(1.05)) + 26}>外侧太直</text><text x={X(5.1)} y={Y(PERCENT(5.1)) + 34} textAnchor="end">内侧倒错太多</text></>}
       </Plot>
       <div className="pair">
+        <Cell wide={0.48}>
         <Plot label={`直着刹车，前轮最多能抓的是立直时的 ${stop(front).toFixed(1)}%`} height={208} x={{ min: 0, max: 6, ticks: [0, 2, 4, 6], name: "前轮的外倾（°）" }} y={{ min: 88, max: 101.5, ticks: [90, 95, 100], name: "代价：直着刹车，前轮还剩" }}>
           {({ X, Y, curve }) => <><path className="line" d={curve(stop)} />{brakeLoss(front) > 0.004 && <><path className="mark" d={`M${X(front)} ${Y(100)}H${X(0)}`} /><Arrow className="b" x1={X(front)} y1={Y(100)} x2={X(front)} y2={Y(stop(front))} /></>}<circle className="now" cx={X(front)} cy={Y(stop(front))} r={6} /><circle className="was" cx={X(SET.f)} cy={Y(stop(SET.f))} r={4.5} /></>}
         </Plot>
         <Plot label={`外侧轮${toward(now.out)}，内侧轮${toward(now.in)}`} height={208} x={{ min: -8, max: 6, ticks: [-6, -3, 0, 3, 6], name: "倾斜（°），正的朝弯内", show: (x) => say(x, 0) }} y={{ min: 66, max: 108, ticks: [70, 80, 90, 100], name: "原因：里外两个轮子各在哪里" }}>
           {({ X, Y, curve }) => <><path className="line" d={curve(times1)} />{SIDES.map((s) => <g key={s}><circle className="now" cx={X(now[s])} cy={Y(times1(now[s]))} r={size[s]} /><circle className="was" cx={X(was[s])} cy={Y(times1(was[s]))} r={size[s] - 1.5} /></g>)}<text x={X(now.out)} y={Y(times1(now.out)) + 30} textAnchor="middle">{front < 1 ? "里外" : "外侧"}</text>{front >= 1 && <text x={X(now.in) + 12} y={Y(times1(now.in)) + 20}>内侧</text>}</>}
         </Plot>
+        </Cell>
       </div>
       <p className="key"><i className="a dot" />原始 {SET.f}°<i className="b dot" />现在 {front.toFixed(1)}°<span>大点是外侧轮，出的力大约是内侧的八倍。弯里都是 {EDGE.toFixed(2)} g</span></p>
     </>

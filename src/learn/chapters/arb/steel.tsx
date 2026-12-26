@@ -110,16 +110,16 @@ const HALF = 215, REACH = 160;
 export function Ends() {
   const see = look(0.5, 0.62, [404, 220], 1.12), root = (t: number) => path(t, [0.22], 0), bend = (t: number) => path(t, [0, 36], 0);
   const p = (t: number, k: number, u: number): P2 => see(k * HALF, k * (REACH * Math.sin(root(t)) * u + bend(t) * (3 * u * u - u ** 3) / 2), REACH * Math.cos(root(t)) * u), flat = (k: number, u: number) => see(k * HALF, 0, REACH * u), stiff = (t: number, k: number): P2 => see(k * HALF, k * REACH * Math.sin(root(t)), REACH * Math.cos(root(t)));
-  const a = (t: number) => during(t, 0), b = (t: number) => during(t, 1), c = (t: number) => since(t, 2), bow = (x: number, from: number, to: number) => many(20, (u) => { const q = from + (to - from) * u; return see(x, 30 * Math.sin(q), 30 * Math.cos(q)); }), dx = -46;
+  const a = (t: number) => during(t, 0), b = (t: number) => during(t, 1), c = (t: number) => since(t, 2), bow = (x: number, from: number, to: number) => many(20, (u) => { const q = from + (to - from) * u; return see(x, 30 * Math.sin(q), 30 * Math.cos(q)); }), dx = -34;
   const rise = (y0: (t: number) => P2, y1: (t: number) => P2, k: number) => <Span from={(t) => { const q = y0(t); return [flat(k, 1)[0] + dx, q[1]]; }} to={(t) => { const q = y1(t); return [flat(k, 1)[0] + dx, q[1]]; }} />;
-  const side = (y0: (t: number) => P2, y1: (t: number) => P2, k: number) => (t: number): P2 => [flat(k, 1)[0] + dx - 12, (y0(t)[1] + y1(t)[1]) / 2 + 5];
+  const side = (y0: (t: number) => P2, y1: (t: number) => P2, k: number) => (t: number): P2 => [flat(k, 1)[0] + dx - 9, (y0(t)[1] + y1(t)[1]) / 2 + 5];
   return (
     <Art label="整根防倾杆，两端受大小相同、方向相反的力 F_b。管子被拧，每一端退 cψ/2；胳膊再弯 δ；两份加起来是杆端一共走的 z">
       {[-1, 1].map((k) => <path key={k} className="line a" d={line(flat(k, 0), flat(k, 1))} />)}
       <path className="tube big" d={line(see(-HALF, 0, 0), see(HALF, 0, 0))} />
       {[-1, 1].map((k) => <A key={k} className="blade big" d={(t: number) => line(...many(16, (u) => p(t, k, u)))} />)}
       <Mark s="Fb" at={(t) => { const q = p(t, 1, 1); return [q[0] + 12, q[1] + 66]; }}><Vec from={(t) => { const q = p(t, 1, 1); return [q[0], q[1] + 86]; }} to={(t) => { const q = p(t, 1, 1); return [q[0], q[1] + 9]; }} /></Mark>
-      <Mark s="Fb" anchor="end" at={(t) => { const q = p(t, -1, 1); return [q[0] - 12, q[1] - 72]; }}><Vec from={(t) => { const q = p(t, -1, 1); return [q[0], q[1] - 86]; }} to={(t) => { const q = p(t, -1, 1); return [q[0], q[1] - 9]; }} /></Mark>
+      <Mark s="Fb" anchor="end" at={(t) => { const q = p(t, -1, 1); return [q[0] - 12, q[1] - 82]; }}><Vec from={(t) => { const q = p(t, -1, 1); return [q[0], q[1] - 86]; }} to={(t) => { const q = p(t, -1, 1); return [q[0], q[1] - 9]; }} /></Mark>
       <Mark s="M" on={a} after={<> = {FB}{it("c")}</>} anchor="middle" at={(() => { const q = see(0, 62, 0); return [q[0], q[1]]; })()}><Along pts={() => bow(70, -0.9, 1.7)} /><Along pts={() => bow(-70, 1.7, -0.9)} /></Mark>
       <Mark s="c" on={a} at={(() => { const q = see(HALF + 34, 0, REACH * 0.5); return [q[0] + 8, q[1] + 6]; })()}><Span from={see(HALF + 26, 0, 0)} to={see(HALF + 26, 0, REACH)} /></Mark>
       <Mark s="psi" on={a} anchor="end" after="/2" at={(t) => { const q = see(HALF, REACH * 0.5 * Math.sin(root(t) / 2), REACH * 0.55); return [q[0] - 20, q[1] + 2]; }}><Along pts={(t) => many(12, (u) => { const q = root(t) * u; return see(HALF, REACH * 0.6 * Math.sin(q), REACH * 0.6 * Math.cos(q)); })} /></Mark>
@@ -136,7 +136,7 @@ export function Ends() {
 /* ---------- 尺寸 ---------- */
 /** hollow：一样硬的管子和实心杆，按同一个比例画；再看管壁上每一层使多大劲 */
 export function Sizes({ solid, times, shear }: { solid: string; times: string; shear: string }) {
-  const k = 6.2e3, ro = (SPEC.od / 2) * k, ri = ro - SPEC.wall * k, rs = (Number.parseFloat(solid) / 2000) * k, one = (t: number) => until(t, 0), two = (t: number) => during(t, 1), three = (t: number) => since(t, 2), x = (t: number) => path(t, [185, 330]), y = 270, z = (t: number) => path(t, [1, 1.9]);
+  const k = 6.2e3, ro = (SPEC.od / 2) * k, ri = ro - SPEC.wall * k, rs = (Number.parseFloat(solid) / 2000) * k, one = (t: number) => until(t, 0), two = (t: number) => during(t, 1), three = (t: number) => since(t, 2), x = (t: number) => path(t, [185, 294]), y = 270, z = (t: number) => path(t, [1, 1.9]);
   const circle = (t: number, r: number): P2[] => many(60, (u) => [x(t) + r * z(t) * Math.cos(2 * PI * u), y + r * z(t) * Math.sin(2 * PI * u)]);
   return (
     <Art label={`外径 ${SPEC.od * 1000} 毫米、内径 ${((SPEC.od - 2 * SPEC.wall) * 1000).toFixed(0)} 毫米的管子，和直径 ${solid} 的实心杆一样硬；拧的时候越靠外的钢剪应力越大；六个档位受一样大的力，管子让的一样多，胳膊越立让得越少`}>

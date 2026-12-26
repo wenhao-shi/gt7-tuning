@@ -31,7 +31,7 @@ export function Used() {
 /** carry：外侧车轮的两条路，和轮胎；再看摆臂那一份留住几成 */
 export function Carry() {
   const coil = (x: number, y0: number, y1: number, r: number, n = 9) => line([x, y0], ...Array.from({ length: n }, (_, i): P2 => [x + (i % 2 ? r : -r), y0 + ((y1 - y0) * (i + 1)) / (n + 1)]), [x, y1]);
-  const whole = REF.mass * G * REF.cgHeight, now = splitOf(), L = 110, X = (p: number) => L + (p / 0.11) * 560, rows = AXES.map((a) => { const { both: K, real } = rollStiffness(a), all = (now.arms[a] * REF.track) / whole; return { a, all, kept: (all * real) / K, k: real / K }; });
+  const whole = REF.mass * G * REF.cgHeight, now = splitOf(), L = 110, X = (p: number) => L + (p / 0.11) * 540, rows = AXES.map((a) => { const { both: K, real } = rollStiffness(a), all = (now.arms[a] * REF.track) / whole; return { a, all, kept: (all * real) / K, k: real / K }; });
   return (
     <Art label="一根轴从车身传到地面的两条路：一份顺着摆臂直接到车轮，一份压弹簧和防倾杆；两份合起来压轮胎。后一屏是摆臂那一份占全部力矩几成，扣掉弹簧接回去的，剩下的是 Q">
       <Show on={one}><path className="body solid" d={`${line([150, 60], [570, 60], [570, 130], [150, 130])}Z`} /><text x={360} y={102} textAnchor="middle">车身</text>

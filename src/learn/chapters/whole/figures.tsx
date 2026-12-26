@@ -1,3 +1,4 @@
+import { Cell } from "../../kit/room.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
 import { A, arc, Art, line, Vec, type P2 } from "../../kit/draw.tsx";
 import { pct, radian as rad } from "../../kit/format.ts";
@@ -62,11 +63,12 @@ export function SlipReads() {
 }
 export function Slip() {
   const alpha = use((s) => s.alpha), load = use((s) => s.load), t = part(alpha), F = push(alpha, load), t0 = part(start.alpha);
-  const x0 = 330, top = 50, long = 340, Y = (u: number) => top + long * u, unit = 260 / (1.5 * grip(TYRE, 7500)), at = (N: number, v: number, u: number): P2 => [x0 - unit * grip(TYRE, N) * v, Y(u)], most = (u: number) => 6 * u * (1 - u), edge = 1 - t;
+  const x0 = 308, top = 50, long = 340, Y = (u: number) => top + long * u, unit = 260 / (1.5 * grip(TYRE, 7500)), at = (N: number, v: number, u: number): P2 => [x0 - unit * grip(TYRE, N) * v, Y(u)], most = (u: number) => 6 * u * (1 - u), edge = 1 - t;
   const shape = (N: number, s: number) => plot((u) => at(N, Math.min(6 * s * u, most(u)), u), 0, 1, 80);
   return (
     <>
       <div className="pair">
+        <Cell wide={0.48}>
         <div className="sheet deep"><Art w={420} h={430} label={`接地面从前到后每一处的侧向力，指向弯心。后面 ${pc(t)} 在滑`}>
           <text x={x0} y={24} textAnchor="end" className="dim">← 弯心　每一截出多少力</text>
           <rect className="contact" x={x0 + 4} y={top} width={46} height={long} rx={8} /><rect className="sliding" x={x0 + 4} y={Y(edge)} width={46} height={long * t} />
@@ -85,6 +87,7 @@ export function Slip() {
             <path className="mark" d={`M${X(8)} ${Y(0)}V${Y(9.4)}`} /><g className="def" data-s={of("as")}><text x={X(8) - 8} y={Y(0.35)} textAnchor="end">从这里起整块在滑</text></g>
           </>}
         </Plot>
+        </Cell>
       </div>
       <p className="key"><i className="a" />原始 {start.alpha}°，{start.load} N<i className="b" />现在<span>两幅里的红色面积和红点，是同一个侧向力</span></p>
     </>
@@ -103,10 +106,11 @@ export function Load() {
     <>
       <div className="sheet"><Art h={330} label={`从车后面看前轴：内侧轮压着 ${round(half - delta)} 牛，外侧轮压着 ${round(half + delta)} 牛`}>
         <Way /><RearCar x={360} y={190} k={0.8} />
-        {([[L, half - delta, half - start.delta, "end", -1], [R, half + delta, half + start.delta, "start", 1]] as const).map(([x, now, was, anchor, s]) => <g key={x}><Vec className="b" from={[x, 198 + now * px]} to={[x, 196]} /><Vec className="a" from={[x - s * 16, 198 + was * px]} to={[x - s * 16, 196]} /><text x={x + s * 22} y={226} textAnchor={anchor}>{s < 0 ? "内侧轮" : "外侧轮"} {round(now)} N</text></g>)}
+        {([[L, half - delta, half - start.delta, "end", -1], [R, half + delta, half + start.delta, "start", 1]] as const).map(([x, now, was, anchor, s]) => <g key={x}><Vec className="b" from={[x, 198 + now * px]} to={[x, 196]} /><Vec className="a" from={[x - s * 16, 198 + was * px]} to={[x - s * 16, 196]} /><text x={x + s * 10} y={226} textAnchor={anchor}>{s < 0 ? "内侧轮" : "外侧轮"} {round(now)} N</text></g>)}
         <Mark s="D" anchor="middle" at={[360, 262]} before="左右各差 " />
       </Art></div>
       <div className="pair">
+        <Cell wide={0.48}>
         <Plot label={`内侧轮压着 ${round(half - delta)} 牛，外侧轮压着 ${round(half + delta)} 牛，两个轮子平均最多出 ${mid(delta).toFixed(2)} 千牛`} height={330} x={{ min: 0, max: 7000, ticks: [0, 2000, 4000, 6000], name: "一个轮子的载荷 N（N）" }} y={{ min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10], name: "一个轮子最多能出（kN）" }}>
           {({ X, Y, curve }) => <>
             <path className="line soft" d={curve(f)} />
@@ -124,6 +128,7 @@ export function Load() {
             <circle className="now" cx={X(delta)} cy={Y(lost(delta) * 100)} r={6} /><circle className="was" cx={X(start.delta)} cy={Y(lost(start.delta) * 100)} r={5} />
           </>}
         </Plot>
+        </Cell>
       </div>
       <p className="key"><i className="a dot" />原始 Δ = {start.delta} N<i className="b dot" />现在<span>白点是压得一样时，红的竖线是亏掉的那一份</span></p>
     </>
@@ -148,32 +153,38 @@ export function EndsCar({ end, over, f, r }: { end: "f" | "r" | "both"; over: bo
   const lit = (axle: "f" | "r", hot: boolean) => (hot ? "over" : !over && (end === "both" || end === axle) ? "soon" : ""), axle = (y: number, x = 1.15): P2 => { const q = (turn / 180) * Math.PI; return [at[0] + 33 * (x * Math.cos(q) + y * Math.sin(q)), at[1] + 33 * (y * Math.cos(q) - x * Math.sin(q))]; };
   const says = over ? { f: "车头往外推", r: "车尾往外甩", both: "整辆车往外滑" }[end] : { f: "前轴会先用满", r: "后轴会先用满", both: "两头一起用满" }[end], spot = axle(end === "f" ? -LF : end === "r" ? LR : 0), go = axle(end === "f" ? -LF : end === "r" ? LR : 0, 1.3);
   return (
-    <div className="ends-car"><Art w={380} h={270} label={`从上面看左转的车。${says}${over ? "" : "，现在还没有滑"}`}>
+    <div className="ends-car"><Cell wide={0.41} tall={190}><Art w={380} h={270} label={`从上面看左转的车。${says}${over ? "" : "，现在还没有滑"}`}>
       <path className="span dash" d={arc(O, R, 0.02, 0.86)} />
       <TopCar at={at} k={33} turn={turn} tyres={{ f: lit("f", f), r: lit("r", r) }} />
       {over ? <Vec from={go} to={[go[0] + 46, go[1] + (end === "r" ? 34 : 8)]} /> : <path className="thin" d={line([spot[0] + 4, spot[1]], [spot[0] + 24, spot[1]])} />}
       <text x={over ? 372 : spot[0] + 30} y={over ? 258 : spot[1] + 6} textAnchor={over ? "end" : "start"}>{says}</text>
       {!over && <text x={372} y={258} textAnchor="end" className="dim">现在还没有滑</text>}
-    </Art></div>
+    </Art></Cell></div>
+  );
+}
+/** 每根轴用掉了几成抓地 */
+function EndsBars() {
+  const lam = use(shareNow), n = use((s) => s.n), [ref, w] = useWidth(), now = plain(REF, lam), u = used(now, n), u0 = used(plain(REF, start.lam), start.n), N = loads(now, n), L = 48, full = (w - L - 46) / 1.15, bar = (x: number) => full * Math.min(x, 1.15);
+  return (
+    <div ref={ref} className="limits-bars">
+      <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${pc(u.f, 1)}，后轴用掉 ${pc(u.r, 1)}`}>
+        <text x={0} y={12} className="dim">现在用掉了几成抓地</text><path className="mark" d={`M${L + full} 18V146`} /><text x={L + full} y={12} textAnchor="middle">用满</text>
+        {([["前轴", u.f, u0.f, N.fi, N.fo], ["后轴", u.r, u0.r, N.ri, N.ro]] as const).map(([name, x, x0, i, o], j) => { const y = 28 + j * 62; return (
+          <g key={name}>
+            <text x={0} y={y + 17}>{name}</text><rect className="track" x={L} y={y} width={full} height={24} /><rect className={x > 1.0005 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={24} />
+            <path className="line b" d={`M${L + bar(x)} ${y - 4}v32`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v32`} /><text x={w} y={y + 17} textAnchor="end">{pc(x, 0)}</text>
+            <text x={L} y={y + 42} className="dim">内侧轮 {round(i)} N　外侧轮 {round(o)} N</text>
+          </g>); })}
+      </svg>
+    </div>
   );
 }
 export function Ends() {
-  const lam = use(shareNow), n = use((s) => s.n), [ref, w] = useWidth(), now = plain(REF, lam), was = plain(REF, start.lam), u = used(now, n), u0 = used(was, start.n), N = loads(now, n), star = target();
-  const L = 48, full = (w - L - 46) / 1.15, bar = (x: number) => full * Math.min(x, 1.15), one = first(lam);
+  const lam = use(shareNow), n = use((s) => s.n), now = plain(REF, lam), was = plain(REF, start.lam), u = used(now, n), star = target(), one = first(lam);
   return (
     <>
       <div className="ends-top">
-      <div ref={ref} className="limits-bars">
-        <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${pc(u.f, 1)}，后轴用掉 ${pc(u.r, 1)}`}>
-          <text x={0} y={12} className="dim">现在用掉了几成抓地</text><path className="mark" d={`M${L + full} 18V146`} /><text x={L + full} y={12} textAnchor="middle">用满</text>
-          {([["前轴", u.f, u0.f, N.fi, N.fo], ["后轴", u.r, u0.r, N.ri, N.ro]] as const).map(([name, x, x0, i, o], j) => { const y = 28 + j * 62; return (
-            <g key={name}>
-              <text x={0} y={y + 17}>{name}</text><rect className="track" x={L} y={y} width={full} height={24} /><rect className={x > 1.0005 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={24} />
-              <path className="line b" d={`M${L + bar(x)} ${y - 4}v32`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v32`} /><text x={w} y={y + 17} textAnchor="end">{pc(x, 0)}</text>
-              <text x={L} y={y + 42} className="dim">内侧轮 {round(i)} N　外侧轮 {round(o)} N</text>
-            </g>); })}
-        </svg>
-      </div>
+      <Cell wide={0.556}><EndsBars /></Cell>
       <EndsCar end={one.even ? "both" : one.end} over={past(n, one.g)} f={u.f > 1.0005} r={u.r > 1.0005} />
       </div>
       <Plot label={`前后轴各自的极限随 λ 怎么变。两条线在 ${star.toFixed(2)} 相交，那里整车的极限最高。现在 λ 是 ${lam.toFixed(3)}`} height={360} x={{ min: LAMS[0], max: LAMS[1], ticks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8], name: "前轴分走几成 λ" }} y={{ min: 1.2, max: 1.5, ticks: [1.2, 1.3, 1.4, 1.5], name: "用满时是几个 g" }}>

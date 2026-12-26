@@ -70,7 +70,7 @@ export function Sag() {
         <path className="span dash" d={line([448, REST], [540, REST])} /><path className="span dash" d={line([448, y], [540, y])} /><text x={224} y={REST - 116} className="dim">停着的位置</text>
       </Show>
       <Mark s="zg" on={one} at={[534, REST + drop / 2 + 5]} after={<> = {mm(z1)} mm<tspan className="say-more">，画大了</tspan></>}><Span from={[522, REST]} to={[522, y]} /></Mark>
-      <Mark s="g" on={one} anchor="end" at={[150, REST - 10]} before="往上加速 1 "><Vec from={[166, REST + 50]} to={[166, REST - 60]} /></Mark>
+      <Mark s="g" on={one} anchor="end" at={[158, REST - 10]} before="往上加速 1 "><Vec from={[174, REST + 50]} to={[174, REST - 60]} /></Mark>
       <Mark s="ms" on={one} at={[392, y + 40]} after={<><It>g</It> 弹簧多出这么大的力</>}><Vec from={[376, FOOT - 4]} to={[376, y + 6]} /></Mark>
       <Show on={two}><Side f={() => nose} r={() => -nose * 0.6} ghost /><text x={FRONT - 118} y={ROAD - 232} className="dim">虚线是没刹车的时候；车头往下的动作画大了</text>
         <text x={FRONT + 12} y={ROAD + 38}>每个前轮多压 <It>mgh</It>/2<It>L</It></text><Vec from={[FRONT, ROAD + 56]} to={[FRONT, ROAD + 6]} /><text x={far - 12} y={ROAD + 38} textAnchor="end" className="say-more">每个后轮少压同样多</text><Vec from={[far, ROAD + 6]} to={[far, ROAD + 56]} />

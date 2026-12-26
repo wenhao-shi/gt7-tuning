@@ -52,8 +52,8 @@ export function Tyre() {
       <Mark s="ph" on={one} at={[tilt(FLOOR, TOTAL, 0, 184)[0] + 16, FLOOR - 176]} say="整个歪这么多"><Turn at={[CX, FLOOR]} r={184} from={PI / 2} to={PI / 2 - TOTAL} /></Mark>
       <Mark s="Kt" on={one} anchor="end" at={[CX - 14, FLOOR - 146]} before="轮胎这一份：力矩 ÷ "><path className="span" d={arc([CX, FLOOR], 150, PI / 2, PI / 2 - SOFT)} /></Mark>
       <Mark s="Kx" on={one} anchor="end" at={[CX - 104, FLOOR - 196]} after={<> <It>φ</It> 往回扳</>}><Turn at={[CX, FLOOR]} r={218} from={66 * DEG} to={116 * DEG} /></Mark>
-      <Mark s="kt" on={one} anchor="middle" before="压扁多少 × " at={[CX + HALF, GROUND + 72]}><Vec from={[CX + HALF, GROUND + 52]} to={[CX + HALF, GROUND + 6]} /><Span from={[CX + HALF + 62, AXLE]} to={[CX + HALF + 62, AXLE + dent]} /></Mark>
-      <Show on={one}><text x={CX + HALF + 76} y={AXLE + dent / 2 + 5} className="dim">压扁多少</text><text x={CX - HALF} y={GROUND + 30} textAnchor="middle" className="dim">内侧松开同样多</text></Show>
+      <Mark s="kt" on={one} anchor="middle" before="压扁多少 × " at={[CX + HALF, GROUND + 72]}><Vec from={[CX + HALF, GROUND + 52]} to={[CX + HALF, GROUND + 6]} /><Span from={[CX + HALF + 54, AXLE]} to={[CX + HALF + 54, AXLE + dent]} /></Mark>
+      <Show on={one}><text x={CX + HALF + 66} y={AXLE + dent / 2 + 5} className="dim">压扁多少</text><text x={CX - HALF} y={GROUND + 30} textAnchor="middle" className="dim">内侧松开同样多</text></Show>
       <Mark s="T" on={one} anchor="middle" at={[CX, GROUND + 118]}><Span from={[CX - HALF, GROUND + 94]} to={[CX + HALF, GROUND + 94]} /></Mark>
       <Show on={two}><text x={L} y={48} className="dim">侧倾刚度（kN·m/rad）</text>
         {([["前轴", f, 80], ["后轴", r, 190]] as const).map(([name, k, y]) => <g key={name}><text x={L - 14} y={y + 26} textAnchor="end">{name}</text><rect className="track lost" x={L} y={y} width={X(k.both) - L} height={40} /><rect className="front" x={L} y={y} width={X(k.real) - L} height={40} /><text x={X(k.both) + 12} y={y + 26}><tspan className="say-more">原来 {(k.both / 1000).toFixed(0)}，</tspan>还剩 {share(k.real / k.both)}</text></g>)}
@@ -84,11 +84,11 @@ export function Lean() {
       <Mark s="n" on={first} at={[cg[0] + 100, cg[1] - 10]} after={<It> mg</It>}><Vec from={cg} to={[cg[0] + 122, cg[1]]} /></Mark>
       <Mark s="m" on={first} at={[cg[0] + 12, cg[1] + 96]} after={<It>g</It>}><Vec from={cg} to={[cg[0], cg[1] + 100]} /></Mark>
       <Show on={both}><circle className="here" cx={cg[0]} cy={cg[1]} r={7} /></Show>
-      <Mark s="Kxf" on={first} anchor="end" before="(" after={<> + <Letter s={of("Kxr")} />) <It>φ</It> 往回扳</>} at={[CX - 116, y - 262]}><Turn at={[CX, y]} r={318} from={72 * DEG} to={108 * DEG} /></Mark>
+      <Mark s="Kxf" on={first} anchor="end" before="(" after={<> + <Letter s={of("Kxr")} />) <It>φ</It> 往回扳</>} at={[CX - 102, y - 262]}><Turn at={[CX, y]} r={318} from={72 * DEG} to={108 * DEG} /></Mark>
       <Mark s="Df" on={second} at={[CX + HALF + 14, y + 44]} before="多压 " after={<> + <Letter s={of("Dr")} /></>}><Vec from={[CX + HALF, y + 66]} to={[CX + HALF, y + 6]} /></Mark>
       <Mark s="Dr" on={second} anchor="end" at={[CX - HALF - 14, y + 44]} before={<>少压 <Letter s={of("Df")} /> + </>}><Vec from={[CX - HALF, y + 6]} to={[CX - HALF, y + 66]} /></Mark>
       <Mark s="T" on={second} anchor="middle" at={[CX, y + 114]}><Span from={[CX - HALF, y + 90]} to={[CX + HALF, y + 90]} /></Mark>
-      <Show on={second}><rect className="front" x={90} y={52} width={500} height={24} /><rect className="more" x={590} y={52} width={500 * more} height={24} /><text x={90} y={38}>一共要搬的载荷，1 g 时</text><text className="in" x={102} y={69}>侧向力的 <tspan className="it">n</tspan></text><text x={590} y={100} textAnchor="middle">重心歪出去的 <It>φ</It>：多 {share(more, 1)}</text></Show>
+      <Show on={second}><rect className="front" x={90} y={52} width={500} height={24} /><rect className="more" x={590} y={52} width={500 * more} height={24} /><text x={90} y={38}>一共要搬的载荷，1 g 时</text><text className="in" x={102} y={69}>侧向力的 <tspan className="it">n</tspan></text><text x={562} y={100} textAnchor="middle">重心歪出去的 <It>φ</It>：多 {share(more, 1)}</text></Show>
       <Show on={third}>
         {cars.map((c) => { const half = (c.T / 2) * K, y = (m: number) => base - m * K; return (
           <g key={c.name}><path className="thin" d={line([c.x - 150, base], [c.x + 150, base])} />{[-1, 1].map((s) => <rect key={s} className="patch" x={c.x + s * half - 14} y={y(0.66)} width={28} height={0.66 * K} rx={5} />)}
