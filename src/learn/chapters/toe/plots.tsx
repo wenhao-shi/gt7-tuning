@@ -146,7 +146,7 @@ export function Steer() {
         {[-0.2, 0, 0.2].map((t) => <g key={t}><circle className="here" cx={X(t)} cy={Y(f(t, false))} r={6} /><circle className="here" cx={X(t)} cy={Y(f(t, true))} r={6} /></g>)}
       </Show>
       <Show on={(t) => until(t, 0)}>{[-0.2, 0.2].map((t) => <g key={t}><text x={X(t) + (t > 0 ? 16 : 0)} y={Y(f(t, true)) + (t > 0 ? 26 : -16)} textAnchor={t > 0 ? "start" : "end"}>{num(f(t, true))}</text></g>)}<text x={X(0) + 10} y={Y(f(0, true)) + 32}>{num(f(0, true))}</text></Show>
-      <Show on={end}>{[-0.2].map((t) => <g key={t}><path className="gap" d={line([X(t), Y(f(t, false)) + 8], [X(t), Y(f(t, true)) - 8])} /></g>)}<text x={X(-0.2) + 14} y={Y(3190)}>同样的方向，两个答案</text></Show>
+      <Show on={end}>{[-0.2].map((t) => <g key={t}><path className="gap" d={line([X(t), Y(f(t, false)) + 8], [X(t), Y(f(t, true)) - 8])} /></g>)}<text x={X(-0.12)} y={Y(3060)}>同样的方向，两个答案</text></Show>
       <Show on={mid}>
         <Axes x={u} y={v} xs={[[0.9, "0.9"], [1, "1"], [1.1, "1.1"], [1.2, "1.2"]]} ys={[3000, 3200, 3400, 3600, 3800].map((n) => [n, `${n}`])} side="前轴的侧向力（N）" name="方向打多少（°）" />
         <path className="mark" d={line([80, W(need)], [690, W(need)])} /><text x={690} y={W(need) + 28} textAnchor="end" className="dim">这个弯要的力</text>

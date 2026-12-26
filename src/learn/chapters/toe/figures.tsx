@@ -48,7 +48,7 @@ export function Pair() {
           <path className="mark" d={`M${X(LIMIT)} ${Y(low)}V${Y(high)}`} /><text x={X(LIMIT) - 7} y={Y(low) - 9} textAnchor="end" className="dim">后轴用满</text>
           <path className="line b" d={curve(all(toe), 0, LIMIT - 0.001, CURVE)} /><path className="line a" d={curve(all(STOCK.r), 0, LIMIT - 0.001, CURVE)} />
           <g className="def" data-s={of("Fe")}><path className="gap wide" d={`M${X(n)} ${Y(0)}V${Y(now.all)}`} /><circle className="now" cx={X(n)} cy={Y(now.all)} r={7} /><circle className="was" cx={X(n)} cy={Y(was.all)} r={5} />
-            <text x={X(n) + (left ? -12 : 12)} y={now.all < 0 ? Y(now.all) + 20 : Y(Math.max(now.all, was.all)) - (n < 0.3 ? 44 : 14)} textAnchor={left ? "end" : "start"}><Letter s={of("Fe")} /> = {signed(now.all)}</text></g>
+            <text x={X(n) + (left ? -12 : 12)} y={now.all < 0 ? Y(now.all) + 20 : Y(Math.max(now.all, was.all)) - (n < 0.3 ? 84 : 14)} textAnchor={left ? "end" : "start"}><Letter s={of("Fe")} /> = {signed(now.all)}</text></g>
         </>}
       </Plot>
       <Rows label={`外侧轮 ${signed(now.out)}，内侧轮 ${signed(now.in)}，合起来 ${signed(now.all)}`} min={-1000} max={1000} joined aimed sides={["少出", "多出"]} rows={[
@@ -69,7 +69,7 @@ export const BackKnobs = () => (
     <Range name={<>前束角 {m`\vepf`}</>} of={of("epf")} value={use((s) => s.front)} from={start.front} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(front) => put({ front })} />
   </div>
 );
-const LOW = -800, HIGH = 1400;
+const LOW = -1000, HIGH = 1400;
 /** back：左边的车上画剩下的力矩把车头往哪边带、多有劲；右边两根柱子是刚歪过去和载荷搬完 */
 export function Back() {
   const toe = use((s) => s.toe), front = use((s) => s.front);
@@ -108,7 +108,7 @@ function Moments() {
   return (
         <Plot label={rows.map((r) => `${r.over ? "载荷搬完" : "刚歪过去"}：${num(r.now)} 牛米，原始 ${num(r.was)}`).join("；")} height={h} x={{ min: 0, max: 2, ticks: [], name: "" }} y={{ min: LOW, max: HIGH, ticks: [-400, 0, 400, 800, 1200], name: "剩下的力矩（N·m）", show: (x) => num(x) }}>
           {({ X, Y }) => <>
-            <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(2)}`} /><text x={X(2)} y={Y(HIGH) + 14} textAnchor="end" className="dim">↑ 转回来</text><text x={X(2)} y={Y(LOW) - 6} textAnchor="end" className="dim">↓ 越来越歪</text>
+            <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(2)}`} /><text x={X(0) + 4} y={Y(HIGH) + 14} className="dim">↑ 转回来</text><text x={X(0) + 4} y={Y(LOW) - 6} className="dim">↓ 越来越歪</text>
             {rows.map((r, i) => { const x = X(i + 0.5), b = 30; return <g key={i}><rect className="total" x={x - b} width={2 * b} y={Math.min(Y(0), Y(r.now))} height={Math.max(1.5, Math.abs(Y(r.now) - Y(0)))} /><path className="line a" d={`M${x - b - 14} ${Y(r.was)}H${x + b + 14}`} />
               <text x={x} y={r.now < 0 ? Y(r.now) + 20 : Math.min(Y(r.now), Y(r.was)) - 10} textAnchor="middle">{num(r.now)}</text><text x={x} y={h - 14} textAnchor="middle">{r.over ? "载荷搬完" : "刚歪过去"}</text></g>; })}
           </>}
