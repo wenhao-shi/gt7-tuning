@@ -73,7 +73,7 @@ const runs = once(() => ([[0.6, "后轮锁死"], [0.8, "前轮锁死"]] as const
 const spot = (path: Spot[], t: number) => path[Math.min(path.length - 1, Math.max(0, Math.round(t / STEP)))]!;
 /** 一格画面，跟着车一起往前走。车歪了多少、往旁边漂了多少都是真的比例 */
 function Follow({ x, run, children }: { x: number; run: ReturnType<typeof runs>[number]; children?: ReactNode }) {
-  const id = useId(), k = 60, S = 348, c: P2 = [x + 176, 250], { path, first, name } = run, here = (t: number) => spot(path, t), place = (p: Spot, a: number, s: number, now: Spot): P2 => [c[0] + (p.x - now.x + a * Math.cos(p.psi) - s * 0.85 * Math.sin(p.psi)) * k, c[1] - (p.y + a * Math.sin(p.psi) + s * 0.85 * Math.cos(p.psi)) * k], axle = first === "f" ? LF : -LR;
+  const id = useId(), k = 50, S = 348, c: P2 = [x + 176, 262], { path, first, name } = run, here = (t: number) => spot(path, t), place = (p: Spot, a: number, s: number, now: Spot): P2 => [c[0] + (p.x - now.x + a * Math.cos(p.psi) - s * 0.85 * Math.sin(p.psi)) * k, c[1] - (p.y + a * Math.sin(p.psi) + s * 0.85 * Math.cos(p.psi)) * k], axle = first === "f" ? LF : -LR;
   const stripes = (t: number) => { const by = ((here(t).x * k * 0.12) % 14) + 14; return by % 14; };
   return (
     <g><clipPath id={id}><rect x={x} y={70} width={S} height={320} /></clipPath><text x={x + 8} y={40}>{name}</text>
