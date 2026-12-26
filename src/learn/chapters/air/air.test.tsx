@@ -170,7 +170,7 @@ describe("下压力：跟着滑块走的那句话", () => {
       const s = trials.throat.tell({ ...start, gap }), now = suck(gap), near = now > 1 - NEAR;
       expect([gap, s.includes("最紧，轮子压得最重"), s.startsWith("比最好的低"), s.startsWith("比最好的高")]).toEqual([gap, near, !near && gap < best, !near && gap > best]);
       if (near) { expect(Math.abs(gap - best)).toBeLessThan(10); continue; }
-      expect(Math.abs(+s.match(/约 (\d+)%/)![1]! / 100 - now)).toBeLessThan(0.0251); expect(suck(gap - 1) < now).toBe(gap < best);
+      expect(Math.abs(+s.match(/最紧时的 (\d+)%/)![1]! / 100 - now)).toBeLessThan(0.0051); expect(suck(gap - 1) < now).toBe(gap < best);
     }
   });
   test("press：每一个车速上，力是几倍、抓地多几成、后轴多得几倍", () => {

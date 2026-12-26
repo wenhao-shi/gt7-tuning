@@ -23,7 +23,7 @@ export const numbers = {
   outF: () => num(jack().f.outer, 0, "N"), by: () => num(jack().f.push * jack().f.outer, 0, "N"), outN: () => num(jack().f.load, 0, "N"),
   rcF: () => mm(STOCK.f), rcR: () => mm(STOCK.r),
   // 第一个实验
-  pivot: () => num(pivotFor(GOAL), 0, "mm"), goalO: () => num(1 / pivotCentre(pivotFor(GOAL)).tilt, 2, "m"), tiltWas: () => deg(O.tilt * 0.01), tiltNow: () => deg(pivotCentre(pivotFor(GOAL)).tilt * 0.01),
+  pivot: () => num(pivotFor(GOAL), 0, "mm"), goalO: () => num(1 / pivotCentre(Math.round(pivotFor(GOAL))).tilt, 2, "m"), tiltWas: () => deg(O.tilt * 0.01), tiltNow: () => deg(pivotCentre(Math.round(pivotFor(GOAL))).tilt * 0.01),
   // 整车
   keptF: () => share(kept("f")), keptR: () => share(kept("r")), Qf: () => num(Q("f"), 3), Qr: () => num(Q("r"), 3), lamP: () => num(withoutArms(), 3), lam: () => num(shareOf(), 3), roll: () => roll(STOCK), B: () => pct(simple().balance), weightF: () => num(REF.frontWeight, 2),
   offBy: () => num(Math.abs(splitOf({ f: STOCK.f, r: STOCK.r - 0.02 }).share - shareOf()), 2),

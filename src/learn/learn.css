@@ -152,6 +152,8 @@ svg .dim, .axis text { fill: var(--dim); }
 circle.now { fill: var(--b); stroke: var(--ink); stroke-width: 2; }
 circle.here { fill: var(--text); stroke: var(--ink); stroke-width: 2; }
 circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
+/* 和原来完全重合的红线，见 kit/overlap.ts */
+[data-same] { visibility: hidden; }
 .seen circle { fill: var(--read); }
 .seen text { fill: var(--dim); font-size: 12px; }
 .track { fill: #14171f; }
