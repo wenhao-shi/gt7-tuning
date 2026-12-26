@@ -316,7 +316,7 @@ describe("先动哪一个：换车换赛道的那句话", () => {
     for (const set of [...edge, ...some(12, who.length * 7 + place.length)]) {
       const c = cellsOf(carOf(set, who)), t: Tip = tip(who, set, c), text = say(who, place, set), at = [JSON.stringify(set), t];
       expect(text).toContain("高速 2 最值钱"); expect([...at, text.includes("入弯前轴先用满，弯中后轴先用满")]).toEqual([...at, c[FAST_IN]! > 0 && c[FAST_MID]! < 0]); expect([...at, text.includes("那里前轴先用满")]).toEqual([...at, c[FAST_IN]! > 0 && c[FAST_MID]! > 0]);
-      if (t !== "none") expect([...at, lost(follow(set, t), who, TRACKS[place]) - lost(set, who, TRACKS[place]) <= 0.5]).toEqual([...at, true]);
+      if (t !== "none") { expect([...at, JSON.stringify(follow(set, t)) !== JSON.stringify(set)]).toEqual([...at, true]); expect([...at, lost(follow(set, t), who, TRACKS[place]) - lost(set, who, TRACKS[place]) <= 0.5]).toEqual([...at, true]); }
     }
   });
   test.each(cases)("高速 2 最值钱：%s，%s", (who, place) => { for (const set of [start.set, ...some(3, 11)]) { const car = carOf(set, who), sum = TRACKS[place].map((_, i) => only(i, car, TRACKS[place]).all); expect(sum.indexOf(Math.max(...sum))).toBe(BEST[place]); } });
@@ -355,6 +355,8 @@ describe("先动哪一个：图", () => {
       inside(a, r, [b[SLOW_IN]! + n * air[SLOW_IN]! + k * rod[SLOW_IN]!, b[FAST_MID]! + n * air[FAST_MID]! + k * rod[FAST_MID]!]); inside(a, r, [b[SLOW_IN]! + n * air[SLOW_IN]!, b[FAST_MID]! + n * air[FAST_MID]!]); inside(a, r, [now[SLOW_IN]!, now[FAST_MID]!]);
     }
   });
-  test("cross：两个箭头走完正好停在圈心", () => { const html = drawAt(<Collinear />, 1), aim = html.match(/class="aim" cx="([\d.]+)" cy="([\d.]+)"/)!, y = html.split('data-s="choose/y"')[1]!, tip = y.match(/class="tip" d="M([\d.]+) ([\d.]+)/)!; expect(Number(tip[1])).toBeCloseTo(Number(aim[1]), 0); expect(Number(tip[2])).toBeCloseTo(Number(aim[2]), 0); });
+  test("cross：两个箭头走完正好停在圈心", () => { const html = drawAt(<Collinear />, 1), aim = html.match(/class="aim" cx="([\d.]+)" cy="([\d.]+)"/)!, y = html.split('data-s="choose/y"')[1]!, tip = y.match(/class="tip" d="M([\d.]+) ([\d.]+)/)!; expect(Number(tip[1])).toBeCloseTo(Number(aim[1]), 0); expect(Number(tip[2])).toBeCloseTo(Number(aim[2]), 0);
+    // 第二个箭头从第一个的头上出发，长短就是 y 步后防倾杆，一点画多长和第一个箭头一样
+    const [, x1, y1] = html.split('data-s="choose/x"')[1]!.match(/class="tip" d="M([\d.]+) ([\d.]+)/)!, one = (Number(html.match(/class="was" cx="[\d.]+" cy="([\d.]+)"/)![1]) - Number(aim[2])) / (-2 - cellsOf(ref)[FAST_MID]!), s = solution(), rod = column("arb.r"); expect((Number(tip[1]) - Number(x1)) / one).toBeCloseTo(s.y * rod[SLOW_IN]!, 1); expect((Number(y1) - Number(tip[2])) / one).toBeCloseTo(s.y * rod[FAST_MID]!, 1); });
   test("both：画着的每一刻，车手要的都在接得住的下面，松开以后接得住的更少", () => { for (const d of BACK) { const a = throttle("slow", d), b = throttle("slow", d, carOf({ "diff.accel": 5 })); expect(a.asks).toBeLessThan(b.most); expect(b.most).toBeLessThan(a.most); } });
 });
