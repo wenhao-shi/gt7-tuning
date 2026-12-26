@@ -1,10 +1,23 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="ballast"] {
-  .scales3d { height: clamp(230px, 42vw, 400px); }
-  rect.block { fill: var(--b); }
-  circle.mass { fill: #6b7385; }
-  .road { stroke: #2a303c; stroke-linecap: butt; }
-  .weights { display: flex; justify-content: space-between; max-width: 34rem; margin-inline: auto; font-size: 14px; color: var(--dim); }
-  .weights output { color: var(--text); }
-  .key i.grey { border-top-color: #8791a5; }
+  .steel { fill: var(--b); }
+  .steel.was { fill: none; stroke: var(--a); stroke-width: 2; stroke-dasharray: 5 4; }
+  .steelring { fill: var(--ink); stroke: var(--text); stroke-width: 2; }
+  .more { fill: var(--b); } .more.pale { fill: color-mix(in srgb, var(--b) 55%, black); }
+  .piece { fill: #6b7385; }
+  .hollow { fill: #ffffff0a; stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .ghost { stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
+  .lump { fill: #3c4352; stroke: #a9b1c1; stroke-width: 1.6; }
+  .circle { fill: #ffffff10; stroke: #8791a5; stroke-width: 1.4; }
+  .ground { stroke: #8791a5; stroke-width: 2; }
+  .floorline { stroke: #a9b1c1; stroke-width: 4; }
+  .ring { fill: var(--ink); stroke: var(--text); stroke-width: 2.5; }
+  .plate { fill: #596172; stroke: var(--ink); stroke-width: 1.5; }
+  .hole { fill: var(--ink); }
+  .roadway { stroke: #20252f; vector-effect: none !important; }
+  .push { stroke-width: 4; }
+  .sheet { display: flex; }
+  .sheet.low { height: clamp(300px, 62svh, 600px); } .sheet.move { height: clamp(300px, 72svh, 680px); }
+  .sheet.apart { height: clamp(250px, 49svh, 480px); } .sheet.bend { height: clamp(120px, 25svh, 240px); }
+  @media (width < 720px) { .sheet.low { height: 300px; } .sheet.move { height: 316px; } .sheet.apart { height: 250px; } .sheet.bend { height: 124px; } }
 }
