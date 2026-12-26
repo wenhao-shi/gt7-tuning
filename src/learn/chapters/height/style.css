@@ -1,11 +1,18 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="height"] {
-  path.best { stroke: var(--text); stroke-width: 3; }
-  /* 红线和灰线可能从字的后面穿过去：给字垫一圈底色 */
-  path.best + text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
-  circle.was { fill: none; stroke: var(--a); stroke-width: 2; }
-  circle.good { fill: #8791a5; }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  svg + svg { margin-top: 14px; }
+  .best { stroke: var(--text); stroke-width: 4; }
+  .line.bold { stroke-width: 4; }
+  .line.seat { stroke-width: 6; }
+  .art .base, .explore .base { stroke: #8791a5; stroke-width: 1.4; }
+  .body.clear { fill: #ffffff08; }
+  .explore .face { fill: #2a303c; stroke: #8791a5; stroke-width: 1.4; }
+  .explore .body.solid { fill: #101319; }
+  rect.more { fill: var(--b); }
+  rect.front { fill: #a9b1c1; }
+  rect.lost { fill: none; stroke: #a9b1c1; stroke-width: 1.4; stroke-dasharray: 4 3; }
+  rect.good { fill: #596172; }
   /* 这一行最长，手机上缩小一点才放得下 */
   @media (max-width: 520px) { [data-eq="height/tip"] .katex { font-size: 0.98em; } }
-  .key i.good.dot { background: #8791a5; border-color: #8791a5; }
 }

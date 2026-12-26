@@ -5,7 +5,7 @@ import { REF, WHEELBASE } from "../../model/reference.ts";
 import { hertzOf, RATIO, TYRE_RATE, wheelRateOf } from "../spring/index.ts";
 import { heightsOf, shareOf, splitOf, tiltAt } from "../links/index.ts";
 import { nearness } from "../air/index.ts";
-import { AT, atLimit, BEST, BOTH, carAt, change, dive, FAST, FOUND, full, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
+import { AT, atLimit, BEST, BOTH, carAt, change, dive, FAST, FOUND, full, HALF_FLOOR, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import type { Way } from "./swap.ts";
 
 /** 不到万分之五的写成零，不留一个负号 */
@@ -15,8 +15,6 @@ const lam = (h: Ride) => num(shareOf(setupOf(h), { ...REF, cgHeight: carAt(h).bo
 /** 中速弯的极限时，每根轴的 ξ */
 const xi = (a: "f" | "r") => { const n = full(STOCK, MID).limit; return loss(n * splitOf().moved[a], REF.mass * 9.81 * (a === "f" ? REF.frontWeight : 1 - REF.frontWeight), n); };
 const cell = (h: Ride, phase: "entry" | "mid" | "exit") => pct(lab(h).table[2]!.cells[phase].balance), run = (v: number) => running(STOCK, v), rake = (v: number) => mm(run(v).H.r - run(v).H.f), kerb = (h: Ride) => num(lab(h).bump(0).jolt / 9.81, 1, "g");
-/** 底板半宽 m，从画出来的底板量 */
-const HALF_FLOOR = 0.91;
 const FAST_Z = atLimit(FAST), known = shareMoved(-STEP, -STEP);
 
 export const numbers = {
