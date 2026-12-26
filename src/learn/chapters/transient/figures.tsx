@@ -3,7 +3,7 @@ import { degree, num, once } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
 import { RADIUS } from "../../model/reference.ts";
-import { hands, useLearn, usePassed } from "../../state.ts";
+import { hands, usePassed } from "../../state.ts";
 import { target } from "../whole/index.ts";
 import { left } from "./checks.ts";
 import type { Moment } from "./drive.ts";
@@ -64,7 +64,7 @@ export function Turnin() {
 const TOP = 1.4, N0 = 0.2;
 /** edge：一幅两根轴要斜多少，一幅车速和临界车速 */
 export function Edge() {
-  const { lam, n: want } = use((s) => s), passed = usePassed("transient/edge"), mine = useLearn((s) => target(s.hands["whole"] as Parameters<typeof target>[0], s.passed));
+  const { lam, n: want } = use((s) => s), passed = usePassed("transient/edge"), mine = target();
   const top = topOf(lam), n = Math.min(want, top - 0.002), curve = (x: number) => need(lam, x), c = grips(curve, n), edge = smallEdge(lam, RADIUS), slips = need(lam, n), end = top - 1e-4;
   const vc = (x: number) => critical(grips(curve, x)) * 3.6, start = (() => { let x = end; while (x > N0 && vc(x) < 200) x -= 0.004; return x; })();
   const axle = (a: keyof Pair, x: number) => Math.min(degree(need(lam, x)[a]), 8), x = { min: N0, max: TOP, ticks: [0.4, 0.6, 0.8, 1, 1.2, 1.4], name: "横向加速度（g）" };

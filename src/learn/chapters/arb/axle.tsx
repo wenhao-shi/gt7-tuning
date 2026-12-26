@@ -18,8 +18,8 @@ const on = (s: Spot, phi: number, X: number, up = 0): P2 => to(s, X * Math.cos(p
 const SHELL: P2[] = [[-150, 0], [-150, 34], [-140, 58], [-96, 66], [-70, 118], [-52, 128], [52, 128], [70, 118], [96, 66], [140, 58], [150, 34], [150, 0]];
 const coil = (a: P2, b: P2, r: number) => line(a, ...Array.from({ length: 9 }, (_, i): P2 => { const u = (i + 1) / 10; return [a[0] + (b[0] - a[0]) * u + (i % 2 ? r : -r), a[1] + (b[1] - a[1]) * u]; }), b);
 const FULL: Spot = { x: 360, y: 0, k: 1 };
-/** 从一根轴变成前后两根：前轴让到左边，后轴从它后面出来 */
-const split = (from: number, side: -1 | 1): Place => (t) => { const u = Math.min(1, Math.max(0, t - from)); return { x: mix(360, 360 + side * 178, u), y: mix(0, 26, u), k: mix(1, 0.68, u) }; };
+/** 从一根轴变成前后两根：前轴让到左边，后轴从它后面出来。旧的标注没了才动，新的标注出来以前基本站定 */
+const split = (from: number, side: -1 | 1): Place => (t) => { const u = ramp(t, from + 0.3, from + 0.68); return { x: mix(360, 360 + side * 178, u), y: mix(0, 26, u), k: mix(1, 0.68, u) }; };
 
 /** 车身、两个车轮，中间是弹簧或者硬杆 */
 function Axle({ at, phi, lift = () => [0, 0], springs = () => 1, name, on: seen }: { at: Place; phi: Num; lift?: (t: number) => P2; springs?: Num; name?: string; on?: Num }) {
@@ -62,7 +62,7 @@ const Track = ({ on: seen, y = GROUND + 96 }: { on: Num; y?: number }) => <Mark 
 
 /** roll：一根轴的 φ、K、Δ、T；然后分成前后两根，比出 λ */
 export function Roll() {
-  const phi: Num = (t) => path(t, [LEAN], 0), front = split(1, -1), rear = split(1, 1), two: Num = (t) => ramp(t, 1.2, 1.9), both: Num = (t) => since(t, 2), L = 60, R = 660, lam = shareOf(STOCK), X = (x: number) => L + x * (R - L), y = 520;
+  const phi: Num = (t) => path(t, [LEAN], 0), front = split(1, -1), rear = split(1, 1), two: Num = (t) => ramp(t, 1.35, 1.65), both: Num = (t) => since(t, 2), L = 60, R = 660, lam = shareOf(STOCK), X = (x: number) => L + x * (R - L), y = 520;
   return (
     <Art label="从车后面看一根轴。车身往弯外歪了 φ，悬挂往回扳，外侧轮多压 Δ，内侧轮少压 Δ，左右相隔 T；前后两根轴并排，前轴的 Δ 占总数的 λ">
       <Axle at={rear} phi={phi} on={two} name="后轴" /><Axle at={front} phi={phi} name="前轴" />

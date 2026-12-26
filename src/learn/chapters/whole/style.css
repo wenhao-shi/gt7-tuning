@@ -1,0 +1,30 @@
+/* 只有这一章用的样式 */
+[data-chapter="whole"] {
+  .sheet { display: flex; height: clamp(250px, 40svh, 400px); }
+  .sheet.tall { height: clamp(300px, 46svh, 460px); }
+  .sheet.deep { height: 430px; }
+  .tyre { fill: #14171f; stroke: #596172; }
+  .contact { fill: #2a303c; stroke: #8791a5; }
+  .sliding { fill: #ffffff1c; }
+  .area { fill: #ffffff24; }
+  .area.slid { fill: #ffffff10; }
+  .area.now { fill: #ff244730; }
+  .area.now.slid { fill: #ff244714; }
+  .hair { stroke: var(--read); stroke-width: 2; }
+  .hair.quiet { stroke: #6b7385; }
+  .root { fill: #8791a5; }
+  .tip0 { fill: var(--text); }
+  .square { stroke: var(--b); stroke-width: 2; }
+  .square.was { stroke: var(--a); stroke-dasharray: 6 5; }
+  .lead { stroke: #8791a5; }
+  .plate { stroke: #8791a5; stroke-width: 5; }
+  .art .axis text { font-size: 0.86em; }
+  .base { stroke: #596172; }
+  .limits-bars .bar.over { fill: var(--warn); }
+  .ends-top { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: center; }
+  .ends-car { display: flex; height: 190px; }
+  .patch.soon { fill: #f2f4f8; }
+  .patch.over { fill: var(--warn); }
+  .pair { align-items: end; }
+  @media (width < 720px) { .ends-top { grid-template-columns: minmax(0, 1fr); } }
+}

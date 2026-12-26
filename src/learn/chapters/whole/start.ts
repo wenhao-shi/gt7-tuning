@@ -1,18 +1,19 @@
 import { balance, limits, plain } from "../../model/car.ts";
 import { REF } from "../../model/reference.ts";
+import { once } from "../../kit/format.ts";
 
-/** 读者手上的数。前一个实验的结果就是后一个的起点，后面几页也接着用 */
+/** 读者手上的数。后面几页也看得到 */
 export interface Hands {
   /** 车速 km/h（turning） */
   speed: number;
   /** 侧偏角，度；这个轮子压着多少 N（slip） */
   alpha: number; load: number;
-  /** 前轴左右差多少 N（load） */
+  /** 前轴左右各差多少 N（load） */
   delta: number;
-  /** 前轴分走几成；几个 g（ends）。lam 为空时，从 load 的结果算起点 */
-  lam: number | null; n: number;
+  /** 前轴分走几成；几个 g（ends） */
+  lam: number; n: number;
 }
-export const start: Hands = { speed: 60, alpha: 1, load: 3500, delta: 600, lam: null, n: 1 };
+export const start: Hands = { speed: 60, alpha: 1, load: 3500, delta: 1000, lam: 0.625, n: 1.3 };
 
 /** 两根轴同时用满时的 λ */
 export function neutralShare(car = REF) {
@@ -20,8 +21,7 @@ export function neutralShare(car = REF) {
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (balance(limits(plain(car, m))) > 0) hi = m; else lo = m; }
   return (lo + hi) / 2;
 }
-/** ends 的起点：load 里前轴的 Δ，占 1 g 时一共要搬的几成 */
-export const firstShare = (s: Hands) => Math.round((s.delta / plain(REF, 0).moved(1)) * 100) / 100;
-export const shareNow = (s: Hands) => s.lam ?? Math.min(0.8, Math.max(0.3, firstShare(s)));
-/** 读者自己调出来的 λ；没做过那个实验就用标准答案 */
-export const target = (s: Hands, passed: Record<string, boolean>) => (passed["whole/ends"] && s.lam ? s.lam : neutralShare());
+/** 以前的版本会把 lam 存成空的，读到时当成一开始的样子 */
+export const shareNow = (s: Hands) => s.lam ?? start.lam;
+/** 算出来的平衡点。读者把滑块留在哪里都不影响它 */
+export const target = once(() => neutralShare());
