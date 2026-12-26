@@ -32,7 +32,7 @@ export function Cylinder() {
   /** 一秒里有几个循环，画成一排 */
   const beats = [{ y: 316, rpm: SLOW }, { y: 402, rpm: 2 * SLOW }].map((b) => ({ ...b, n: b.rpm / 120 }));
   return (
-    <Play name={`每分钟 ${SLOW} 转，一个循环`} length={CYCLE} rest={CYCLE * 0.6} slow={50} hold={0}>
+    <Play name={`${SLOW} 转/分`} length={CYCLE} rest={CYCLE * 0.6} slow={50} hold={0}>
       <Art label="一个气缸的剖面，活塞上下两个来回，曲轴转两圈。力矩随转角起伏，下面的面积是一个循环做的功；一秒里循环越多，吸的空气越多，功率越大">
         <path className="wall" d={line([CX - WALL - 14, 330], [CX - WALL - 14, HEAD - 14], [CX + WALL + 14, HEAD - 14], [CX + WALL + 14, 330], [CX + WALL, 330], [CX + WALL, HEAD], [CX - WALL, HEAD], [CX - WALL, 330]) + "Z"} />
         <InTime>
@@ -57,10 +57,10 @@ export function Cylinder() {
         <Mark s="ma" on={first} at={[air, 492]} say={`这么多空气，装满是 ${(MOUTHFUL * 1e3).toFixed(1)} g`}><rect className="airbox" x={air} y={404} width={66} height={66} /></Mark>
         <Mark s="w" on={first} anchor="middle" at={[525, 424]} before="× "><Vec from={[480, 437]} to={[570, 437]} /></Mark>
         <Show on={first}><rect className="workbox" x={584} y={404} width={96} height={66} /><text x={632} y={443} textAnchor="middle">功 4π<It>M</It></text><text x={air} y={372} className="dim">一个循环，全部气缸一共</text></Show>
-        <Show on={second}><text x={400} y={262} className="dim">每一格是一个循环，吸一口</text><text x={400} y={286} className="dim">一排是一秒</text>
-          {beats.map(({ y, rpm, n }) => <g key={rpm}>{Array.from({ length: Math.ceil(n) }, (_, i) => <rect key={i} className="airbox" x={400 + (i * 290) / 17} y={y} width={Math.min(1, n - i) * (290 / 17 - 3)} height={box} />)}<text x={400} y={y + 48} className="dim">每分钟 {rpm} 转</text></g>)}</Show>
-        <Mark s="md" on={second} at={[400, 502]} say="一排里全部的空气"><Span from={[400, 474]} to={[400 + (beats[1]!.n * 290) / 17, 474]} /></Mark>
-        <Mark s="P" on={second} at={[400, 538]} after={<> = <It>w</It> × 一排的空气</>} />
+        <Show on={second}><text x={400} y={254} className="dim">每一格是一个循环，吸一口</text><text x={400} y={286} className="dim">一排是一秒</text>
+          {beats.map(({ y, rpm, n }) => <g key={rpm}>{Array.from({ length: Math.ceil(n) }, (_, i) => <rect key={i} className="airbox" x={400 + (i * 290) / 17} y={y} width={Math.min(1, n - i) * (290 / 17 - 3)} height={box} />)}<text x={400} y={y + 53} className="dim">每分钟 {rpm} 转</text></g>)}</Show>
+        <Mark s="md" on={second} at={[400, 514]} say="一排里全部的空气"><Span from={[400, 480]} to={[400 + (beats[1]!.n * 290) / 17, 480]} /></Mark>
+        <Mark s="P" on={second} at={[400, 550]} after={<> = <It>w</It> × 一排的空气</>} />
       </Art>
     </Play>
   );
@@ -69,18 +69,18 @@ export function Cylinder() {
 /* ---------- curve ---------- */
 const BEST = peakRpm();
 export function Curves() {
-  const m = frame({ x: [76, 640], y: [500, 80], xs: [1500, 7900], ys: [0, 700] }), p = frame({ x: [76, 640], y: [500, 80], xs: [1500, 7900], ys: [0, 420e3] }), top = torqueAt(PEAK_TORQUE), low = torqueAt(BEST);
+  const m = frame({ x: [76, 640], y: [500, 80], xs: [1500, 7900], ys: [0, 700] }), p = frame({ x: [76, 640], y: [500, 80], xs: [1500, 7900], ys: [0, 560e3] }), top = torqueAt(PEAK_TORQUE), low = torqueAt(BEST);
   return (
     <Art label={`扭矩在 ${PEAK_TORQUE} 转最高，功率在 ${BEST} 转最高，那时扭矩已经掉下来一截`}>
       <Axes of={m} xt={[2000, 3000, 4000, 5000, 6000, 7000]} yt={[0, 200, 400, 600]} name="发动机转速（转/分）" side="扭矩 M（N·m）" />
       <path className="line" d={m.curve(torqueAt, 1500, REDLINE)} /><path className="mark" d={line([m.X(PEAK_TORQUE), m.Y(top)], [m.X(PEAK_TORQUE), 500])} /><circle className="here" cx={m.X(PEAK_TORQUE)} cy={m.Y(top)} r={6} />
       <Mark s="M" anchor="end" at={[m.X(PEAK_TORQUE) - 10, m.Y(top) - 16]} say={`最大 ${top.toFixed(0)}，在 ${PEAK_TORQUE} 转`} />
-      <Show on={first}><text x={m.X(1700)} y={m.Y(250)} className="dim">转得慢</text><text x={m.X(1700)} y={m.Y(210)} className="dim">气流没冲劲</text><text x={m.X(7700)} y={m.Y(250)} textAnchor="end" className="dim">转得快</text><text x={m.X(7700)} y={m.Y(210)} textAnchor="end" className="dim">来不及吸满</text></Show>
+      <Show on={first}><text x={m.X(1700)} y={m.Y(250)} className="dim">转得慢</text><text x={m.X(1700)} y={m.Y(197)} className="dim">气流没冲劲</text><text x={m.X(7700)} y={m.Y(250)} textAnchor="end" className="dim">转得快</text><text x={m.X(7700)} y={m.Y(197)} textAnchor="end" className="dim">来不及吸满</text></Show>
       <Show on={second}>
         <g className="axis"><path className="base" d={line([640, 500], [640, 80])} />{[0, 100, 200, 300, 400].map((k) => <text key={k} x={649} y={p.Y(k * 1e3) + 5}>{k}</text>)}<text x={690} y={62} textAnchor="end">功率 P（kW）</text></g>
-        <path className="line soft thick" d={p.curve((n) => powerAt(n), 1500, REDLINE)} /><path className="mark" d={line([m.X(BEST), p.Y(powerAt(BEST))], [m.X(BEST), 500])} /><circle className="here" cx={p.X(BEST)} cy={p.Y(powerAt(BEST))} r={6} />
-        <path className="span dash" d={line([m.X(PEAK_TORQUE), m.Y(top)], [m.X(BEST) + 40, m.Y(top)])} />
-        <Vec from={[m.X(BEST) + 28, m.Y(top)]} to={[m.X(BEST) + 28, m.Y(low)]} /><text x={m.X(BEST) + 38} y={m.Y((top + low) / 2) + 5}>−{((1 - low / top) * 100).toFixed(0)}%</text>
+        <path className="line soft thick" d={p.curve((n) => powerAt(n), 1500, REDLINE)} /><path className="mark" d={line([m.X(BEST), m.Y(low)], [m.X(BEST), 500])} /><circle className="here" cx={p.X(BEST)} cy={p.Y(powerAt(BEST))} r={6} />
+        <path className="span dash" d={line([m.X(PEAK_TORQUE), m.Y(top)], [m.X(BEST) + 14, m.Y(top)])} />
+        <Vec from={[m.X(BEST), m.Y(top)]} to={[m.X(BEST), m.Y(low)]} /><text x={m.X(BEST) + 14} y={m.Y((top + low) / 2) + 2}>−{((1 - low / top) * 100).toFixed(0)}%</text>
         <text x={m.X(BEST) - 8} y={486} textAnchor="end" className="dim">{BEST} 转</text>
       </Show>
       <Mark s="P" on={second} at={[p.X(2500), p.Y(powerAt(2500)) + 34]} say="看右边的刻度" />
@@ -105,7 +105,7 @@ export function Gears() {
         <Span from={a} to={[a[0], a[1] + r]} /><text x={a[0] + 9} y={a[1] + 25}>1</text>
         <rect className="powerbox" x={96} y={base - H} width={w} height={H} /><text x={96 + w / 2} y={base - H / 2 + 5} textAnchor="middle">功率</text>
         <rect className="powerbox" x={440} y={base - H * RATIO} width={w / RATIO} height={H * RATIO} /><text x={440 + w / RATIO / 2} y={base - (H * RATIO) / 2 + 5} textAnchor="middle">功率</text>
-        <text x={360} y={base - 40} textAnchor="middle">面积一样大</text><text x={96} y={418} className="dim">高是力矩，宽是转速</text>
+        <text x={540} y={base - 48}>面积一样大</text><text x={96} y={418} className="dim">高是力矩，宽是转速</text>
       </Show>
       <Mark s="i" on={first} at={[b[0] + 9, b[1] + R / 2 + 5]} say="倍"><Span from={b} to={[b[0], b[1] + R]} /></Mark>
       <Mark s="M" on={first} anchor="end" at={[84, base - H / 2 + 5]}><Span from={[90, base - H]} to={[90, base]} /></Mark>
@@ -131,15 +131,15 @@ export function TwoGears() {
   return (
     <Art label="两个挡的推力随车速变。每个挡自己的最高点都在扭矩最大的转速；车速 140 公里每小时时，让功率最大的那个挡推得更狠">
       <Axes of={f} xt={[80, 110, 140, 170, 200]} yt={[0, 4000, 8000, 12000]} show={(x) => String(x / 1000)} name="车速（km/h）" side="地面推力 X（kN）" />
-      <path className="line faint" d={f.curve((k) => pushAt(WHEEL, k / 3.6), 60)} /><text x={f.X(196)} y={f.Y(pushAt(WHEEL, 196 / 3.6)) - 14} className="dim">功率最大时</text>
+      <path className="line faint" d={f.curve((k) => pushAt(WHEEL, k / 3.6), 60)} /><text x={f.X(176)} y={f.Y(pushAt(WHEEL, 176 / 3.6)) - 26} className="dim">功率一直最大</text>
       <path className="line b" d={f.curve(low, 60, (V * REDLINE) / BEST - 0.01)} /><path className="line a" d={f.curve(hi, 60, (V * REDLINE) / PEAK_TORQUE - 0.01)} />
       <path className="mark" d={line([f.X(V), 500], [f.X(V), f.Y(low(V))])} />
       {dot(peak, low(peak), "here")}{dot(V, hi(V), "was")}{dot(V, low(V), "now")}
-      <text x={f.X(peak)} y={f.Y(low(peak)) + 32} textAnchor="middle">扭矩最大</text>
-      <text x={f.X(V) - 12} y={f.Y(hi(V)) + 34} textAnchor="end">扭矩最大</text><text x={f.X(V) + 14} y={f.Y(low(V)) - 14}>功率最大</text>
-      <text x={f.X(172)} y={f.Y(5700)} >低挡</text><text x={f.X(212)} y={f.Y(4200)}>高挡</text>
+      <text x={f.X(peak)} y={f.Y(low(peak)) + 38} textAnchor="middle">扭矩最大</text>
+      <text x={f.X(V) - 12} y={f.Y(hi(V)) + 48} textAnchor="end">扭矩最大</text><text x={f.X(V) + 14} y={f.Y(low(V)) - 14}>功率最大</text>
+      <text x={f.X(173)} y={f.Y(4900)}>低挡</text><text x={f.X(212)} y={f.Y(4200)}>高挡</text>
       <Mark s="v" at={[f.X(V) + 10, 484]} after={` = ${num(V)} km/h`} />
-      <Mark s="X" at={[f.X(V) + 14, f.Y((hi(V) + low(V)) / 2) + 6]} before="多 "><Span from={[f.X(V), f.Y(hi(V)) - 6]} to={[f.X(V), f.Y(low(V)) + 6]} /></Mark>
+      <Mark s="X" at={[f.X(V) - 12, f.Y((hi(V) + low(V)) / 2) + 6]} anchor="end" before="多 "><Span from={[f.X(V), f.Y(hi(V)) - 6]} to={[f.X(V), f.Y(low(V)) + 6]} /></Mark>
     </Art>
   );
 }

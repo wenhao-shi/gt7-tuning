@@ -29,7 +29,7 @@ const top: Trial<Hands> = {
   presets: [{ name: "原始 100%", set: { cut: 100 } }, { name: "85%", set: { cut: 85 } }, { name: "七成 70%", set: { cut: 70 } }, { name: "一半 50%", set: { cut: 50 } }],
   tell: ({ cut }) => {
     if (cut === 100) return "车速越高，空气收走的功率涨得越快。收走全部的那一刻，车再也快不上去。";
-    return `功率少了 ${100 - cut}%，最高车速只少${about(1 - Math.cbrt(cut / 100))}。交点只挪一点，车的顶速掉得很少。`;
+    return `功率少了 ${100 - cut}%，最高车速只少${about(1 - Math.cbrt(cut / 100))}。交点只挪一点，车的顶速掉得少得多。`;
   },
 };
 

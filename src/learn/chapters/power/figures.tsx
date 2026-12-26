@@ -51,7 +51,7 @@ export function Pull() {
       <Plot label="同一个车速，地面推力随转速的变化。最高点在功率最高的转速，不在扭矩最高的转速" height={wide ? 330 : 250} x={RPM} y={{ min: 0, max: 10000, ticks: [0, 2000, 4000, 6000, 8000], name: `车速 ${V} km/h 时，地面推力 X（N）` }}>
         {({ X, Y, curve }) => <><path className="line" d={curve(push)} /><path className="mark" d={`M${X(BEST)} ${Y(push(BEST))}V${Y(0)}`} /><path className="line a" d={`M${X(PEAK_TORQUE)} ${Y(0)}V${Y(push(PEAK_TORQUE))}`} />
           <text x={X(PEAK_TORQUE) - 9} y={Y(700)} textAnchor="end" className="dim">扭矩最大</text><text x={X(BEST) - 9} y={Y(700)} textAnchor="end" className="dim">功率最大</text>
-          <path className="line b" d={`M${X(rpm)} ${Y(0)}V${Y(push(rpm))}`} /><circle className="was" cx={X(PEAK_TORQUE)} cy={Y(push(PEAK_TORQUE))} r={6} /><circle className="now" cx={X(rpm)} cy={Y(push(rpm))} r={rpm === PEAK_TORQUE ? 3 : 6} /></>}
+          <path className="line b" d={`M${X(rpm)} ${Y(0)}V${Y(push(rpm))}`} /><circle className="was" cx={X(PEAK_TORQUE)} cy={Y(push(PEAK_TORQUE))} r={6} /><circle className="now" cx={X(rpm)} cy={Y(push(rpm))} r={6} /></>}
       </Plot>
     </>
   );
@@ -72,11 +72,11 @@ export function Top() {
     <>
       <Plot label={`到达地面的功率最多 ${kw(power)}，空气收走的功率随车速的三次方上升，两条线在 ${top.toFixed(0)} 公里每小时相交`} height={wide ? 430 : 300} x={{ min: 0, max: 300, ticks: wide ? POWER_BOX.xt : [0, 100, 200, 300], name: "车速（km/h）" }} y={{ min: 0, max: 400e3, ticks: POWER_BOX.yt, name: "功率（kW）", show: (x) => `${x / 1e3}` }}>
         {({ X, Y, curve }) => <>
-          <path className="line" d={curve(drag, 0, 296)} /><text x={X(wide ? 196 : 170)} y={Y(drag(wide ? 196 : 170)) + 34}>{wide ? "空气收走的" : "空气"}</text>
+          <path className="line" d={curve(drag, 0, 296)} /><text x={X(wide ? 196 : 106)} y={wide ? Y(drag(196)) + 34 : Y(46e3)}>{wide ? "空气收走的" : "空气"}</text>
           <Def s={of("Pw")}><path className="line b" d={`M${X(0)} ${Y(power)}H${X(300)}`} /><path className="line a" d={`M${X(0)} ${Y(WHEEL)}H${X(300)}`} /><text x={X(6)} y={Y(WHEEL) - 9}>到达地面的 <Letter s={of("Pw")} /></text></Def>
           <Arrow className="b" x1={X(110)} y1={Y(WHEEL)} x2={X(110)} y2={Y(power)} />
           <path className="line a" d={`M${X(MAX)} ${Y(WHEEL)}V${Y(0)}`} /><path className="line b" d={`M${X(top)} ${Y(power)}V${Y(0)}`} />
-          <circle className="was" cx={X(MAX)} cy={Y(WHEEL)} r={6} /><circle className="now" cx={X(top)} cy={Y(power)} r={cut === 100 ? 3 : 6} />
+          <circle className="was" cx={X(MAX)} cy={Y(WHEEL)} r={6} /><circle className="now" cx={X(top)} cy={Y(power)} r={6} />
           <Def s={of("vt")}><Arrow className="b" x1={X(MAX)} y1={Y(25e3)} x2={X(top)} y2={Y(25e3)} /><text x={X(top) - 8} y={Y(12e3)} textAnchor="end"><Letter s={of("vt")} /></text></Def>
         </>}
       </Plot>
@@ -106,7 +106,7 @@ export function EdgeReads() {
 /** edge：和上面那张图同一副坐标轴。白的是后轮能接的，红的是发动机能推的，谁低谁说了算 */
 export function Edge() {
   const cut = use((s) => s.cut), v = use((s) => s.v), n = use((s) => s.n), [ref, w] = useWidth(), wide = w > 520, { engine, tyre } = forces({ cut, v, n }), e = seam(n, cut), P = (WHEEL * cut) / 100;
-  const L = wide ? 110 : 92, full = 26e3, Z = (x: number) => L + (Math.min(x, full) / full) * (w - L - 62), rows = [{ name: "发动机能推", x: engine, c: "more" }, { name: "后轮能接", x: tyre, c: "front" }], low = Math.min(engine, tyre);
+  const L = wide ? 110 : 92, full = 26e3, Z = (x: number) => L + (Math.min(x, full) / full) * (w - L - 62), rows = [{ name: "发动机能推", x: engine, c: cut === start.cut ? "rear" : "more" }, { name: "后轮能接", x: tyre, c: "front" }], low = Math.min(engine, tyre);
   const tyreCurve = useMemo(() => Array.from({ length: 41 }, (_, i) => { const k = 40 + i * 5; return [k, hookAt(n, k / 3.6)] as const; }), [n]);
   return (
     <>
@@ -148,12 +148,12 @@ export function Bench() {
       <Plot label={`功率随转速的变化。${way === "output" ? "输出调整每个转速都减三成" : "限制器只压平高转速"}`} height={wide ? 340 : 260} x={{ ...RPM, ticks: wide ? RPM.ticks : [2000, 4000, 6000] }} y={{ min: 0, max: 400e3, ticks: [0, 1e5, 2e5, 3e5, 4e5], name: "功率 P（kW）", show: (p) => `${p / 1e3}` }}>
         {({ X, Y, curve }) => <>
           <path className="gapfill" d={`${curve((n) => powerAt(n), RPM.min, REDLINE, 120)}${curve((n) => powerAt(n, tune), REDLINE, RPM.min, 120).replace("M", "L")}Z`} />
-          <path className="line b" d={curve((n) => powerAt(n, tune), RPM.min, REDLINE, 160)} /><path className="line a" d={curve((n) => powerAt(n))} /><path className="mark" d={`M${X(rpm)} ${Y(0)}V${Y(Math.max(was, 1))}`} />
-          <Arrow className="b" x1={X(rpm)} y1={Y(was) + 7} x2={X(rpm)} y2={Y(now)} /><circle className="was" cx={X(rpm)} cy={Y(was)} r={6} /><circle className="now" cx={X(rpm)} cy={Y(now)} r={was - now < 1 ? 3 : 6} />
+          <path className="line b" d={curve((n) => powerAt(n, tune), RPM.min, REDLINE, 160)} /><path className="line a" d={curve((n) => powerAt(n), RPM.min, REDLINE, 160)} /><path className="mark" d={`M${X(rpm)} ${Y(0)}V${Y(Math.max(was, 1))}`} />
+          <Arrow className="b" x1={X(rpm)} y1={Y(was) + 7} x2={X(rpm)} y2={Y(now)} /><circle className="was" cx={X(rpm)} cy={Y(was)} r={6} /><circle className="now" cx={X(rpm)} cy={Y(now)} r={6} />
           {way === "restrictor" && <text x={X(BITE)} y={Y(powerAt(BITE)) + 40} className="dim">{wide ? "从这里起压平" : "压平"}</text>}
         </>}
       </Plot>
-      <p className="key"><i className="a" />没动过<i className="b" />{NAME[way]}<span>台子上的箭头是扭矩：一米长的胳膊末端，往下压多少牛</span></p>
+      <p className="key"><i className="a" />没动过<i className="b" />{NAME[way]}<span>台子上的箭头是扭矩：壳体不让跟着转，一米长的臂要用多少牛顶住</span></p>
     </div>
   );
 }
@@ -178,7 +178,7 @@ export function Trade() {
           <path className="mark" d={`M${X(EVEN)} ${Y(-0.08)}V${Y(0.16)}`} /><text x={X(EVEN)} y={Y(0.17)} textAnchor="middle">一样亏</text>
           <text x={X(EVEN) - 12} y={Y(0.135)} textAnchor="end">{wide ? "← 短：减功率好" : "← 减功率"}</text><text x={X(EVEN) + 12} y={Y(0.135)}>{wide ? "长：加配重好 →" : "加配重 →"}</text>
           <path className="line a" d={`M${X(start.straight)} ${Y(0)}V${Y(was)}`} /><circle className="was" cx={X(start.straight)} cy={Y(was)} r={6} />
-          {straight !== start.straight && <path className="line b" d={`M${X(straight)} ${Y(0)}V${Y(by)}`} />}<circle className="now" cx={X(straight)} cy={Y(by)} r={straight === start.straight ? 3 : 6} />
+          <path className="line b" d={`M${X(straight)} ${Y(0)}V${Y(by)}`} /><circle className="now" cx={X(straight)} cy={Y(by)} r={6} />
         </>; }}
       </Plot>
       <div ref={ref}>

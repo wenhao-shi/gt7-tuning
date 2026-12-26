@@ -4,7 +4,7 @@ import { FULL, torqueAt, type Tune } from "./engine.ts";
 
 /** 两台发动机放在哪里：宽屏一前一后错开，窄屏上下排 */
 export const PLACE: Record<"wide" | "tall", { a: P3; b: P3 }> = { wide: { a: [0.42, 0, -0.62], b: [-0.42, 0, 0.62] }, tall: { a: [0, 0.86, 0], b: [0, 0, 0] } };
-export const benchView = (wide: boolean): View => (wide ? { from: [-2.4, 1.15, -1.35], at: [0, 0.33, 0], half: [1.52, 0.52] } : { from: [-2.4, 1.15, -1.35], at: [0, 0.78, 0], half: [0.78, 0.92] });
+export const benchView = (wide: boolean): View => (wide ? { from: [-2.4, 1.15, -1.35], at: [0, 0.33, 0], half: [1.52, 0.52] } : { from: [-2.4, 1.15, -1.35], at: [0, 0.74, 0], half: [0.8, 0.98] });
 
 const box = ([x, y, z]: P3, [w, h, d]: P3): P3[][] => {
   const c = (a: number, b: number, e: number): P3 => [x + (a * w) / 2, y + (b * h) / 2, z + (e * d) / 2], at = (b: number) => [c(-1, b, -1), c(1, b, -1), c(1, b, 1), c(-1, b, 1), c(-1, b, -1)];

@@ -26,6 +26,7 @@
   .gear { fill: #14171f; stroke: #a9b1c1; stroke-width: 1.6; stroke-linejoin: round; }
   .cog { fill: #000; stroke: var(--text); stroke-width: 1.4; } .cogin { fill: var(--text); }
   .plate { fill: #ffffff30; stroke: var(--text); stroke-width: 1.4; }
+  .wasbar { fill: none; stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
   .was1 { fill: #6b7385; } .now1 { fill: #c3c9d6; }
   .column { fill: #a9b1c1; } .columnair { fill: #596172; }
   .limitarc { stroke: #596172; stroke-width: 1.5; stroke-dasharray: 5 5; }
