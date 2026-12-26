@@ -27,5 +27,7 @@
   .switch label { display: flex; align-items: center; gap: 6px; cursor: pointer; } .switch label[data-on] { color: var(--text); }
   .switch input { margin: 0; accent-color: var(--text); }
   @media (width >= 1080px) { .explore .sliders.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; } }
+  /* 矮的屏幕上，说明排紧一点，一屏放得下 */
+  @media (width >= 1080px) and (height < 900px) { .explore .after :is(p, li) { font-size: 14.5px; line-height: 1.6; } .explore .after > * + * { margin-top: 0.7em; } }
   @media (width < 720px) { .sheet { height: 343px; } }
 }

@@ -52,8 +52,8 @@ export function Whose() {
       <Show on={only(1)}><Tags at={HOME} lit={[4]} small />{[3, 4].map((k) => { const p = HOME.parts[k]!; return <Band key={k} at={HOME} from={p.from + 92} to={p.from + p.long - 92} width={12} />; })}<text className="dim" x={c[0] + 62} y={c[1] + 34}>一格：高速弯弯中</text></Show>
       <Mark s="ga" on={only(1)} at={[186, 318]}><rect className="rear" x={130} y={300} width={40} height={100} /><rect className="more" x={130} y={286} width={40} height={14} /><Span from={[178, 286]} to={[178, 300]} /></Mark>
       <Show on={only(1)}><text x={150} y={400 + 24 * Math.max(1, px * 0.8)} textAnchor="middle">后轴的极限</text><Vec from={[236, 394]} to={[300, 394]} /></Show>
-      <Show on={only(1)}><path className="line a" d={line([316, 372], [570, 372])} /><path className="line b" d={line([316, 392], [532, 392])} /><text className="dim" x={316} y={354}>跑一圈的时间</text></Show>
-      <Mark s="wi" on={only(1)} at={[316, 412 + 14 * Math.max(1, px * 0.8)]} before="短了 " after={<> · <Letter s={of("ga")} /> 毫秒</>}><Span from={[532, 406]} to={[570, 406]} /></Mark>
+      <Show on={only(1)}><path className="line a" d={line([316, 384], [570, 384])} /><path className="line b" d={line([316, 400], [532, 400])} /><text className="dim" x={316} y={370}>跑一圈的时间</text></Show>
+      <Mark s="wi" on={only(1)} at={[316, 422 + 14 * Math.max(1, px * 0.8)]} before="短了 " after={<> · <Letter s={of("ga")} /> 毫秒</>}><Span from={[532, 412]} to={[570, 412]} /></Mark>
     </Art>
   );
 }

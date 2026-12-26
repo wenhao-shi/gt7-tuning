@@ -154,7 +154,7 @@ export function Ask() {
       <Road at={HOME} /><Band at={HOME} from={two.from} to={two.from + two.long} width={12} />
       <text x={c[0] + 34} y={c[1] + 46}>① 时间在这里</text>
       <Mini x={190} y={376} long={130} warn="r" turn={lean(-7)} /><text x={276} y={372}>② 后轴先用满</text>
-      <Vec className="b" from={[276, 396]} to={[364, 396]} /><text x={276} y={394 + low}>③ 找往这边推的滑块</text>
+      <Vec className="b" from={[276, 396]} to={[364, 396]} /><text x={276} y={408 + low}>③ 找往这边推的滑块</text>
     </Art>
   );
 }
