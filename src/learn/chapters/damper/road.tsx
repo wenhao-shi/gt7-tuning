@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Cell, Room } from "../../kit/room.tsx";
+import { useContext, useEffect, useState } from "react";
 import { useSeen } from "../../kit/controls.tsx";
 import { Art, It, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
 import { once, share } from "../../kit/format.ts";
@@ -43,15 +44,16 @@ const SCALES = [0.15, 0.3, 0.5, 0.75, 1, 1.4, 2, 3];
 const curves = once(() => { const car = buildCar(setupOf(VALVE)); return CASES.map((id) => ({ id, lab: dampingSweep(car, caseOf(id), SCALES).map((p) => p.variation[1]), own: SCALES.map((s) => alone(FRONT, "f", id, s)) })); });
 /** ucurve：四种路面，整车和一个角。要算几十遍，等页面空下来、图快到了再算 */
 export function Ucurve() {
+  const room = useContext(Room);
   const [box, near] = useSeen<HTMLDivElement>("150% 0px"), [all, setAll] = useState<ReturnType<typeof curves> | null>(null);
   useEffect(() => { if (near && !all) { const t = setTimeout(() => setAll(curves()), 60); return () => clearTimeout(t); } }, [near, all]);
   const at = (s: number) => Math.log2(s);
   return (
     <div className="flat">
-      <div ref={box} className="four">{CASES.map((id, n) => { const c = all?.[n]; return (
-        <Plot key={id} label={`${ROADS[id]}：右前轮接地力波动随阻尼的变化`} height={innerWide() < 720 ? 122 : innerWide() < 1080 ? 150 : 250} x={{ min: at(0.15), max: at(3), ticks: [0.25, 0.5, 1, 2].map(at), name: "阻尼是原来的几倍", show: (x) => String(+(2 ** x).toFixed(2)) }} y={{ min: 0, max: id === "kerb" ? 0.8 : 0.5, ticks: id === "kerb" ? [0, 0.4, 0.8] : [0, 0.2, 0.4], name: ROADS[id], show: (y) => `${Math.round(y * 100)}%` }}>
+      <div ref={box} className="four"><Cell wide={0.48} phone={0.48}>{CASES.map((id, n) => { const c = all?.[n]; return (
+        <Plot key={id} label={`${ROADS[id]}：右前轮接地力波动随阻尼的变化`} height={room?.phone || innerWide() < 720 ? 122 : innerWide() < 1080 ? 150 : 250} x={{ min: at(0.15), max: at(3), ticks: [0.25, 0.5, 1, 2].map(at), name: "阻尼是原来的几倍", show: (x) => String(+(2 ** x).toFixed(2)) }} y={{ min: 0, max: id === "kerb" ? 0.8 : 0.5, ticks: id === "kerb" ? [0, 0.4, 0.8] : [0, 0.2, 0.4], name: ROADS[id], show: (y) => `${Math.round(y * 100)}%` }}>
           {({ X, Y }) => { const path = (list: number[]) => list.map((v, i) => `${i ? "L" : "M"}${X(at(SCALES[i]!))} ${Y(v)}`).join(""); return c && <><path className="line faint" d={path(c.own)} /><path className="line" d={path(c.lab)} /><circle className="was" cx={X(0)} cy={Y(c.lab[4]!)} r={5} /></>; }}
-        </Plot>); })}</div>
+        </Plot>); })}</Cell></div>
       <p className="key"><i />实验室的整车<i className="a dot" />原始阻尼<i className="faint" />只算一个角的小模型</p>
     </div>
   );

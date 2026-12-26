@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Room } from "./room.tsx";
 
 /** 滑块。蓝色刻度是原来的位置，红色是从那里动了多少 */
 export function Range({ name, of, value, from, min, max, step, show, onChange, disabled }: {
@@ -19,7 +20,7 @@ export const Read = ({ name, was, children }: { name: ReactNode; /** 原来是�
 
 /** 容器有多宽，图就画多宽，字的大小不随图缩放 */
 export function useWidth(start = 720) {
-  const ref = useRef<HTMLDivElement>(null), [w, setW] = useState(start);
+  const ref = useRef<HTMLDivElement>(null), room = useContext(Room), [w, setW] = useState(room?.w ?? start);
   // 装上就先量一次：等 ResizeObserver 来说，页面已经按错的高度滚过了，“后退”会停错地方
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;

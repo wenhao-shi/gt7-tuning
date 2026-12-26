@@ -1,11 +1,16 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="camber"] {
-  svg.below { display: block; margin-top: 18px; }
   .tyre { fill: #0e1016; stroke: #6b7385; stroke-width: 1.5; }
   .tyre.b { stroke: var(--b); stroke-width: 2; }
-  .tyre.a { fill: none; stroke: var(--a); stroke-dasharray: 6 5; }
+  .tyre.a { fill: none; stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
+  .ghost { fill: none; stroke: #6b7385; stroke-dasharray: 4 4; }
+  .parked { stroke: #8791a5; stroke-width: 1.4; stroke-dasharray: 2 4; }
   .press { fill: #a9b1c1; }
+  .win { fill: #d6dae2; }
+  .lose { fill: #6b7385; }
   .hair { stroke: #6b7385; stroke-width: 1.4; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-  .grid.one { grid-template-columns: minmax(0, 1fr); }
+  .ring { fill: var(--ink); stroke: var(--read); stroke-width: 2; }
+  .was0 { fill: none; stroke: var(--a); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  text.blue { fill: var(--a); }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
 }

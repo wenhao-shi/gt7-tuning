@@ -8,6 +8,8 @@ export const pct = (x: number, digits = 1) => { const t = (x * 100).toFixed(digi
 export const pts = (x: number, digits = 1) => pct(x, digits).slice(0, -1);
 /** 占几成，不带正负号 */
 export const share = (x: number, digits = 0) => `${(x * 100).toFixed(digits)}%`;
+/** 实验那句话里的百分数：最多两位有效数字。精确的读数写在图旁边 */
+export const brief = (x: number) => share(x, Math.abs(x) < 0.0995 ? 1 : 0);
 export const degree = (rad: number) => (rad * 180) / Math.PI;
 export const radian = (deg: number) => (deg * Math.PI) / 180;
 /** 用到才算，算过就记住：读第一页时不必等第三页的四十二种档位 */

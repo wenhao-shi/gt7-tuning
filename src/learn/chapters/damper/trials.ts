@@ -1,6 +1,6 @@
 import type { Trial } from "../../chapter.ts";
 import { calm, ceiling, FRONT, lab, MEAN, meanOf, OWN, overshoot, ratios, solved, VALVE, type Valve } from "./model.ts";
-import { once } from "../../kit/format.ts";
+import { brief, once } from "../../kit/format.ts";
 import { drop } from "./ride.ts";
 import { bothNow, type Hands } from "./start.ts";
 
@@ -11,19 +11,27 @@ export const SAME = 8;
 const settle: Trial<Hands> = {
   presets: [{ name: "原始", set: { percent: MEAN } }, { name: "很软 25%", set: { percent: 25 } }, { name: "最快 70%", set: { percent: 70 } }, { name: "不来回 100%", set: { percent: 100 } }, { name: "很硬 150%", set: { percent: 150 } }],
   tell: ({ percent }) => {
-    const past = (overshoot(percent / 100) * 100).toFixed(1), late = stopsAt(percent) - stopsAt(MEAN);
-    const when = Math.abs(late) <= SAME ? "和原来几乎同时停稳" : `比原来${late > 0 ? "晚" : "早"} ${Math.abs(late)} 毫秒停稳`;
-    if (percent === MEAN) return `车身冲过头 ${past}%，刚刚出了 ±5% 的边，还得等它回来。再多一点点阻尼，就能停得最快。`;
-    if (percent < solved) return percent < MEAN ? `阻尼小了，车身冲过头 ${past}%，要等它晃回来。${when}，再小晃得更厉害。` : `车身还是刚刚冲出 ±5% 的边，要等它回来。${when}。`;
-    if (percent < 100) return `车身只冲过头 ${past}%，没有出 ±5% 的边，不用等它回来。${when}，再硬就爬得更慢。`;
+    const past = brief(overshoot(percent / 100)), late = stopsAt(percent) - stopsAt(MEAN);
+    const when = Math.abs(late) <= SAME ? "和原来几乎同时停稳" : `比原来${late > 0 ? "晚" : "早"} ${Math.abs(late) < 100 ? Math.abs(late) : `约 ${Math.round(Math.abs(late) / 10) * 10}`} 毫秒停稳`;
+    if (percent === MEAN) return `车身冲过头 ${past}，刚刚出了 ±5% 的边，还得等它回来。再多一点点阻尼，就能停得最快。`;
+    if (percent < solved) return percent < MEAN ? `阻尼小了，车身冲过头 ${past}，要等它晃回来。${when}，再小晃得更厉害。` : `车身还是刚刚冲出 ±5% 的边，要等它回来。${when}。`;
+    if (percent < 100) return `车身只冲过头 ${past}，没有出 ±5% 的边，不用等它回来。${when}，再硬就爬得更慢。`;
     return `车身一点都不冲过头，可是最后一段爬得慢。${when}，再硬还要慢。`;
   },
 };
 
 /** 车身那种晃，阻尼比最高的地方 */
 export const top = once(() => ceiling(FRONT));
-/** 压下去松手，车身弹起来以后，又沉到停稳的位置以下几成（压下去的是 1） */
-export function dip(percent: number) { const { z } = drop(FRONT, percent); let i = 1; while (z[i + 1]! >= z[i]!) i++; while (z[i + 1]! <= z[i]!) i++; return -z[i]!; }
+/** 压下去松手，车身弹起来以后又沉下去的那一次。都是秒：from 弹到最高、不再高过停稳的位置，at 沉到最深，to 又回到停稳的位置 */
+export function sink(percent: number) {
+  const { z } = drop(FRONT, percent); let i = 1; while (z[i + 1]! >= z[i]!) i++;
+  let from = i; while (z[from]! > 0) from++;
+  i = from; while (z[i + 1]! <= z[i]!) i++;
+  let to = i; while (to < z.length - 1 && z[to]! < 0) to++;
+  return { from: from / 1000, at: i / 1000, to: to / 1000, deep: -z[i]! };
+}
+/** 沉到停稳的位置以下几成（压下去的是 1） */
+export const dip = (percent: number) => sink(percent).deep;
 /** 离顶这么近，就算在顶上 */
 export const NEAR = 0.0125;
 const lock: Trial<Hands> = {

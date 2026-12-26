@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Cell } from "../../kit/room.tsx";
 import { wireOf } from "../../../parts/index.ts";
 import { ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
@@ -43,6 +44,7 @@ export function Hertz() {
       <Rigs rate={front} still={<Sketch view={BENCH_VIEW} label="两根前弹簧压着同样重的一角车身" strokes={benchStrokes(front)} />} />
       <p className="key"><i className="a" />原始 {STOCK.f} N/mm<i className="b" />现在 {front} N/mm<span>压着同样重的一角车身，压缩量画大三倍</span></p>
       <div className="pair">
+        <Cell wide={0.48}>
         <Plot label={`压一下再放开，一秒里原始晃 ${was.toFixed(2)} 次，现在 ${hz.toFixed(2)} 次`} height={200} x={{ min: 0, max: LAST, ticks: [0, 0.5, 1], name: "时间（s）" }} y={{ min: -1.15, max: 1.15, ticks: [-1, 0, 1], name: "压一下再放开，车身在哪里", show: (y) => (y ? (y > 0 ? "最高" : "最低") : "停着") }}>
           {({ X, Y, curve }) => <><path className="line b" d={curve(bounce(hz), 0, LAST, 160)} /><path className="line a" d={curve(bounce(was), 0, LAST, 160)} />
             <InTime><A className="span" d={(t: number) => `M${X(t)} ${Y(-1.15)}V${Y(1.15)}`} /><A as="circle" className="was" r={5} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(was)(t))} /><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(hz)(t))} /></InTime></>}
@@ -50,6 +52,7 @@ export function Hertz() {
         <Plot label={`弹簧 ${front} 牛每毫米时，频率 ${hz.toFixed(2)} 赫兹；原始 ${STOCK.f} 时 ${was.toFixed(2)}`} height={200} x={{ min: 0, max: 400, ticks: [0, 200, 400], name: "前弹簧（N/mm）" }} y={{ min: 0, max: 5, ticks: [0, 2, 4], name: "每秒晃几次（Hz）" }}>
           {({ X, Y, curve }) => <><path className="line faint" d={`M${X(0)} ${Y(0)}L${X(400)} ${Y((was * 400) / STOCK.f)}`} /><path className="line soft" d={curve(at, 0.01)} /><path className="line a" d={`M${X(STOCK.f)} ${Y(0)}V${Y(was)}H${X(0)}`} /><path className="line b" d={`M${X(front)} ${Y(0)}V${Y(hz)}H${X(0)}`} /><circle className="was" cx={X(STOCK.f)} cy={Y(was)} r={5} /><circle className="now" cx={X(front)} cy={Y(hz)} r={6} /></>}
         </Plot>
+        </Cell>
       </div>
       <p className="key"><i />频率跟着刚度的平方根走<i className="faint" />如果按同样的比例走</p>
     </Play>

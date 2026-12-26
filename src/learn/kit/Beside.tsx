@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { BOOK } from "../book.ts";
 import { hold, makeScrub, onScroll, progress, refresh, type Scrub } from "./scrub.ts";
+import { Room } from "./room.tsx";
 
 /** 正在画的这张图读到了哪里 */
 export const At = createContext<Scrub>(makeScrub());
@@ -15,6 +16,7 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
  */
 export function Block({ chapter, id, title, big, children }: { chapter: string; id: string; title: string; big?: boolean; children: ReactNode }) {
   const H = big ? "h2" : "h3";
+  if (useContext(Room)) return null;
   return <section className="block" id={`${chapter}/at-${id}`} data-block={title}><div><H>{title}</H>{children}</div></section>;
 }
 
@@ -23,7 +25,7 @@ export function Block({ chapter, id, title, big, children }: { chapter: string; 
  * picture 只画一次，会动的地方由 kit/draw.tsx 的元素自己跟着 At 走。notes 是每一屏图下面的那句话：量的是什么、哪边是正、零在哪里、单位。
  */
 export function Beside({ id, notes, picture, children }: { id: string; notes: readonly ReactNode[]; picture: ReactNode | ((at: Scrub) => ReactNode); children: ReactNode }) {
-  const { chapter, id: own, no, name } = BOOK.fig(id), box = useRef<HTMLDivElement>(null), text = useRef<HTMLDivElement>(null), [at] = useState(() => makeScrub()), [now, setNow] = useState(0), every = useContext(EveryNote);
+  const { chapter, id: own, no, name } = BOOK.fig(id), box = useRef<HTMLDivElement>(null), text = useRef<HTMLDivElement>(null), [at] = useState(() => makeScrub()), [now, setNow] = useState(0), every = useContext(EveryNote), room = useContext(Room);
   useEffect(() => onScroll({
     read: () => {
       const mids = [...text.current!.children].map((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; }), H = innerHeight;
@@ -33,6 +35,8 @@ export function Beside({ id, notes, picture, children }: { id: string; notes: re
     },
     write: (raw) => { at.set(calm() ? Math.max(0, Math.round(raw)) : hold(raw)); setNow(Math.max(0, Math.round(raw))); },
   }), [at]);
+  // 查字的时候：每一屏的图各画一遍，正文不画
+  if (room) return room.only ? null : <>{Children.toArray(children).map((_, i) => { const t = makeScrub(i); return <div key={i} data-shot={`${own}@${i + 1}`}><At value={t}>{typeof picture === "function" ? picture(t) : picture}</At></div>; })}</>;
   return (
     <div className="beside" ref={box} id={`${chapter.id}/fig-${own}`}>
       <figure className="pinned"><div className="canvas"><At value={at}>{typeof picture === "function" ? picture(at) : picture}</At></div>
