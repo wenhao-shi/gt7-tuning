@@ -6,6 +6,6 @@ export const drawn: Record<string, Drawn> = {
   pb: "disc", Ac: "disc", mup: "disc", rd: "disc", M: "disc", rw: "disc", mu: "disc", N: "disc",
   X: "side", Xf: "side", Xr: "side", be: "side", d: "side", Nf: "side", Nr: "side", h: "side", lf: "side", lr: "side", L: "side", bes: "side",
   dx: "lines", m: "whole/circle", g: "whole/circle",
-  psi: "lock", Fl: "lock", Fs: "lock", Fx: "lock", as: "whole/tread", t: "whole/tread",
+  psi: "lock", Fl: "lock", Fs: "lock", Fx: "lock", sb: "lock", as: "whole/tread",
   C: "yaw", Iz: "yaw", n: "turn", Fax: "turn", E: "engine", beh: "engine",
 };
