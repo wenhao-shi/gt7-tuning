@@ -1,129 +1,110 @@
-import type { ReactNode } from "react";
-import { DEG } from "../../../engine/index.ts";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
+import { ByStep } from "../../kit/Beside.tsx";
+import { Letter } from "../../kit/draw.tsx";
 import { num } from "../../kit/format.ts";
+import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
-import { Story } from "../../kit/Story.tsx";
-import { TYRE } from "../../model/reference.ts";
-import { hands, usePassed } from "../../state.ts";
+import { Rows } from "../../kit/Rows.tsx";
+import type { Scrub } from "../../kit/scrub.ts";
+import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
-import { back, KNOCK } from "./back.ts";
-import { TOE } from "./checks.ts";
-import { bite, each, most, rear, rearLimit, WEIGHT } from "./pair.ts";
-import { ACTS, ROD_VIEW, strokes, type Act } from "./rod.ts";
+import { righting } from "./back.ts";
+import { price } from "./lab.ts";
+import { extra, rearLimit } from "./pair.ts";
+import { ROD_VIEW, stepOf, strokes } from "./rod.ts";
+import { start, STOCK } from "./start.ts";
 import "./style.css";
 
-const { use, put } = hands("toe"), Rod3d = live(() => import("./Rod.tsx"));
-const N = (x: number) => num(x, 0, "N"), sum = (x: { out: number; in: number }) => x.out + x.in, angle = (x: number) => num(x, 2, "").trim() + "°", signed = (x: number) => `${Math.round(x) > 0 ? "+" : ""}${N(x)}`;
-const nameOf = (toe: number) => (Math.abs(toe) < 0.005 ? "平行" : `${toe > 0 ? "内束" : "外束"} ${Math.abs(toe).toFixed(2)}°`);
+export { Curve, Knock, Limit, Peak, Steer, Stop, Terms } from "./plots.tsx";
+export { Fight, Lever, Price, Ruler } from "./wheels.tsx";
 
-/** rod：在哪里，缩短，伸长 */
-export const RodStory = ({ children }: { children: Record<Act, ReactNode> }) => (
-  <Story id="toe/rod" acts={ACTS} note={(act) => (act === "where" ? "从上往下看车尾，上方是车头。红色的是束角拉杆，盖在它上面的上摆臂画成半透明。" : "灰线是车走的方向，白线是车轮朝着的方向。车轮实际只转了半度，画大了十六倍。")}
-    picture={(act) => { const { label } = ACTS.find((a) => a.id === act)!; return <Rod3d className="stage3d" act={act} still={<Sketch view={ROD_VIEW} label={label} strokes={strokes(act)} />} />; }}>{children}</Story>
+const { m, of } = kit("toe"), { use, put } = hands("toe"), Rod3d = live(() => import("./Rod.tsx"));
+const signed = (x: number, unit = "N") => `${Math.round(x) > 0 ? "+" : ""}${num(x, 0, unit)}`;
+export const nameOf = (toe: number) => (Math.abs(toe) < 0.005 ? "平行" : `${toe > 0 ? "内束" : "外束"} ${Math.abs(toe).toFixed(2)}°`);
+
+/** rod：在哪里，缩短，伸长。字读到哪一屏，拉杆就拧到哪里 */
+export const RodStage = ({ at }: { at: Scrub }) => <Rod3d className="stage3d" at={at} still={<ByStep>{(i) => { const { id, label } = stepOf(i); return <Sketch view={ROD_VIEW} label={label} strokes={strokes(id)} />; }}</ByStep>} />;
+
+const ToeKnob = () => <Range name={<>后束角 {m`\vep`}</>} of={of("ep")} value={use((s) => s.toe)} from={start.toe} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(toe) => put({ toe })} />;
+
+/* ---------- pair ---------- */
+export const PairKnobs = () => (
+  <div className="sliders">
+    <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0} max={1.43} step={0.01} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
+    <ToeKnob />
+  </div>
 );
-
-/** fight：直着开，和整根轴歪过去。力按真实的比例，角度画大了 */
-export function Fight() {
-  const [ref, w] = useWidth(), wide = w > 600, c = wide ? w / 2 : w, h = 250, cx = c / 2, y = 128, half = Math.min(82, c * 0.2), scale = Math.min(86, c * 0.2) / 2300, m = most(WEIGHT.r, 0);
-  const panel = (title: string, al: number, tilt: number) => {
-    const f = each(m, al * DEG, TOE * DEG), F = [f.in, f.out], show = [tilt - 9, tilt + 9];
-    return (
-      <svg key={title} width={c} height={h} viewBox={`0 0 ${c} ${h}`} role="img" aria-label={`${title}：左轮往右推 ${N(-f.in)}，右轮往左推 ${N(f.out)}，合计 ${N(sum(f))}`}>
-        <text x={0} y={14}>{title}</text>
-        {[-1, 1].map((s, i) => { const x = cx + s * half, a = show[i]!, len = -F[i]! * scale; return (
-          <g key={s}>
-            <path className="way" d={`M${x} ${y + 62}V${y - 82}`} />
-            <g transform={`rotate(${-a} ${x} ${y})`}><rect className="patch" x={x - 11} y={y - 32} width={22} height={64} rx={5} /><path className="aim" d={`M${x} ${y - 32}V${y - 66}`} /></g>
-            <Arrow x1={x} y1={y} x2={x + len} y2={y} />
-            <text x={x} y={y + 82} textAnchor="middle">{N(Math.abs(F[i]!))}</text>
-          </g>); })}
-        <text x={cx} y={h - 8} textAnchor="middle" className="dim">合计 {N(sum(f))}{al ? `，两轮平行时 ${N(sum(each(m, al * DEG, 0)))}` : ""}</text>
-      </svg>
-    );
-  };
-  return <div ref={ref} className={wide ? "side" : "side stacked"}>{panel("直着开", 0, 0)}{panel("整根轴歪过去 1°", 1, 14)}</div>;
-}
-
-const LIMIT = rearLimit(), PEAK = 0.6 * LIMIT;
-/** 横向 n 个 g 时，束角让后轴多出多少 N */
-const more = (n: number, toe: number) => { const r = rear(n); return sum(each(r.most, r.al, toe * DEG)) - sum(each(r.most, r.al, 0)); };
-/** pair：两条曲线上的四个点；右边是合起来多出多少 */
+const LIMIT = rearLimit(), CURVE = 60;
+/** pair：最大的一幅是合起来多出多少，随横向加速度；下面是两个轮子怎么凑出这个数 */
 export function Pair() {
-  const toe = use((s) => s.toe), n = use((s) => s.n), passed = usePassed("toe/pair"), r = rear(n), al = r.al / DEG, now = each(r.most, r.al, toe * DEG), was = each(r.most, r.al, 0);
-  const wheels = [{ id: "out", cap: r.most.out, at: al + toe, F: now.out, was: was.out }, { id: "in", cap: r.most.in, at: al - toe, F: now.in, was: was.in }] as const;
+  const toe = use((s) => s.toe), n = use((s) => s.n), now = extra(n, toe), was = extra(n, STOCK.r), all = (toe: number) => (n: number) => extra(n, toe).all, left = n > 1.05;
   return (
     <>
-      <div className="pair">
-        <Plot label={`后轴斜 ${angle(al)}，${nameOf(toe)}：外侧轮出 ${N(now.out)}，内侧轮出 ${N(now.in)}`} height={310} x={{ min: 0, max: 9, ticks: [0, 2, 4, 6, 8], name: "轮子自己的侧偏角（°）" }} y={{ min: 0, max: 8000, ticks: [0, 2000, 4000, 6000, 8000], name: "一个后轮的侧向力（N）" }}>
-          {({ X, Y, curve }) => <>
-            {wheels.map((v) => <g key={v.id}><path className={v.id === "out" ? "line" : "line soft"} d={curve((x) => v.cap * bite(x * DEG))} /><text x={X(9)} y={Y(v.cap) + (v.id === "out" ? -9 : 19)} textAnchor="end" className={v.id === "out" ? "" : "dim"}>{v.id === "out" ? "外侧轮" : "内侧轮"}</text></g>)}
-            <path className="mark" d={`M${X(al)} ${Y(0)}V${Y(was.out)}`} />
-            {wheels.map((v) => <g key={v.id}><circle className="was" cx={X(al)} cy={Y(v.was)} r={5} />{Math.abs(toe) > 0.005 && <circle className="now" cx={X(Math.max(0, v.at))} cy={Y(Math.max(0, v.F))} r={5} />}</g>)}
-          </>}
-        </Plot>
-        <Plot label={passed ? `后轴多出的侧向力，在 ${num(PEAK, 2)} g 附近最多，直着开和极限时都接近零` : "算出来以后，这里会画出后轴一共多出多少"} height={310} x={{ min: 0, max: 1.5, ticks: [0, 0.5, 1, 1.5], name: "横向加速度（g）", show: (x) => (x ? x.toFixed(1) : "0") }} y={{ min: -450, max: 250, ticks: [-400, -200, 0, 200], name: "两个后轮合起来多出（N）", show: (x) => num(x) }}>
-          {({ X, Y, curve }) => <>
-            <path className="line a" d={`M${X(0)} ${Y(0)}H${X(1.5)}`} />
-            {passed ? <>{Math.abs(toe) > 0.005 && <path className="line b" d={curve((x) => more(x, toe), 0.02, LIMIT - 0.001, 70)} />}<path className="mark" d={`M${X(LIMIT)} ${Y(-450)}V${Y(250)}`} /><text x={X(LIMIT) - 6} y={Y(-420)} textAnchor="end" className="dim">后轴用满</text><circle className="now" cx={X(n)} cy={Y(more(n, toe))} r={5} /></>
-              : <text x={X(0.75)} y={Y(-150)} textAnchor="middle" className="dim">过了检查再画出来</text>}
-          </>}
-        </Plot>
-      </div>
-      <p className="key"><i className="a dot" />两个后轮平行<i className="b dot" />现在，{nameOf(toe)}</p>
-      <div className="sliders">
-        <Range name="横向加速度" value={n} min={0.1} max={1.43} step={0.01} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
-        <Range name="后束角" value={toe} from={0} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(toe) => put({ toe })} />
-      </div>
-      <Reads>
-        <Read name="外侧轮多出">{signed(now.out - was.out)}</Read><Read name="内侧轮多出">{signed(now.in - was.in)}</Read><Read name="后轴在几个 g 用满">{num(LIMIT, 2)}</Read>
-        {passed && <Read name="合起来">{signed(more(n, toe))}</Read>}
-      </Reads>
+      <Plot label={`横向 ${n.toFixed(2)} 个 g，${nameOf(toe)}：后轴比两轮平行时多出 ${num(now.all)} 牛，原始束角多出 ${num(was.all)} 牛`} height={380} x={{ min: 0, max: 1.5, ticks: [0, 0.5, 1, 1.5], name: "横向加速度 n（g）", show: (x) => (x ? x.toFixed(1) : "0") }} y={{ min: -420, max: 260, ticks: [-400, -200, 0, 200], name: "两个后轮合起来，比平行时多出（N）", show: (x) => num(x) }}>
+        {({ X, Y, curve }) => <>
+          <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(1.5)}`} /><text x={X(0.02)} y={Y(0) + 20} className="dim">两轮平行</text>
+          <path className="mark" d={`M${X(LIMIT)} ${Y(-420)}V${Y(260)}`} /><text x={X(LIMIT) - 7} y={Y(-395)} textAnchor="end" className="dim">后轴用满</text>
+          <path className="line b" d={curve(all(toe), 0, LIMIT - 0.001, CURVE)} /><path className="line a" d={curve(all(STOCK.r), 0, LIMIT - 0.001, CURVE)} />
+          <g className="def" data-s={of("Fe")}><path className="gap wide" d={`M${X(n)} ${Y(0)}V${Y(now.all)}`} /><circle className="now" cx={X(n)} cy={Y(now.all)} r={7} /><circle className="was" cx={X(n)} cy={Y(was.all)} r={5} />
+            <text x={X(n) + (left ? -12 : 12)} y={now.all < 0 ? Y(now.all) + 20 : Y(Math.max(now.all, was.all)) - 14} textAnchor={left ? "end" : "start"}><Letter s={of("Fe")} /> = {signed(now.all)}</text></g>
+        </>}
+      </Plot>
+      <Rows label={`外侧轮 ${signed(now.out)}，内侧轮 ${signed(now.in)}，合起来 ${signed(now.all)}`} min={-1000} max={1000} joined sides={["少出", "多出"]} rows={[
+        { id: "o", name: "外侧轮", from: 0, to: now.out, say: signed(now.out) }, { id: "i", name: "内侧轮", from: now.out, to: now.all, say: signed(now.in), tone: "quiet" }, { id: "s", name: "合起来", from: 0, to: now.all, say: signed(now.all), tone: "b" },
+      ]} />
+      <p className="key"><i className="a" />原始 {nameOf(STOCK.r)}<i className="b" />现在 {nameOf(toe)}</p>
     </>
   );
 }
+export function PairReads() {
+  const toe = use((s) => s.toe), n = use((s) => s.n), now = extra(n, toe), was = extra(n, STOCK.r);
+  return <Reads><Read name={<>后轴多出 {m`\vFe`}</>} was={`原始 ${num(was.all)}`}>{signed(now.all)}</Read><Read name="直道上多拖" was={`原始 ${num(price(0, STOCK.r), 1)}`}>{num(price(0, toe), 1, "N")}</Read><Read name={<>后轴用满 {m`\vnr`}</>}>{num(LIMIT, 2, "g")}</Read></Reads>;
+}
 
-/** back 左：车头歪了，前后两个力；右：回正的力矩，载荷搬之前和搬完以后 */
+/* ---------- back ---------- */
+export const BackKnobs = () => (
+  <div className="sliders"><ToeKnob />
+    <Range name={<>前束角 {m`\vepf`}</>} of={of("epf")} value={use((s) => s.front)} from={start.front} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(front) => put({ front })} />
+  </div>
+);
+const LOW = -800, HIGH = 1400;
+/** back：左边的车上画剩下的力矩把车头往哪边带、多有劲；右边两根柱子是刚歪过去和载荷搬完 */
 export function Back() {
-  const toe = use((s) => s.toe), front = use((s) => s.front), passed = usePassed("toe/back"), [ref, w] = useWidth(320), set = { f: front * DEG, r: toe * DEG }, base = back({ f: 0, r: 0 }, true), t = passed ? set : { f: 0, r: 0 }, seen = passed ? { f: front, r: toe } : { f: 0, r: 0 };
-  const h = 330, cx = w * 0.47, cy = 172, tilt = 12, F = back(t, true).F, k = 74 / 6000;
-  const rows = [false, true].map((over) => ({ over, was: back({ f: 0, r: 0 }, over).M, now: back(t, over).M })), gone = rows[1]!.now < 0;
-  const wheel = (x: number, y: number, a: number) => <rect key={`${x}${y}`} className="patch" x={x - 7} y={y - 15} width={14} height={30} rx={3} transform={`rotate(${a} ${x} ${y})`} />;
+  const toe = use((s) => s.toe), front = use((s) => s.front), [ref, w] = useWidth(320), h = 430, cx = w * 0.46, cy = 262, tilt = 12;
+  const rows = [false, true].map((over) => ({ over, was: righting(STOCK.r, STOCK.f, over), now: righting(toe, front, over) })), late = rows[1]!, gone = late.now < 0;
+  const wheel = (x: number, y: number, a: number) => <rect key={`${x}${y}`} className="tyre" x={x - 9} y={y - 21} width={18} height={42} rx={4} transform={`rotate(${a} ${x} ${y})`} />;
+  /** 车头那里的箭头：回正朝左，越歪朝右，长短按比例 */
+  const len = (M: number) => -M * Math.min(0.12, (w - cx - 30) / 900), nose = cy - 172;
   return (
     <>
-      <div className="pair">
+      <div className="pair knocked">
         <div ref={ref}>
-          <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`俯视：车头朝右歪了 1 度，前轴往右推 ${N(F.f)}，后轴往右推 ${N(F.r)}`}>
-            <text x={0} y={14}>从上往下看，车头歪向右边</text>
-            <Arrow x1={cx} y1={cy + 118} x2={cx} y2={cy - 138} className="soft" /><text x={cx + 9} y={cy - 126} className="dim">车还在往这边走</text>
+          <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从上面看，车头朝右歪了 1 度。载荷搬完以后，剩下的力矩 ${num(late.now)} 牛米，${gone ? "把车头推得更歪" : "把车头转回来"}`}>
+            <text x={0} y={14} className="dim">载荷搬完以后，车头被带往哪边</text>
+            <path className="mark" d={`M${cx} ${h - 12}V34`} /><text x={cx - 8} y={h - 6} textAnchor="end" className="dim">↑ 车还在往这边走</text>
             <g transform={`rotate(${tilt} ${cx} ${cy})`}>
-              <rect className="body" x={cx - 36} y={cy - 100} width={72} height={200} rx={20} />
-              {[-1, 1].flatMap((s) => [wheel(cx + s * 33, cy - 65, seen.f * -s * 14), wheel(cx + s * 33, cy + 60, seen.r * -s * 14)])}
-              <circle className="dot" cx={cx} cy={cy} r={3.5} />
-              <Arrow x1={cx} y1={cy - 65} x2={cx + F.f * k} y2={cy - 65} /><Arrow x1={cx} y1={cy + 60} x2={cx + F.r * k} y2={cy + 60} />
+              <path className="body solid" d={`M${cx - 48} ${cy - 118}Q${cx} ${cy - 150} ${cx + 48} ${cy - 118}V${cy + 122}H${cx - 48}Z`} />
+              {[-1, 1].flatMap((s) => [wheel(cx + s * 45, cy - 82, front * -s * 30), wheel(cx + s * 45, cy + 80, toe * -s * 30)])}
+              <circle className="dot" cx={cx} cy={cy} r={4} />
+              <g className="def" data-s={of("Mz")}><Arrow className="b" x1={cx} y1={nose} x2={cx + len(late.now)} y2={nose} /><Arrow className="a" x1={cx} y1={nose + 14} x2={cx + len(late.was)} y2={nose + 14} /></g>
             </g>
-            <text x={w} y={cy - 76} textAnchor="end">前轴</text><text x={w} y={cy - 58} textAnchor="end" className="dim">把车头推得更歪</text>
-            <text x={w} y={cy + 100} textAnchor="end">后轴</text><text x={w} y={cy + 118} textAnchor="end" className="dim">把车头转回来</text>
+            <text x={0} y={52}>{gone ? "" : "← 转回来"}</text><text x={w} y={52} textAnchor="end">{gone ? "越来越歪 →" : ""}</text>
           </svg>
         </div>
-        <Plot label={rows.map((r) => `${r.over ? "载荷搬完" : "载荷还没搬"}：${num(r.now)} 牛米，原来 ${num(r.was)}`).join("；")} height={h} x={{ min: 0, max: 2, ticks: [], name: "" }} y={{ min: -950, max: 1500, ticks: [-400, 0, 400, 800, 1200], name: "回正的力矩（N·m），小于零就回不来", show: (x) => num(x) }}>
+        <Plot label={rows.map((r) => `${r.over ? "载荷搬完" : "刚歪过去"}：${num(r.now)} 牛米，原始 ${num(r.was)}`).join("；")} height={h} x={{ min: 0, max: 2, ticks: [], name: "" }} y={{ min: LOW, max: HIGH, ticks: [-400, 0, 400, 800, 1200], name: "剩下的力矩（N·m）", show: (x) => num(x) }}>
           {({ X, Y }) => <>
-            {rows.map((r, i) => { const x = X(i + 0.5), b = 30; return (
-              <g key={i}>{passed && <rect className="now" x={x - b} width={2 * b} y={Math.min(Y(0), Y(r.now))} height={Math.max(1, Math.abs(Y(r.now) - Y(0)))} />}
-                <path className="line a" d={`M${x - b - 12} ${Y(r.was)}H${x + b + 12}`} /><text x={x} y={h - 20} textAnchor="middle" className="dim">{r.over ? "载荷搬完以后" : "载荷还没搬"}</text>
-                {passed && <text x={x} y={r.now < 0 ? Y(r.now) + 18 : Math.min(Y(r.now), Y(r.was)) - 9} textAnchor="middle">{num(r.now)}</text>}</g>); })}
-            <path className="base" stroke="#98a1b3" d={`M${X(0)} ${Y(0)}H${X(2)}`} />
+            <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(2)}`} /><text x={X(2)} y={Y(HIGH) + 14} textAnchor="end" className="dim">↑ 转回来</text><text x={X(2)} y={Y(LOW) - 6} textAnchor="end" className="dim">↓ 越来越歪</text>
+            {rows.map((r, i) => { const x = X(i + 0.5), b = 30; return <g key={i}><rect className="sum" x={x - b} width={2 * b} y={Math.min(Y(0), Y(r.now))} height={Math.max(1.5, Math.abs(Y(r.now) - Y(0)))} /><path className="line a" d={`M${x - b - 14} ${Y(r.was)}H${x + b + 14}`} />
+              <text x={x} y={r.now < 0 ? Y(r.now) + 20 : Math.min(Y(r.now), Y(r.was)) - 10} textAnchor="middle">{num(r.now)}</text><text x={x} y={h - 14} textAnchor="middle">{r.over ? "载荷搬完" : "刚歪过去"}</text></g>; })}
           </>}
         </Plot>
       </div>
-      <p className="key"><i className="a" />四个车轮都平行{passed && <><i className="b box" />现在：前 {nameOf(front)}，后 {nameOf(toe)}</>}</p>
-      {passed && <div className="sliders">
-        <Range name="后束角" value={toe} from={0} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(toe) => put({ toe })} />
-        <Range name="前束角" value={front} from={0} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(front) => put({ front })} />
-      </div>}
-      <Reads><Read name="外侧后轮最多能出">{N(base.most.r.out)}</Read><Read name="内侧后轮最多能出">{N(base.most.r.in)}</Read><Read name="后轴现在歪">{num(KNOCK / DEG)}°，全滑是 {num(TYRE.full / DEG)}°</Read></Reads>
-      <p className="say" role="status">{passed ? (gone ? "载荷搬完以后，力矩反了过来，车头会越歪越多。" : "力矩把车头转回去。") : "填对以后，这里会多出前后束角两个滑块，力矩跟着变。"}</p>
+      <p className="key"><i className="a" />原始，后 {nameOf(STOCK.r)}<i className="b box" />现在<span>前 {nameOf(front)}，后 {nameOf(toe)}</span></p>
     </>
   );
+}
+export function BackReads() {
+  const toe = use((s) => s.toe), front = use((s) => s.front), M = (r: number, f: number, over: boolean) => righting(r, f, over);
+  return <Reads><Read name="刚歪过去" was={`原始 ${num(M(STOCK.r, STOCK.f, false))}`}>{num(M(toe, front, false), 0, "N·m")}</Read><Read name={<>载荷搬完 {m`\vMz`}</>} was={`原始 ${num(M(STOCK.r, STOCK.f, true))}`}>{num(M(toe, front, true), 0, "N·m")}</Read><Read name="直道上多拖" was={`原始 ${num(price(STOCK.f, STOCK.r), 1)}`}>{num(price(front, toe), 1, "N")}</Read></Reads>;
 }

@@ -1,9 +1,19 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="toe"] {
-  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
-  .aim { stroke: var(--read); }
-  .grey { fill: #596172; }
-  .now { fill: var(--b); }
+  .tyre { fill: #232834; stroke: #6b7385; stroke-width: 1.4; }
+  .ghost { stroke: #7c879c; stroke-dasharray: 4 4; }
+  .tie { stroke: var(--b); stroke-width: 9; stroke-linecap: round; }
+  .pivot { fill: #a9b1c1; }
+  .axis-pin { fill: var(--ink); stroke: var(--read); stroke-width: 2; }
+  .contact { fill: #ffffff14; stroke: #8791a5; }
+  .axis0 { stroke: var(--line); }
+  .front { fill: #a9b1c1; } .rear { fill: #6b7385; } .sum { fill: var(--b); }
+  .hump { fill: #ff244724; }
+  .gap.wide { stroke-width: 4; }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .terms { width: min(100%, 640px); margin-inline: auto; }
+  .explore .knocked { align-items: end; grid-template-columns: 1.1fr 1fr; }
   /* 窄屏上从减号前面断行，宽屏上看不出断开过 */
   [data-eq$="gain"] { column-gap: 0.3em; }
+  @media (width < 720px) { .explore .knocked { grid-template-columns: minmax(0, 1fr); } }
 }
