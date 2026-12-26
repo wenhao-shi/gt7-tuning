@@ -15,7 +15,7 @@ import { ACTS, strokes, viewOf } from "./inside.ts";
 import { standing, state, WELDED, weldedAt, type Hold as Holding } from "./model.ts";
 import { PER_STEP } from "./numbers.ts";
 import { start } from "./start.ts";
-import { AXLE, beyond, clutchOf, endOf, kept, LEVELS, LIMIT, REACH } from "./trials.ts";
+import { AXLE, beyond, clutchOf, endOf, pushOf, LEVELS, LIMIT, REACH } from "./trials.ts";
 
 export { Ends, Levels, Phases, Where } from "./back.tsx";
 export { Clamp, Law } from "./clutch.tsx";
@@ -111,7 +111,7 @@ export function Hold() {
   const h = use((s) => s), hold = clutchOf(h), stock = clutchOf(start), c = { n: h.at, R: RADIUS }, now = standing(c, hold), was = standing(c, stock), from = locksAt(hold), old = locksAt(stock), [ref, w] = useWidth(), X0 = (v: number) => (v / TOP) * (w - 2), pre = hold(0);
   return (
     <>
-      <Plot label={`中速弯，横向 ${g(h.at)}：锁住要扛 ${N(now.want)}，离合片扛得住 ${N(now.can)}，${now.locked ? "锁住了" : "在打滑"}`} height={420} x={GX} y={{ min: 0, max: TOP, ticks: [0, 1000, 2000, 3000, 4000], name: "左右差多少力（N）" }}>
+      <Plot label={`中速弯，横向 ${g(h.at)}：锁住要扛 ${N(now.want)}，离合片扛得住 ${N(now.can)}，${now.locked ? "锁住了" : "离合片在打滑"}`} height={420} x={GX} y={{ min: 0, max: TOP, ticks: [0, 1000, 2000, 3000, 4000], name: "左右差多少力（N）" }}>
         {({ X, Y }) => <>
           {from !== undefined && <><rect className="zone" x={X(from)} y={Y(TOP)} width={X(lastOf(RADIUS)) - X(from)} height={Y(0) - Y(TOP)} /><text x={X(lastOf(RADIUS)) - 6} y={Y(TOP) + 18} textAnchor="end">锁住</text></>}
           <path className="line" d={through(RADIUS, X, Y, (p) => p.Pd, TOP)} /><path className="line b" d={through(RADIUS, X, Y, (p) => hold(p.P), TOP)} /><path className="line a" d={through(RADIUS, X, Y, (p) => stock(p.P), TOP)} />
@@ -122,7 +122,7 @@ export function Hold() {
       <div ref={ref}>
         <svg width={w} height={132} viewBox={`0 0 ${w} 132`} role="img" aria-label={`锁住要扛 ${N(now.want)}；现在扛得住 ${N(now.can)}，其中预紧 ${N(pre)}；原始扛得住 ${N(was.can)}`}>
           <g className="def" data-s={of("Pd")}><text x={0} y={14}>横向 {g(h.at)}，锁住要扛 <Letter s={of("Pd")} /></text><text x={w} y={14} textAnchor="end">{N(now.want)}</text><rect className="bar" x={0} y={24} width={X0(now.want)} height={20} /></g>
-          <text className="clear" x={0} y={72}>{`现在扛得住：预紧${w > 420 ? "（深）加坡道（浅）" : "加坡道"}`}</text><text x={w} y={72} textAnchor="end">{N(now.can)}，{now.locked ? "锁住了" : "在打滑"}</text>
+          <text className="clear" x={0} y={72}>{`现在扛得住：预紧${w > 420 ? "（深）加坡道（浅）" : "加坡道"}`}</text><text x={w} y={72} textAnchor="end">{N(now.can)}，{now.locked ? "锁住了" : "离合片在打滑"}</text>
           <rect className="now0 deep" x={0} y={84} width={X0(pre)} height={20} /><rect className="now0" x={X0(pre)} y={84} width={X0(now.can - pre)} height={20} /><path className="line a" d={`M${X0(was.can)} 78V110`} /><path className="mark" d={`M${X0(now.want)} 44V112`} />
         </svg>
       </div>
@@ -131,6 +131,6 @@ export function Hold() {
   );
 }
 export function HoldReads() {
-  const h = use((s) => s), hold = clutchOf(h), stock = clutchOf(start), c = { n: h.at, R: RADIUS }, now = kept(standing(c, hold)), was = kept(standing(c, stock)), from = (x: Holding) => { const n = locksAt(x); return n === undefined ? "一直打滑" : g(n); }, { diff } = carOf(at({ "diff.accel": h.accel, "diff.initial": h.initial })).drive, d0 = carOf(at()).drive.diff;
+  const h = use((s) => s), hold = clutchOf(h), stock = clutchOf(start), now = pushOf(h.at, h), was = pushOf(h.at, start), from = (x: Holding) => { const n = locksAt(x); return n === undefined ? "一直锁不住" : g(n); }, { diff } = carOf(at({ "diff.accel": h.accel, "diff.initial": h.initial })).drive, d0 = carOf(at()).drive.diff;
   return <Reads><Read name={<>预紧 {m`\vMz`}</>} was={num(d0.preload)}>{num(diff.preload, 0, "N·m")}</Read><Read name={<>给油一面 {m`\vbe`}</>} was={num(d0.power, 2)}>{num(h.accel * PER_STEP, 2)}</Read><Read name="从这里起锁住" was={from(stock)}>{from(hold)}</Read><Read name="内侧真的多推" was={num(was)}>{N(now)}</Read></Reads>;
 }

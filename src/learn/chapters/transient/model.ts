@@ -63,9 +63,13 @@ export const left = (share: number, radius: number, t: number, n = HELD) => afte
 export const speedAt = (n: number, radius: number) => Math.sqrt(n * G * radius);
 export const topOf = (share: number, car: SimpleCar = REF) => { const l = limits(plain(car, share)); return Math.min(l.f, l.r); };
 
-/** 半径不变，一点一点加快：到几个 g 开始不再自己回来。一直到极限都回得来，就是空的 */
-export function comeback(curve: (n: number) => Pair, limit: number, radius: number, by = 1e-4): number | null {
-  const lost = (n: number) => critical(grips(curve, n, by)) < speedAt(n, radius), step = limit / 250;
+/** comeback 把极限分成这么多格，从四分之一处往上查 */
+const CELLS = 250;
+/** 最后查的那一点，离极限还差几成：正好半格。它和极限之间没有查 */
+export const UNSEEN = 0.5 / CELLS;
+/** 半径不变，一点一点加快：到几个 g 开始不再自己回来。查到离极限 UNSEEN 的地方都回得来，就是空的 */
+export function comeback(curve: (n: number) => Pair, limit: number, radius: number, by = 1e-4, cells = CELLS): number | null {
+  const lost = (n: number) => critical(grips(curve, n, by)) < speedAt(n, radius), step = limit / cells;
   for (let n = limit / 4; n < limit - 2 * by; n += step) if (lost(n)) {
     let lo = n - step, hi = n;
     for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (lost(m)) hi = m; else lo = m; }
@@ -74,6 +78,8 @@ export function comeback(curve: (n: number) => Pair, limit: number, radius: numb
   return null;
 }
 export const smallEdge = (share: number, radius: number, car: SimpleCar = REF) => comeback((n) => need(share, n, car), topOf(share, car), radius);
+/** 同一件事，查得细二十倍，差不多查到极限跟前 */
+export const fineEdge = (share: number, radius: number) => comeback((n) => need(share, n), topOf(share), radius, 1e-5, CELLS * 20);
 
 /** 直着走、方向只打一点点时，前后轴合用的那一个 c，m/s² 每弧度 */
 export const CALM = (() => { const { f, r } = grips((n) => need(0.5, n), 0.001); return Math.round((f + r) / 10) * 5; })();

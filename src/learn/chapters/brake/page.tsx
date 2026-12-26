@@ -114,7 +114,7 @@ export default function Brake() {
       <Beside id="lock" picture={<Lock />} notes={[
         <>{m`\vFl`} 从接地的地方画起，永远和这个轮子的运动相反，单位 N。琥珀色的轮子锁死了，后面是它拖出来的印子。</>,
         <>{m`\vpsi`} 从走的方向量到车头朝着的方向，往左歪是正，单位 rad，正着走是零；图里画大了。{m`\vFs`} 垂直于轮子，朝左是正；{m`\vFx`} 沿着轮子；单位都是 N。两个红箭头只比谁大。</>,
-        <>横着是刹车用掉的 {m`\vFx`}，竖着是侧面还剩的 {m`\vFs`}，都占这根轴最大摩擦力的几成。红的是默认 70% 时的后轴。</>,
+        <>横着是刹车用掉的 {m`\vFx`}，竖着是侧面最多还能出的 {m`\vFs`}，都占这根轴最大摩擦力的几成。红的是默认 70% 时的后轴。</>,
       ]}>
         <Block id="slide" big title="锁了以后，为什么差这么多">
           <p>只算刹车距离，前轮先锁和后轮先锁都是浪费，没有高下。差别在方向。</p>
@@ -122,14 +122,16 @@ export default function Brake() {
           <Eq id="slide" />
         </Block>
         <Block id="loose" title="歪一点，谁会推回来">
-          <Step kind="derive">车头歪了一个很小的角 {m`\vpsi`}，车还沿原来的方向走。锁死的轮子，力垂直于车身的那一份是 {m`\vmu\vN\sin\vpsi\approx\vmu\vN\,\vpsi`}。还在滚的轮子，侧偏角就是 {m`\vpsi`}，由 <R eq="whole/brush" />，角度很小时 {m`1-(1-\vt)^3\approx3\vt`}，而 {m`\vt\approx\vpsi/\vas`}。它一边滚一边还在刹车，朝后用掉 {m`\vFx`}，所以要乘的是<R eq="tyre/side" /> 剩给侧面的那一份：</Step>
+          <Step kind="derive">车头歪了一个很小的角 {m`\vpsi`}，车还沿原来的方向走。锁死的轮子，力垂直于车身的那一份是 {m`\vmu\vN\sin\vpsi\approx\vmu\vN\,\vpsi`}。还在滚的轮子，侧偏角就是 {m`\vpsi`}，由 <R eq="whole/brush" />，角度很小时 {m`1-(1-\vt)^3\approx3\vt`}，而 {m`\vt\approx\vpsi/\vas`}。</Step>
+          <Step kind="approx">它一边滚一边还在刹车，朝后用掉 {m`\vFx`}。这里再加一条近似：直接乘上<R eq="tyre/side" /> 剩给侧面的那一份。那条式子说的是侧面最多能出多少，不是歪一点时力长多快。刹得不狠时差不多，快刹到头时算少了。后面几屏都用这个近似：</Step>
           <Eq id="loose" />
           <p>一点都不刹车时，两者差 {m`3/\vas`} 倍，{m`\vas`} 用弧度，这里是 <V id="times" /> 倍。<strong>锁死的轮子没有丢掉力，它丢掉的是“歪一点就推回来”的本事。</strong></p>
         </Block>
         <Block id="rest" title="锁死以前，本事就开始丢">
-          <p>看式子里的根号，它就是一个圆：刹车用掉的和侧面剩下的，是直角三角形的两条边。</p>
-          <p>刹车用掉六成，侧面还剩八成。用掉 <V id="rear70" />，只剩 <V id="left70" />。<strong>前面丢得慢，快到头时丢得飞快。</strong></p>
-          <p>默认的 70% 刹到头时，后轴正好就用掉了 <V id="rear70" />。它没有锁，本事却只剩三成。</p>
+          <p>看式子里的根号，它就是一个圆：刹车用掉的和侧面最多还能出的，是直角三角形的两条边。</p>
+          <p>刹车用掉六成，侧面最多还能出八成。用掉 <V id="rear70" />，最多只剩 <V id="left70" />。<strong>前面丢得慢，快到头时丢得飞快。</strong></p>
+          <p>默认的 70% 刹到头时，后轴正好就用掉了 <V id="rear70" />。它没有锁，侧面的力却最多只剩三成。</p>
+          <p>歪一点就推回来的本事，丢得没有这么多。照<P id="tyre" />的刷毛一根根去算，这时还有 <V id="quick70" />；上面的近似把它也当成三成。</p>
         </Block>
       </Beside>
 

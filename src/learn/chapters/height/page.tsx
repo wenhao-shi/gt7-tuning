@@ -139,8 +139,8 @@ export default function Height() {
       </Beside>
 
       <Beside id="rake" picture={<Rake />} notes={[
-        <>前后都降 15 mm。车停着，从地面往上量。下面一整条是全部下压力，{m`\vet`} 是前轴占几成。</>,
-        <>前面降 10 mm，后面降 30 mm。</>,
+        <>前后都降 15 mm。高度从地面往上量，画的是停着时的，下面的分配也按这个高度算，先不管跑起来沉多少。一整条是全部下压力，{m`\vet`} 是前轴占几成。</>,
+        <>前面降 10 mm，后面降 30 mm。也按停着时的高度算。</>,
       ]}>
         <Block id="rake" title="只看倾角不够">
           <p>车尾比车头高出的那一截叫<strong>倾角</strong>，这辆车是 <V id="rake0" />，合 <V id="level" />°。常说“倾角越大，下压力越往前”，方向没错，可是只看倾角不够：前后一起降，倾角一点没变，下压力照样往前跑，因为前面的一毫米比后面的管用。</p>
@@ -150,11 +150,12 @@ export default function Height() {
           <Step kind="derive">要让分配不变，令它等于零：</Step>
           <Eq id="keep" />
           <p>前面降 1 毫米，后面要降 3 毫米，下压力才留在原来的地方。</p>
+          <p>这是先用的估计：它假设跑起来以后，两头都沉得和原来一样多。前面降到 <V id="found" />、后面降到 <V id="keptR" />，快弯极限时车尾压上缓冲块，只沉 <V id="sinkKept" />，原来要沉 <V id="sinkR" />。车尾比估计的高，前轴还是多分了 <V id="keptMoved" /> 个百分点。</p>
         </Block>
       </Beside>
 
       <Explore id="pair" code={LAB} controls={<PairKnobs />} reads={<PairReads />} notes={<>
-        <p>比原始高出 <V id="goal" /> 以上才算更快。前面降到 <V id="found" />、后面不动，快弯变 <V id="foundFast" />：总量赚到的那一点，抵不过分配。按<R eq="keep" />，后面要跟着降到 <V id="keptR" />。负的平衡是往甩尾偏。</p>
+        <p>比原始高出 <V id="goal" /> 以上才算更快。前面降到 <V id="found" />、后面不动，快弯变 <V id="foundFast" />：总量赚到的那一点，抵不过分配。按<R eq="keep" />，后面要跟着降到 <V id="keptR" />。负的平衡是往甩尾偏。上面那句话里，下压力搬了多少，说的是两辆车各自开到快弯极限、已经沉下去的时候。</p>
       </>}><Pair /></Explore>
 
       <Beside id="map" picture={<Where />} notes={[<>两根轴都是停着时的高度，单位 mm。涂灰的是三个弯都比原始快 0.2% 以上的地方，完整计算，每 2 mm 算一格。蓝圈是原始，红点是实验里的几个设定。</>]}>
@@ -207,8 +208,8 @@ export default function Height() {
           <p>车高值得动的，是快弯的平衡。它不像尾翼那样要拿直道来换，所以<strong>快弯有毛病、又不想丢最高车速，先试车高</strong>。</p>
           <ul>
             <li><strong>快弯里车尾甩</strong>：降后面。这辆车降 15 mm，快弯极限 <V id="tailFast" />，弯中的平衡从 <V id="m0" /> 到 <V id="mTail" />。代价是慢弯多一点推头。后面已经很低，就升前面，但别超过二十毫米：再高，先滑的就换成车头，极限反而掉。</li>
-            <li><strong>快弯里车头推</strong>：降前面，每 10 mm 大约搬 <V id="ten" /> 个百分点的下压力过去。代价是刹车时离地更近，入弯也更容易甩。这辆车快弯本来就甩，照做只会更慢，<V id="noseFast" />。</li>
-            <li><strong>想整车低一点</strong>：后面降得比前面多，这辆车是三倍。前后降一样多，快弯会更甩。</li>
+            <li><strong>快弯里车头推</strong>：降前面，滑块降 10 mm，快弯里大约搬 <V id="noseMoved" /> 个百分点的下压力过去。代价是刹车时离地更近，入弯也更容易甩。这辆车快弯本来就甩，照做只会更慢，<V id="noseFast" />。</li>
+            <li><strong>想整车低一点</strong>：后面降得比前面多，这辆车先按三倍试。前后降一样多，快弯会更甩。</li>
           </ul>
         </Block>
         <Block id="slow" title="慢弯、烂路和没有下压力的车">
