@@ -54,9 +54,9 @@ export function Yaw() {
         <g key={locked}>
           <Mark s="psi" on={only(0)} at={[c[0] + 306, c[1] - 26]}><Turn at={c} r={290} from={0} to={rad(ps)} /></Mark>
           <Mark s="C" on={only(0)} after={<Letter s={of("psi")} />} at={[roll[0] - 6, roll[1] - 122]} anchor="end"><Vec from={roll} to={out(roll, ps + 90, 118)} /></Mark>
-          <Mark s="Fl" on={only(0)} anchor="end" at={grow ? [lock[0] - 104, lock[1] + 44] : [lock[0] - 138, lock[1] + 7]}><Vec from={lock} to={[lock[0] - 130, lock[1]]} /></Mark>
+          <Mark s="Fl" on={only(0)} anchor={grow ? "end" : "middle"} at={grow ? [lock[0] - 104, lock[1] + 44] : [lock[0] - 66, lock[1] - 14]}><Vec from={lock} to={[lock[0] - 130, lock[1]]} /></Mark>
           <Mark s="Iz" on={only(0)} at={[c[0] + 26, c[1] + 104]} anchor="middle"><Turn className="b" at={c} r={78} from={rad(grow ? -70 : 20)} to={rad(grow ? 10 : -60)} /></Mark>
-          <Mark s={grow ? "lf" : "lr"} on={only(0)} anchor="middle" at={grow ? [(c[0] + f[0]) / 2 - 12, (c[1] + f[1]) / 2 + 56] : [(c[0] + r[0]) / 2 + 10, (c[1] + r[1]) / 2 + 62]}><Span from={out(c, ps - 90, 24)} to={out(grow ? f : r, ps - 90, 24)} /></Mark>
+          <Mark s={grow ? "lf" : "lr"} on={only(0)} anchor="middle" at={grow ? [(c[0] + f[0]) / 2 - 12, (c[1] + f[1]) / 2 + 56] : [(c[0] + r[0]) / 2 + 30, (c[1] + r[1]) / 2 + 52]}><Span from={out(c, ps - 90, 24)} to={out(grow ? f : r, ps - 90, 24)} /></Mark>
         </g>); })}
 
       <Show on={(t) => since(t, 1)}>

@@ -24,7 +24,7 @@ export function Turning() {
       {cs.map(([x, y], i) => { const F = Math.sqrt(most[i]! ** 2 - X ** 2) * k, down = X * k; return (
         <g key={i}><Show on={only(0)}><path className="span dash" d={line([x - F, y], [x - F, y + down], [x, y + down])} /></Show>
           <Mark s="Fx" on={only(0)} at={[x + 10, y + down + 14]}><Vec from={[x, y]} to={[x, y + down]} /></Mark>
-          <Mark s="Fs" on={only(0)} anchor="middle" at={[x - F / 2, y - 14]}><Vec className="b" from={[x, y]} to={[x - F, y]} /></Mark>
+          <Mark s="Fs" on={only(0)} anchor={i ? "middle" : "end"} at={i ? [x - F / 2, y - 14] : [x - most[0]! * k - 10, y + 6]}><Vec className="b" from={[x, y]} to={[x - F, y]} /></Mark>
           <Mark s="Fax" on={only(0)} at={[x + most[i]! * k * (i ? 0.4 : 0.71) + (i ? 0 : 12), y - most[i]! * k * 0.55 + (i ? 28 : 6)]}><Span from={[x, y]} to={[x + most[i]! * k * Math.SQRT1_2, y - most[i]! * k * Math.SQRT1_2]} /></Mark></g>); })}
       <Show on={only(0)}><text x={360} y={540} textAnchor="middle">左右刹得一样重，内侧先吃紧</text></Show>
 
