@@ -18,7 +18,7 @@ export function Need() {
       <rect className="good" x={g.X(0)} y={g.Y(hi)} width={g.X(300) - g.X(0)} height={g.Y(lo) - g.Y(hi)} />
       <Axes g={g} xs={FEW} ys={[0, 2000, 4000, 6000]} name={ROAD} side="发动机转速（转/分）" />
       <text x={g.X(0) + 10} y={g.Y((lo + hi) / 2) + 8}>好用的转速</text>
-      <path className="line soft" d={line([g.X(0), g.Y(0)], [g.X(tip), g.Y(REDLINE)])} /><path className="line b fat" d={line([g.X(back(lo)), g.Y(lo)], [g.X(back(hi)), g.Y(hi)])} />
+      <path className="line soft" d={line([g.X(0), g.Y(0)], [g.X(tip), g.Y(REDLINE)])} /><path className="line fat" d={line([g.X(back(lo)), g.Y(lo)], [g.X(back(hi)), g.Y(hi)])} />
       <path className="span dash" d={[lo, hi].map((n) => line([g.X(back(n)), g.Y(n)], [g.X(back(n)), g.Y(0)])).join("")} />
       <text x={g.X((back(lo) + back(hi)) / 2)} y={g.Y(1500)} textAnchor="middle">只有这一段合用</text>
       <Mark s="omr" at={[g.X(150), g.Y(REDLINE) + 24]} anchor="end" say="红线，再高就断油"><path className="limit" d={line([g.X(0), g.Y(REDLINE)], [g.X(300), g.Y(REDLINE)])} /></Mark>

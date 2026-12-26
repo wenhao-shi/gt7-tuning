@@ -60,7 +60,7 @@ const final: Trial<Hands> = {
   tell: ({ top }) => {
     const lost = lostBy(STRAIGHT)[TOPS.indexOf(top)]!, { rpm } = run(boxOf(top), STRAIGHT, undefined, EXIT), pay = lost < TINY ? "车几乎一点没慢" : `车只慢${about(lost)}`;
     if (top === TOP) return `末端 6 挡约 ${rough(rpm)}，刚过功率最高点。车一路都有劲。`;
-    if (rpm > REDLINE * 0.999) return `定低了，6 挡早早顶到红线。车后面只能匀速，慢${about(lost)}。`;
+    if (rpm > REDLINE * 0.999) return `定低了，直道没跑完，6 挡就顶到红线。车后面只能匀速，慢${about(lost)}。`;
     if (top < bestTop()) return `偏低，末端约 ${rough(rpm)}，还没撞红线。${pay}。`;
     return rpm < peakRpm() ? `定高了，末端才 ${rough(rpm)}，没到功率最高点。${pay}。` : `偏高一点，末端约 ${rough(rpm)}，还在功率最高点附近。${pay}。`;
   },

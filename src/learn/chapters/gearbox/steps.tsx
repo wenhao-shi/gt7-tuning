@@ -46,7 +46,7 @@ export function Cost() {
       <Mark s="vt" on={a} at={[g.X(VT) - 10, 150]} anchor="end"><path className="span dash" d={line([g.X(VT), 470], [g.X(VT), 100])} /></Mark>
       <Show on={b}><Axes g={s} ys={[0.9, 1]} side="送出最大功率的几成" sayY={(v) => `${v * 100}%`} /><path className="line" d={s.at(box.line)} />
         <path className="span dash" d={[1, 2, 3].map((k) => line([s.X(box.holes[k]!.v), s.Y(1 - box.holes[k]!.short)], [s.X(box.holes[k]!.v), 262])).join("")} /><Span from={[s.X(box.holes[2]!.v), 256]} to={[s.X(box.holes[3]!.v), 256]} />
-        <Axes g={w} xs={FEW} name={ROAD} side="算出来最好的车速差" /><rect className="good" x={w.X(100)} y={320} width={w.X(200) - w.X(100)} height={150} /><path className="line b" d={w.draw((v) => want(v) / mean, 1, VT * 0.9999, 160)} /><text x={w.X(150)} y={w.Y(0.5)} textAnchor="middle">几乎是平的</text></Show>
+        <Axes g={w} xs={FEW} name={ROAD} side="算出来最好的车速差" /><rect className="good" x={w.X(100)} y={320} width={w.X(200) - w.X(100)} height={150} /><path className="line" d={w.draw((v) => want(v) / mean, 1, VT * 0.9999, 160)} /><text x={w.X(150)} y={w.Y(0.5)} textAnchor="middle">几乎是平的</text></Show>
       <Mark s="dv" on={b} anchor="middle" at={[s.X((box.holes[1]!.v + box.holes[2]!.v) / 2), 288]}><Span from={[s.X(box.holes[1]!.v), 256]} to={[s.X(box.holes[2]!.v), 256]} /></Mark>
       <Mark s="dv" on={b} anchor="middle" at={[s.X((box.holes[2]!.v + box.holes[3]!.v) / 2), 288]} />
     </Art>
@@ -80,7 +80,7 @@ export function Tenth() {
       {ROADS().map(({ m, low, end, rule }, i) => { const y = top + i * 140; return (
         <g key={m}><text x={44} y={y + 22}>{m} m</text>
           <rect className="good strong" x={g.X(low)} y={y} width={g.X(340) - g.X(low)} height={26} /><path className="span" d={line([g.X(low), y - 5], [g.X(low), y + 31])} />
-          <path className="line soft" d={line([g.X(210), y + 13], [g.X(end), y + 13])} /><circle className="here" cx={g.X(end)} cy={y + 13} r={7} /><Vec from={[g.X(end), y + 48]} to={[g.X(rule), y + 48]} className="b" /><path className="line b" d={line([g.X(rule), y - 8], [g.X(rule), y + 56])} />
+          <path className="line soft" d={line([g.X(210), y + 13], [g.X(end), y + 13])} /><circle className="here" cx={g.X(end)} cy={y + 13} r={7} /><Vec from={[g.X(end), y + 48]} to={[g.X(rule), y + 48]} /><path className="line" d={line([g.X(rule), y - 8], [g.X(rule), y + 56])} />
           <text x={g.X(rule) + 10} y={y + 60}>× 1.1 = {rule.toFixed(0)}</text><text x={g.X(end)} y={y - 12} textAnchor="middle">{end.toFixed(0)}</text></g>); })}
       <text x={44} y={60}>直道</text><text className="dim" x={44} y={594}>白点：末端车速；亮的一段：慢不到 0.02 秒</text>
     </Art>

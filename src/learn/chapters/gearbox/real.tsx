@@ -24,7 +24,7 @@ export function Toll() {
       <Mark s="Je" on={a} at={[640, 88]} anchor="middle"><circle className="face" cx={640} cy={82} r={34} /><Turn at={[640, 82]} r={48} from={2.4} to={0.7} /></Mark>
       <Show on={a}><text x={84} y={536}>断开</text><rect className="front" x={150} y={514} width={tau * unit} height={28} /><rect className="more" x={150 + tau * unit} y={514} width={spin * unit} height={28} /><text x={160 + (tau + spin) * unit} y={536}>再转起发动机</text></Show>
       <Mark s="dt" on={a} anchor="middle" at={[150 + ((tau + spin) * unit) / 2, 590]}><Span from={[150, 556]} to={[150 + (tau + spin) * unit, 556]} /></Mark>
-      <Show on={b}><Axes g={c} xs={COUNTS} ys={[0, 0.2, 0.4, 0.6]} name="几个挡" side="75 → 250 km/h，比六个挡多花几秒" sayY={(y) => y.toFixed(1)} /><path className="line soft" d={c.at(all.free)} /><path className="line b" d={c.at(all.real)} />{all.real.map(([n, t]) => <circle key={n} className="now" cx={c.X(n)} cy={c.Y(t)} r={5} />)}
+      <Show on={b}><Axes g={c} xs={COUNTS} ys={[0, 0.2, 0.4, 0.6]} name="几个挡" side="75 → 250 km/h，比六个挡多花几秒" sayY={(y) => y.toFixed(1)} /><path className="line soft" d={c.at(all.free)} /><path className="line" d={c.at(all.real)} />{all.real.map(([n, t]) => <circle key={n} className="here" cx={c.X(n)} cy={c.Y(t)} r={5} />)}
         <text x={c.X(12)} y={c.Y(all.real.at(-1)![1]) - 22} textAnchor="end">算上换挡的损失</text><text className="dim" x={c.X(12)} y={c.Y(0.03)} textAnchor="end">换挡不花时间</text></Show>
     </Art>
   );
