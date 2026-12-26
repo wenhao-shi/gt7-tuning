@@ -10,7 +10,7 @@ import { Sketch } from "../../three/Sketch.tsx";
 import { band, peakRpm, powerAt, REDLINE } from "../power/index.ts";
 import { boxStrokes, viewOf } from "./bench.ts";
 import { ceiling, curveOf, drag, EVENS, LATES, late, push, spreadCost, STEP, STRAIGHT, tipOf, toothOf } from "./lines.ts";
-import { boxOf, lostBy, pick, RATIOS, rpmIn, run, spread, STEEL, STOCK_BOX, TOP, TOPS, type Box } from "./model.ts";
+import { boxOf, lostBy, SAFE, pick, RATIOS, rpmIn, run, spread, STEEL, STOCK_BOX, TOP, TOPS, type Box } from "./model.ts";
 import { start } from "./start.ts";
 import { depth, solid } from "./teeth.tsx";
 import { jump } from "./trials.ts";
@@ -178,7 +178,7 @@ export const ToothKnobs = () => (
 const useTooth = () => { const gear = use((s) => s.gear), gap = use((s) => s.gap), wide = use((s) => s.wide); return { gear, gap, wide, ...toothOf({ gear, gap, wide }) }; }, WAS = { ...start, ...toothOf(start) };
 export function ToothReads() {
   const t = useTooth(), mpa = (x: number) => Math.round(x / 1e7) * 10;
-  return <Reads><Read name={<>互相推 {m`\vFt`}</>} was={`原始 ${kn(WAS.force)}`}>{kn(t.force)}</Read><Read name={<>模数 {m`\vmo`}</>} was={`原始 ${(WAS.module * 1e3).toFixed(1)}`}>{(t.module * 1e3).toFixed(1)} mm</Read><Read name={<>齿根应力 {m`\vsi`}</>} was={`原始 ${mpa(WAS.stress)}`}>{mpa(t.stress)} MPa</Read></Reads>;
+  return <Reads><Read name={<>互相推 {m`\vFt`}</>} was={`原始 ${kn(WAS.force)}`}>{kn(t.force)}</Read><Read name={<>模数 {m`\vmo`}</>} was={`原始 ${(WAS.module * 1e3).toFixed(1)}`}>{(t.module * 1e3).toFixed(1)} mm</Read><Read name={<>齿根应力 {m`\vsi`}</>} was={`原始 ${mpa(WAS.stress)}`}>{mpa(t.stress)} MPa</Read><Read name="好钢的上限是应力的几倍，要 1.2" was={`原始 ${(STEEL / WAS.stress).toFixed(2)}`}>{(STEEL / t.stress).toFixed(2)}</Read></Reads>;
 }
 /** tooth：两个齿轮多大，一个齿多粗多宽，力多大，齿根受不受得住 */
 export function Tooth() {
@@ -197,10 +197,10 @@ export function Tooth() {
         <Mark s="wt" at={[tx + t.module * 1e3 * z + back(t.wide)[0] / 2 + 20, by + back(t.wide)[1] / 2 + 22]}><Span from={[tx + t.module * 1e3 * z + 8, by + 6]} to={[tx + t.module * 1e3 * z + 8 + back(t.wide)[0], by + 6 + back(t.wide)[1]]} /></Mark>
         <Mark s="tt" at={[tx, by + 52]} anchor="middle" say="齿根"><Span from={[tx - t.module * 1e3 * z, by + 20]} to={[tx + t.module * 1e3 * z, by + 20]} /></Mark>
         <text className="dim" x={tx + 60} y={50} textAnchor="middle">一个齿，放大</text>
-        <Mark s="si" at={[20, foot + 24]} say="齿根每平方米受多大力"><rect className={t.stress > STEEL * 1.01 ? "bar over" : "front"} x={B(0)} y={foot + 40} width={B(t.stress) - B(0)} height={30} /></Mark>
-        <path className="line a" d={line([B(WAS.stress), foot + 30], [B(WAS.stress), foot + 80])} /><path className="line" d={line([B(STEEL), foot + 32], [B(STEEL), foot + 82])} /><text x={B(STEEL)} y={foot + 110} textAnchor="middle">好钢的上限</text>
+        <Mark s="si" at={[20, foot + 24]} say="齿根每平方米受多大力"><rect className={t.stress > STEEL / SAFE ? "bar over" : "front"} x={B(0)} y={foot + 40} width={B(t.stress) - B(0)} height={30} /></Mark>
+        <path className="line a" d={line([B(WAS.stress), foot + 30], [B(WAS.stress), foot + 80])} /><path className="line" d={line([B(STEEL), foot + 32], [B(STEEL), foot + 82])} /><path className="mark" d={line([B(STEEL / SAFE), foot + 32], [B(STEEL / SAFE), foot + 82])} /><text className="dim" x={B(STEEL / SAFE) - 2} y={foot + 110} textAnchor="end">留两成</text><text x={B(STEEL) - 4} y={foot + 110}>好钢的上限</text>
       </Art></Cell></div>
-      <p className="key"><i className="a" />原始 1 挡，{WAS.gap} / {WAS.wide} mm<i className="b" />现在 {t.gear} 挡，{t.gap} / {t.wide} mm<span>箭头越长，力越大；应力条变黄是超过了上限</span></p>
+      <p className="key"><i className="a" />原始 1 挡，{WAS.gap} / {WAS.wide} mm<i className="b" />现在 {t.gear} 挡，{t.gap} / {t.wide} mm<span>箭头越长，力越大；应力条变黄是没有留够两成余量</span></p>
     </>
   );
 }

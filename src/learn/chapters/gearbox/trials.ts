@@ -1,7 +1,7 @@
 import type { Trial } from "../../chapter.ts";
 import { band, peakRpm, powerAt, REDLINE } from "../power/index.ts";
 import { bestEven, hole, late, spreadCost, STEP, STRAIGHT, tipOf, toothOf } from "./lines.ts";
-import { boxOf, EXIT, lostBy, pick, run, spread, STEEL, STOCK_BOX, TOP, TOPS } from "./model.ts";
+import { boxOf, EXIT, lostBy, SAFE, pick, run, spread, STEEL, STOCK_BOX, TOP, TOPS } from "./model.ts";
 import { start, type Hands } from "./start.ts";
 
 /** 秒数在句子里说到多细：零点几秒的说一位，再小的说两位 */
@@ -13,9 +13,8 @@ export const TINY = 0.005;
 const box: Trial<Hands> = {
   presets: [{ name: "原始 80", set: { v: 80 } }, { name: "很慢 40", set: { v: 40 } }, { name: "刚换挡 130", set: { v: 130 } }, { name: "很快 250", set: { v: 250 } }],
   tell: ({ v }) => {
-    const { gear, rpm } = pick(STOCK_BOX, v), [lo] = band(0.95);
-    if (gear === 0) return rpm < lo ? `1 挡在传力，发动机才 ${rough(rpm)}，还没进好用的一段，车推得不够狠。` : `1 挡在传力，发动机约 ${rough(rpm)}，正在好用的一段里，车推得很有劲。`;
-    return `${gear + 1} 挡在传力，发动机约 ${rough(rpm)}。功率没丢，只是车快了，推得轻。`;
+    const { gear, rpm, share } = pick(STOCK_BOX, v), [lo, hi] = band(0.95), where = rpm < lo ? (gear ? "比好用的一段低一点" : "还没进好用的一段") : rpm > hi ? "刚转过好用的一段" : "在好用的一段里";
+    return `${gear + 1} 挡在传力，发动机约 ${Math.round(rpm / 10) * 10} 转，${where}，功率是最大的 ${Math.floor(share * 100)}%。${gear ? "车比原来快，推得就轻。" : rpm < lo ? "车推得还不够狠。" : "车推得很有劲。"}`;
   },
 };
 
@@ -67,11 +66,12 @@ const final: Trial<Hands> = {
 };
 
 const tooth: Trial<Hands> = {
-  presets: [{ name: "原始 1 挡", set: { gear: 1, gap: 72, wide: 20 } }, { name: "换成 6 挡", set: { gear: 6, gap: 72, wide: 20 } }, { name: "两轴拉开", set: { gear: 1, gap: 110, wide: 20 } }, { name: "只加宽", set: { gear: 1, gap: 72, wide: 36 } }, { name: "拉开又加宽", set: { gear: 1, gap: 110, wide: 36 } }],
+  presets: [{ name: "原始 1 挡", set: { gear: 1, gap: 72, wide: 20 } }, { name: "换成 6 挡", set: { gear: 6, gap: 72, wide: 20 } }, { name: "两轴拉开", set: { gear: 1, gap: 110, wide: 20 } }, { name: "只加宽", set: { gear: 1, gap: 72, wide: 36 } }, { name: "拉开又加宽", set: { gear: 1, gap: 110, wide: 36 } }, { name: "留出余量", set: { gear: 1, gap: 120, wide: 40 } }],
   tell: (h) => {
-    const x = toothOf(h).stress, was = toothOf(start).stress, over = x / STEEL, times = over.toFixed(over < 1.95 ? 1 : 0), end = over > 1.05 ? `${over > 1.95 ? `是好钢上限的约 ${times} 倍，这个挡用不久就会断齿` : `是好钢上限的约 ${times} 倍，这个挡用久了会断齿`}。` : over > 0.95 ? "刚到好钢的上限，没有余量。" : "低于好钢的上限，这个挡扛得住。";
-    if (h.gear === start.gear && h.gap === start.gap && h.wide === start.wide) return `齿又小又细，齿根受的力约是好钢上限的 ${times} 倍。1 挡用不久就会断齿。`;
-    const how = Math.abs(x / was - 1) < 0.03 ? "齿根受的力几乎没变" : x < was ? "齿根比原来轻松" : "齿根比原来吃力";
+    const x = toothOf(h).stress, was = toothOf(start).stress, over = x / STEEL, times = over.toFixed(over < 1.95 ? 1 : 0), spare = Math.floor((1 / over - 1) * 100);
+    const end = over > 1.05 ? `是好钢上限的约 ${times} 倍。这个挡${over > 1.95 ? "远远" : ""}不够结实。` : spare < 1 ? "刚到好钢的上限，没有余量。这个挡不够结实。" : over > 1 / SAFE ? `没到好钢的上限，可是只留了 ${spare}% 的余量，手册要两成。这个挡还不够结实。` : "离好钢的上限还有两成以上的余量。没有算过载，照这样估，这个挡够结实。";
+    if (h.gear === start.gear && h.gap === start.gap && h.wide === start.wide) return `齿又小又细，齿根应力约是好钢上限的 ${times} 倍。1 挡远远不够结实。`;
+    const how = Math.abs(x / was - 1) < 0.03 ? "齿根应力几乎没变" : x < was ? "齿根应力比原来小" : "齿根应力比原来大";
     return `${how}，${end}`;
   },
 };

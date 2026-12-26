@@ -4,8 +4,10 @@ import { Steps } from "./kit/Beside.tsx";
 import { Card, Symbols } from "./kit/Card.tsx";
 
 const FIRST = BOOK.pages[0]!.id;
+/** 地址里 # 后面的那一段。手打的或者被截断的地址可能解不开，那就照原样用：认得出是哪一章就到那一章的开头 */
+export const spotOf = (hash: string) => { const raw = hash.slice(1); try { return decodeURIComponent(raw); } catch { return raw; } };
 /** #arb/eq-share → arb */
-const pageOf = (hash: string) => { const p = decodeURIComponent(hash.slice(1)).split("/")[0]!; return BOOK.has(p) ? p : FIRST; };
+export const pageOf = (hash: string) => { const p = spotOf(hash).split("/")[0]!; return BOOK.has(p) ? p : FIRST; };
 
 /** 下载过的正文。每一章单独一份，读到才下载 */
 const bodies = new Map<string, ComponentType>();
@@ -45,7 +47,7 @@ function usePage(start?: string) {
   const [page, setPage] = useState(() => { const id = start ?? pageOf(location.hash); return bodies.has(id) ? id : undefined; }), [lost, setLost] = useState(false), shown = useRef(page);
   const place = () => {
     if (!page) return;
-    const y = (history.state as { y?: number } | null)?.y, spot = location.hash.includes("/") && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const y = (history.state as { y?: number } | null)?.y, spot = location.hash.includes("/") && document.getElementById(spotOf(location.hash));
     if (y !== undefined) scrollTo(0, y); else if (spot) spot.scrollIntoView(); else scrollTo(0, 0);
   };
   useLayoutEffect(() => { shown.current = page; if (page) document.title = `${BOOK.page(page).title} | Tuning Lab`; place(); /* 图量过自己的宽度，高度会变，等它们重画完再放一次 */ queueMicrotask(place); }, [page]);

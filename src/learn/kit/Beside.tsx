@@ -9,6 +9,12 @@ export const At = createContext<Scrub>(makeScrub());
 export const EveryNote = createContext(false);
 /** 并排放得下的宽度。和 learn.css 里的一样 */
 export const BESIDE = "(width >= 1080px)";
+/** 正在读的那一带的正中，离屏幕顶多少。窄屏上图占着上面一截，读的是它下面的那一截；bottom 是图的下边，没有图就不写 */
+export const reading = (H: number, bottom = 0) => (Math.min(Math.max(0, bottom), H) + H) / 2;
+/** 这一屏旁边的图占到哪里。宽屏上图在旁边，不占 */
+const covered = (el: Element) => { const box = matchMedia(BESIDE).matches ? null : el.closest(".beside"); return box ? box.firstElementChild!.getBoundingClientRect().bottom : 0; };
+/** 读到第几屏：最后一个顶边过了自己那条线的。一屏都没到是 -1 */
+export const reached = (all: readonly { top: number; line: number }[]) => all.findLastIndex(({ top, line }) => top <= line);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -29,9 +35,7 @@ export function Beside({ id, notes, picture, children }: { id: string; notes: re
   useEffect(() => onScroll({
     read: () => {
       const mids = [...text.current!.children].map((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; }), H = innerHeight;
-      // 窄屏上图占着上面一截，读的是它下面的那一截
-      const top = matchMedia(BESIDE).matches ? 0 : Math.max(0, box.current!.firstElementChild!.getBoundingClientRect().bottom);
-      return progress(mids, (Math.min(top, H) + H) / 2, H * 0.8);
+      return progress(mids, reading(H, covered(box.current!)), H * 0.8);
     },
     write: (raw) => { at.set(calm() ? Math.max(0, Math.round(raw)) : hold(raw)); setNow(Math.max(0, Math.round(raw))); },
   }), [at]);
@@ -67,7 +71,7 @@ export function Steps() {
     const key = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || typing(e.target)) return; const by = { KeyJ: 1, KeyK: -1 }[e.code]; if (by) { e.preventDefault(); go(by); } };
     addEventListener("keydown", key);
     const off = onScroll({
-      read: () => { const all = list(), line = innerHeight * 0.5; let i = -1; all.forEach((el, k) => { if (el.getBoundingClientRect().top <= line) i = k; }); return { i, n: all.length, id: all[i]?.id ?? "", title: all[i]?.dataset.block ?? "" }; },
+      read: () => { const all = list(), H = innerHeight, i = reached(all.map((el) => ({ top: el.getBoundingClientRect().top, line: reading(H, covered(el)) }))); return { i, n: all.length, id: all[i]?.id ?? "", title: all[i]?.dataset.block ?? "" }; },
       write: (x) => { seen.current = x.i; setAt((was) => (was?.i === x.i && was.n === x.n ? was : x)); },
     });
     // 图装上以后高度会变

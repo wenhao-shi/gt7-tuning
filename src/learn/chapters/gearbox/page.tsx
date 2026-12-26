@@ -172,6 +172,7 @@ export default function Gearbox() {
       </Beside>
       <Explore id="tooth" code={TOOTH} controls={<ToothKnobs />} reads={<ToothReads />} notes={<>
         <p>两轴拉开有两份好处：力变小，齿也变粗，所以应力跟着距离的平方降。加宽只有一份：宽一倍，应力减半。</p>
+        <p>这是一个齿独自顶住全部扭矩的估算，用来比大小：过载、换挡时的冲击和两对齿分担都没有算，所以不说它能用多久。</p>
       </>}><Tooth /></Explore>
 
       <Beside id="widths" picture={<Widths />} notes={[<>箱子按比例画，1 到 6 是挡位，上面一排接发动机。{m`\vwt`} 沿着轴量，这里标的是 1 挡的，每个挡各不一样；{m`\vda`} 六个挡共用。应力单位 MPa。</>]}>

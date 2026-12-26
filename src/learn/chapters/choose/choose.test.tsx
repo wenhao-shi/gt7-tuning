@@ -170,11 +170,11 @@ describe("先动哪一个：出弯怎么给油", () => {
     for (const id of ["slow", "medium", "fast"] as const) for (const a of [5, 20, 36, 60]) for (const done of [0.1, 0.2, 0.3, 0.5, 0.8]) { const { asks, most } = throttle(id, done, carOf({ "diff.accel": a })); expect(asks).toBeLessThan(most); }
     const most = [36, 20, 5].map((a) => throttle("slow", 0.05, carOf({ "diff.accel": a })).most); expect(most[1]!).toBeLessThan(0.75 * most[0]!); expect(most[2]!).toBeLessThan(0.35 * most[0]!);
   });
-  test("hook 停在哪里，就是哪根轴或者发动机刚好用满；松开以后，先空转的是内侧后轮", () => {
+  test("hook 停在哪里，就是哪根轴或者发动机刚好用满；方向刚开始回，先到头的是后轴往外滑，不是内侧轮空转", () => {
     const { marks, curvature, curvatureRate, step } = buildPath(cornerOf("slow")), i = Math.round((marks.exit + 0.05 * (marks.end - marks.exit)) / step), v = drive(ref, cornerOf("slow"), 1).find("s", i * step).speed;
     for (const a of [5, 36]) {
       const car = carOf({ "diff.accel": a }), at = { curvature: curvature[i]!, curvatureRate: curvatureRate[i]!, v2: v * v }, ax = hook(car, at), now = tyresOf(car)({ ...at, ax }), over = tyresOf(car)({ ...at, ax: ax + 0.05 });
-      expect(Math.max(now.use("f"), now.use("r"))).toBeLessThanOrEqual(1); expect(over.use("r")).toBeGreaterThanOrEqual(1);
+      expect(Math.max(now.use("f"), now.use("r"))).toBeLessThanOrEqual(1); expect(over.use("r")).toBeGreaterThanOrEqual(1); expect(now.slide("r")).toBeGreaterThan(0.99); expect(now.wheel("r")).toBeLessThan(0.85);
     }
   });
   test("两种车手，四行的次序一样；加速灵敏度减到 5 都快，尽力给油的那个快得少，少在低速弯出弯", () => {
@@ -209,6 +209,8 @@ describe("先动哪一个：没见过的车", () => {
   });
   test("制动太靠后：直着刹车时后轴先用满，所以低速弯入弯反而慢了", () => {
     const back = tyresOf(carOf({ "brake.front": 60 }, "light"))({ curvature: 0, curvatureRate: 0, v2: 40 ** 2, ax: -15 }); expect(back.use("r")).toBeGreaterThan(back.use("f"));
+    const parts = saved(light, carOf({ "brake.front": 60 }, "light"), AWAY).parts, slow = AWAY.map((_, i) => cornerOf(AWAY[(i + 1) % AWAY.length]!.corner).id === CORNERS[0]!.id);
+    parts.forEach((p, i) => { expect(p.corner).toBeGreaterThan(10); if (slow[i]) expect(p.straight).toBeLessThan(-40); else expect(p.straight).toBeGreaterThan(-1); }); // 慢在低速弯前面那条直道，不在弯里
     const c = saved(light, carOf({ "brake.front": 60 }, "light"), AWAY).cells; expect(c[SLOW_IN]!).toBeLessThan(-20); expect(cells({ "brake.front": 60 })[SLOW_IN]!).toBeLessThan(cells()[SLOW_IN]! - 5);
   });
   test("照列加高速弯入弯：变了将近十点，和完整计算只差一点左右", () => {
@@ -258,8 +260,8 @@ describe("先动哪一个：跟着滑块变的那句话，每一档都照模型�
   test("where：省在哪里、省多少", () => {
     const by = (what: "grip" | "power" | "drag") => { const w = worth(ref, what), sum = (k: "corner" | "straight") => w.parts.reduce((t, p) => t + p[k], 0); return { all: w.all, corner: sum("corner"), straight: sum("straight"), parts: w.parts }; }, g = by("grip"), p = by("power"), d = by("drag");
     expect(hold("where", { what: "grip" })).toContain("约 0.2 秒"); expect(g.all / 1e3).toBeCloseTo(0.2, 1); expect(Math.min(...g.parts.map((x) => x.corner))).toBeGreaterThan(5); expect(g.all).toBeGreaterThan(p.all); expect(p.all).toBeGreaterThan(d.all);
-    expect(hold("where", { what: "power" })).toContain("不到 0.1 秒"); expect(p.all).toBeLessThan(100); expect(p.all).toBeGreaterThan(70); expect(p.straight / p.all).toBeGreaterThan(0.9);
-    expect(hold("where", { what: "drag" })).toContain("约 0.02 秒"); expect(d.all / 1e3).toBeCloseTo(0.02, 2); expect(d.straight / d.all).toBeGreaterThan(0.8); expect(d.parts[0]!.corner + d.parts[2]!.corner).toBeLessThan(0.1); expect(Math.max(...d.parts.map((x) => x.corner + x.straight))).toBe(d.parts[5]!.corner + d.parts[5]!.straight);
+    expect(hold("where", { what: "power" })).toContain("不到 0.1 秒"); expect(p.all).toBeLessThan(100); expect(p.all).toBeGreaterThan(70); expect(p.straight / p.all).toBeGreaterThan(0.9); { const bends = p.parts.reduce((t, x) => t + x.corner, 0); expect(hold("where", { what: "power" })).toContain("弯里只省几毫秒"); expect(bends).toBeGreaterThan(2); expect(bends).toBeLessThan(10); }
+    expect(hold("where", { what: "drag" })).toContain("约 0.02 秒"); expect(d.all / 1e3).toBeCloseTo(0.02, 2); expect(hold("where", { what: "drag" })).toContain("大多省在直道上"); expect(d.straight / d.all).toBeGreaterThan(0.8); expect(d.parts[0]!.corner + d.parts[2]!.corner).toBeLessThan(0.1); expect(Math.max(...d.parts.map((x) => x.corner + x.straight))).toBe(d.parts[5]!.corner + d.parts[5]!.straight);
     // “弯里的车没有变”：两根轴的极限和功率无关
     expect(cellsOf(BETTER.power(ref))[FAST_MID]!).toBeCloseTo(B[FAST_MID]!, 1); expect(cellsOf(BETTER.power(ref))[SLOW_IN]!).toBeCloseTo(B[SLOW_IN]!, 1);
   });
@@ -318,6 +320,13 @@ describe("先动哪一个：换车换赛道的那句话", () => {
       expect(text).toContain("高速 2 最值钱"); expect([...at, text.includes("入弯前轴先用满，弯中后轴先用满")]).toEqual([...at, c[FAST_IN]! > 0 && c[FAST_MID]! < 0]); expect([...at, text.includes("那里前轴先用满")]).toEqual([...at, c[FAST_IN]! > 0 && c[FAST_MID]! > 0]);
       if (t !== "none") { expect([...at, JSON.stringify(follow(set, t)) !== JSON.stringify(set)]).toEqual([...at, true]); expect([...at, lost(follow(set, t), who, TRACKS[place]) - lost(set, who, TRACKS[place]) <= 0.5]).toEqual([...at, true]); }
     }
+  });
+  test("说把制动力往前挪，就说清为什么：直着刹车时，每一种车速都是后轴先用满", () => {
+    for (const who of ["light", "ref"] as const) for (let b = 60; b <= 80; b++) {
+      const set = { ...start.set, "brake.front": b }, text = say(who, "away", set), told = text.includes("直着刹车时"); expect([who, b, told]).toEqual([who, b, text.includes("往前挪")]); if (!told) continue;
+      const tyres = tyresOf(carOf(set, who)); for (const v of [12, 25, 40, 55, 70]) { let lo = 3, hi = 40; for (let i = 0; i < 20; i++) { const d = (lo + hi) / 2, now = tyres({ curvature: 0, curvatureRate: 0, v2: v * v, ax: -d }); if (Math.max(now.use("f"), now.use("r")) < 1) lo = d; else hi = d; } const now = tyres({ curvature: 0, curvatureRate: 0, v2: v * v, ax: -lo }); expect([who, b, v, now.use("r") > now.use("f")]).toEqual([who, b, v, true]); }
+    }
+    expect(trials.stranger.tell({ ...start, ...trials.stranger.presets.find((p) => p.name === "制动太靠后")!.set })).toMatch(/前轴先用满；可是直着刹车时，后轴先用满，先把前轴制动力往前挪/);
   });
   test.each(cases)("高速 2 最值钱：%s，%s", (who, place) => { for (const set of [start.set, ...some(3, 11)]) { const car = carOf(set, who), sum = TRACKS[place].map((_, i) => only(i, car, TRACKS[place]).all); expect(sum.indexOf(Math.max(...sum))).toBe(BEST[place]); } });
   test("没有跑过就不写圈速；跑完写的就是这一套的，换一样东西就又没有了", () => {
