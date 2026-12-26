@@ -1,9 +1,41 @@
 /* 只有这一章用的样式 */
 [data-chapter="power"] {
-  .rigs { height: 380px; }
-  .rigs[data-tall] { height: 460px; }
+  .rigs { height: 270px; }
+  .rigs[data-tall] { height: 400px; }
   .fillbox { height: 100%; }
-  .road { stroke: #3c4352; stroke-width: 1.5; }
+  .road { stroke: #4a5263; stroke-width: 1.5; }
   .turning { fill: #6b7385; }
-  .play svg text { paint-order: stroke; stroke: #000; stroke-width: 5px; stroke-linejoin: round; }
+  rect.front { fill: #a9b1c1; } rect.rear { fill: #6b7385; } rect.more { fill: var(--b); }
+  /* 少掉的、用不上的：只剩一个框 */
+  .lost { fill: #ff24471f; stroke: var(--b); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .spare { fill: none; stroke: #8791a5; stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .waste { stroke: var(--warn); stroke-width: 3; stroke-dasharray: 3 4; }
+  .tyrezone { fill: #ffffff12; }
+  .workarea { fill: #ffffff14; } .workarea.on { fill: #ffffff26; }
+  .gapfill { fill: #ff24471a; }
+  .even { stroke: var(--text); stroke-width: 2; } .even.edge { stroke: var(--ink); stroke-width: 6; }
+  .ground { stroke: #8791a5; stroke-width: 2; }
+  .rim { fill: #14171f; stroke: #596172; }
+  .line.thick { stroke-width: 3; }
+  .key i.dark { background: #6b7385; } .key i.pale { background: #a9b1c1; }
+  /* 发动机和齿轮 */
+  .gas { fill: #ffffff2e; }
+  .piston { fill: #6b7385; } .rodline { stroke: #a9b1c1; stroke-width: 9; stroke-linecap: round; } .web { stroke: #596172; stroke-width: 20; stroke-linecap: round; }
+  .pin { fill: #d6dae2; }
+  .airbox { fill: #ffffff24; stroke: #8791a5; } .airedge { stroke: #8791a5; } .workbox, .powerbox { fill: #3c4352; stroke: #8791a5; } .powerbox.lit { fill: #596172; }
+  .gear { fill: #14171f; stroke: #a9b1c1; stroke-width: 1.6; stroke-linejoin: round; }
+  .cog { fill: #000; stroke: var(--text); stroke-width: 1.4; } .cogin { fill: var(--text); }
+  .plate { fill: #ffffff30; stroke: var(--text); stroke-width: 1.4; }
+  .was1 { fill: #6b7385; } .now1 { fill: #c3c9d6; }
+  .column { fill: #a9b1c1; } .columnair { fill: #596172; }
+  .limitarc { stroke: #596172; stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .ghost { fill: #000; stroke: #a9b1c1; stroke-width: 2; }
+  /* 进气口 */
+  .pipe { stroke: #8791a5; stroke-width: 3; } .flowline { stroke: #596172; stroke-width: 1.4; }
+  .partlit { fill: var(--b); } .partgrey { fill: #6b7385; } .partline, .partlinegrey { stroke-width: 7; stroke-linecap: round; stroke: #6b7385; } .partline { stroke: var(--b); }
+  .ringpart { fill: #2a303c; stroke: var(--b); stroke-width: 2; } .open { fill: #000; stroke: var(--b); stroke-width: 2; }
+  .limitbar { fill: none; stroke: var(--text); stroke-width: 1.6; }
+  .roadway { stroke: #232834; stroke-width: 44; vector-effect: none; } .roadline { stroke: #4a5263; stroke-dasharray: 8 8; }
+  .zone1 { fill: #3c4352; } .zone2 { fill: #596172; } .zone3 { fill: #a9b1c1; }
+  @media (height < 860px) and (width >= 1080px) { .rigs { height: 210px; } }
 }
