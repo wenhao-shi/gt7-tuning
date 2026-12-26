@@ -4,7 +4,8 @@ import { springState, wireOf } from "../../../parts/index.ts";
 import { degree, num, once, pct, pts, share } from "../../kit/format.ts";
 import { at, atLimit, carOf, engine } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
-import { STEPS, SWING } from "../arb/index.ts";
+import { barK, STEPS, SWING } from "../arb/index.ts";
+import { press, rest } from "./bench.ts";
 import { twistPerTurn, WIRE } from "./coil.ts";
 import { brakeLoad, brakeOf, cornerMass, extraOf, FIXED, GOAL, goalRate, hertzOf, RATIO, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, toSetup, tyreRoll, wheelRateOf, TYRE_RATE } from "./model.ts";
 
@@ -44,5 +45,9 @@ export const numbers = {
   sinkLow: () => sinks(low), sinkNow: () => sinks(STOCK.f), sinkHigh: () => sinks(high), diveLow: () => dives(low), diveNow: () => dives(STOCK.f), diveHigh: () => dives(high), shakeLow: () => shakes(low), shakeNow: () => shakes(STOCK.f), shakeHigh: () => shakes(high),
   springLow: () => pct(simple({ "spring.f": low, "spring.r": REACH.r[1] }).balance), springHigh: () => pct(simple({ "spring.f": high, "spring.r": REACH.r[0] }).balance), barLow: () => pct(simple({ "arb.f": SWING.f, "arb.r": SWING.r }).balance), barHigh: () => pct(simple({ "arb.f": STEPS.f, "arb.r": 1 }).balance),
   bothRoll: () => `${degree(rollAngle(1, { "spring.f": 380, "spring.r": 210 })).toFixed(2)}°`,
+  // 试验台：松手前从停着的位置再压短多少，两根一样
+  swing: () => num((press(STOCK.f, 0) - rest(STOCK.f)) * 1000, 0, "mm"),
+  // 只有一侧抬起来时，杆在那个车轮处的刚度，占弹簧的几成
+  oneSide: () => share(barK("f", STOCK.barF) / REF.track ** 2 / wheelRateOf("f")),
   slowHard: () => real({ "spring.f": high }, 20),
 };
