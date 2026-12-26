@@ -76,7 +76,7 @@ export function Law() {
         <text x={x0} y={262}>预紧：{diff.preload} ÷ {wheelRadius} = {num(pre)} N</text><rect className="platea" x={x0} y={276} width={pre * Z} height={36} />
         <text x={x0 + pre * Z + 8} y={366}>坡道：{num(s.can - pre)} N</text><rect className="platea" x={x0 + pre * Z} y={380} width={(s.can - pre) * Z} height={36} />
         <path className="span dash" d={line([x0 + pre * Z, 276], [x0 + pre * Z, 422])} /><path className="span dash" d={line([x0 + s.want * Z, 166], [x0 + s.want * Z, 230]) + line([x0 + s.want * Z, 276], [x0 + s.want * Z, 470])} /><path className="span dash" d={line([x0 + s.can * Z, 380], [x0 + s.can * Z, 470])} />
-        <Span from={[x0 + s.can * Z, 456]} to={[x0 + s.want * Z, 456]} /><text x={x0 + s.want * Z} y={496} textAnchor="end">还差 {num(s.want - s.can)} N，所以在打滑</text>
+        <Span from={[x0 + s.can * Z, 456]} to={[x0 + s.want * Z, 456]} /><text x={x0 + s.want * Z} y={496} textAnchor="end">还差 {num(s.want - s.can)} N，所以离合片打滑</text>
       </Show>
       <Mark s="rw" on={two} at={[W[0] + 12, W[1] + 64]}><Span from={W} to={[W[0], W[1] + r]} /></Mark>
       <Mark s="Mh" on={two} anchor="middle" at={[W[0], W[1] - r - 34]} say="两个后轮最多差的扭矩"><Turn at={W} r={r + 16} from={rad(140)} to={rad(46)} /></Mark>

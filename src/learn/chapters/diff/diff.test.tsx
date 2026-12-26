@@ -21,7 +21,7 @@ import { edge, halves, holdOf, OPEN, standing, state, term, termFor, WELDED, typ
 import { need, PER_STEP, STOCK, weld } from "./numbers.ts";
 import { start } from "./start.ts";
 import { cells, effect, lab, outward, room, turnsOver } from "./sweep.ts";
-import { about, beyond, clutchOf, endOf, EVEN, kept, LEVELS as RANGE, LIMIT, REACH, trials } from "./trials.ts";
+import { about, beyond, clutchOf, endOf, EVEN, LEVELS as RANGE, LIMIT, pushOf, REACH, SAME, trials } from "./trials.ts";
 import { gone, PASS } from "./turn.tsx";
 import { PACE, QUARTER, rolls, RW, TIGHT } from "./turn.ts";
 
@@ -191,7 +191,16 @@ describe("差速器：实验里的那句话", () => {
     expect([...seen].sort()).toEqual(["less", "more", "same"]);
     for (const n of steps(0.4, REACH, 0.03)) { const s = trials.hold.tell({ ...start, at: n }), c = { n, R: RADIUS }, f = state(c, stock).F.f, w = state(c, WELDED).F.f; short(s); if (/没有焊死那么推/.test(s)) expect(f).toBeLessThan(w); else { expect(s).toContain("和焊死一样推"); expect(Math.abs(f - w)).toBeLessThan(1); } }
   });
-  test("读数用的是焊死时的推力去算离合片：和真的解出来的左右差，全部范围差不到 35 N", () => { for (const n of steps(0.4, REACH, 0.15)) for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) { const c = { n, R: RADIUS }, hold = clutchOf({ accel, initial }); expect(Math.abs(kept(standing(c, hold)) - state(c, hold).Pd)).toBeLessThan(35); } });
+  test("读数和句子用的是真的解出来的左右差，不是拿焊死时的推力去夹：全部范围都对，打滑时总比“扛得住”略小", async () => {
+    let gap = 0;
+    for (const n of steps(0.4, REACH, 0.15)) for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) {
+      const c = { n, R: RADIUS }, hold = clutchOf({ accel, initial }), real = state(c, hold), { locked, want, can } = standing(c, hold), x = pushOf(n, { accel, initial }); expect(x).toBe(real.Pd);
+      expect(x).toBeLessThan(Math.min(want, can) + 0.1); if (!locked) gap = Math.max(gap, can - x); if (locked && can - want > 2) expect(Math.abs(x - want)).toBeLessThan(0.1);
+      const by = x - pushOf(n, start), s = trials.hold.tell({ ...start, accel, initial, at: n }); if (accel !== start.accel || initial !== start.initial) expect(s.includes("几乎一样推")).toBe(Math.abs(by) < SAME); expect(s).not.toContain("后轮还在打滑");
+    }
+    expect(gap).toBeGreaterThan(20); expect(gap).toBeLessThan(35); expect(Math.round(pushOf(start.at, start))).toBe(1303);
+    const page = await render("diff", reader({ diff: {} })), read = page.slice(page.indexOf("内侧真的多推")); expect(read.slice(0, 400)).toMatch(/1,?30[23] N/);
+  });
   test("开不到的那一段：句子、线的尽头、现在的点，在滑块的同一格上变", async () => {
     for (const R of [20, 30, 40, 55, 140, 150]) { const end = endOf(R)!, near = Math.floor(end.n * 100) / 100; for (const n of [near, near + 0.01]) {
       const { use } = state({ n, R }, WELDED), over = n > near, page = await render("diff", reader({ diff: { n, R } })), fig = page.slice(page.indexOf('id="diff/fig-apart"'), page.indexOf('id="diff/fig-yaw"'));
