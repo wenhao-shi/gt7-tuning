@@ -3,7 +3,6 @@ import { ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
 import { Letter, line } from "../../kit/draw.tsx";
 import { pct } from "../../kit/format.ts";
-import { Holds } from "../../kit/Holds.tsx";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Arrow } from "../../kit/plot.tsx";
@@ -12,7 +11,7 @@ import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import { floorLine, SmallCar, up, type Place } from "./floor.tsx";
 import { BEST, change, CORNERS, FAST, full, handed, lab, LOW, pressed, RANGE, running, shareAtHeight, STOCK, type Ride } from "./model.ts";
-import { floorAt, NEAR, stands } from "./trials.ts";
+import { floorAt, NEAR } from "./trials.ts";
 import { ACTS, strokes, viewOf } from "./view3d.ts";
 import "./style.css";
 
@@ -81,10 +80,7 @@ const AXES = ["f", "r"] as const, NAMES = ["慢弯", "中速弯", "快弯"] as c
 export function PairKnobs() {
   const ride = use((s) => s.ride);
   return (
-    <>
-      <div className="sliders">{AXES.map((a) => <Range key={a} name={<>{a === "f" ? "前" : "后"}车高，停着时 {a === "f" ? m`\vHfo` : m`\vHro`}</>} of={of(a === "f" ? "Hfo" : "Hro")} value={ride[a]} from={STOCK[a]} min={RANGE[a][0]} max={RANGE[a][1]} step={1} show={mm} onChange={(x) => put({ ride: { ...ride, [a]: x } })} />)}</div>
-      <Holds label="三个弯现在各比原始快不快" items={stands(ride).map(({ name, ok, by }) => ({ name: `${name}更快`, ok, now: pct(by) }))} />
-    </>
+    <div className="sliders">{AXES.map((a) => <Range key={a} name={<>{a === "f" ? "前" : "后"}车高，停着时 {a === "f" ? m`\vHfo` : m`\vHro`}</>} of={of(a === "f" ? "Hfo" : "Hro")} value={ride[a]} from={STOCK[a]} min={RANGE[a][0]} max={RANGE[a][1]} step={1} show={mm} onChange={(x) => put({ ride: { ...ride, [a]: x } })} />)}</div>
   );
 }
 export function PairReads() {

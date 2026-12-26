@@ -1,21 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { AIR_DENSITY, assess, balanceTable, straight, straightDrag } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
 import { limits, plain } from "../../model/car.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
-import { checkChapter, integral } from "../../testing.tsx";
+import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { shareOf, STOCK } from "../arb/index.ts";
 import { laden } from "../ballast/index.ts";
 import { hardest, loadAt } from "../brake/index.ts";
 import { benchStrokes, benchView } from "./bench.ts";
-import { checks } from "./checks.ts";
 import { band, biteRpm, CHOKE_SHARE, FULL, OMEGA, PEAK_TORQUE, peakRpm, powerAt, REDLINE, torqueAt } from "./engine.ts";
 import { between, labCar, labCost, labEdge, labEven, labLeg, OUT, RES, topKmh } from "./lab.ts";
 import { AREA, costOf, dash, EFF, edgeAt, evenLength, gain, gainOnTyres, hookAt, K, KG, kgPerPercent, legTime, LESS, POWER, pushAt, topOf, WAYS, WHEEL } from "./model.ts";
 import { hookMu } from "./numbers.ts";
-import { tuneOf } from "./start.ts";
+import { COG } from "./car.tsx";
+import { flux, pace } from "./cuts.tsx";
+import { start, tuneOf, type Hands } from "./start.ts";
+import { BITE, chain, CLOSE, cost, EVEN, forces, ON, SAME, TOPPED, trials, V } from "./trials.ts";
+import * as F from "./figures.tsx";
+import { inGear, ripple } from "./source.tsx";
+import { delivered, perKmh, seam } from "./road.tsx";
 
 checkChapter("power", {
   said: {
@@ -27,7 +31,7 @@ checkChapter("power", {
     even55: "730 m", even20: "690 m", even130: "850 m", lab55: "880 m", lab20: "750 m", lab130: "1350 m", longP: "0.43 秒", longB: "0.38 秒",
     price300: "11 kg", price600: "14 kg", price1000: "17 kg", price1500: "21 kg",
   },
-  given: ["6.2 升", "M159", "3 MJ", "1%", "车速 140 km/h", "GT3", "GT7", "8 倍", "分母是 1", "分母小于 1", "50 → 100 km/h", "100 → 200 km/h", "200 → 240 km/h", "从 100 加到 200 km/h", "从 200 到 240", "从 50 km/h", "110 km/h", "110 还在", "1 g", "50 kW", "0.58", "2021 年", "34.5 mm", "45 kg", "输出调整 70%", "限制器 70%", "拖到 70%", "3000 转", "过了 100 km/h", "90°", "300 m", "600 m", "1000 m", "1500 m", "100%", "1.5%", "100 kg", "1.225 kg/m³"],
+  given: ["1000 转/分", "6.2 升", "M159", "3 MJ", "1%", "140 km/h", "GT3", "GT7", "8 倍", "分母是 1", "分母小于 1", "50 → 100 km/h", "100 → 200 km/h", "200 → 240 km/h", "从 100 加到 200 km/h", "从 50 加到 100 km/h", "从 100 到 200", "从 200 到 240", "从 50 km/h", "110 km/h", "1 g", "0.58", "2021 年", "34.5 mm", "45 kg", "限制器 70%", "3000 转", "过了 100 km/h", "90°", "300 m", "600 m", "1000 m", "1500 m", "100%", "1.5%", "100 kg", "是 2π", "乘 2π 再除以 60", "是 0", "从 0", "1 km/h", "20、55、130 m", "声速为 1", "5%", "除以 5"],
   done: { power: { rpm: 6420, cut: 70, straight: 730 } },
 });
 
@@ -128,12 +132,77 @@ describe("动力：减功率还是加配重", () => {
     expect(even(1, K)).toBeCloseTo(evenLength(55), -1); expect(even(0.6, K)).toBeGreaterThan(evenLength(55) * 1.4);
     for (const by of [0.8, 1.2]) { const moved = Math.abs(even(1, K * by) - evenLength(55)); expect(moved).toBeGreaterThan(50); expect(moved).toBeLessThan(150); }
   });
-  test("手算、四舍五入以后也能过；一段路的时间切得更细也不变", () => {
-    expect(mark(checks.pull, (555 * 672 * 0.9) / 38.9).ok).toBe(true); expect(mark(checks.top, 3.6 * Math.cbrt((2 * 336000) / (1.225 * 1.15))).ok).toBe(true); expect(mark(checks.edge, (3.6 * 336000 * (1 - (1.43 * 0.43) / 2.63)) / (1.43 * 7346)).ok).toBe(true);
+  test("正文里的三个算式，用四舍五入的数手算也对得上；一段路的时间切得更细也不变", () => {
+    expect((555 * 672 * 0.9) / 38.9 / pushAt(WHEEL, kmh(140))).toBeCloseTo(1, 1); expect((3.6 * Math.cbrt((2 * 336000) / (1.225 * 1.15))) / (topOf(WHEEL) * 3.6)).toBeCloseTo(1, 2); expect((3.6 * 336000 * (1 - (1.43 * 0.43) / 2.63)) / (1.43 * 7346) / (edgeAt(0) * 3.6)).toBeCloseTo(1, 1);
     const leg = { radius: 55, straight: 800 }, racer = { power: WHEEL / LESS, kg: 0 }; expect(legTime(racer, leg).straight).toBeCloseTo(legTime(racer, leg, 3000).straight, 1);
   });
 });
 
 test("动力：线条图里，零件和扭矩的箭头都在画面以内", () => {
   for (const wide of [true, false]) { const view = benchView(wide), see = project(view), aspect = view.half[0] / view.half[1]; for (const rpm of [1500, 4800, 7800]) for (const way of ["output", "restrictor"] as const) for (const { at } of benchStrokes(rpm, tuneOf(way), wide).filter((s) => s.as)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(0.97); expect(Math.abs(x)).toBeLessThan(0.98 * aspect); } }
+});
+
+/** 滑块能到的每一处，那句话说了什么，就拿模型核对什么 */
+describe("动力：跟着滑块走的那句话", () => {
+  const says = (name: keyof typeof trials, set: Partial<Hands>) => { const s = trials[name].tell({ ...start, ...set }); expect(s.split("。").length).toBeLessThanOrEqual(3); return s; };
+  const read = (s: string, before: string) => { const x = s.match(new RegExp(`${before}约 ([\\d.]+)%`)); return x ? +x[1]! / 100 : undefined; }, near = (x: number | undefined, y: number) => expect(Math.abs(x! - y)).toBeLessThan(0.0051);
+  test("pull：扭矩、齿轮和推力各变多少，往哪边走推得更狠", () => {
+    for (let rpm = 2000; rpm <= REDLINE; rpm += 20) {
+      const s = says("pull", { rpm }), { torque, gear, push } = chain(rpm); expect(torque * gear).toBeCloseTo(push, 9); expect(push).toBeCloseTo((powerAt(rpm) * EFF) / kmh(V) / pushAt(powerAt(PEAK_TORQUE) * EFF, kmh(V)), 9); expect(s).toContain("车");
+      if (rpm === PEAK_TORQUE) { expect(powerAt(rpm + 20)).toBeGreaterThan(powerAt(rpm)); continue; }
+      if (s.includes("扭矩小了约")) near(read(s, "扭矩小了"), 1 - torque);
+      if (rpm < PEAK_TORQUE) { near(read(s, "也少放大"), 1 - gear); expect(push).toBeLessThan(1); expect(s).toContain("加速更慢"); continue; }
+      near(read(s, "却多放大"), gear - 1); const top = powerAt(rpm) > POWER * (1 - TOPPED) * 0.9999, more = powerAt(rpm + 20) > powerAt(rpm);
+      expect(s.includes("加速最快")).toBe(top); if (top) { expect(Math.abs(rpm - peakRpm())).toBeLessThan(200); near(read(s, "推力多"), push - 1); continue; }
+      expect(s.includes("还能更快")).toBe(more); expect(s.includes("转过了头")).toBe(rpm > peakRpm()); if (s.includes("几乎一样")) expect(Math.abs(push - 1)).toBeLessThan(0.006); else { near(read(s, more ? "推力多" : "推力只多"), push - 1); expect(push).toBeGreaterThan(1); }
+    }
+  });
+  test("top：最高车速少几成，总比功率少的那一份小得多", () => {
+    for (let cut = 40; cut < 100; cut += 5) { const s = says("top", { cut }), less = 1 - topOf((WHEEL * cut) / 100) / topOf(WHEEL); expect(s).toContain(`少了 ${100 - cut}%`); near(read(s, "最高车速只少"), less); expect(less).toBeLessThan(0.45 * (1 - cut / 100)); }
+  });
+  test("edge：谁先到头，再加功率有没有用，减掉的功率亏没亏", () => {
+    const push = (cut: number, v: number, n: number) => Math.min(pushAt((WHEEL * cut) / 100, kmh(v)), hookAt(n, kmh(v))); const seen = new Set<string>();
+    for (let v = 50; v <= 240; v += 5) for (let i = 0; i <= 13; i++) for (const cut of [40, 55, 70, 85, 95, 100]) {
+      const n = i / 10, s = says("edge", { v, n, cut }), { engine, full, tyre } = forces({ v, n, cut }), now = push(cut, v, n), more = push(cut * 1.1, v, n), was = push(100, v, n); expect(tyre).toBeGreaterThan(0);
+      if (s.startsWith("正好")) { seen.add("on"); expect(Math.abs(engine - tyre) / tyre).toBeLessThan(ON); continue; }
+      if (s.startsWith("后轮")) { seen.add("tyre"); expect(more).toBe(now); expect(was).toBe(now); expect(s.includes("也没有变慢")).toBe(cut < 100); continue; }
+      seen.add(cut === 100 ? "engine" : s.includes("有一份") ? "part" : "all"); expect(more).toBeGreaterThan(now); expect(engine).toBeLessThan(tyre);
+      if (cut < 100) { expect(was).toBeGreaterThan(now); if (s.includes("有一份")) expect(was).toBeLessThan(full); else expect(was / full).toBeGreaterThan(1 - ON - 1e-9); }
+    }
+    expect([...seen].sort()).toEqual(["all", "engine", "on", "part", "tyre"]);
+  });
+  test("bench：哪里几乎没变，哪里压平，哪里两种办法一样", () => {
+    for (const way of ["output", "restrictor"] as const) for (let dyno = 1500; dyno <= REDLINE; dyno += 100) {
+      const s = says("bench", { way, dyno }), now = powerAt(dyno, tuneOf(way)), less = 1 - now / powerAt(dyno), other = powerAt(dyno, tuneOf("restrictor"));
+      if (way === "output") { expect(less).toBeCloseTo(0.3, 9); const gap = (other - now) / powerAt(dyno); expect(gap).toBeGreaterThan(-1e-9); expect(s.includes("几乎一样有劲")).toBe(gap < 0.03); if (s.includes("转得慢时也一样少")) expect(dyno).toBeLessThan(BITE); continue; }
+      expect(s.includes("几乎一样")).toBe(less < SAME); if (s.includes("几乎一样")) expect(less).toBeLessThan(0.015); if (less >= SAME) { near(read(s, "比没动过少"), less); expect(powerAt(Math.min(REDLINE, dyno + 100), tuneOf(way))).toBeCloseTo(now, 6); }
+    }
+  });
+  test("trade：在分界的哪一边，哪种办法少慢多少", () => {
+    for (let straight = 100; straight <= 1500; straight += 10) {
+      const s = says("trade", { straight }), { power, ballast, by } = cost(straight); expect(by).toBeCloseTo(power.all - ballast.all, 12);
+      if (s.includes("几乎一样多")) { expect(Math.abs(by)).toBeLessThan(CLOSE); expect(Math.abs(straight - EVEN)).toBeLessThan(120); continue; }
+      expect(s.includes("比分界短")).toBe(straight < EVEN); expect(s.includes("减功率的车少慢")).toBe(power.all < ballast.all); expect(Math.abs(+s.match(/约 ([\d.]+) 秒/)![1]! - Math.abs(by))).toBeLessThan(0.0051);
+    }
+  });
+  test("设定里算出来的数，就是模型算的", () => {
+    expect(trials.pull.presets.map((p) => p.set.rpm)).toEqual([PEAK_TORQUE, peakRpm(), 7600, 3000]); expect(trials.edge.presets[3]!.set.v).toBe(Math.round(edgeAt(0) * 3.6)); expect(trials.trade.presets[2]!.set.straight).toBe(Math.round(evenLength(55) / 10) * 10);
+    // 直着的那个分界、一样亏的那一格，点下去说的就是“正好”
+    expect(says("edge", trials.edge.presets[3]!.set)).toContain("正好"); expect(says("trade", trials.trade.presets[2]!.set)).toContain("几乎一样多");
+  });
+});
+
+describe("动力：定义图", () => {
+  const ALL = { Cylinder: [<F.Cylinder />, 2], Curves: [<F.Curves />, 2], Gears: [<F.Gears />, 2], TwoGears: [<F.TwoGears />, 1], Drag: [<F.Drag />, 2], Six: [<F.Six />, 1], Left: [<F.Left />, 1], Time: [<F.Time />, 2], Rear: [<F.Rear />, 2], Meet: [<F.Meet />, 1], Triangle: [<F.Triangle />, 1], Map: [<F.Map2 noAir="146 km/h" />, 2], Ways: [<F.Ways />, 1], Hole: [<F.Hole />, 3], Race: [<F.Race />, 2], Fair: [<F.Fair />, 1], Leg: [<F.Leg />, 1], Even: [<F.Even />, 2], Zones: [<F.Zones />, 3] } as const;
+  test("滚到哪里都画得出来；换屏时，两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(ALL)) { for (let t = -1; t <= n - 1; t += 0.5) expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); expect([name, mixed(el, n)]).toEqual([name, []]); } });
+  test("力矩一起一伏，平均正好是 M，所以面积是 4πM", () => { expect(integral(ripple, 0, 4 * Math.PI)).toBeCloseTo(4 * Math.PI, 6); });
+  test("两个挡：各自的最高点在扭矩最大的转速；140 km/h 时低挡更高；都不超过功率最大时的那条线", () => {
+    const hi = inGear(PEAK_TORQUE), low = inGear(peakRpm()), best = (f: (k: number) => number) => Array.from({ length: 1500 }, (_, i) => 60 + i * 0.1).reduce((a, b) => (f(b) > f(a) ? b : a));
+    expect(best(hi)).toBeCloseTo(V, 0); expect(best(low)).toBeCloseTo((V * PEAK_TORQUE) / peakRpm(), 0); expect(low(V)).toBeCloseTo(pushAt(WHEEL, kmh(V)), -1); expect(hi(V) / low(V)).toBeCloseTo(7271 / 8632, 3);
+    for (let k = 60; k < 170; k++) for (const f of [hi, low]) expect(f(k)).toBeLessThanOrEqual(pushAt(WHEEL, k / 3.6) + 0.5);
+  });
+  test("时间的面积就是那几秒；六个挡的线从不高过天花板", () => { for (const [a, b] of [[50, 100], [100, 200], [200, 240]] as const) expect(integral(perKmh(WHEEL), a, b)).toBeCloseTo(gain(WHEEL, REF.mass, kmh(a), kmh(b)), 3); for (const cut of [100, 70]) for (const [, w] of delivered(cut)) expect(w).toBeLessThanOrEqual((WHEEL * cut) / 100 + 1); });
+  test("分界线：和 edgeAt 一样；超出图的不画", () => { for (const n of [0, 0.5, 1, 1.2]) for (const cut of [100, 70, 40]) expect(seam(n, cut)!).toBeCloseTo(edgeAt(n, (WHEEL * cut) / 100) * 3.6, 3); });
+  test("小孔的流量：声速处最大，是 0.58", () => { expect(flux(1)).toBeCloseTo(CHOKE_SHARE, 9); for (let x = 0.05; x < 1.8; x += 0.05) expect(flux(x)).toBeLessThanOrEqual(flux(1)); });
+  test("加速度的那张图：和直接算的一样；重心到前轴的距离和整车模型一样", () => { const v = kmh(220); expect(pace(WAYS.ballast)(220)).toBeCloseTo((WHEEL / v - K * v ** 2) / (REF.mass + KG), 9); expect(COG).toBeCloseTo(WHEELBASE * (1 - REF.frontWeight), 9); });
 });

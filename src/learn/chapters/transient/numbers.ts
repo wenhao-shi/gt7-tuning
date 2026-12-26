@@ -6,16 +6,19 @@ import { balance, limits, plain } from "../../model/car.ts";
 import { G, RADIUS, REF } from "../../model/reference.ts";
 import { nameOf, type Bars } from "../arb/index.ts";
 import { LUMP } from "../ballast/index.ts";
-import { asked, askedSpeed, left } from "./checks.ts";
 import { drive, ninety, reachIn, when, type Way } from "./drive.ts";
 import { edgeWith, growth, pushOnly } from "./lab.ts";
-import { CALM, critical, grips, lag, need, smallEdge, speedAt, stiff, topOf } from "./model.ts";
+import { CALM, critical, grips, lag, left, need, smallEdge, speedAt, stiff, topOf } from "./model.ts";
 import { ASK, HELD } from "./start.ts";
 
+/** λ 是 0.46、开到 1.30 g 的那一点上，前后各有多硬，临界车速多少 km/h */
+export const asked = grips((n) => need(ASK.lam, n), ASK.n);
+export const askedSpeed = critical(asked) * 3.6;
 const V = 100 / 3.6, ms = (s: number) => num(s * 1000, 0, "ms"), g = (n: number | null) => (n === null ? "一直回得来" : num(n, 2, "g")), kmh = (v: number) => num(v * 3.6, 0, "km/h");
 const straight = grips((n) => need(0.5, n), 0.001), [slow, , fast] = CORNERS.map((c) => c.radius) as [number, number, number];
 const lam = ASK.lam, half = (s: number) => Math.LN2 / s, stock = buildCar(DEFAULT_SETUP);
-const SOFT: Bars = { f: 1, r: 7 }, STIFF: Bars = { f: 6, r: 1 }, bars = (b: Bars): Partial<Setup> => ({ "arb.f": b.f, "arb.r": b.r });
+export const SOFT: Bars = { f: 1, r: 7 }, STIFF: Bars = { f: 6, r: 1 };
+const bars = (b: Bars): Partial<Setup> => ({ "arb.f": b.f, "arb.r": b.r });
 export const HARD = { bump: 150, rebound: 150 }, LIMP = { bump: 10, rebound: 10 }, TOE = 0.5;
 /** 过同一个 0.8 g 的弯，车头多久转到九成 */
 const timed = (way: Partial<Way>) => once(() => ms(ninety(reachIn(0.8, { v: V, ...way }))));
@@ -25,8 +28,8 @@ export const flick = (way: Partial<Way> = {}) => drive({ v: V, steer: radian(2.5
 const both = once(() => ({ a: flick({ valve: { f: HARD, r: LIMP } }), b: flick({ valve: { f: LIMP, r: HARD } }), was: flick() }));
 const slipAt = (setup: Partial<Setup>) => { const v2 = V ** 2; return num(degree(tyresOf(buildCar({ ...DEFAULT_SETUP, ...setup }))({ curvature: (0.8 * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip.f), 1) + "°"; };
 const tyreWith = (full: number) => ({ ...REF, tyre: { ...REF.tyre, full: radian(full) } });
-const pushed = once(() => pushOnly(edgeWith().balance)), alike = once(() => { let lo = 0.4, hi = 0.51; const want = edgeWith().balance; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (topBalance(m) < want) lo = m; else hi = m; } return lo; });
-const topBalance = (x: number) => balance(limits(plain(REF, x)));
+export const pushed = once(() => pushOnly(edgeWith().balance)), alike = once(() => { let lo = 0.4, hi = 0.51; const want = edgeWith().balance; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (topBalance(m) < want) lo = m; else hi = m; } return lo; });
+export const topBalance = (x: number) => balance(limits(plain(REF, x)));
 
 export const numbers = {
   /* 刚打方向 */

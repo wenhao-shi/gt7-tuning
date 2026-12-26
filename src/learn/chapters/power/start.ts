@@ -1,4 +1,4 @@
-import type { Tune } from "./engine.ts";
+import { PEAK_TORQUE, type Tune } from "./engine.ts";
 
 export interface Hands {
   /** 车速 140 km/h 时，发动机转到多少转（pull） */
@@ -12,7 +12,7 @@ export interface Hands {
   /** 直道多长 m（trade） */
   straight: number;
 }
-export const start: Hands = { rpm: 4800, cut: 100, v: 110, n: 1, way: "restrictor", dyno: 3000, straight: 1000 };
+export const start: Hands = { rpm: PEAK_TORQUE, cut: 100, v: 110, n: 1, way: "restrictor", dyno: 3000, straight: 1000 };
 /** 测功台上，红色那台减到百分之几 */
 export const TO = 70;
 export const tuneOf = (way: keyof Tune): Tune => ({ output: 100, restrictor: 100, [way]: TO });

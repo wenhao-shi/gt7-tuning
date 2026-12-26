@@ -124,9 +124,9 @@ const GRID = Array.from({ length: 26 }, (_, i) => RANGE.f[0] + 2 * i).flatMap((f
 let good: Ride[] | undefined;
 /** map：前后车高的全部组合里，哪些能让三个弯都快 */
 export function Where() {
-  const X = (f: number) => 80 + (f - 40) * 12, Y = (r: number) => 500 - (r - 60) * 7, spots = [["只降前", NOSE, -12, 26, "end"], ["只降后", TAIL, 14, 8, "start"], ["都降", BOTH, -12, 26, "end"], ["三倍", KEPT, 56, 8, "start"]] as const; good ??= GRID.filter(better);
+  const X = (f: number) => 80 + (f - 40) * 12, Y = (r: number) => 500 - (r - 60) * 7, spots = [["只降前", NOSE, -12, 26, "end"], ["只降后", TAIL, 14, 8, "start"], ["都降", BOTH, -12, 26, "end"], ["后面降三倍", KEPT, 56, 8, "start"]] as const; good ??= GRID.filter(better);
   return (
-    <Art label="横轴是前车高，纵轴是后车高。三个弯都比原始快的地方是一小条，在原始的左下方，紧跟着后面多降两倍的那条线">
+    <Art label="横轴是前车高，纵轴是后车高。三个弯都比原始快的地方是一小条，在原始的左下方，紧跟着后面降三倍的那条线">
       <Axes x={[80, 690]} y={[500, Y(120)]} xs={[40, 50, 60, 70, 80, 90].map((f) => [X(f), String(f)])} ys={[60, 75, 90, 105, 120].map((r) => [Y(r), String(r)])} name="前车高（mm）" side="后车高（mm）" />
       {good.map(({ f, r }) => <rect key={`${f} ${r}`} className="good" x={X(f) - 12} y={Y(r) - 7} width={24} height={Math.min(14, 500 - Y(r) + 7)} />)}
       <path className="line soft" d={line([X(50.25), Y(60)], [X(69.75), Y(120)])} /><text x={X(71)} y={Y(116)}>分配不变</text><path className="mark" d={line([X(40), Y(70)], [X(90), Y(120)])} /><text x={X(90)} y={Y(106)} textAnchor="end" className="dim">前后降得一样多</text>

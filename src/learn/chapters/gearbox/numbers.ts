@@ -1,6 +1,6 @@
 import { num, once, share } from "../../kit/format.ts";
 import { band, OMEGA, peakRpm, REDLINE, topOf, WHEEL } from "../power/index.ts";
-import { STRAIGHT } from "./checks.ts";
+import { STRAIGHT } from "./lines.ts";
 import { between, labCar, labRun, topKmh } from "./lab.ts";
 import { boxOf, evenRpm, EXIT, FREE, GAP, lostBy, lowest, pick, pull, RATIOS, REAL, rpmIn, run, shareAt, spread, sprint, STEEL, STOCK_BOX, tooth, TOP, topFor, TOPS, WIDE, type Real } from "./model.ts";
 

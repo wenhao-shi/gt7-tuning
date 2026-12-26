@@ -3,6 +3,7 @@ import { limits, plain, used, type SimpleCar } from "../../model/car.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
 import { slipUse } from "../../model/tyre.ts";
 import type { Root } from "../damper/index.ts";
+import { HELD } from "./start.ts";
 
 /** 前后两根轴各一个数 */
 export type Pair = Record<Axle, number>;
@@ -55,6 +56,9 @@ export function after(A: number[][], from: Pair, t: number): Pair {
   const [even, odd] = q > 1e-9 ? [Math.cosh(w * t), Math.sinh(w * t) / w] : q < -1e-9 ? [Math.cos(w * t), Math.sin(w * t) / w] : [1, t], e = Math.exp(half * t);
   return { f: e * (even * from.f + odd * ((a - half) * from.f + b * from.r)), r: e * (even * from.r + odd * (c * from.f + (d - half) * from.r)) };
 }
+
+/** 碰歪以后 t 秒，车尾还多斜几成 */
+export const left = (share: number, radius: number, t: number, n = HELD) => after(matrix(stiff(share, n), speedAt(n, radius)), { f: 1, r: 1 }, t).r;
 
 export const speedAt = (n: number, radius: number) => Math.sqrt(n * G * radius);
 export const topOf = (share: number, car: SimpleCar = REF) => { const l = limits(plain(car, share)); return Math.min(l.f, l.r); };

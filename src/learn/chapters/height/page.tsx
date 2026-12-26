@@ -145,7 +145,7 @@ export default function Height() {
         <Block id="rake" title="只看倾角不够">
           <p>车尾比车头高出的那一截叫<strong>倾角</strong>，这辆车是 <V id="rake0" />，合 <V id="level" />°。常说“倾角越大，下压力越往前”，方向没错，可是只看倾角不够：前后一起降，倾角一点没变，下压力照样往前跑，因为前面的一毫米比后面的管用。</p>
         </Block>
-        <Block id="keep" title="后面要多降两倍">
+        <Block id="keep" title="后面要降三倍">
           <Again eq="share" />
           <Step kind="derive">要让分配不变，令它等于零：</Step>
           <Eq id="keep" />
@@ -162,7 +162,7 @@ export default function Height() {
           <table className="values"><thead><tr><th scope="col">车高</th><th scope="col">慢弯 20 m</th><th scope="col">中速弯 55 m</th><th scope="col">快弯 130 m</th></tr></thead><tbody>
             <tr><th scope="row">只降前面 15 mm</th><td><V id="noseSlow" /></td><td><V id="noseMid" /></td><td><V id="noseFast" /></td></tr>
             <tr><th scope="row">只降后面 15 mm</th><td><V id="tailSlow" /></td><td><V id="tailMid" /></td><td><V id="tailFast" /></td></tr>
-            <tr><th scope="row">按三倍降</th><td><V id="keptSlow" /></td><td><V id="keptMid" /></td><td><V id="keptFast" /></td></tr>
+            <tr><th scope="row">后面降三倍</th><td><V id="keptSlow" /></td><td><V id="keptMid" /></td><td><V id="keptFast" /></td></tr>
           </tbody></table>
           <p>它挨着“分配不变”那条线往下走。三个弯都快了，但都不到百分之二。</p>
           <p>代价也有：车尾已经低到快弯里会压上缓冲块，这一样就吃掉 <V id="stopFast" />，出弯也更容易甩，快弯出弯的平衡从 <V id="x0" /> 到 <V id="xKept" />。</p>

@@ -6,8 +6,9 @@ export interface Hands {
   /** 前轴分走几成；弯的半径 m（poke） */
   share: number; radius: number;
 }
-export const start: Hands = { speed: 100, lam: 0.46, n: 1, share: 0.46, radius: 55 };
-/** edge 里要算的那一点；poke 里不动的横向加速度 */
+/** edge 从平衡点附近开始：两根轴几乎一起用满。poke 从正文举例的那辆车开始：后轴先满 */
+export const start: Hands = { speed: 100, lam: 0.51, n: 1.3, share: 0.46, radius: 55 };
+/** 正文举例的那一点；poke 里不动的横向加速度 */
 export const ASK = { lam: 0.46, n: 1.3 }, HELD = 1.25;
-/** poke 要求的极限，不能比它低 */
-export const FLOOR = 1.385;
+/** poke 里的两条线：极限的下限 FLOOR，三秒以后剩下的上限 REST */
+export const FLOOR = 1.385, REST = 0.05;

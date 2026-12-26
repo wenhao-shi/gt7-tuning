@@ -5,20 +5,27 @@ import { DEFAULT_SETUP } from "../../../library/index.ts";
 import { limits, plain, balance } from "../../model/car.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { axleGrip, slipUse } from "../../model/tyre.ts";
-import { checkChapter, render } from "../../testing.tsx";
+import { checkChapter, mixed, render } from "../../testing.tsx";
 import { barK, EVERY, STOCK } from "../arb/index.ts";
 import { ARM, LUMP, YAW } from "../ballast/index.ts";
 import { eigen, rollDamping } from "../damper/index.ts";
-import { left } from "./checks.ts";
-import { drive, ninety, reachIn, ROLL, springRoll, when } from "./drive.ts";
+import { drive, ninety, reachIn, rollK, ROLL, springRoll, when } from "./drive.ts";
+import { Bracket, Late, Relay, Rod, Soft, Toe } from "./figures.tsx";
 import { edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
-import { after, CALM, critical, grips, joint, lag, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf } from "./model.ts";
-import { flick, HARD, LIMP } from "./numbers.ts";
+import { after, CALM, critical, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf } from "./model.ts";
+import { HARD, flick, LIMP, topBalance } from "./numbers.ts";
+import { holding, loss, runs, turnings } from "./late.tsx";
+import { BENDS, grow, HELD_OFF, HUMAN, pulls, STEADY, steerAt, turning } from "./nudge.tsx";
+import { POSE } from "./rod.tsx";
+import { ASK, FLOOR, HELD, REST, start } from "./start.ts";
+import { EVEN, firstOf, nineTenths, reached, rest, STILL, trials } from "./trials.ts";
+import { chase, FLIP } from "./turn.tsx";
+import { cloud, ratio, smallLost } from "./whole.tsx";
 
 checkChapter("transient", {
   said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.38 秒", double98: "0.25 秒", wait: "2.3 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
-  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "从 100 加到", "0.51", "0.46", "55 m", "130 m", "20 m", "1.25 g", "1.30 g", "1.385 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "5%"],
-  done: { transient: { speed: 200, lam: 0.46, n: 1.3, share: 0.515, radius: 130 } },
+  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "0.51", "0.46", "130 m", "1.25 g", "1.30 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "57°", "方向在 0 秒", "从 100 到", "大 6 倍", "大 14 倍", "从 0 到 1", "1.2°", "1/s"],
+  done: {},
 });
 
 const V = 100 / 3.6, rad = Math.PI / 180, lams = Array.from({ length: 21 }, (_, i) => 0.4 + i * 0.01);
@@ -164,4 +171,66 @@ describe("瞬态：每样东西管多少", () => {
     const fast = speedAt(1.25, 130), instant = first(matrix(stiff(lam, 1.25), fast)), rates = sets.map(([f, r]) => rate(1.25, fast, f, r));
     for (const x of rates) near(x, instant, 0.1); expect(Math.max(...rates) / Math.min(...rates)).toBeGreaterThan(1.05);
   });
+});
+
+describe("瞬态：图和代码同一个方向", () => {
+  test("量角度的那几屏：侧偏角都是正的，和车头转、方向打的关系与代码一样", () => {
+    for (const i of [2, 3, 4]) { const [psi, de, chf, chr] = [POSE.psi[i]!, POSE.de[i]!, POSE.chf[i]!, POSE.chr[i]!], f = psi + de - chf, r = psi - chr; expect(f).toBeGreaterThan(0); expect(r).toBeGreaterThan(0); expect(chf - chr).toBeCloseTo(de - f + r, 9); expect(chf).toBeGreaterThan(chr); }
+    expect(POSE.de[5]).toBe(POSE.chf[5]); expect(POSE.psi[5]).toBe(POSE.chr[5]);
+  });
+  test("车尾那个角：张开的减去合上的，就是矩阵第二行；55 m 在合上，130 m 在张开", () => {
+    for (const radius of BENDS) { const v = speedAt(HELD, radius), { open, shut } = pulls(v), A = matrix(stiff(ASK.lam, HELD), v); expect(open - shut).toBeCloseTo(A[1]![0]! * HELD_OFF.f + A[1]![1]! * HELD_OFF.r, 9); expect(Math.sign(open - shut)).toBe(radius > 100 ? 1 : -1); }
+  });
+  test("方向往回收的那个 g，正是临界车速掉到 100 km/h 的地方", () => {
+    const n = turning(); expect(critical(grips((x) => need(ASK.lam, x), n)) * 3.6).toBeCloseTo(STEADY, 1);
+    for (let x = 0.62; x < topOf(ASK.lam) - 0.01; x += 0.01) if (Math.abs(x - n) > 0.01) expect(Math.sign(steerAt(x + 1e-4) - steerAt(x - 1e-4))).toBe(x < n ? 1 : -1);
+  });
+  test("慢慢打方向时车头几乎贴着，急着换向时落后一大截", () => {
+    const T = 1.4, tau = lag(V), slow = chase(0, 1, T, tau), quick = chase(1, -1, FLIP, tau), dt = 1e-4; let x = 1;
+    for (let i = 0; i * dt < 0.25; i++) x += ((1 - (2 * i * dt) / FLIP - x) / tau) * dt; expect(quick(0.25)).toBeCloseTo(x, 2);
+    expect(0.7 - slow(0.7 * T)).toBeLessThan(0.07); expect(quick(0.216) - (1 - (2 * 0.216) / FLIP)).toBeGreaterThan(0.5);
+  });
+  test("前轴顶住侧倾的力矩：弹簧一份、减振器一份，加起来就是搬走的载荷乘轮距；开头多半是减振器的", () => {
+    for (const t of [0.02, 0.05, 0.1, 0.2, 0.4]) { const { still, moving, sum } = holding(t), m = when(runs().was, t); expect(still + moving).toBeCloseTo(sum, 9); near(sum * 1000, m.moved.f * REF.track, 0.02); near(still * 1000, rollK().f * m.roll, 0.05); }
+    const early = holding(0.03), late = holding(0.6); expect(early.moving).toBeGreaterThan(3 * early.still); expect(Math.abs(late.moving)).toBeLessThan(0.1 * late.sum);
+  });
+  test("开头亏掉的抓地很少，怎么分都差不多；歪到底才多", () => { const end = loss(runs().was.at(-1)!), at = [runs().a, runs().b, runs().was].map((r) => loss(when(r, 0.1))); for (const x of at) expect(x).toBeLessThan(end * 0.35); });
+  test("整车的后轴到最后才变软，小模型早就软了", () => {
+    const all = ratio(), at = (x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); expect(at(0.91).whole).toBeGreaterThan(1); expect(at(0.91).small).toBeLessThan(0.85); for (const p of all.filter((p) => p.x < 0.99)) expect(p.whole).toBeGreaterThan(p.small);
+    expect(smallLost()).toBeGreaterThan(edgeWith().lost * 1.5);
+  });
+  test("外束斜得多、到位早；图里三条线的次序", () => { const t = turnings().map(ninety); expect(t[2]!).toBeLessThan(t[1]!); expect(t[1]!).toBeLessThan(t[0]!); });
+  test("延迟那一段和偏差翻倍的时间，画在同一段里", () => { const [a, b] = grow().map((g) => Math.LN2 / g) as [number, number]; expect(b).toBeGreaterThan(HUMAN[0]); expect(b).toBeLessThan(HUMAN[1]); expect(a).toBeLessThan(2 * HUMAN[1]); });
+  test("点图里就是那 42 种，三个弯各一个", () => expect(cloud().length).toBe(EVERY.length * 3));
+});
+
+describe("瞬态：跟着变的那句话", () => {
+  const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by), say = (k: keyof typeof trials, set: object) => trials[k].tell({ ...start, ...set });
+  test("方向一下打过去：倍数、米数、早打晚打，每一档车速都和式子一样", () => {
+    for (const speed of range(60, 220, 5)) {
+      const text = say("turnin", { speed }), { way } = nineTenths(speed / 3.6); expect(text).toContain(`约 ${Math.round(way)} 米`); if (speed === 100) { expect(text).toContain("0.2 秒"); continue; }
+      const [t, w] = [...text.matchAll(/([\d.]+) 倍/g)].map((x) => Number(x[1])); expect(Math.abs(t! - speed / 100)).toBeLessThan(0.051); expect(Math.abs(w! - (speed / 100) ** 2)).toBeLessThan(0.051); expect(text).toContain(speed > 100 ? "越早打" : "晚一点打");
+    }
+  });
+  test("到几个 g 不再自己回来：每一格都直接问特征值", () => {
+    for (const lam of range(0.4, 0.6, 0.01)) {
+      const top = topOf(lam), B = topBalance(lam), at = smallEdge(lam, 55);
+      expect(firstOf(lam)).toBe(Math.abs(lam - 0.51) < EVEN ? "both" : B < 0 ? "rear" : "front");
+      for (const n of range(0.9, 1.38, 0.02)) {
+        const text = say("edge", { lam, n }), held = reached(lam, n); expect(text).not.toContain("失控");
+        if (n > held) { expect(n).toBeGreaterThan(top - 0.0021); expect(text).toContain("到不了这么多 g"); expect(text.includes("要车手去修")).toBe(at !== null); continue; }
+        const back = first(matrix(stiff(lam, n), speedAt(n, 55))) < 0; if (at !== null && Math.abs(n - at) < 0.002) continue;
+        expect([lam, n, /不再自己回来/.test(text)]).toEqual([lam, n, !back]); if (at === null) expect(text).toContain("一直到极限，碰歪了都会自己回来");
+      }
+    }
+  });
+  test("换一个弯：消失、不变、变大和剩多少，都和模型一样；极限那半句也一样", () => {
+    for (const share of range(0.4, 0.6, 0.005)) for (const radius of range(20, 130, 5)) {
+      const text = say("poke", { share, radius }), x = Math.abs(left(share, radius, 3)), late = (t: number) => Math.abs(left(share, radius, t)), lost = late(60) > late(40); expect(text).not.toContain("失控"); expect(Math.abs(rest(share, radius))).toBeCloseTo(x, 9);
+expect([share, radius, /越来越大/.test(text)]).toEqual([share, radius, lost]);
+      if (lost) { if (text.includes("先小了一些")) { expect(x).toBeLessThanOrEqual(1 + STILL); expect(text).toContain(`${Math.round(x * 100)}%`); expect(Math.min(...range(0, 3, 0.1).map((t) => left(share, radius, t)))).toBeLessThan(0.98); } else expect(x).toBeGreaterThan(1 + STILL); }
+      else if (/慢慢消失/.test(text)) { expect(x).toBeGreaterThan(REST); expect(x).toBeLessThan(0.9); expect(text).toContain(`${Math.round(x * 100)}%`); } else { expect(x).toBeLessThanOrEqual(REST); expect(text.includes("几乎没有少")).toBe(topOf(share) >= FLOOR); if (topOf(share) < FLOOR) expect(text).toContain(share < 0.51 ? "后轴先用满" : "前轴先用满"); }
+    }
+  });
+  test("几屏共用的图，换屏时两屏的字不会同时出现", () => { for (const [el, n] of [[<Rod />, 6], [<Relay />, 2], [<Soft />, 2], [<Bracket />, 2], [<Late />, 2], [<Toe />, 2]] as const) expect(mixed(el, n)).toEqual([]); });
 });

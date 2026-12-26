@@ -3,7 +3,7 @@ export interface Hands {
   v: number;
   /** 正在挪的那个挡，齿比多少（six） */
   ratio: number;
-  /** 2 挡拉到多少转才换 3 挡（shift） */
+  /** 2 挡拉到多少转才换 3 挡（shift）。一开始是算出来的那个转速 */
   rpm: number;
   /** 中间四个挡怎么分：0 是倍数一样，1 是车速差一样（steps） */
   even: number;
@@ -12,4 +12,4 @@ export interface Hands {
   /** 看第几挡的齿，两轴相距 mm，齿宽 mm（tooth） */
   gear: number; gap: number; wide: number;
 }
-export const start: Hands = { v: 80, ratio: 3.15, rpm: 7800, even: 0, top: 220, gear: 1, gap: 72, wide: 20 };
+export const start: Hands = { v: 80, ratio: 3.15, rpm: 7070, even: 0, top: 290, gear: 1, gap: 72, wide: 20 };

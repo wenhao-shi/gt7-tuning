@@ -131,7 +131,7 @@ export function Share() {
   );
 }
 
-/** rake：前后一起降，倾角没变，下压力还是往前跑；后面多降两倍才拉得回来 */
+/** rake：前后一起降，倾角没变，下压力还是往前跑；后面降三倍才拉得回来 */
 export function Rake() {
   const p: Place = { F: 180, R: 540, ground: 350, k: 2.7 }, was = shareAtHeight(STOCK), f = -10, rear = (t: number) => path(t, [-STEP, 3 * f]), front = (t: number) => path(t, [-STEP, f]), now = (t: number): Ride => ({ f: STOCK.f + front(t), r: STOCK.r + rear(t) });
   return (
