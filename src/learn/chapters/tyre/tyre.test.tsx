@@ -210,7 +210,7 @@ describe("轮胎：跟着滑块走的那句话", () => {
       if (w.P / 2 > w.most.ri) expect(w.useR).toBeGreaterThan(1);
     }
     expect([...seen].sort()).toEqual(["full", "over", "spare"]);
-    const at = (name: string) => pressed({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set }); expect(at("还有余量").state).toBe("spare"); expect([at("刚好用满").state, at("刚好用满").most < 1]).toEqual(["full", true]); expect([at("给多了").state, at("给多了").end]).toEqual(["over", "r"]); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]); expect(at("再回点方向").most).toBeLessThan(1);
+    const at = (name: string) => pressed({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set }); expect(at("原始 匀速").state).toBe("spare"); expect([at("刚好用满").state, at("刚好用满").most < 1]).toEqual(["full", true]); expect([at("给多了").state, at("给多了").end]).toEqual(["over", "r"]); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]); expect(at("再回点方向").most).toBeLessThan(1);
   });
 });
 

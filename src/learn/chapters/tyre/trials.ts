@@ -50,7 +50,7 @@ export function pressed({ ax, nx }: Pick<Hands, "ax" | "nx">) {
 export function next({ ax, nx }: Pick<Hands, "ax" | "nx">) { for (let a = ax; ; a += 0.001) { const { state, end } = pressed({ ax: a, nx }); if (state === "over") return end; } }
 const throttle: Trial<Hands> = {
   presets: [
-    { name: "原始 匀速", set: { nx: 1.28, ax: 0 } }, { name: "还有余量", set: { nx: 1.28, ax: 0.1 } }, { name: "刚好用满", set: { nx: 1.28, ax: 0.17 } },
+    { name: "原始 匀速", set: { nx: 1.28, ax: 0 } }, { name: "刚好用满", set: { nx: 1.28, ax: 0.17 } },
     { name: "给多了", set: { nx: 1.28, ax: 0.3 } }, { name: "再回点方向", set: { nx: 1.215, ax: 0.27 } }, { name: "方向太满", set: { nx: 1.365, ax: 0 } },
   ],
   tell: (h) => {

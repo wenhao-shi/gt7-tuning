@@ -44,7 +44,7 @@ export const FLAT = 0.001, NEAR = 0.005;
 /** 平平的山顶从几度到几度 */
 export const plateau = once(() => { const on = Array.from({ length: 601 }, (_, i) => i / 100).filter((x) => under(x) < FLAT); return { from: on[0]!, to: on.at(-1)! }; });
 const axle: Trial<Hands> = {
-  presets: [{ name: "原始", set: { front: SET.f } }, { name: "都立直", set: { front: 0 } }, { name: `最好 ${TOP}°`, set: { front: TOP } }, { name: `只顾外侧 ${OUTER}°`, set: { front: OUTER } }, { name: "装到头", set: { front: 6 } }],
+  presets: [{ name: "原始", set: { front: SET.f } }, { name: "都立直", set: { front: 0 } }, { name: `式子算的 ${TOP}°`, set: { front: TOP } }, { name: `只顾外侧 ${OUTER}°`, set: { front: OUTER } }, { name: "装到头", set: { front: 6 } }],
   tell: ({ front }) => {
     const lost = under(front), less = about(lost), brake = brakeLoss(front), stop = brake < SAME ? "直着刹车几乎不少抓" : `直着刹车，前轮少抓${about(brake)}`;
     if (lost < FLAT) return `${front === SET.f ? "原始就" : ""}在平平的山顶上，弯里前轴几乎抓满。代价在直道上：${stop}。`;
