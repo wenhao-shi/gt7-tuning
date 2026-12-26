@@ -19,7 +19,7 @@ const Coil = ({ as, d, ...at }: { as: "part" | "was" | "other"; cx: number; bott
 
 /** wire：先拉直，两头的胳膊各受 F_s，相对拧过 ψ；再盘起来，两头受压，缩短 x_s */
 export function Wire() {
-  const straight = (t: number) => until(t, 0), coiled = (t: number) => since(t, 1), see = look(0.42, 0.3, [330, 330]), LEN = 215, r = 15, ARM = 105, PSI = 0.95, A0 = -0.1, end = (k: 1 | -1, q: number, a = ARM): P2 => see(k * LEN, a * Math.sin(q), a * Math.cos(q));
+  const straight = (t: number) => until(t, 0), coiled = (t: number) => since(t, 1), see = look(0.42, 0.3, [364, 330]), LEN = 215, r = 15, ARM = 105, PSI = 0.95, A0 = -0.1, end = (k: 1 | -1, q: number, a = ARM): P2 => see(k * LEN, a * Math.sin(q), a * Math.cos(q));
   const rim = (k: 1 | -1) => Array.from({ length: 33 }, (_, i): P2 => { const a = (i / 32) * 2 * PI; return see(k * LEN, r * Math.sin(a), r * Math.cos(a)); });
   /** 轮廓：钢丝上下两条边 */
   const edge = (up: 1 | -1) => [-1, 1].map((k) => { const all = rim(k as 1 | -1); return all.reduce((a, b) => (b[1] * up < a[1] * up ? b : a)); }), [a, b] = edge(1), [c, e] = edge(-1), FACE = 0.1;
@@ -37,7 +37,7 @@ export function Wire() {
       <Mark s="Fs" on={straight} at={[far[0] + 12, far[1] + 58]}><Vec from={far} to={[far[0], far[1] + 76]} /></Mark>
       <Mark s="Dm" after="/2 胳膊" on={straight} anchor="end" at={[(start[0] + far[0]) / 2 - 14, (start[1] + far[1]) / 2 - 8]}>{null}</Mark>
       <Mark s="psi" on={straight} at={[(near[0] + flat[0]) / 2 - 36, (near[1] + flat[1]) / 2 + 34]}><path className="span" d={line(...Array.from({ length: 17 }, (_, i): P2 => end(1, A0 + (PSI * i) / 16, ARM * 0.86)))} /></Mark>
-      <Mark s="Dm" before="π " after={<> · <Letter s={of("Z")} />　钢丝一共这么长（画短了）</>} on={straight} anchor="middle" at={[(low[0] + high[0]) / 2 - 10, (low[1] + high[1]) / 2 + 40]}><Span from={low} to={high} /></Mark>
+      <Mark s="Dm" before="π " after={<> · <Letter s={of("Z")} />　钢丝一共这么长（画短了）</>} on={straight} anchor="middle" at={[(low[0] + high[0]) / 2 - 34, (low[1] + high[1]) / 2 + 54]}><Span from={low} to={high} /></Mark>
       <Mark s="J" on={straight} at={[222, 76]} say="整个断面抗扭的本事"><circle className="ringlit" cx={150} cy={86} r={42} /><circle className="span" cx={150} cy={86} r={42} /></Mark>
       <Mark s="dw" on={straight} at={[222, 112]} say="钢丝的直径"><Span from={[108, 86]} to={[192, 86]} /></Mark>
       <Show on={coiled}>
