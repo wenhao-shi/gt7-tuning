@@ -28,7 +28,7 @@ export default function Toe() {
         </Block>
         <Block id="in" title="拧短，前端朝里：内束">
           <p>把拉杆拧短一点，车轮的前端就被拉向里面。左右都朝里，从上面看像内八字，叫<strong>内束</strong>。</p>
-          <p>这个角记作 {m`\vep`}，叫<strong>束角</strong>。它是一个车轮的：左右每个车轮各转这么多，内束算正，朝正前方是 0。</p>
+          <p>这个角记作 {m`\vep`}，叫<strong>束角</strong>。它是一个车轮的：左右每个车轮各转这么多，内束算正，朝正前方是零。</p>
         </Block>
         <Block id="out" title="拧长，前端朝外：外束">
           <p>拧长一点，前端朝外，叫<strong>外束</strong>，{m`\vep`} 是负的。前轮也一样，那里的拉杆另一头接在转向机上。</p>
@@ -105,7 +105,7 @@ export default function Toe() {
         </Block>
       </Beside>
 
-      <Beside id="peak" picture={<Peak />} notes={[<>{m`\vn`} 是横向加速度，几个 g；{m`\vnr`} 是后轴用满时的 {m`\vn`}。“剩下的坡度”是侧偏角再多一点，力还能涨多快。红线整个画高了 1 倍。</>]}>
+      <Beside id="peak" picture={<Peak />} notes={[<>{m`\vn`} 是横向加速度，几个 g；{m`\vnr`} 是后轴用满时的 {m`\vn`}。“剩下的坡度”是侧偏角再多一点，力还能涨多快。红线画高了一倍。</>]}>
         <Block id="peak" title="最管用的地方，在六成">
           <Step kind="approx">只看第一项。由 <R eq="whole/grip" />，{m`\vFo-\vFi = 2\vDr(\va-\vb\vWr)`}，正比于载荷转移，也就正比于 {m`\vn`}。又由 <R eq="whole/brush" />，{m`(1-\vt)^3 = 1-\vn/\vnr`}。所以第一项正比于 {m`\vn\,(1-\vn/\vnr)^{2/3}`}。对 {m`\vn`} 求导，令它等于零，{m`3(\vnr-\vn) = 2\vn`}：</Step>
           <Eq id="peak" />
@@ -143,7 +143,7 @@ export default function Toe() {
       </Beside>
 
       <Beside id="knock" picture={<Knock />} notes={[
-        <>四个轮子平行。{m`\vMz`} 绕着重心，把车头转回行进方向为正，单位 N·m；车头没有歪时是 0。1° 画大 14 倍。</>,
+        <>四个轮子平行。{m`\vMz`} 绕着重心，把车头转回行进方向为正，单位 N·m；车头没有歪时是零。1° 画大 14 倍。</>,
         <>每根柱子是一根轴的侧向力乘它到重心的距离。柱子从零画起，红的是后轴比前轴多的那一点。</>,
       ]}>
         <Block id="knock" big title="被推了一下，车头回不回得来">

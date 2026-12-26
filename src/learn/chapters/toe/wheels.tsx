@@ -44,7 +44,7 @@ export function Ruler() {
       <text x={inner[0]} y={inner[1] + 40}>束角拉杆</text>
       <Mark s="rt" on={first} anchor="end" at={[258, KZ - 46]}><path className="span dash" d={line([KX - 14, KZ], [262, KZ])} /><Span from={[270, KZ]} to={[270, inner[1]]} /></Mark>
       <Mark s="xt" on={first} anchor="middle" at={[352, inner[1] - 58]}><path className="span dash" d={line([end(0)[0], inner[1] - 8], [end(0)[0], inner[1] - 50])} /><path className="span dash" d={line([end(big)[0], end(big)[1] - 8], [end(big)[0], inner[1] - 50])} /><Span from={[end(0)[0], inner[1] - 40]} to={[end(big)[0], inner[1] - 40]} /></Mark>
-      <Mark s="ep" on={first} at={[mid(big)[0] - 92, 46]} say="前端朝里为正"><path className="span dash" d={line([mid(big)[0], mid(big)[1]], [mid(big)[0], 24])} /><path className="span" d={line(mid(big), go(mid(big), big, 296))} /><Turn at={mid(big)} r={276} from={up} to={up + big} /></Mark>
+      <Mark s="ep" on={first} anchor="end" at={[mid(big)[0] - 84, 38]} say="前端朝里为正"><path className="span dash" d={line([mid(big)[0], mid(big)[1]], [mid(big)[0], 24])} /><path className="span" d={line(mid(big), go(mid(big), big, 296))} /><Turn at={mid(big)} r={276} from={up} to={up + big} /></Mark>
       <Show on={then}>
         <rect className="contact" x={mid(0)[0] - 106} y={KZ - 60} width={212} height={120} rx={8} />
         <path className="span dash" d={line([mid(0)[0] - 20, KZ], [690, KZ])} /><path className="span dash" d={line([mid(0)[0] + 10, KZ + 20], [690, KZ + 20])} /><Span from={[650, KZ]} to={[650, KZ + 20]} />
@@ -92,7 +92,7 @@ export function Fight() {
         <Vec from={out} to={(t) => { const p = out(t), a = tilt(t) + e, d = push("out")(t); return [p[0] - Math.cos(a) * d, p[1] + Math.sin(a) * d]; }} />
         <Vec from={inn} to={(t) => { const p = inn(t), a = tilt(t) - e, d = push("in")(t); return [p[0] - Math.cos(a) * d, p[1] + Math.sin(a) * d]; }} />
         <line className="axis0" x1={24} y1={384} x2={696} y2={384} /><path className="mark" d={line([X(0), 398], [X(0), 572])} />
-        {rows.map(([k, y]) => <A key={k} as="rect" className={k === "all" ? "sum" : k === "out" ? "front" : "rear"} y={y} height={26} x={(t: number) => X(Math.max(0, path(t, STATES.map((s) => s.more[k]))))} width={(t: number) => Math.max(1.5, Math.abs(path(t, STATES.map((s) => s.more[k]))) * 0.4)} />)}
+        {rows.map(([k, y]) => <A key={k} as="rect" className={k === "all" ? "total" : k === "out" ? "front" : "rear"} y={y} height={26} x={(t: number) => X(Math.max(0, path(t, STATES.map((s) => s.more[k]))))} width={(t: number) => Math.max(1.5, Math.abs(path(t, STATES.map((s) => s.more[k]))) * 0.4)} />)}
         <text x={24} y={554}>合起来</text>
       </Show>
       <Pair>{(i) => { const s = STATES[i]!, tag = i === 1 ? ["右轮", "左轮"] : ["外侧轮", "内侧轮"]; return <>
@@ -144,7 +144,7 @@ export function Price() {
       <text x={265} y={y + 122} textAnchor="middle">左右抵消，朝后的相加</text>
       {/* 走一公里，横着蹭多少：同一个角 */}
       <g><path className="span" d={line([620, 520], [620, 150])} /><path className="span" d={line([620, 520], [620 - 370 * Math.tan(e), 150])} /><Vec className="b" from={[620, 150]} to={[620 - 370 * Math.tan(e), 150]} />
-        <text x={634} y={350}>车走</text><text x={634} y={378}>1 km</text><text x={580} y={128} textAnchor="middle">横着蹭</text><text x={620} y={556} textAnchor="middle" className="dim">轮子朝着左边那条</text></g>
+        <text x={634} y={350}>车走</text><text x={634} y={378}>1 km</text><text x={580} y={128} textAnchor="middle">横着蹭</text><text x={690} y={556} textAnchor="end" className="dim">斜线：轮子的朝向</text></g>
     </Art>
   );
 }

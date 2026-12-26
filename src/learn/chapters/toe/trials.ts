@@ -26,7 +26,7 @@ const pair: Trial<Hands> = {
     const { all } = extra(n, toe), best = top(toe);
     if (Math.abs(toe) < 0.005) return "两个后轮平行，谁也不多出力。车尾稳不稳，和束角无关。";
     if (Math.abs(all) < NONE) {
-      if (Math.abs(best.all) < NONE) return "束角太小，后轴只差几牛。车尾感觉不到。";
+      if (Math.abs(best.all) < 1.5 * NONE) return "束角太小，后轴只差几牛。车尾感觉不到。";
       return n < best.n ? "左右两个轮子差不多抵消，合起来几乎是零。弯太缓，束角还没有帮上车尾。" : "后轴快用满了，再斜也换不来力。车尾会不会滑，束角已经管不着。";
     }
     if (toe > 0 && all < 0) return `弯太缓，内束又太大，后轴合起来反而少出${about(all)}。车尾要多斜一点才撑得住。`;
