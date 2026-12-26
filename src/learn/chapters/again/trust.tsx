@@ -28,7 +28,7 @@ export function Fails() {
       <Show on={two}>
         <path className="base thin" d={line([110, 70], [110, 440], [690, 440])} /><text x={110} y={44}>两根轴一共多亏几成</text><g className="axis">{[0, 0.05, 0.1, 0.15].map((w) => <g key={w}><path d={line([110, V(w)], [690, V(w)])} /><text x={100} y={V(w) + 7} textAnchor="end">{(w * 100).toFixed(0)}%</text></g>)}{[0.3, 0.5, 0.7].map((l) => <text key={l} x={U(l)} y={472} textAnchor="middle">{l}</text>)}</g>
         <path className="line" d={line(...Array.from({ length: 41 }, (_, i): [number, number] => { const l = 0.3 + (0.4 * i) / 40; return [U(l), V(waste(l))]; }))} />{dash([U(0.5), V(0)], [U(0.5), 200])}<text x={U(0.5) - 10} y={196} textAnchor="end">各搬一半</text>
-        <circle className="now" cx={U(lam)} cy={V(waste(lam))} r={8} /><text x={U(0.62)} y={384}>这辆车</text><text x={U(0.62)} y={416}>只多亏 {share(waste(lam), 1)}</text>
+        <circle className="here" cx={U(lam)} cy={V(waste(lam))} r={8} /><text x={U(0.62)} y={384}>这辆车</text><text x={U(0.62)} y={416}>只多亏 {share(waste(lam), 1)}</text>
       </Show>
       <Mark s="lam" on={two} anchor="end" at={[690, 514]} before="前轴搬几成 " after=" →" />
     </Art>

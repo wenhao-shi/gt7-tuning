@@ -39,7 +39,7 @@ export function Pairs() {
           <text x={P(0) - 10} y={24} textAnchor="end" className="dim">← 更往甩尾</text><text x={P(0) + 10} y={24} className="dim">更往推头 →</text><path className="even" d={line([P(0), 40], [P(0), 560])} />
           {rows.map((i, j) => { const [x, y] = PAIRS[i]!, p = all?.pairs[i], top = 76 + j * (g ? 240 : 168); return (
             <g key={i}><text x={0} y={top + 6}>{SHORT[x]} 和 {SHORT[y]}</text>
-              {p && <><rect className="rear" x={P(p.lo)} y={top + 28} width={P(p.hi) - P(p.lo)} height={30} />{dash([P(0), top + 78], [P(p.mean), top + 78])}<circle className="now" cx={P(p.mean)} cy={top + 43} r={10} /><text x={left(P(p.lo), P(0))} y={top + 51} textAnchor="end">{pts(p.lo)}</text><text x={right(P(p.hi), P(0))} y={top + 51}>{pts(p.hi)}</text><text {...(Math.abs(P(p.mean) - P(0)) > 80 ? { x: P(p.mean), textAnchor: "middle" } : p.mean < 0 ? { x: P(0) - 10, textAnchor: "end" } : { x: P(0) + 10 })} y={top + 104}>平均 {pts(p.mean)}</text></>}
+              {p && <><rect className="rear" x={P(p.lo)} y={top + 28} width={P(p.hi) - P(p.lo)} height={30} />{dash([P(0), top + 78], [P(p.mean), top + 78])}<circle className="here" cx={P(p.mean)} cy={top + 43} r={10} /><text x={left(P(p.lo), P(0))} y={top + 51} textAnchor="end">{pts(p.lo)}</text><text x={right(P(p.hi), P(0))} y={top + 51}>{pts(p.hi)}</text><text {...(Math.abs(P(p.mean) - P(0)) > 80 ? { x: P(p.mean), textAnchor: "middle" } : p.mean < 0 ? { x: P(0) - 10, textAnchor: "end" } : { x: P(0) + 10 })} y={top + 104}>平均 {pts(p.mean)}</text></>}
             </g>); })}
         </Show>))}
     </Art></div>
