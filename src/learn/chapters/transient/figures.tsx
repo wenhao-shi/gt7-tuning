@@ -86,7 +86,10 @@ export function PokeKnobs() {
   return <><div className="sliders">
     <Range name={<>弯的半径 {m`\vR`}</>} of={of("R")} value={radius} from={RADIUS} min={20} max={130} step={5} show={(x) => `${x} m`} onChange={(radius) => put({ radius })} />
     <Range name={<>前轴分走几成 {m`\vlam`}</>} of={of("lam")} value={share} from={ASK.lam} min={0.4} max={0.6} step={0.005} show={(x) => num(x, 3)} onChange={(share) => put({ share })} />
-  </div><Holds label="两件事现在各自成不成立" items={[{ name: `三秒以后，碰歪的剩不到 ${num(REST * 100)}%`, ok: Math.abs(left) <= REST, now: Math.abs(left) > 20 ? "二十倍以上" : `${num(left * 100)}%` }, { name: `极限不低于 ${FLOOR} g`, ok: top >= FLOOR, now: `${num(top, 3)} g` }]} /></>;
+  </div><Holds label="两个数现在各是多少，线在哪里" items={[
+    { name: "三秒以后还剩多少", now: Math.abs(left) > 20 ? "二十倍以上" : `${num(Math.abs(left) * 100)}%`, side: "most", limit: `${num(REST * 100)}%`, ok: Math.abs(left) <= REST },
+    { name: "极限", now: `${num(top, 3)} g`, side: "least", limit: `${FLOOR} g`, ok: top >= FLOOR },
+  ]} /></>;
 }
 /** 车尾走的方向固定朝上；淡的是稳稳过弯时的样子，车身比它多转的就是后轴多斜的 */
 function Pose({ x, tone, share, radius, name }: { x: number; tone: "a" | "b"; share: number; radius: number; name: string }) {
@@ -118,6 +121,6 @@ export function Poke() {
   );
 }
 export function PokeReads() {
-  const { share, radius } = use((s) => s), x = Math.abs(rest(share, radius)), c = grips((n) => need(share, n), HELD), v = kmh(critical(c));
-  return <Reads><Read name="车速" was={`原始 ${num(kmh(speedAt(HELD, RADIUS)))}`}>{num(kmh(speedAt(HELD, radius)))} km/h</Read><Read name={<>临界车速 {m`\vvc`}</>}>{Number.isFinite(v) ? `${num(v)} km/h` : "没有"}</Read><Read name="三秒以后，偏差是原来的">{x > 20 ? "二十倍以上" : `${num(x * 100)}%`}</Read></Reads>;
+  const { share, radius } = use((s) => s), c = grips((n) => need(share, n), HELD), v = kmh(critical(c));
+  return <Reads><Read name="车速" was={`原始 ${num(kmh(speedAt(HELD, RADIUS)))}`}>{num(kmh(speedAt(HELD, radius)))} km/h</Read><Read name={<>临界车速 {m`\vvc`}</>}>{Number.isFinite(v) ? `${num(v)} km/h` : "没有"}</Read></Reads>;
 }

@@ -45,7 +45,7 @@ export const STILL = 0.05;
 export const grows = (share: number, radius: number) => roots(matrix(stiff(share, HELD), speedAt(HELD, radius)))[0].re > 0;
 const poke: Trial<Hands> = {
   presets: [
-    { name: "原始 55 m", set: { share: ASK.lam, radius: RADIUS } }, { name: "同一辆车，130 m", set: { share: ASK.lam, radius: 130 } }, { name: "130 m，前轴多分一点", set: { share: 0.515, radius: 130 } }, { name: "130 m，前轴分太多", set: { share: 0.56, radius: 130 } },
+    { name: "原始 55 m", set: { share: ASK.lam, radius: RADIUS } }, { name: "同一辆车，130 m", set: { share: ASK.lam, radius: 130 } }, { name: "130 m，前轴多分一点", set: { share: 0.515, radius: 130 } }, { name: "130 m，前轴多分很多", set: { share: 0.56, radius: 130 } },
   ],
   tell: ({ share, radius }) => {
     const x = rest(share, radius), size = Math.abs(x), part = Math.round(size * 100), low = topOf(share) < FLOOR;
