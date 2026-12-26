@@ -8,12 +8,12 @@ export const { Mark, of } = kit("tyre");
 export const LF = WHEELBASE * (1 - REF.frontWeight), LR = WHEELBASE * REF.frontWeight, HT = REF.track / 2;
 
 /** 从上面看的车。k 是一米几格，turn 是车头往左多转几度，steer 是前轮再多转几度 */
-export function Car({ at, k, turn = 0, steer = 0, dot = true, tone }: { at: P2; k: number; turn?: number; steer?: number; /** 画不画重心 */ dot?: boolean; tone?: { f: string; r: string } }) {
+export function Car({ at, k, turn = 0, steer = 0, dot = true, tone }: { at: P2; k: number; turn?: number; steer?: number; /** 画不画重心 */ dot?: boolean; tone?: { f: string; r: string; /** 内侧后轮，和外侧不一样时才写 */ ri?: string } }) {
   const w = 0.93, wheel = (x: number, y: number, a: number, c = "") => <rect key={`${x}${y}`} className={`patch ${c}`} x={x - 0.14} y={y - 0.33} width={0.28} height={0.66} rx={0.06} transform={`rotate(${-a} ${x} ${y})`} />;
   return (
     <g transform={`translate(${at[0].toFixed(1)} ${at[1].toFixed(1)}) rotate(${-turn}) scale(${k})`}>
       <path className="body solid" d={`M${-w} ${-LF - 0.45}Q${-w} ${-LF - 0.95} 0 ${-LF - 1}Q${w} ${-LF - 0.95} ${w} ${-LF - 0.45}V${LR + 0.55}Q${w} ${LR + 0.8} ${w - 0.25} ${LR + 0.8}H${0.25 - w}Q${-w} ${LR + 0.8} ${-w} ${LR + 0.55}Z`} />
-      {[-HT, HT].map((x) => wheel(x, -LF, steer, tone?.f))}{[-HT, HT].map((x) => wheel(x, LR, 0, tone?.r))}
+      {[-HT, HT].map((x) => wheel(x, -LF, steer, tone?.f))}{[-HT, HT].map((x) => wheel(x, LR, 0, (x < 0 && tone?.ri) || tone?.r))}
       {dot && <circle className="dot" r={0.065} />}
     </g>
   );

@@ -7,7 +7,7 @@ import { Bristles, Circle, CircleKnobs, CircleReads, Coast, Exit, Jobs, Knobs, L
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("tyre");
 
 /** 每个实验背后正在跑的代码 */
-const PULL = codeOf("learn/chapters/tyre/bristle.ts", "pull", "both"), DRIVE = codeOf("learn/chapters/tyre/drive.ts", "wheels"), EDGE = codeOf("learn/chapters/tyre/drive.ts", "wheels", "edge");
+const PULL = codeOf("learn/chapters/tyre/bristle.ts", "pull", "both"), DRIVE = codeOf("learn/chapters/tyre/drive.ts", "asked", "wheels"), REACH = codeOf("learn/chapters/tyre/reach.ts", "Asked", "reach");
 
 export default function Tyre() {
   return (
@@ -167,8 +167,9 @@ export default function Tyre() {
           <p>前轴变轻；后轴变重，却要推车。两头的极限都往下掉。</p>
         </Block>
       </Beside>
-      <Explore id="throttle" code={EDGE} controls={<ThrottleKnobs />} reads={<ThrottleReads />} notes={<>
-        <p>不加速时，这辆车最多到 {m`${q("nf")}\,\mathrm g`}，前轴先用满。原始停在它的 95%，匀速。</p>
+      <Explore id="throttle" code={REACH} controls={<ThrottleKnobs />} reads={<ThrottleReads />} notes={<>
+        <p>“能出的”，是一根轴的侧面最多能出多少。后轴按斜到最合适的角度算：再斜，拖拽占掉的就比多换来的还多。前面的 {m`\vnr`} 按斜到 {m`\vas`} 算，所以低一点点。</p>
+        <p>在这一页的算法里，不加速时这辆车最多到 {m`${q("nf")}\,\mathrm g`}，前轴先用满。原始停在它的 95%，匀速。</p>
         <p>两条线一开始几乎贴着走：前轴变轻亏掉的，和后轴推车亏掉的差不多。过了大约 0.2 g，后轴掉得快得多，这时踩重了就是车尾先走。</p>
       </>}><Throttle /></Explore>
       <Beside id="trade" picture={<Trade />} notes={[<>从蓝圈往下走，是少拐一点；再往右走到线上，是多出来的加速。两次往下走得一样多，都是极限的 5%。</>]}>
