@@ -3,7 +3,7 @@ import { A, arc, Art, Letter, line, Show, Span, Turn, Vec, type P2 } from "../..
 import { once, share } from "../../kit/format.ts";
 import { InTime, Play, Says } from "../../kit/Play.tsx";
 import { during, since } from "../../kit/scrub.ts";
-import { feather, skid, type Spot } from "./spin.ts";
+import { feather, reach, skid, stiffness, type Spot } from "./spin.ts";
 import { LF, LR, Mark, of, TopCar, TopWheel } from "./car.tsx";
 
 /* 锁死以后。这几张都从上面看，车往右走；ψ 往左歪是正，也就是图里往上歪 */
@@ -13,11 +13,11 @@ const Go = () => <><text x={20} y={34} className="dim">从上面看，车往右�
 /** 从 p 往 a 度（往上为正）走 n 格 */
 const out = ([x, y]: P2, a: number, n: number): P2 => [x + n * Math.cos(rad(a)), y - n * Math.sin(rad(a))];
 
-/** lock：锁死的轮子朝哪边都一样；歪一点，两种轮子各出多少侧向力；刹掉多少，侧面还剩多少 */
+/** lock：锁死的轮子朝哪边都一样；歪一点，两种轮子各出多少侧向力；刹掉多少，歪一点推回来的力还剩多少 */
 export function Lock() {
-  const ps = 16, one: P2 = [250, 190], two: P2 = [250, 460], k = 190, O: P2 = [120, 500], R = 390, use = (b: number) => feather(b).use, pts: [number, string][] = [[0.6, "用掉六成，剩八成"], [use(0.7), `用掉 ${share(use(0.7), 1)}`]];
+  const ps = 16, one: P2 = [250, 190], two: P2 = [250, 460], k = 190, O: P2 = [120, 500], R = 390, keep = (u: number) => stiffness(u) / stiffness(0), at = (u: number, v = keep(u)): P2 => [O[0] + u * R, O[1] - v * R], used = feather(0.7).use, end = at(1), stop = at(1, 1 / stiffness(0)), pts: [number, string][] = [[0.6, `用掉六成，剩 ${share(keep(0.6))}`], [used, `用掉 ${share(used, 1)}`]];
   return (
-    <Art label="第一步，三个锁死的轮子朝着不同的方向，地面的力都一样大，都正对着来路往后；第二步，轮子歪了 ψ，锁死的只有很小一份力垂直于轮子，还在滚的有很大一份；第三步，刹车用掉越多，剩给侧面的越少">
+    <Art label="第一步，三个锁死的轮子朝着不同的方向，地面的力都一样大，都正对着来路往后；第二步，轮子歪了 ψ，锁死的只有很小一份力垂直于轮子，还在滚的有很大一份；第三步，刹车用掉越多，歪一点推回来的力越少；用满了还有四成不到，轮子停住就几乎没有了">
       <Show on={only(0)}><Go />
         {[0, 35, 90].map((turn, i) => { const y = 150 + i * 160; return <g key={turn}><path className="smear wide" d={line([80, y], [420, y])} /><g transform={`translate(430 ${y}) rotate(${90 - turn})`}><TopWheel x={0} y={0} k={150} locked /></g><path className="span dash" d={line([490, y], [690, y])} /></g>; })}
         <text x={560} y={124}>朝着正前</text><text x={560} y={284}>歪了一点</text><text x={560} y={444}>横着</text><Vec from={[430, 310]} to={[240, 310]} /><Vec from={[430, 470]} to={[240, 470]} />
@@ -31,12 +31,15 @@ export function Lock() {
       <Mark s="Fs" on={only(1)} at={[two[0] - 24, two[1] - 138]} say="很大"><Vec className="b" from={two} to={out(two, ps + 90, 140)} /></Mark>
       <Mark s="Fx" on={only(1)} anchor="end" at={[two[0] - 126, two[1] + 74]} say="刹车"><Vec from={two} to={out(two, ps + 180, 130)} /></Mark>
 
+      <Mark s="sb" on={only(1)} anchor="end" at={[two[0] + 262, two[1] - 118]}><Span from={out(out(two, ps, 256), ps + 90, 22)} to={out(out(two, ps, 326), ps + 90, 22)} /></Mark>
+
       <Show on={(t) => since(t, 2)}>
-        <path className="line" d={arc(O, R, 0, Math.PI / 2)} /><path className="base" d={line([O[0], O[1] - R - 30], O, [O[0] + R + 60, O[1]])} />
-        {pts.map(([u, name], i) => { const v = Math.sqrt(1 - u * u), p: P2 = [O[0] + u * R, O[1] - v * R]; return <g key={name}><path className="span dash" d={line([p[0], O[1]], p)} /><path className={i ? "gap" : "gap calm"} d={line([p[0], O[1]], p)} /><circle className="here" cx={p[0]} cy={p[1]} r={8} />{i === 0 ? <text x={p[0] + 18} y={p[1] - 8}>{name}</text> : <><text x={p[0] + 20} y={p[1] + 14}>{name}</text><text x={p[0] + 20} y={p[1] + 48}>剩 {share(v)}</text></>}</g>; })}
-        <text x={O[0] - 100} y={O[1] - R - 52}>还能出的侧向力</text><text x={O[0] + R + 60} y={O[1] + 62} textAnchor="end" className="dim">一整根轴，刹车加侧向最多到圆上</text>
+        <path className="line" d={line(...Array.from({ length: 81 }, (_, i) => at(1 - (1 - i / 80) ** 3)))} /><path className="span dash" d={line(end, stop)} /><path className="base" d={line([O[0], O[1] - R - 30], O, [O[0] + R + 60, O[1]])} />
+        {pts.map(([u, name], i) => { const p = at(u); return <g key={name}><path className="span dash" d={line([p[0], O[1]], p)} /><path className={i ? "gap" : "gap calm"} d={line([p[0], O[1]], p)} /><circle className="here" cx={p[0]} cy={p[1]} r={8} />{i === 0 ? <text x={p[0] + 18} y={p[1] - 8}>{name}</text> : <><text x={p[0] + 20} y={p[1] - 24}>{name}</text><text x={p[0] + 20} y={p[1] + 8}>剩 {share(keep(u))}</text></>}</g>; })}
+        {[end, stop].map((p, i) => <g key={i}><circle className="here" cx={p[0]} cy={p[1]} r={8} /><text x={p[0] + 20} y={p[1] + (i ? 2 : 14)}>{i ? "停住" : "用满"}，剩 {share((O[1] - p[1]) / R)}</text></g>)}
+        <text x={O[0] - 100} y={O[1] - R - 52}>歪一点，推回来多少</text>
       </Show>
-      <Mark s="Fx" on={(t) => since(t, 2)} at={[O[0] + R + 72, O[1] + 6]} say="" /><Mark s="Fs" on={(t) => since(t, 2)} anchor="end" at={[O[0] - 14, O[1] - R + 40]} />
+      <Mark s="Fx" on={(t) => since(t, 2)} at={[O[0] + R + 40, O[1] + 42]} say="刹车" /><Mark s="Fs" on={(t) => since(t, 2)} anchor="end" at={[O[0] - 14, O[1] - R + 40]} after={<>/<Letter s={of("psi")} /></>} />
     </Art>
   );
 }
@@ -46,7 +49,7 @@ function Tilted({ c, k, psi, locked }: { c: P2; k: number; psi: number; locked: 
 /** yaw：两辆车各受哪些力矩；然后比一比扳回来的本事是锁死那根轴的几倍 */
 export function Yaw() {
   const k = 62, ps = 13, cars = [{ c: [310, 170] as P2, locked: "r" as const, name: "后轴锁死" }, { c: [310, 440] as P2, locked: "f" as const, name: "前轴锁死" }];
-  const rows = [["60%", 0.6], ["80%", 0.8], ["70%", 0.7], ["69.4%", 0.694]] as const, L = 150, X = (v: number) => L + (v / 28) * 500, y = (i: number) => 96 + i * 108;
+  const rows = [["60%", 0.6], ["80%", 0.8], ["70%", 0.7], ["69.4%", 0.694]] as const, L = 150, X = (v: number) => L + (v / 31) * 500, y = (i: number) => 96 + i * 108;
   return (
     <Art label="上面一辆后轴锁死：前轴的侧向力在重心前面，把车头越推越歪；下面一辆前轴锁死：后轴的侧向力在重心后面，把车头扳回来。然后是还在滚的那根轴，每歪一弧度的侧向力是锁死那根轴摩擦力的几倍">
       <Show on={only(0)}><Go />{cars.map(({ c, locked, name }) => <g key={name}><path className="span dash" d={line([c[0] - 200, c[1]], [c[0] + 330, c[1]])} /><path className="span dash" d={line(c, out(c, ps, 320))} /><Tilted c={c} k={k} psi={ps} locked={locked} /><circle className="dot" cx={c[0]} cy={c[1]} r={7} /><text x={20} y={c[1] - 84}>{name}</text><text x={700} y={c[1] + 96} textAnchor="end">{locked === "r" ? "越推越歪" : "扳回来"}</text></g>)}</Show>
@@ -61,20 +64,20 @@ export function Yaw() {
 
       <Show on={(t) => since(t, 1)}>
         <text x={0} y={40}>还在滚的那根轴，本事是锁死那根的几倍</text>
-        {rows.map(([name, b], i) => { const { first, times, bracket } = feather(b), bad = first === "r" || bracket < 0; return <g key={name}><text x={0} y={y(i) + 24}>{name}</text><text x={0} y={y(i) + 58} className="dim">{first === "f" ? "前轮先锁" : "后轮先锁"}</text><rect className={first === "r" ? "rear" : "front"} x={L} y={y(i)} width={X(times) - L} height={36} /><text x={X(times) + 12 > 620 ? X(times) - 12 : X(times) + 12} y={y(i) + 26} textAnchor={X(times) + 12 > 620 ? "end" : "start"} className={X(times) + 12 > 620 ? "on" : undefined}>{times < 1 ? times.toFixed(2) : times < 9.5 ? times.toFixed(1) : times.toFixed(0)} 倍</text><text x={L + 120} y={y(i) + 68} className={bad ? "warned" : "dim"}>{first === "r" ? "本事在前轴，推着车头走" : bracket < 0 ? "扳不回来，先往外歪" : "本事在后轴，扳得回来"}</text></g>; })}
+        {rows.map(([name, b], i) => { const { first, times } = feather(b); return <g key={name}><text x={0} y={y(i) + 24}>{name}</text><text x={0} y={y(i) + 58} className="dim">{first === "f" ? "前轮先锁" : "后轮先锁"}</text><rect className={first === "r" ? "rear" : "front"} x={L} y={y(i)} width={X(times) - L} height={36} /><text x={X(times) + 12 > 620 ? X(times) - 12 : X(times) + 12} y={y(i) + 26} textAnchor={X(times) + 12 > 620 ? "end" : "start"} className={X(times) + 12 > 620 ? "on" : undefined}>{times < 9.5 ? times.toFixed(1) : times.toFixed(0)} 倍</text><text x={L + 120} y={y(i) + 68} className={first === "r" ? "warned" : "dim"}>{first === "r" ? "本事在前轴，推着车头走" : "本事在后轴，扳得回来"}</text></g>; })}
         <path className="cap" d={line([X(1), 88], [X(1), 462])} /><text x={X(1) - 40} y={532} className="dim">竖线大约 1 倍：两边打平</text>
       </Show>
     </Art>
   );
 }
 
-export const END = 1.2, SPEED = 120 / 3.6, STEP = 0.002;
+export const END = 1.1, SPEED = 120 / 3.6, STEP = 0.002;
 const runs = once(() => ([[0.6, "后轮锁死"], [0.8, "前轮锁死"]] as const).map(([b, name]) => ({ name, share: b, ...skid(b, rad(1), SPEED, END, STEP) })));
 const spot = (path: Spot[], t: number) => path[Math.min(path.length - 1, Math.max(0, Math.round(t / STEP)))]!;
 /** 一格画面，跟着车一起往前走。车歪了多少、往旁边漂了多少都是真的比例 */
 function Follow({ x, run, children }: { x: number; run: ReturnType<typeof runs>[number]; children?: ReactNode }) {
   const id = useId(), k = 50, S = 348, c: P2 = [x + 176, 262], { path, first, name } = run, here = (t: number) => spot(path, t), place = (p: Spot, a: number, s: number, now: Spot): P2 => [c[0] + (p.x - now.x + a * Math.cos(p.psi) - s * 0.85 * Math.sin(p.psi)) * k, c[1] - (p.y + a * Math.sin(p.psi) + s * 0.85 * Math.cos(p.psi)) * k], axle = first === "f" ? LF : -LR;
-  const stripes = (t: number) => { const by = ((here(t).x * k * 0.12) % 14) + 14; return by % 14; };
+  const stripes = (t: number) => { const by = ((here(t).roll * k * 0.12) % 14) + 14; return by % 14; };
   return (
     <g><clipPath id={id}><rect x={x} y={70} width={S} height={320} /></clipPath><text x={x + 8} y={40}>{name}</text>
       <g clipPath={`url(#${id})`}>
@@ -91,14 +94,14 @@ function Follow({ x, run, children }: { x: number; run: ReturnType<typeof runs>[
 }
 /** spin：都从 120 km/h 直着刹过了头，车头都先歪 1°，方向盘不动 */
 export function Spin() {
-  const [back, front] = runs() as [ReturnType<typeof runs>[number], ReturnType<typeof runs>[number]], X = (t: number) => 90 + (t / END) * 590, Y = (d: number) => 660 - (d / 105) * 190, turn = (r: typeof back) => (t: number) => (spot(r.path, t).psi * 180) / Math.PI, when = (d: number) => back.path.find((p) => p.psi > rad(d))!.t, curve = (r: typeof back) => line(...Array.from({ length: 61 }, (_, i): P2 => { const t = (i / 60) * END; return [X(t), Y(Math.min(105, turn(r)(t)))]; }));
+  const [back, front] = runs() as [ReturnType<typeof runs>[number], ReturnType<typeof runs>[number]], X = (t: number) => 90 + (t / END) * 590, Y = (d: number) => 660 - (d / 105) * 190, turn = (r: typeof back) => (t: number) => (spot(r.path, t).psi * 180) / Math.PI, when = (d: number) => reach(back.path, d), curve = (r: typeof back) => line(...Array.from({ length: 61 }, (_, i): P2 => { const t = (i / 60) * END; return [X(t), Y(Math.min(105, turn(r)(t)))]; }));
   return (
     <Play name="车头歪了 1° 以后" length={END} rest={when(45)} slow={4} hold={1.2}>
       <Art h={730} label="两辆车都往右走，车头都先歪 1°。后轮锁死的越转越快，不到一秒歪了 45°，一秒出头横过来；前轮锁死的自己摆正，笔直往前滑">
         <InTime>
           <Follow x={0} run={back}><text x={340} y={40} textAnchor="end">歪了 <Says>{(t) => `${turn(back)(t).toFixed(0)}°`}</Says></text></Follow>
           <Follow x={372} run={front}><text x={712} y={40} textAnchor="end">歪了 <Says>{(t) => `${Math.abs(turn(front)(t)).toFixed(0)}°`}</Says></text></Follow>
-          <g className="axis">{[10, 45, 90].map((d) => <g key={d}><path d={line([90, Y(d)], [680, Y(d)])} /><text x={82} y={Y(d) + 6} textAnchor="end">{d}°</text></g>)}{[0, 0.4, 0.8, 1.2].map((t) => <text key={t} x={X(t)} y={690} textAnchor="middle">{t}</text>)}<path className="base" d={line([90, 660], [680, 660])} /><text x={0} y={440}>车头歪了多少</text><text x={680} y={722} textAnchor="end">过了几秒</text></g>
+          <g className="axis">{[10, 45, 90].map((d) => <g key={d}><path d={line([90, Y(d)], [680, Y(d)])} /><text x={82} y={Y(d) + 6} textAnchor="end">{d}°</text></g>)}{[0, 0.4, 0.8].map((t) => <text key={t} x={X(t)} y={690} textAnchor="middle">{t}</text>)}<path className="base" d={line([90, 660], [680, 660])} /><text x={0} y={440}>车头歪了多少</text><text x={680} y={722} textAnchor="end">过了几秒</text></g>
           <path className="line" d={curve(back)} /><path className="line soft" d={curve(front)} />
           {[10, 45, 90].map((d) => <circle key={d} className="hollow" cx={X(when(d))} cy={Y(d)} r={5} />)}
           <text x={X(0.7)} y={Y(66)} textAnchor="end">后轮锁死</text><text x={680} y={Y(0) - 12} textAnchor="end">前轮锁死</text>

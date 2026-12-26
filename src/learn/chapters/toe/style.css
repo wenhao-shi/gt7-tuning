@@ -11,6 +11,7 @@
   .hump { fill: #ff244724; }
   .gap.wide { stroke-width: 4; }
   .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .line.nose { stroke-width: 3.6; } .line.way { stroke-width: 1.5; }
   .explore .knocked { align-items: end; grid-template-columns: 1.1fr 1fr; }
   /* 窄屏上从减号前面断行，宽屏上看不出断开过 */
   [data-eq$="gain"] { column-gap: 0.3em; }

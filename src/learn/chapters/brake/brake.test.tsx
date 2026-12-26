@@ -5,7 +5,7 @@ import { DEFAULT_SETUP, GT3, ITEMS } from "../../../library/index.ts";
 import { brake } from "../../../parts/index.ts";
 import { brakeShape } from "../../../parts/shape.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
-import { grip, slipUse } from "../../model/tyre.ts";
+import { grip } from "../../model/tyre.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, benchView } from "./bench.ts";
@@ -16,7 +16,8 @@ import { atCross, safe as SAFE, standing, trials, wetBest, wetRough } from "./tr
 import { ends, needs, START } from "./need.ts";
 import { evenShare } from "./map.tsx";
 import { Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Road, Side, Turning, Yaw } from "./figures.tsx";
-import { feather, quick, skid } from "./spin.ts";
+import { pull } from "../tyre/index.ts";
+import { braked, feather, reach, skid, stiffness } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
 checkChapter("brake", {
@@ -26,10 +27,10 @@ checkChapter("brake", {
     half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
     labSlow: "69%", mid70: "+4.6%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
     noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeSlow: "+11.4%", slow70: "+10.2%",
-    smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", quick70: "54%", f60: "27 倍", f80: "10 倍", f70: "2.8 倍", tight: "0.96 倍", tightRear: "99.5%", tilt: "16.3", times: "21",
+    smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", keep60: "79%", keep70: "54%", keepFull: "38%", keepLocked: "5%", f60: "29 倍", f80: "9.4 倍", f70: "5.2 倍", tight: "4.2 倍", tightRear: "99.5%", tipped: "0.9 秒", both: "51°", tilt: "16.3", times: "21",
     warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
-  given: ["GT7", "13-H", "1 弧度", "左头 50%", "右头 85%", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "99%", "30%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
+  given: ["GT7", "13-H", "1 弧度", "左头 50%", "右头 85%", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "3°", "30%", "1 m", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
   done: { brake: { bench: 60, d: 1.35, rain: 61, turn: 72 } } });
 
 const ALL = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i), DEG = Math.PI / 180;
@@ -82,18 +83,24 @@ const bare = (c: CarModel): CarModel => {
   return { ...c, body: { ...c.body, yawInertia: 1e-6 }, axle: { f: axle(c.axle.f), r: axle(c.axle.r) }, aero: { ...c.aero, areas: () => ({ f: 0, r: 0, drag: 0 }) }, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } }, tyre: { ...c.tyre, verticalRate: 1e13, gripX: up, gripY: up, slip: () => 0, grab: () => 1 } };
 };
 describe("制动平衡：锁死以后", () => {
-  test("车头歪一点点：不刹车的轮子是锁死的二十来倍，刹掉多少就按圆的另一条边缩小", () => {
-    const small = 1e-5; expect(slipUse(TYRE, small) / Math.sin(small)).toBeCloseTo(3 / TYRE.full, 1);
+  test("车头歪一点点：还在滚的轮子推回来的力，和一根根刷毛算的一样；不刹车是锁死的二十来倍，刹得越狠越少", () => {
+    const full = Math.tan(TYRE.full), small = 1e-6;
+    // 不用反过来的式子：直接试多走几米刚好刹出 u 成，再看侧面多出多少
+    for (const u of [0.05, 0.4, 0.6, 0.9, 0.955, 0.995]) { let lo = 0, hi = full; for (let i = 0; i < 60; i++) { const s = (lo + hi) / 2; if (pull(s, (1 + s) * small).x < u) lo = s; else hi = s; } expect(pull(hi, (1 + hi) * small).y / small / stiffness(u)).toBeCloseTo(1, 3); }
+    expect(stiffness(0)).toBeCloseTo(3 / full, 9); expect(stiffness(1e-6) / stiffness(0)).toBeCloseTo(1, 4); expect(pull(0, Math.tan(small)).y / small).toBeCloseTo(stiffness(0), 2);
+    const all = Array.from({ length: 101 }, (_, i) => stiffness(i / 100)); expect([...all].sort((a, b) => b - a)).toEqual(all); expect(all.at(-1)!).toBeGreaterThan(8);
     // skid 里还在滚的那根轴，第一步出的侧向力就是 C·ψ；锁死的那根是 F锁·ψ
-    for (const f of [0.6, 0.694, 0.7, 0.8]) { const { first, times } = feather(f), { f: a, r: b } = skid(f, small, 30, 0).path[0]!, [roll, lock] = first === "f" ? [b, a] : [a, b]; expect(roll[1] / lock[1] / times).toBeCloseTo(1, 3); }
+    for (const f of [0.6, 0.694, 0.7, 0.8]) { const { first, times } = feather(f), { f: a, r: b } = skid(f, 1e-5, 30, 0).path[0]!, [roll, lock] = first === "f" ? [b, a] : [a, b]; expect(roll[1] / lock[1] / times).toBeCloseTo(1, 3); }
   });
-  test("[loose] 的根号只是近似：和一根根刷毛算的比，刹掉六成时差不到 3%，用掉九成五以上时算少了四成多；60%、70%、80% 往哪边转不受影响", async () => {
-    const root = (u: number) => Math.sqrt(1 - u ** 2), full = Math.tan(TYRE.full);
-    for (const u of [0.1, 0.4, 0.6, 0.9, 0.955]) { const s = full * (1 - Math.cbrt(1 - u)); expect(quick(u) / ((u * (1 + s)) / s / (3 / full))).toBeCloseTo(1, 3); }
-    for (const u of [0.2, 0.4, 0.6]) expect(Math.abs(root(u) / quick(u) - 1)).toBeLessThan(0.12); expect(Math.abs(root(0.6) / quick(0.6) - 1)).toBeLessThan(0.03); expect(root(0.955) / quick(0.955)).toBeLessThan(0.6);
-    const side = (beta: number) => { const { first, use, times } = feather(beta), lf = WHEELBASE * (1 - REF.frontWeight), lr = WHEELBASE - lf, real = (times / root(use)) * quick(use), [near, far] = first === "f" ? [lr, lf] : [lf, lr]; return Math.sign(real * near - far); };
-    for (const beta of [0.6, 0.7, 0.8]) expect(side(beta)).toBe(Math.sign(feather(beta).bracket));
-    const page = await render("brake", reader({ brake: {} })), said = page.slice(page.indexOf("锁死以前，本事就开始丢"), page.indexOf("像箭尾的羽毛")); expect(said).not.toContain("本事却只剩三成"); expect(said).toContain("最多只剩三成");
+  test("角度大的时候：刹得出就正好刹出那么多，力从不出圆；给不出就停转，力正对着来路，前后接得上", () => {
+    for (const u of [0.2, 0.77, 0.955]) for (let deg = 0.5; deg < 90; deg += 0.5) {
+      const p = braked(deg * DEG, u); expect(Math.hypot(p.x, p.y)).toBeLessThan(1 + 1e-9);
+      if (p.s === Infinity) { expect(p.x).toBeLessThanOrEqual(u); expect(p.y / p.x).toBeCloseTo(Math.tan(deg * DEG), 6); } else expect(p.x).toBeCloseTo(u, 5);
+    }
+    const edge = Math.acos(0.77); expect(braked(edge - 1e-5, 0.77).y).toBeCloseTo(braked(edge + 1e-5, 0.77).y, 3);
+    // 图里左边那辆：前轮停住以前胎面一直在送，停住以后不再送
+    const { path } = skid(0.6, DEG, 120 / 3.6, 1.2), k = path.findIndex((p) => p.stopped); expect(k).toBeGreaterThan(0); expect(path.slice(k).every((p) => p.stopped)).toBe(true); expect(path.at(-1)!.roll - path[k]!.roll).toBeLessThan(0.05); expect(path[k]!.roll).toBeGreaterThan(15);
+    expect(skid(0.8, DEG, 120 / 3.6, 1.2).path.some((p) => p.stopped)).toBe(false);
   });
   test("每一档：后轮先锁就掉头，前轮先锁就摆正", () => {
     for (const f of ALL) for (const tilt of [0.3, 1, 3]) for (const kmh of [80, 120, 200]) {
@@ -103,22 +110,31 @@ describe("制动平衡：锁死以后", () => {
     }
   });
   test("晚松脚的代价：歪了 10° 以后再过这么久就是 45°，前轮锁死的那辆还没歪过一开始的 1°；不拿人的反应下结论", async () => {
-    const at = (f: number) => skid(f, DEG, 120 / 3.6, 1.2).path, time = (deg: number) => at(0.6).find((p) => p.psi > deg * DEG)!.t; expect(time(45) - time(10)).toBeLessThan(0.45); expect(Math.max(...at(0.8).map((p) => Math.abs(p.psi)))).toBeLessThan(1.001 * DEG);
+    const at = (f: number) => skid(f, DEG, 120 / 3.6, 1.2).path, time = (deg: number) => reach(at(0.6), deg); expect(time(45) - time(10)).toBeLessThan(0.45); expect(Math.max(...at(0.8).map((p) => Math.abs(p.psi)))).toBeLessThan(1.001 * DEG);
     expect(await render("brake")).not.toMatch(/半秒多|很难救|来不及/);
   });
-  test("步长减半，结果不变", () => { const at = (dt: number) => skid(0.6, DEG, 120 / 3.6, 1, dt).path.at(-1)!.psi; expect(at(0.001) / at(0.002)).toBeCloseTo(1, 1); });
-  test("羽毛：还在滚的那根轴用掉的不到 99%，往哪边转就看锁的是哪一头；两头几乎同时用满时，锁了前轮也会先往外歪", () => {
-    const odd: { first: string; use: number }[] = [], start = (beta: number) => Math.sign(skid(beta, 1e-5, 25, 0.02).path.at(-1)!.psi - 1e-5);
+  test("印出来的时间和步长无关：步长大一倍、小到四分之一，都差不到千分之一秒", () => {
+    const at = (dt: number) => { const { path } = skid(0.6, DEG, 120 / 3.6, 1.2, dt); return [10, 45, 90].map((deg) => reach(path, deg)); }, now = at(0.002);
+    for (const dt of [0.004, 0.0005]) at(dt).forEach((t, i) => expect(Math.abs(t - now[i]!)).toBeLessThan(0.001));
+    // 离四舍五入的边界都比这个差得远
+    for (const t of [...now, now[1]! - now[0]!]) expect(Math.abs(((t * 10) % 1) - 0.5) / 10).toBeGreaterThan(0.0015);
+  });
+  test("羽毛：刚开始歪的时候，往哪边转只看锁的是哪一头，两头几乎同时用满也一样", () => {
+    const start = (beta: number) => Math.sign(skid(beta, 1e-5, 25, 0.02).path.at(-1)!.psi - 1e-5);
     for (const wet of [1, WET]) for (let beta = 0.5; beta < 0.8505; beta += 0.0002) {
-      const now = feather(beta, wet); if (now.use < 0.99) expect(now.bracket).toBeGreaterThan(0); if (now.bracket < 0) odd.push(now);
-      // 前几步走出来的方向，和括号的正负说的一样
-      if (wet === 1 && Math.abs(now.bracket) > 0.03) expect(start(beta)).toBe((now.first === "r" ? 1 : -1) * Math.sign(now.bracket));
+      const now = feather(beta, wet); expect(now.bracket).toBeGreaterThan(1);
+      if (wet === 1) expect(start(beta)).toBe(now.first === "r" ? 1 : -1);
     }
-    expect(odd.filter((x) => x.first === "f").length).toBeGreaterThan(2); expect(feather(0.694)).toMatchObject({ first: "f" }); expect(feather(0.694).bracket).toBeLessThan(-0.05);
-    // 刹得越均匀，羽毛越短；最短的刹车距离正好在羽毛用光的地方
-    const at = [0.8, 0.75, 0.72, 0.7, 0.695].map((b) => feather(b).times); expect([...at].sort((a, b) => b - a)).toEqual(at); expect(feather(bestShare().beta).times).toBeLessThan(2);
-    // 整块滑动的角度换成 5° 到 12°，图上那两辆车和默认的 70%，扳回来和推出去的胜负不变
-    for (const beta of [0.6, 0.7, 0.8]) for (const full of [5, 12]) expect(feather(beta).times * (8 / full)).toBeGreaterThan(1.5);
+    expect(feather(0.694)).toMatchObject({ first: "f" }); expect(feather(0.694).use).toBeGreaterThan(0.99);
+    // 后轮刹得越狠，羽毛越短，可是没锁就还有好几倍
+    const at = [0.8, 0.75, 0.72, 0.7, 0.695, 0.694].map((b) => feather(b).times); expect([...at].sort((a, b) => b - a)).toEqual(at); expect(at.at(-1)!).toBeGreaterThan(4);
+    // 整块滑动的角度换成 5° 到 12°，每一档扳回来和推出去的胜负不变：times 至少按 1/tan 变
+    for (const beta of [0.6, 0.694, 0.7, 0.8]) for (const full of [5, 12]) expect(feather(beta).times * (Math.tan(8 * DEG) / Math.tan(full * DEG))).toBeGreaterThan(1.5);
+  });
+  test("歪得大了另算：69.4% 时歪 1° 摆得正，一上来就歪 3° 越转越歪，后轮也锁；页上说的就是这个", async () => {
+    const at = (tilt: number) => skid(0.694, tilt * DEG, 120 / 3.6, 1.8).path; expect(Math.abs(at(1).at(-1)!.psi)).toBeLessThan(0.1 * DEG); expect(at(1).some((p) => p.stopped)).toBe(false);
+    const big = at(3), k = big.findIndex((p) => p.stopped); expect(big.at(-1)!.psi).toBeGreaterThan(15 * DEG); expect(big[k]!.t).toBeGreaterThan(0.86); expect(big[k]!.t).toBeLessThan(0.94); expect(big[k]!.psi).toBeGreaterThan(3 * DEG);
+    const page = await render("brake", reader({ brake: {} })); expect(page).not.toMatch(/照样往外歪|扳不回来|羽毛也就用光/); expect(page).toContain("只看锁的是哪一头");
   });
 });
 

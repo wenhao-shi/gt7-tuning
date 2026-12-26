@@ -7,7 +7,7 @@ import { Back, BackKnobs, BackReads, Curve, Fight, Knock, Lever, Limit, Pair, Pa
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("toe");
 
 /** 每个实验背后正在跑的代码 */
-const PAIR = codeOf("learn/chapters/toe/pair.ts", "bite", "each", "rear", "extra"), BACK = codeOf("learn/chapters/toe/back.ts", "settled", "back");
+const PAIR = codeOf("learn/chapters/toe/pair.ts", "bite", "each", "rear", "extra"), BACK = codeOf("learn/chapters/toe/back.ts", "settled", "push", "after");
 
 /** 讲过渡过程的那一章。书里有它就给链接，还没有就只说名字 */
 const later = BOOK.pages.find((p) => String(p.id) === "transient"), Moving = () => (later ? <a className="ref" href={`#${later.id}`}>讲过渡过程的那一章</a> : <>讲过渡过程的那一章</>);
@@ -16,7 +16,7 @@ export default function Toe() {
   return (
     <>
       <p className="lead"><P id="whole" />把同一根轴上的两个轮子当成装得完全平行。真车故意不平行，差零点几度，还能调。有人按 0.01° 去试，说感觉得到；可是在实验室里，它只让平衡动 <V id="step" /> 个点，是八件事里最小的一件。</p>
-      <p>谁说得对？这一页先算稳稳过弯的时候，看它的作用去了哪里；再算车刚被推歪、方向刚打下去的那一下。</p>
+      <p>谁说得对？这一页先算稳稳过弯的时候，看它的作用去了哪里；再算车被推歪以后，和方向刚打下去的那一下。</p>
 
       <Beside id="rod" picture={(at) => <RodStage at={at} />} notes={[
         <>从上往下看车尾，上方是车头。盖在拉杆上面的上摆臂画成半透明。</>,
@@ -143,26 +143,34 @@ export default function Toe() {
       </Beside>
 
       <Beside id="knock" picture={<Knock />} notes={[
-        <>四个轮子平行。{m`\vMz`} 绕着重心，把车头转回行进方向为正，单位 N·m；车头没有歪时是零。1° 画大 14 倍。</>,
+        <>四个轮子平行。{m`\vMz`} 绕着重心，把车头转回来为正，单位 N·m；车头没有歪时是零。1° 画大 14 倍。</>,
         <>每根柱子是一根轴的侧向力乘它到重心的距离。柱子从零画起，红的是后轴比前轴多的那一点。</>,
+        <>同一辆车，被推歪以后 0.1 秒。{m`\vpsi`} 和 {m`\vchi`} 从原来的方向量起，{m`\val`} 是车头和车走的方向的夹角；都是朝歪的那一边为正，画大 14 倍。</>,
       ]}>
-        <Block id="knock" big title="被推了一下，车头回不回得来">
+        <Block id="knock" big title="被推了一下，车头先往哪边转">
           <p>现在换一个问题。车直着开 200 km/h，一阵侧风或者一道坎把车头推歪了 1°，车还在往原来的方向走。从这里起，是这一页自己的估算，实验室没有东西可以核对。</p>
-          <Step kind="derive">两根轴都斜了 1°，侧向力都朝同一边。前轴在重心前面，把车头推得更歪；后轴在重心后面，把车头转回来，和风向标的尾巴一样：</Step>
+          <Step kind="derive">两根轴都斜了 1°，侧向力都朝同一边。前轴在重心前面，把车头往外推；后轴在重心后面，把车头转回来，和风向标的尾巴一样：</Step>
           <Eq id="back" />
-          <p>大于零，车头自己回来；小于零，越歪越多。</p>
+          <p>大于零，车头先往回转；小于零，先接着往外转。最后停在哪里，还要看车走的方向怎么变。</p>
         </Block>
         <Block id="leftover" title="两个大数相减，只剩一点点">
           <p>先把空气关掉，只剩车重。由<P id="whole" />，{m`\vWf\,\vlf = \vWr\,\vlr`}。四条轮胎一样，假如摩擦系数也不随载荷变，侧向力就正比于载荷，两项恰好相等：这一刻，车头不会开始转。</p>
           <p>再把空气放回来。200 km/h 时，它在后轴压得比前轴多，两项就不相等了。连同摩擦系数随载荷变一起算，每一项大约 <V id="arms" />，等左右的载荷搬完，相减只剩 <V id="M0" />，这个零头就是真正的 {m`\vMz`}。</p>
           <Step kind="approx">还有一个先后问题。车刚歪过去时，侧向力马上就有了，车身却还没来得及侧倾，经过弹簧和防倾杆的载荷要等它歪过去才搬。所以算两次：左右还压得一样重，和已经搬完。</Step>
-          <p><strong>谁能给后轴多添一点点力，剩下的零头就变很多。</strong></p>
+          <p><strong>谁能给后轴多添一点点力，剩下的零头就变很多。</strong>车会不会也变很多，要接着算。</p>
+        </Block>
+        <Block id="after" big title="对齐了，可是没有回去">
+          <p>力矩只说车头先往哪边转。同时还有一件事：两根轴的侧向力都朝歪的那一边，把车走的方向也掰了过去。</p>
+          <Step kind="derive">{m`\vpsi`} 是车头离原来的方向多少，{m`\vchi`} 是车走的方向离原来的方向多少，{m`\val = \vpsi-\vchi`}。侧向力马上就让走的方向转；车头有惯性，转速 {m`\vom`} 要从零一点点攒起来：</Step>
+          <Eq id="turn" />
+          <p>这里假设车速一直是 200 km/h，方向盘不动，载荷立刻搬完。歪 1° 时，走的方向每秒转 <V id="way" />，车头往回转最快也只有每秒 <V id="noseRate" />。所以约 <V id="soon" />，两个方向就对齐了：夹角只剩一成。</p>
+          <p><strong>可是车没有回到原来的方向。</strong>车头只往回转了约 <V id="turned" />。剩下的约 <V id="rest" />，是车自己拐过去的，要车手修回来。</p>
         </Block>
       </Beside>
 
       <Explore id="back" code={BACK} controls={<BackKnobs />} reads={<BackReads />} notes={<>
-        <p>和后轮平行时比，内束 0.2° 让后轴的力只多 <V id="rise" />，搬完以后的力矩却多 <V id="riseM" />，因为它是减剩下的一点点。</p>
-        <p><strong>刚歪过去的那一下，后轮内束一点忙也帮不上，还亏一点。</strong>它要等车身歪过去、载荷搬到外侧才起作用。</p>
+        <p>和后轮平行时比，内束 0.2° 让后轴的力只多 <V id="rise" />，搬完以后的力矩却多 <V id="riseM" />。可是车最后偏出去的只少 <V id="less" />：<strong>对齐主要靠走的方向转过来，不靠这个力矩。</strong></p>
+        <p>后轮外束才看得出差别：外束 0.5° 偏出去的，是原来的 <V id="worse" /> 倍。假如载荷晚 0.1 到 0.2 秒才跟上，对齐的时间只差百分之几秒。</p>
       </>}><Back /></Explore>
 
       <Beside id="terms" picture={<Terms />} notes={[<>和后轮平行时比，后轴多出的力，单位 N。车歪 1°，载荷已经搬完。力臂那一份折算成同样效果的力。</>]}>
@@ -176,12 +184,13 @@ export default function Toe() {
           </tbody></table>
           <p>第一行随束角按比例涨，第二行按平方涨，所以加到 0.5° 已经不划算。</p>
         </Block>
-        <Block id="trust" title="方向可信，几成不要当真">
+        <Block id="trust" title="外束更差，信得过；内束更好，信不过">
           <p>这里最不可靠的是两条轮胎假设。</p>
           <ul>
             <li>全滑的角度不随载荷变，等于说轮胎的侧向刚度几乎跟着载荷一起涨。真的轮胎涨得慢一些，“外侧轮压得重”那一份会小一些；假如完全不涨，它在角度小时就没有了。</li>
             <li>刷毛的曲线从零开始就往下弯。真的轮胎开头更直，“曲线是弯的”那一份也会小一些。</li>
           </ul>
+          <p>把这两条换掉，再算车最后偏出去多少。<strong>后轮外束 0.5° 每次都比平行偏得多。</strong>“内束比平行好一点点”守不住：假如轮胎的刚度不跟着载荷涨，内束反而略差。</p>
         </Block>
       </Beside>
 
@@ -218,21 +227,22 @@ export default function Toe() {
       </Beside>
 
       <Beside id="stop" picture={<Stop />} notes={[
-        <>横轴是后束角，前轮平行。蓝圈是原始的内束 0.2°。上面是车歪 1° 时的回正力矩，下面是 200 km/h 直着开时多出的拖拽。</>,
-        <>上面换成前束角，后轮停在原始的内束 0.2°；蓝圈是前轮原始的平行。下面是前轮自己多出的拖拽。上面的数大，刻度和上一屏不同。</>,
+        <>横轴是后束角，前轮平行。蓝圈是原始的内束 0.2°。上面是车被推歪 1°，最后偏离原来的方向多少，零是完全回去。下面是 200 km/h 直着开时多出的拖拽。</>,
+        <>上面换成前束角，后轮停在原始的内束 0.2°；蓝圈是前轮原始的平行。下面是前轮自己多出的拖拽。刻度和上一屏一样。</>,
       ]}>
         <Block id="stop" big title="坐进 GT7：后轮加到 0.2° 先停下">
-          <p><strong>高速上被颠一下、轻轻动一下方向，车尾就晃着不肯回来</strong>：后轮加内束。压得重的外侧后轮多斜一点，把车尾拉回来。</p>
-          <p>加到 0.2° 左右先停下。再多，搬完以后的好处涨得很慢，拖拽却按平方涨，刚歪过去的那一下也更差：</p>
-          <table className="values"><thead><tr><th scope="col">回正力矩（N·m）</th><th scope="col">外束 0.2°</th><th scope="col">平行</th><th scope="col">内束 0.2°</th><th scope="col">内束 0.5°</th></tr></thead><tbody>
-            <tr><th scope="row">刚歪过去</th><td><V id="mOut" /></td><td><V id="m0" /></td><td><V id="m2" /></td><td><V id="m5" /></td></tr>
-            <tr><th scope="row">载荷搬完</th><td><V id="mOutLate" /></td><td><V id="m0Late" /></td><td><V id="m2Late" /></td><td><V id="m5Late" /></td></tr>
+          <p><strong>高速上被颠一下，车就偏到一边，老要修方向</strong>：先看后轮是不是外束，是就往内束加。</p>
+          <p>加到 0.2° 左右就停下。从平行加到 0.2°，偏出去的只少 <V id="less" />；再加到 0.5°，这一点又退了回去，拖拽却按平方涨：</p>
+          <table className="values"><thead><tr><th scope="col">后轮</th><th scope="col">外束<wbr />0.5°</th><th scope="col">外束<wbr />0.2°</th><th scope="col">平行</th><th scope="col">内束<wbr />0.2°</th><th scope="col">内束<wbr />0.5°</th></tr></thead><tbody>
+            <tr><th scope="row">几秒对齐</th><td><V id="tOut5" /></td><td><V id="tOut2" /></td><td><V id="tFlat" /></td><td><V id="tIn2" /></td><td><V id="tIn5" /></td></tr>
+            <tr><th scope="row">最后偏出去（°）</th><td><V id="eOut5" /></td><td><V id="eOut2" /></td><td><V id="eFlat" /></td><td><V id="eIn2" /></td><td><V id="eIn5" /></td></tr>
           </tbody></table>
-          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意随时救车尾。</p>
+          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意一直修方向。车越快越要小心。外束 0.5° 时，对齐要花的时间，<V id="slowV" /> 是 <V id="slowT" />，200 km/h 是 <V id="midT" />，<V id="fastV" /> 是 <V id="fastT" />。</p>
+          <p>再快下去，总有一个车速，两个方向不再对齐：夹角停在一个小角度，车自己一直拐，要等车手修正。到底是多快，要看轮胎倾斜时的抓地怎么算，所以这里不给数。</p>
         </Block>
         <Block id="front" title="前轮从零开始，一次动 0.1°">
           <ul>
-            <li><strong>前轮从零开始。</strong>方向打得一样多，外束略钝、更稳，内束更敏感；过同一个弯，外束要多打一点方向，车头早一点点到位。两样都很小，两边各试 0.2°，相信你试出来的。</li>
+            <li><strong>前轮从零开始。</strong>方向打得一样多，外束略钝、更稳，被推歪以后，外束 0.2° 偏出去的少 <V id="frontLess" />；内束反过来，更敏感。过同一个弯，外束要多打一点方向，车头早一点点到位。两边各试 0.2°，相信你试出来的。</li>
             <li><strong>弯中推头或者甩尾，不要找它。</strong>到了极限它就没有了，去调防倾杆、弹簧和空力。</li>
             <li><strong>一次动 0.1°，不要动 0.01°。</strong>最管用的时候，0.01° 也只换来 <V id="hairN" />。</li>
           </ul>
@@ -241,10 +251,10 @@ export default function Toe() {
       </Beside>
 
       <Block id="rule" big title="带走一条规则">
-        <p><strong>没到极限就不稳，找束角；到了极限才先滑一头，找别处。</strong>束角让一个轮子多斜一点，另一个少斜一点。没到极限，多斜就多出力；到了极限，两个轮子都已经用满，再斜也换不来什么。</p>
+        <p><strong>后轮别外束，内束 0.2° 左右就够；到了极限才先滑一头，找别处。</strong>束角让一个轮子多斜一点，另一个少斜一点。没到极限，多斜就多出力；到了极限，两个轮子都已经用满，再斜也换不来什么。</p>
         <p><strong>还欠着的</strong>有这几样：</p>
         <ul>
-          <li>这一页只算了两个时刻：还没搬，和搬完。中间要多久，车头转起来以后又怎样，留给<Moving />。</li>
+          <li>被推歪以后，这一页当作载荷立刻搬完，方向盘不动。弯里被碰歪会怎样，留给<Moving />。</li>
           <li>杆件和衬套会让。如果左右让得一样，它和束角一样会抵消；刹车和加油时让得不一样，后轮就自己转了方向；转向的杆件也会让，左右让得不一样。实验室没有算。</li>
           <li>弯很急时，内侧前轮走的圆更小，本来就该多转一点，外束正好补上。这一页没有算。</li>
           <li>车手的手感来自方向盘上的力，不是来自侧向力。这一页也没有算。</li>

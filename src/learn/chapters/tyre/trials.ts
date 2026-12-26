@@ -1,7 +1,7 @@
 import type { Trial } from "../../chapter.ts";
 import { radian, share } from "../../kit/format.ts";
 import { both } from "./bristle.ts";
-import { edge, wheels } from "./drive.ts";
+import { edge, need, spare, wheels } from "./drive.ts";
 import { INNER_MOST } from "./inner.ts";
 import { sideLeft } from "./model.ts";
 import { PUSH_MAX, start, type Hands } from "./start.ts";
@@ -41,17 +41,17 @@ const steady: Trial<Hands> = {
   },
 };
 
-/** throttle：两根轴各用掉几成，先不够用的是哪一根 */
+/** throttle：两根轴各用掉几成，先不够用的是哪一根。spin 是内侧后轮连推力都给不出，这时后轴用掉几成说不出来 */
 export function pressed({ ax, nx }: Pick<Hands, "ax" | "nx">) {
-  const { useF: f, useR: r } = wheels(nx, ax), end = r >= f ? "r" : "f", most = Math.max(f, r);
-  return { f, r, end, most, state: most > 1.0005 ? "over" : most > 0.985 ? "full" : "spare" } as const;
+  const { front: f, rear: r, spin } = need(nx, ax), end = spin > 1 ? "spin" : r >= f ? "r" : "f", most = Math.max(f, r, spin);
+  return { f, r, end, most, state: most > 1 ? "over" : most > 0.985 ? "full" : "spare" } as const;
 }
 /** 横向不变，油门一点点加上去，先不够用的是哪一头。两根轴贴得很近时，它和现在用得多的不一定是同一根 */
-export function next({ ax, nx }: Pick<Hands, "ax" | "nx">) { for (let a = ax; ; a += 0.001) { const { state, end } = pressed({ ax: a, nx }); if (state === "over") return end; } }
+export const next = ({ nx }: Pick<Hands, "nx">) => (spare(nx, "front") < spare(nx) ? "f" : "r");
 const throttle: Trial<Hands> = {
   presets: [
-    { name: "原始 匀速", set: { nx: 1.28, ax: 0 } }, { name: "刚好用满", set: { nx: 1.28, ax: 0.17 } },
-    { name: "给多了", set: { nx: 1.28, ax: 0.3 } }, { name: "再回点方向", set: { nx: 1.215, ax: 0.27 } }, { name: "方向太满", set: { nx: 1.365, ax: 0 } },
+    { name: "原始 匀速", set: { nx: 1.28, ax: 0 } }, { name: "刚好用满", set: { nx: 1.28, ax: 0.175 } },
+    { name: "给多了", set: { nx: 1.28, ax: 0.3 } }, { name: "再回点方向", set: { nx: 1.215, ax: 0.285 } }, { name: "方向太满", set: { nx: 1.365, ax: 0 } },
   ],
   tell: (h) => {
     const { f, r, end: now, most, state } = pressed(h), end = state === "full" ? next(h) : now, [a, slip] = end === "r" ? ["后", "车尾往外甩"] : ["前", "车头往外推"];
@@ -59,7 +59,9 @@ const throttle: Trial<Hands> = {
     if (state === "full") return `${Math.min(f, r) > 0.985 ? "两根轴都" : `${now === "r" ? "后" : "前"}轴`}差不多用满了。再加油门，先是${slip}。`;
     // 不加速也撑不住，就不是油门的错
     const fast = h.nx > Math.min(edge(0, "f"), edge(0, "r"));
-    return `${a}轴要出的，比能出的${most > 2 ? "多一倍还不止" : `多 ${share(most - 1, most < 1.01 ? 1 : 0)}`}，${slip}。${fast ? "松油门也不够，得先少拐一点。" : "收一点油门，或者再回一点方向。"}`;
+    const so = fast ? "松油门也不够，得先少拐一点。" : "收一点油门，或者再回一点方向。";
+    if (end === "spin") return `内侧后轮全拿来推也不够，只会空转，车加不了这么快。${so}`;
+    return `${a}轴要出的，比能出的${most > 2 ? "多一倍还不止" : most < 1.0005 ? "只多一点点" : `多 ${share(most - 1, most < 1.01 ? 1 : 0)}`}，${slip}。${so}`;
   },
 };
 export const trials = { circle, steady, throttle };

@@ -188,9 +188,11 @@ export default function Power() {
       </Beside>
       <Explore id="edge" code={EDGE} controls={<EdgeKnobs />} reads={<EdgeReads />} notes={<>
         <p>满功率、直着开，分界在 <V id="edge0" />；横向还有 1 g 时，升到 <V id="edge1" />。两条线都按“总有够低的挡”画；真车的一挡在低速给不了这么多。</p>
+        <p>“后轮能接”按最好的情形算：两个后轮各尽全力。差速器不一定分得这么好。</p>
+        <p>横向只到 <V id="nMax" />，到这里前轴都还够用。再高一些，这一页的算法会说前轴先用满，完整计算说仍是后轴，主要差在这里没算轮胎斜着滚的拖拽。</p>
       </>}><Edge /></Explore>
       <Beside id="map" picture={<Map2 noAir={quote("labNoAir")} />} notes={[
-        <>白线是满功率的分界，每个横向加速度一个车速。灰线是半径 20、55、130 m 的三种弯：稳稳地转，越快横向越大，到顶就是极限。</>,
+        <>白线是满功率的分界，每个横向加速度一个车速，画到 <V id="lineTop" />。灰线是半径 20、55、130 m 的三种弯：稳稳地转，越快横向越大，到顶就是极限。</>,
         <>点线是实验室的完整计算，满功率。圆圈都在 1 g 那一行上，单位 km/h。</>,
       ]}>
         <Block id="line" title="方向回正一点，点就往下落一点">

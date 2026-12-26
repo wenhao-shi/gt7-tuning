@@ -278,7 +278,7 @@ export default function Choose() {
             <tr><th scope="row">越快越明显</th><td>下压力，<wbr />再看车高</td><td>直道慢</td><td><P id="air" />、<wbr /><P id="height" /></td></tr>
             <tr><th scope="row">每种弯都有</th><td>防倾杆，弹簧</td><td>另一头变差</td><td><P id="arb" />、<wbr /><P id="spring" /></td></tr>
             <tr><th scope="row">一给油就有</th><td>晚一点给，<wbr />再动<wbr />加速灵敏度</td><td>内侧轮空转，<wbr />弯中也会变</td><td><P id="diff" /></td></tr>
-            <tr><th scope="row">没到极限<wbr />就不稳</th><td>后轮束角</td><td>直道拖拽</td><td><P id="toe" /></td></tr>
+            <tr><th scope="row">没到极限<wbr />就不稳</th><td>后轮束角，<wbr />别外束</td><td>直道拖拽</td><td><P id="toe" /></td></tr>
             <tr><th scope="row">只在颠簸<wbr />和路肩上</th><td>减振器</td><td>慢晃和快敲，<wbr />难两全</td><td><P id="damper" /></td></tr>
             <tr><th scope="row">弯里没事，<wbr />直道慢</th><td>先看转速表，<wbr />再看下压力</td><td>弯里慢</td><td><P id="gearbox" />、<wbr /><P id="air" /></td></tr>
           </tbody>

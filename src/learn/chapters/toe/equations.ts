@@ -7,4 +7,5 @@ export const equations = {
   peak: eq("approx", "过弯时，束角在哪里最管用", String.raw`\vn = \tfrac35\,\vnr`),
   arm: eq("derive", "力跟着轮子歪了，等于力臂变了", String.raw`\vFf\left(\vlf-\tfrac{\vT}2\sin\vepf\right) = \vFr\left(\vlr+\tfrac{\vT}2\sin\vepr\right)`),
   back: eq("derive", "车歪了，把车头转回来的力矩", String.raw`\vMz = \vFr\,\vlr - \vFf\,\vlf{}`),
+  turn: eq("derive", "被推歪以后，两个方向各怎么转", String.raw`\dot{\vchi} = \frac{\vFf+\vFr}{\vm\,\vv},\qquad \dot{\vom} = -\frac{\vMz}{\vIz}`),
 };

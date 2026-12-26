@@ -1,13 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { AIR_DENSITY, assess, balanceTable, straight, straightDrag } from "../../../engine/index.ts";
+import { AIR_DENSITY, assess, balanceTable, straight, straightDrag, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { limits, plain } from "../../model/car.ts";
+import { at, carWith } from "../../model/gap.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
+import { axleGrip } from "../../model/tyre.ts";
 import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { shareOf, STOCK } from "../arb/index.ts";
 import { laden } from "../ballast/index.ts";
 import { hardest, loadAt } from "../brake/index.ts";
+import { reach } from "../tyre/index.ts";
 import { benchStrokes, benchView } from "./bench.ts";
 import { band, biteRpm, CHOKE_SHARE, FULL, OMEGA, PEAK_TORQUE, peakRpm, powerAt, REDLINE, torqueAt } from "./engine.ts";
 import { between, labCar, labCost, labEdge, labEven, labLeg, OUT, RES, topKmh } from "./lab.ts";
@@ -15,7 +18,7 @@ import { AREA, costOf, dash, EFF, edgeAt, evenLength, gain, gainOnTyres, hookAt,
 import { hookMu } from "./numbers.ts";
 import { COG } from "./car.tsx";
 import { flux, pace } from "./cuts.tsx";
-import { start, tuneOf, type Hands } from "./start.ts";
+import { LINE_TOP, N_MAX, start, tidy, tuneOf, type Hands } from "./start.ts";
 import { BITE, chain, CLOSE, cost, EVEN, forces, ON, SAME, TOPPED, trials, V } from "./trials.ts";
 import * as F from "./figures.tsx";
 import { inGear, ripple } from "./source.tsx";
@@ -26,7 +29,7 @@ checkChapter("power", {
     torque: "625 N·m", power: "373 kW", atTorque: "4800 转", atPower: "6420 转", torqueLess: "11%", mouth: "7.6 g", perAir: "1.0 MJ", wheel: "336 kW", pushT: "7271 N", pushP: "8632 N",
     area: "1.15 m²", top: "281 km/h", topCut: "250 km/h", topLab: "274 km/h", topLabCut: "249 km/h", root: "89%", half: "13%", eighty: "51%", t1: "1.27 秒", t1Tyre: "1.53 秒", t2: "6.18 秒",
     t3: "5.81 秒", l1: "1.53 秒", l2: "6.26 秒", l3: "5.88 秒", slower: "1.62", naive: "1.43", slowerHigh: "2.76", rollTop: "5 km/h", rollKg: "0.3 km/h", mu: "1.43", first: "16.3 kN",
-    first70: "11.4 kN", hook: "13.6 kN", edge0: "89 km/h", edge1: "117 km/h", lab1: "113 km/h", labNoAir: "146 km/h", flow: "0.45 kg", flowPower: "466 kW", bite: "4090 转", low0: "169 kW",
+    first70: "11.4 kN", hook: "13.6 kN", edge0: "89 km/h", edge1: "117 km/h", nMax: "1.05 g", lineTop: "1.1 g", lab1: "113 km/h", labNoAir: "146 km/h", flow: "0.45 kg", flowPower: "466 kW", bite: "4090 转", low0: "169 kW",
     lowO: "118 kW", lowR: "169 kW", o1: "2.02 秒", r1: "1.87 秒", o2: "10.14 秒", r2: "10.01 秒", o3: "249 km/h", r3: "250 km/h", redline: "7800 转", piston: "3200 倍", kg: "144 kg", cutBy: "9%",
     even55: "730 m", even20: "690 m", even130: "850 m", lab55: "880 m", lab20: "750 m", lab130: "1350 m", longP: "0.43 秒", longB: "0.38 秒",
     price300: "11 kg", price600: "14 kg", price1000: "17 kg", price1500: "21 kg",
@@ -162,8 +165,8 @@ describe("动力：跟着滑块走的那句话", () => {
   });
   test("edge：谁先到头，再加功率有没有用，减掉的功率亏没亏", () => {
     const push = (cut: number, v: number, n: number) => Math.min(pushAt((WHEEL * cut) / 100, kmh(v)), hookAt(n, kmh(v))); const seen = new Set<string>();
-    for (let v = 50; v <= 240; v += 5) for (let i = 0; i <= 13; i++) for (const cut of [40, 55, 70, 85, 95, 100]) {
-      const n = i / 10, s = says("edge", { v, n, cut }), { engine, full, tyre } = forces({ v, n, cut }), now = push(cut, v, n), more = push(cut * 1.1, v, n), was = push(100, v, n); expect(tyre).toBeGreaterThan(0);
+    for (let v = 50; v <= 240; v += 5) for (let i = 0; i <= 21; i++) for (const cut of [40, 55, 70, 85, 95, 100]) {
+      const n = i / 20, s = says("edge", { v, n, cut }), { engine, full, tyre } = forces({ v, n, cut }), now = push(cut, v, n), more = push(cut * 1.1, v, n), was = push(100, v, n); expect(tyre).toBeGreaterThan(0);
       if (s.startsWith("正好")) { seen.add("on"); expect(Math.abs(engine - tyre) / tyre).toBeLessThan(ON); continue; }
       if (s.startsWith("后轮")) { seen.add("tyre"); expect(more).toBe(now); expect(was).toBe(now); expect(s.includes("也没有变慢")).toBe(cut < 100); continue; }
       seen.add(cut === 100 ? "engine" : s.includes("有一份") ? "part" : "all"); expect(more).toBeGreaterThan(now); expect(engine).toBeLessThan(tyre);
@@ -171,6 +174,30 @@ describe("动力：跟着滑块走的那句话", () => {
     }
     expect([...seen].sort()).toEqual(["all", "engine", "on", "part", "tyre"]);
   });
+  /** 横向 n 个 g、两个后轮一共推 X 时，前轴后轴各用掉几成。后轮的推力怎么分都行，所以后轴只算一个圆 */
+  const stand = (n: number, v: number, X: number) => {
+    const W = REF.mass * G, N = loadAt(-(X - K * v ** 2) / W), all = (W * n * REF.cgHeight) / REF.track, Df = shareOf(STOCK) * all;
+    const most = (N: number, D: number) => axleGrip(TYRE, N, D);
+    return { lifted: Df > N.f / 2, ...reach({ side: { f: n * W * REF.frontWeight, r: n * W * (1 - REF.frontWeight) }, front: most(N.f, Math.min(Df, N.f / 2)), circles: [most(N.r, Math.min(all - Df, N.r / 2))], push: () => X }) };
+  }, holds = (r: ReturnType<typeof reach>) => Math.max(r.front, r.rear, r.spin) < 1 + 1e-9;
+  test("edge：滑块能到的每一处，“最多推得出”的那么多，前轴和后轴都撑得住", () => {
+    let front = 0; const bad: string[] = [], rear = new Set<string>();
+    for (let v = 50; v <= 240; v++) for (let i = 0; i * 0.05 <= N_MAX + 1e-9; i++) {
+      const n = i * 0.05, hook = hookAt(n, kmh(v)), seen = new Set<number>();
+      for (let cut = 40; cut <= 100; cut += 5) { const X = Math.min(pushAt((WHEEL * cut) / 100, kmh(v)), hook); if (seen.has(X)) continue; seen.add(X); const r = stand(n, kmh(v), X); front = Math.max(front, r.front); if (!holds(r) || r.lifted) bad.push(`${v}/${n.toFixed(2)}/${cut}`); if (X === hook && Math.max(r.rear, r.spin) > 1 - 1e-6) rear.add("full"); }
+    }
+    expect(bad).toEqual([]); expect(front).toBeLessThan(0.97); expect([...rear]).toEqual(["full"]);
+  });
+  test("edge：为什么停在 1.05 g：再高，小模型说前轴先不够用，完整计算说仍是后轴；差的主要是轮胎斜着滚的拖拽", () => {
+    const top = (n: number, v: number) => Math.min(pushAt(WHEEL, kmh(v)), hookAt(n, kmh(v))); expect(stand(1.1, kmh(50), top(1.1, 50)).front).toBeGreaterThan(1);
+    for (const v of [50, 80, 110, 150, 187]) for (const n of [1.25, 1.3]) expect(stand(n, kmh(v), top(n, v)).front).toBeGreaterThan(1);
+    const first = (car: ReturnType<typeof labCar>, n: number, v: number) => { const v2 = kmh(v) ** 2, at = (a: number) => tyresOf(car)({ curvature: (n * G) / v2, curvatureRate: 0, v2, ax: a * G }); let lo = 0, hi = 1.5; for (let i = 0; i < 25; i++) { const a = (lo + hi) / 2; if (Math.max(at(a).use("f"), at(a).use("r")) < 1) lo = a; else hi = a; } return at(lo).use("r") > at(lo).use("f") ? "r" : "f"; };
+    for (let v = 50; v <= 240; v += 19) for (const n of [1.05, 1.1, 1.2, 1.3]) expect([v, n, first(labCar(), n, v)]).toEqual([v, n, "r"]);
+    // 只补上拖拽，在 1.2 g 就已经是后轴先用满
+    const plainCar = carWith(at(), []), scrub = carWith(at(), ["push"]); for (const v of [50, 80, 110, 150, 187]) expect([v, first(plainCar, 1.2, v), first(scrub, 1.2, v)]).toEqual([v, "f", "r"]);
+  });
+  test("map：白线画到的地方，前轴都还够用", () => { for (let n = 0; n <= LINE_TOP + 1e-9; n += 0.05) { const v = edgeAt(n); expect(holds(stand(n, v, hookAt(n, v)))).toBe(true); } expect(drawAt(<F.Map2 noAir="146 km/h" />, 0)).toContain("workarea"); });
+  test("以前存下来的横向太高，拉回滑块的尽头；别的不动", () => { expect(tidy({ ...start, n: 1.3, cut: 70 })).toEqual({ ...start, n: N_MAX, cut: 70 }); expect(tidy({ ...start, n: 0.5 })).toEqual({ ...start, n: 0.5 }); });
   test("bench：哪里几乎没变，哪里压平，哪里两种办法一样", () => {
     for (const way of ["output", "restrictor"] as const) for (let dyno = 1500; dyno <= REDLINE; dyno += 100) {
       const s = says("bench", { way, dyno }), now = powerAt(dyno, tuneOf(way)), less = 1 - now / powerAt(dyno), other = powerAt(dyno, tuneOf("restrictor"));

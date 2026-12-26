@@ -23,10 +23,12 @@ const DIGITS = "零一二三四五六七八九";
 /** 第二页、第十一页 */
 const ordinal = (n: number) => `第${n < 10 ? DIGITS[n] : `${n < 20 ? "" : DIGITS[Math.floor(n / 10)]}十${n % 10 ? DIGITS[n % 10] : ""}`}页`;
 
-export interface Page extends Chapter { no: number; /** 第二页 */ ordinal: string }
+/** 可以没有：滑块的范围改小以后，把以前存下来的数拉回范围里 */
+interface Tidy { tidy?: (old: any) => object }
+export interface Page extends Chapter, Tidy { no: number; /** 第二页 */ ordinal: string }
 interface Numbered { chapter: Page; /** 不带章名的名字 */ id: string; /** 带章名的 */ key: string; no: string }
 
-export function makeBook(list: readonly Chapter[]) {
+export function makeBook(list: readonly (Chapter & Tidy)[]) {
   const pages: Page[] = list.map((c, i) => ({ ...c, no: i + 1, ordinal: ordinal(i + 1) }));
   const page = (id: string) => pages.find((p) => p.id === id);
   const find = <T,>(key: string, part: (c: Chapter) => Record<string, T>): (Numbered & { is: T }) | undefined => {

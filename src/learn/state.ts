@@ -9,12 +9,12 @@ export interface Learn {
 export const fresh = (): Learn => ({ hands: Object.fromEntries(BOOK.pages.map((p) => [p.id, p.start])) });
 
 const KEY = "tuning-lab.learn.2";
-function saved(): Learn {
+export function saved(): Learn {
   const now = fresh();
   try {
     const old = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Learn>;
-    // 存着的可能是旧版本：少了的数用起点补上，已经没有的章和别的东西不要
-    return { hands: Object.fromEntries(Object.entries(now.hands).map(([id, start]) => [id, { ...start, ...old.hands?.[id] }])) };
+    // 存着的可能是旧版本：少了的数用起点补上，已经没有的章和别的东西不要，出了滑块范围的由那一章拉回来
+    return { hands: Object.fromEntries(BOOK.pages.map(({ id, start, tidy = (x) => x }) => [id, tidy({ ...start, ...old.hands?.[id] })])) };
   } catch { return now; }
 }
 export const useLearn = create<Learn>(saved);
