@@ -58,7 +58,7 @@ export function Pivot() {
           <path className="reach" d={`M${at(lower.pivot)}L${at(reach(lower.pivot, down(lower), 1 / o.tilt))}`} />
           <path className="reach b" d={`M${at(upper.pivot)}L${at(reach(upper.pivot, down(upper), end))}`} />
           <path className="line b" d={`M${at(foot)}L${at({ across: end, up: O.push * end })}`} /><path className="line faint" d={`M${at({ across: REF.track, up: 0 })}L${at({ across: HALF, up: hc })}`} />
-          <path className="line a" d={`M${at(was.pivot)}L${at(reach(was.pivot, down(was), 1 / o.tilt))}M${at(foot)}L${at({ across: 1 / o.tilt, up: o.push / o.tilt })}`} />
+          <path className="line a" d={`M${at(was.pivot)}L${at(reach(was.pivot, down(was), 1 / o.tilt))}`} /><path className="line a" d={`M${at(foot)}L${at({ across: 1 / o.tilt, up: o.push / o.tilt })}`} />
           <path className="arm quiet" d={`M${at(lower.ball)}L${at(lower.pivot)}`} /><path className="arm" d={`M${at(upper.ball)}L${at(upper.pivot)}`} /><path className="line a" d={`M${at(was.ball)}L${at(was.pivot)}`} />
           {[lower.ball, upper.ball, lower.pivot, upper.pivot].map((p, i) => <circle key={i} className="joint" cx={X(p.across)} cy={Y(p.up)} r={3.5} />)}
           <g className="def" data-s={of("yp")}><path className="span" d={`M${X(upper.pivot.across) - 14} ${base}V${Y(upper.pivot.up)}m-5 0h10`} /><text x={X(upper.pivot.across) - (wide ? 22 : 6)} y={Y(wide ? 0.29 : 0.33)} textAnchor={wide ? "end" : "start"}><Letter s={of("yp")} /></text></g>

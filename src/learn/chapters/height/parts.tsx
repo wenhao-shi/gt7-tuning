@@ -106,16 +106,16 @@ export function Tip() {
   );
 }
 
-const ways = (): [string, Way[] | null, string[]][] => [["重心", ["mass"], [quote("massSlow"), quote("massMid"), quote("massFast")]], ["摆臂", ["arms"], [quote("armsSlow"), quote("armsMid"), quote("armsFast")]], ["下压力的总量", ["amount"], [quote("amountSlow"), quote("amountMid"), quote("amountFast")]], ["下压力的分配", ["split"], [quote("splitSlow"), quote("splitMid"), quote("splitFast")]], ["全部一起", null, [quote("lowSlow"), quote("lowMid"), quote("lowFast")]]];
+const ways = (): [string, Way[] | null, string[]][] => [["重心", ["mass"], [quote("massSlow"), quote("massMid"), quote("massFast")]], ["摆臂", ["arms"], [quote("armsSlow"), quote("armsMid"), quote("armsFast")]], ["下压力总量", ["amount"], [quote("amountSlow"), quote("amountMid"), quote("amountFast")]], ["下压力分配", ["split"], [quote("splitSlow"), quote("splitMid"), quote("splitFast")]], ["全部一起", null, [quote("lowSlow"), quote("lowMid"), quote("lowFast")]]];
 const NAME = ["慢弯 20 m", "中速弯 55 m", "快弯 130 m"] as const;
 /** ledger：每次只让一样跟着车高变，三个弯的极限各变多少 */
 export function Ledger() {
   const WAY = ways();
   return (
     <Art label={WAY.map(([name, , ids]) => `${name}：${ids.map((id, i) => `${NAME[i]} ${id}`).join("，")}`).join("；")}>
-      {[0, 1, 2].map((c) => { const x = 150 + c * 215; return <g key={c}><text x={x} y={40} textAnchor="middle">{NAME[c]!.split(" ")[0]}</text><path className="mark" d={line([x, 60], [x, 560])} /></g>; })}
+      {[0, 1, 2].map((c) => { const x = 190 + c * 200; return <g key={c}><text x={x} y={40} textAnchor="middle">{NAME[c]!.split(" ")[0]}</text><path className="mark" d={line([x, 60], [x, 560])} /></g>; })}
       {WAY.map(([name, on, ids], i) => { const y = 84 + i * 96 + (on ? 0 : 14); return <g key={name}><text x={24} y={y} className={on ? "dim" : ""}>{name}</text>{!on && <path className="thin" d={line([24, y - 32], [700, y - 32])} />}
-        {CORNERS.map((R, c) => { const v = on ? part(BOTH, on, R).limit : change(BOTH, R).limit, x = 150 + c * 215, len = v * 6200; return <g key={R}><rect className={i === 3 ? "more" : "front"} x={Math.min(x, x + len)} y={y + 14} width={Math.max(2, Math.abs(len))} height={24} /><text x={len < 0 ? x + 10 : x + len + 8} y={y + 33}>{ids[c]}</text></g>; })}</g>; })}
+        {CORNERS.map((R, c) => { const v = on ? part(BOTH, on, R).limit : change(BOTH, R).limit, x = 190 + c * 200, len = v * 6200; return <g key={R}><rect className={i === 3 ? "more" : "front"} x={Math.min(x, x + len)} y={y + 14} width={Math.max(2, Math.abs(len))} height={24} /><text x={len < 0 ? x + 10 : x + len + 8} y={y + 33}>{ids[c]}</text></g>; })}</g>; })}
     </Art>
   );
 }
