@@ -112,9 +112,9 @@ export function Load() {
             <path className="line soft" d={curve(f)} />
             {([["b", delta], ["a", start.delta]] as const).map(([c, d]) => <g key={c}><path className={`line ${c}`} d={`M${X(half - d)} ${Y(f(half - d))}L${X(half + d)} ${Y(f(half + d))}`} />{[-1, 1].map((s) => <circle key={s} className={c === "b" ? "now" : "was"} cx={X(half + s * d)} cy={Y(f(half + s * d))} r={5} />)}</g>)}
             <circle className="here" cx={X(half)} cy={Y(f(half))} r={4} /><path className="gap" strokeWidth={4} d={`M${X(half)} ${Y(f(half))}V${Y(mid(delta))}`} />
-            <text x={X(half) - 12} y={Y(f(half)) - 12} textAnchor="end">压得一样时</text>
+            
             {delta > 1500 && <g className="def" data-s={of("b")}><text x={X(half) + 12} y={Y(mid(delta)) + 26}>每个轮子平均少 <tspan className="it">b</tspan><tspan className="it">Δ</tspan>²</text></g>}
-            <text x={X(half - delta) + 12} y={Y(f(half - delta)) + 20} className="dim">内侧轮</text><text x={X(half + delta) - 8} y={Y(f(half + delta)) - 12} textAnchor="end" className="dim">外侧轮</text>
+            <text x={Math.max(X(half - delta) + 12, X(0) + 44)} y={Math.min(Y(f(half - delta)) + 20, Y(0) - 8)} className="dim">内侧轮</text><text x={X(half + delta) - 8} y={Y(f(half + delta)) - 12} textAnchor="end" className="dim">外侧轮</text>
           </>}
         </Plot>
         <Plot label={`载荷转移 ${round(delta)} 牛时，前轴亏掉 ${pc(lost(delta), 1)} 的抓地；原始亏 ${pc(lost(start.delta), 1)}`} height={330} x={{ min: 0, max: 3500, ticks: [0, 1000, 2000, 3000], name: "载荷转移 Δ（N）" }} y={{ min: 0, max: 14, ticks: [0, 5, 10], name: "整根前轴亏了几成抓地（%）" }}>
@@ -125,7 +125,7 @@ export function Load() {
           </>}
         </Plot>
       </div>
-      <p className="key"><i className="a dot" />原始 Δ = {start.delta} N<i className="b dot" />现在<span>红的竖线是亏掉的那一份</span></p>
+      <p className="key"><i className="a dot" />原始 Δ = {start.delta} N<i className="b dot" />现在<span>白点是压得一样时，红的竖线是亏掉的那一份</span></p>
     </>
   );
 }

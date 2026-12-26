@@ -11,14 +11,13 @@ import { Plot } from "../../kit/plot.tsx";
 import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import type { BumpId } from "../../../library/index.ts";
-import { Corner, to, wave, type F, type Spot } from "./corner.tsx";
-import { swings } from "./eigen.ts";
+import { Corner, to, type F, type Spot } from "./corner.tsx";
 import { ACTS, CYCLE, forceOf, moment, SLOWER, STILL, strokes, viewOf, type Act } from "./inside.ts";
 import { calm, caseOf, CASES, FRONT, heightOf, lab, lockHz, MEAN, OWN, overshoot, ratios, release, VALVE, weightOn, wheelDamping, type Valve } from "./model.ts";
 import { ROADS } from "./road.tsx";
 import { DROP, drop, read } from "./ride.ts";
 import { bothNow } from "./start.ts";
-import { LIMIT, SLACK, standing, dip, top } from "./trials.ts";
+import { LIMIT, SLACK, standing, dip, sink, top } from "./trials.ts";
 import { Plane } from "./view.tsx";
 import "./style.css";
 
@@ -75,33 +74,38 @@ export function SettleReads() {
 /** 从 5% 调到 150%，特征值走过的路和两个阻尼比 */
 const sweep = once(() => Array.from({ length: 146 }, (_, i) => ({ at: i + 5, ...ratios(FRONT, i + 5) })));
 export const LockKnob = () => <Range name={<>阻尼 {m`\vcw`}，占临界的几成</>} of={of("cw")} value={use(bothNow)} from={MEAN} min={5} max={150} step={0.5} show={pct0} onChange={(both) => put({ both })} />;
-/** lock：上面是两个角压下去松手，下面是特征值和两种晃法的阻尼比 */
+/** lock：最大的一幅是车身的位置，标出弹起来以后又沉下去的那一次；下面是两个角、两种晃法的阻尼比、车身那个特征值 */
 export function Lock() {
-  const percent = use(bothNow), now = ratios(FRONT, percent), was = ratios(FRONT, MEAN), all = sweep(), hold = lockHz(FRONT), L = 1, X0 = 46, a = drop(FRONT, MEAN), b = drop(FRONT, percent), peak = top();
-  const path = (pick: "body" | "wheel", X: (x: number) => number, Y: (y: number) => number) => all.map((p, i) => `${i ? "L" : "M"}${X(p.at).toFixed(1)} ${Y(p[pick]).toFixed(1)}`).join(""), f = (run: typeof a, k: "z" | "y"): F => (t) => X0 * read(run[k], t), one: Spot = { x: 112, y: 300, k: 0.86 }, two: Spot = { x: 338, y: 300, k: 0.86 }, x0 = 474, x1 = 708, mid = 106;
-  const trace = (run: typeof a) => wave((t) => read(run.z, t), x0, x1, L, mid, 62, 300);
+  const percent = use(bothNow), now = ratios(FRONT, percent), was = ratios(FRONT, MEAN), all = sweep(), hold = lockHz(FRONT), L = 0.8, X0 = 46, a = drop(FRONT, MEAN), b = drop(FRONT, percent), peak = top(), same = percent === MEAN;
+  const path = (pick: "body" | "wheel", X: (x: number) => number, Y: (y: number) => number) => all.map((p, i) => `${i ? "L" : "M"}${X(p.at).toFixed(1)} ${Y(p[pick]).toFixed(1)}`).join(""), f = (run: typeof a, k: "z" | "y"): F => (t) => X0 * read(run[k], t), one: Spot = { x: 180, y: 336, k: 0.94 }, two: Spot = { x: 540, y: 336, k: 0.94 }, z = (run: typeof a): F => (t) => read(run.z, t);
+  const old = sink(MEAN), dent = sink(percent), left = dent.at < old.at;
+  /** 沉得很深的时候，字让到旁边去，不压在线上 */
+  const deep = dent.deep > 0.66, rows = left ? { old: -0.7, now: -0.9 } : deep ? { old: -0.7, now: -0.94 } : { old: -0.9, now: -0.7 };
   return (
-    <Play name="压下去，松手" length={L} rest={0.14} slow={5}>
-      <div className="stage low"><Art h={316} label={`两个角同时松手。弹起来以后，原始阻尼又沉下去 ${share(dip(MEAN))}，现在 ${share(dip(percent))}`}><InTime>
-        <Corner spot={one} z={f(a, "z")} y={f(a, "y")} tone="a" /><Corner spot={two} z={f(b, "z")} y={f(b, "y")} tone="b" />
-        <path className="thin" d={`M${x0} ${mid}H${x1}`} /><path className="line b" d={trace(b)} /><path className="line a" d={trace(a)} />
-        <A as="circle" className="now" r={6} cx={(t: number) => x0 + (x1 - x0) * t} cy={(t: number) => mid - 62 * read(b.z, t)} /><A as="circle" className="was" r={6} cx={(t: number) => x0 + (x1 - x0) * t} cy={(t: number) => mid - 62 * read(a.z, t)} />
-        <text x={x0} y={26} className="dim">车身的位置</text><text x={x1} y={206} textAnchor="end" className="dim">时间 →</text><text x={x0} y={252}>现在又沉下去 {share(dip(percent))}</text><text x={x0} y={286} className="dim">原始 {share(dip(MEAN))}</text>
-      </InTime></Art></div>
-      <div className="pair">
-        <Plot label={`两种晃法的阻尼比：车身 ${num(now.body, 2)}，车轮 ${num(now.wheel, 2)}`} height={270} x={{ min: 0, max: 150, ticks: [0, 50, 100, 150], name: "滑块（%）" }} y={{ min: 0, max: 1.05, ticks: [0, 0.5, 1], name: "阻尼比 ζ" }}>
+    <Play name="压下去，松手" length={L} rest={0.23} slow={5}>
+      <Plot label={`两个角同时松手，车身的位置。弹起来以后，原始阻尼又沉下去 ${share(dip(MEAN))}，现在 ${share(dip(percent))}`} height={370} x={{ min: 0, max: L, ticks: [0, 0.2, 0.4, 0.6, 0.8], name: "松手以后（秒）" }} y={{ min: -1, max: 1, ticks: [-1, -0.5, 0, 0.5], name: "车身的位置：0 是停稳，−1 是压下去的地方", show: (x) => String(x).replace("-", "−") }}>
+        {({ X, Y, curve }) => { const Dip = ({ c, d, row, end, say }: { c: "a" | "b"; d: typeof old; row: number; end?: boolean; say: string }) => <g><path className="mark" d={`M${X(d.at)} ${Y(-d.deep)}V${Y(row) + 4}`} /><path className={`line ${c} dent`} d={`M${X(d.at)} ${Y(0)}V${Y(-d.deep)}`} /><text x={X(d.at) + (end ? -7 : 7)} y={Y(row) + 4} textAnchor={end ? "end" : "start"}>{say}</text></g>; return <>
+          {([["b", b, dent], ["a", a, old]] as const).map(([c, run, d]) => <path key={c} className={`sunk ${c}`} d={`M${X(d.from)} ${Y(0)}L${curve(z(run), d.from, Math.min(d.to, L), 80).slice(1)}V${Y(0)}Z`} />)}
+          <path className="line b" d={curve(z(b), 0, L, 400)} /><path className="line a" d={curve(z(a), 0, L, 400)} />
+          {same ? <Dip c="a" d={old} row={-0.7} say={`原始，又沉下去 ${share(old.deep)}`} /> : <><Dip c="b" d={dent} row={rows.now} say={`现在又沉下去 ${share(dent.deep)}`} /><Dip c="a" d={old} row={rows.old} end={!left && deep} say={`原始 ${share(old.deep)}`} /></>}
+          <InTime><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(z(b)(t))} /><A as="circle" className="was" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(z(a)(t))} /></InTime>
+        </>; }}
+      </Plot>
+      <div className="trio">
+        <Art h={420} label="同样的两个角，左边是原始阻尼，右边是现在的"><InTime><Corner spot={one} z={f(a, "z")} y={f(a, "y")} tone="a" /><Corner spot={two} z={f(b, "z")} y={f(b, "y")} tone="b" /></InTime><text x={one.x} y={392} textAnchor="middle" className="dim">原始</text><text x={two.x} y={392} textAnchor="middle" className="dim">现在</text></Art>
+        <Plot label={`两种晃法的阻尼比：车身 ${num(now.body, 2)}，车轮 ${num(now.wheel, 2)}`} height={230} x={{ min: 0, max: 150, ticks: [0, 50, 100, 150], name: "滑块（%）" }} y={{ min: 0, max: 1.05, ticks: [0, 0.5, 1], name: "阻尼比 ζ" }}>
           {({ X, Y }) => <>
-            <path className="line faint" d={`M${X(0)} ${Y(0)}L${X(100)} ${Y(1)}`} /><text x={X(94)} y={Y(0.74)} className="dim">只有一个质量时</text>
-            <path className="line" d={path("body", X, Y)} /><path className="line soft" d={path("wheel", X, Y)} /><text x={X(150)} y={Y(all.at(-1)!.body) - 14} textAnchor="end">车身慢晃</text><text x={X(150)} y={Y(1) + 18} textAnchor="end" className="dim">车轮快跳</text>
+            <path className="line faint" d={`M${X(0)} ${Y(0)}L${X(100)} ${Y(1)}`} /><text x={X(92)} y={Y(0.72)} className="dim">一个质量时</text>
+            <path className="line" d={path("body", X, Y)} /><path className="line soft" d={path("wheel", X, Y)} /><text x={X(150)} y={Y(all.at(-1)!.body) - 16} textAnchor="end">车身慢晃</text><text x={X(150)} y={Y(1) + 18} textAnchor="end" className="dim">车轮快跳</text>
             <path className="mark" d={`M${X(peak.at)} ${Y(peak.body) - 8}V${Y(0)}`} /><text x={X(peak.at) + 5} y={Y(0) - 8} className="dim">顶在 {peak.at}%</text>
             <circle className="now" cx={X(percent)} cy={Y(now.body)} r={5} /><circle className="now" cx={X(percent)} cy={Y(now.wheel)} r={5} /><circle className="was" cx={X(MEAN)} cy={Y(was.body)} r={6} /><circle className="was" cx={X(MEAN)} cy={Y(was.wheel)} r={6} />
           </>}
         </Plot>
-        <Plane label={`阻尼 ${percent}% 时四个特征值的位置`} height={270} now={now.roots} was={was.roots} trail={all.filter((_, i) => i % 3 === 0).map((p) => swings(p.roots))}>
-          {({ X, Y }) => <><path className="line" d={`M${X(0) - 7} ${Y(hold)}h14`} /><text x={X(0) + 8} y={Y(hold) - 14} textAnchor="end">锁死 {num(hold, 2)}</text></>}
+        <Plane label={`阻尼 ${percent}% 时，车身慢晃的特征值在哪里`} height={230} now={now.roots} was={was.roots} trail={all.map((p) => p.roots)}>
+          {({ X, Y }) => <><path className="line" d={`M${X(0) - 7} ${Y(hold)}h14`} /><text x={X(0) - 10} y={Y(hold) - 7} textAnchor="end">锁死 {num(hold, 2)}</text></>}
         </Plane>
       </div>
-      <p className="key"><i className="a dot" />原始 {MEAN}%<i className="b dot" />现在 {percent}%<span>特征值越靠左消失得越快，贴着底边的不来回；最左边的“{"<"}”落在图外面</span></p>
+      <p className="key"><i className="a" />原始 {MEAN}%<i className="b" />现在 {percent}%<span>涂色的是又沉到停稳位置以下的那一段。车轮的特征值在图外</span></p>
     </Play>
   );
 }
