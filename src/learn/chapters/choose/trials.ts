@@ -8,8 +8,8 @@ const where: Trial<Hands> = {
   presets: [{ name: "抓地多 1%", set: { what: "grip" } }, { name: "功率多 1%", set: { what: "power" } }, { name: "阻力少 1%", set: { what: "drag" } }],
   tell: ({ what }) => ({
     grip: "抓地好一点，每个弯都快，一圈省约 0.2 秒。三样里它省得最多，这辆车先找抓地。",
-    power: "功率好一点，几乎只有直道快，一圈省不到 0.1 秒。弯里的车没有变。",
-    drag: "阻力小一点，只在跑得快的地方省，一圈省约 0.02 秒。弯里的车几乎没有变。",
+    power: "功率好一点，几乎只有直道快，一圈省不到 0.1 秒。弯里只省几毫秒。",
+    drag: "阻力小一点，跑得越快省得越多，一圈省约 0.02 秒。大多省在直道上。",
   })[what],
 };
 
@@ -61,7 +61,8 @@ const stranger: Trial<Hands> = {
   tell: (h) => {
     const cells = cellsOf(carOf(h.set, h.who)), [entry, mid] = firsts(cells), axle = { f: "前轴", r: "后轴" }, ms = known(h), same = Object.entries(h.set).every(([k, v]) => v === DEFAULT_SETUP[k as keyof Set]);
     const first = entry === mid ? `高速 2 最值钱，那里${axle[mid!]}先用满` : "高速 2 最值钱，入弯前轴先用满，弯中后轴先用满";
-    return `${first}，${SAY[tip(h.who, h.set, cells)]}。${same || ms === undefined ? "" : `${quick(ms)}。`}`;
+    const next = tip(h.who, h.set, cells), why = next === "b+" ? (entry === "f" ? "；可是直着刹车时，后轴先用满" : "，直着刹车时也是后轴先用满") : ""; // 挪前轴制动力往前，为的是直着刹车那一段
+    return `${first}${why}，${SAY[next]}。${same || ms === undefined ? "" : `${quick(ms)}。`}`;
   },
 };
 export const trials = { where, single, plane, pair, trust, stranger };

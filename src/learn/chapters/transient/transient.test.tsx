@@ -12,7 +12,7 @@ import { eigen, rollDamping } from "../damper/index.ts";
 import { drive, ninety, reachIn, rollK, ROLL, springRoll, when } from "./drive.ts";
 import { Bracket, Late, Relay, Rod, Soft, Toe } from "./figures.tsx";
 import { edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
-import { after, CALM, critical, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf } from "./model.ts";
+import { after, CALM, critical, fineEdge, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf, UNSEEN } from "./model.ts";
 import { HARD, flick, LIMP, topBalance } from "./numbers.ts";
 import { holding, loss, runs, turnings } from "./late.tsx";
 import { BENDS, grow, HELD_OFF, HUMAN, pulls, STEADY, steerAt, turning } from "./nudge.tsx";
@@ -23,8 +23,8 @@ import { chase, FLIP } from "./turn.tsx";
 import { cloud, ratio, smallLost } from "./whole.tsx";
 
 checkChapter("transient", {
-  said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.38 秒", double98: "0.25 秒", wait: "2.3 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
-  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "0.51", "0.46", "130 m", "1.25 g", "1.30 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "57°", "方向在 0 秒", "从 100 到", "大 6 倍", "大 14 倍", "从 0 到 1", "1.2°", "1/s"],
+  said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeEven: "1.394 g", evenLost: "0.1%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.38 秒", double98: "0.25 秒", wait: "2.3 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
+  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "0.51", "0.46", "130 m", "1.25 g", "1.30 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "0.3%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "57°", "方向在 0 秒", "从 100 到", "大 6 倍", "大 14 倍", "从 0 到 1", "1.2°", "1/s"],
   done: {},
 });
 
@@ -113,6 +113,19 @@ describe("瞬态：回不回得来", () => {
       const [a, b, c] = [20, 55, 130].map((r) => smallEdge(lam, r));
       if (B > 0) expect([a, b, c]).toEqual([null, null, null]); else { expect(a!).toBeLessThan(topOf(lam)); expect(b!).toBeLessThan(a!); expect(c!).toBeLessThan(b!); }
     }
+  });
+  test("一句“都会自己回来”只说查过的地方：从低到最后查的那一点，特征值都是负的；0.51 再往上一丝就不是了", () => {
+    const rate = (lam: number, part: number) => { const n = topOf(lam) * part, by = 1e-5; return critical(grips((x) => need(lam, x), n, by)) - speedAt(n, 55); };
+    for (const lam of lams.filter((x) => smallEdge(x, 55) === null)) for (let part = 0.3; part < 1 - UNSEEN; part += 0.0007) expect(rate(lam, part)).toBeGreaterThan(0);
+    expect(smallEdge(0.51, 55)).toBeNull(); expect(rate(0.51, 1 - UNSEEN)).toBeGreaterThan(0); expect(rate(0.51, 0.9995)).toBeLessThan(0);
+    const at = fineEdge(0.51, 55)!; expect(at).toBeGreaterThan(topOf(0.51) * (1 - UNSEEN)); expect(at).toBeLessThan(topOf(0.51));
+    for (const lam of [0.52, 0.56, 0.6]) expect(fineEdge(lam, 55)).toBeNull();
+  });
+  test("整车：平衡在 +1.5% 以上的，查到离极限 0.3% 的地方都回得来；再往上，有的就不回来了", () => {
+    const stays = (setup: object, radius: number, part: number) => { const car = buildCar({ ...DEFAULT_SETUP, ...setup }), n = edgeWith(setup, radius).limit * part, tyres = tyresOf(car), v2 = n * G * radius; return critical(grips((x) => tyres({ curvature: (x * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip, n, 5e-4)) > Math.sqrt(v2); };
+    let last = 0;
+    for (const radius of [20, 55, 130]) for (const b of EVERY) { const setup = { "arb.f": b.f, "arb.r": b.r }; if (edgeWith(setup, radius).balance < 0.015) continue; for (const part of [0.99, 0.994, 0.997]) expect([b, radius, part, stays(setup, radius, part)]).toEqual([b, radius, part, true]); if (!stays(setup, radius, 0.9992)) last++; }
+    expect(last).toBeGreaterThan(0);
   });
   test("整车也一样：42 种防倾杆，平衡负一个半点以上的，要退它的一倍半到两倍；到 +1.5% 以上才一直回得来，只是为正还不够", () => {
     const most = Math.max(...[20, 55, 130].flatMap((radius) => EVERY.map((b) => edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius)).filter((e) => e.edge !== null).map((e) => e.balance)));
@@ -220,7 +233,7 @@ describe("瞬态：跟着变的那句话", () => {
         const text = say("edge", { lam, n }), held = reached(lam, n); expect(text).not.toContain("失控");
         if (n > held) { expect(n).toBeGreaterThan(top - 0.0021); expect(text).toContain("到不了这么多 g"); expect(text.includes("要车手去修")).toBe(at !== null); continue; }
         const back = first(matrix(stiff(lam, n), speedAt(n, 55))) < 0; if (at !== null && Math.abs(n - at) < 0.002) continue;
-        expect([lam, n, /不再自己回来/.test(text)]).toEqual([lam, n, !back]); if (at === null) expect(text).toContain("一直到极限，碰歪了都会自己回来");
+        expect([lam, n, /不再自己回来/.test(text)]).toEqual([lam, n, !back]); if (at === null) { expect(text).not.toContain("一直到极限"); expect(text).toContain(`查到离极限 ${(UNSEEN * 100).toFixed(1)}% 的地方，碰歪了都会自己回来`); }
       }
     }
   });

@@ -54,11 +54,12 @@ export default function Links() {
       </Beside>
 
       <Beside id="work" picture={<Work />} notes={[
-        <>箭头都是车轮受到的力，单位 N，{m`N`}、{m`F`} 量在接地点。{m`S`} 是弹簧和防倾杆在这一个车轮处合起来往下压的力。内侧的各个量都小一些。摆臂的斜度画得比真的大。</>,
+        <>箭头都是车轮受到的力，单位 N，{m`N`}、{m`F`} 量在接地点。{m`S`} 是弹簧和防倾杆在这一个车轮处合起来往下压的力。内侧的各个量都小一些。摆臂的斜度画得比真的大。车轮自己的重量没有画。</>,
         <>力臂是从 {m`\vO`} 到力的作用线的垂直距离。只画了外侧车轮，摆臂的斜度画得比真的大。</>,
       ]}>
         <Block id="work" big title="弹簧没有见过的那一份">
           <p>接地点往外挪得很少，可是侧向力很大，它推着接地点走过这一点距离，就做了功。</p>
+          <Step kind="approx">先把车轮当成没有质量，下面的式子只管从车身传下来的力。真的车轮这一头每个按 <V id="wheelKg" /> 算（假设），它的重量 <V id="wheelN" /> 直接压在地上，不经过弹簧和杆。左右一样多，后面把两轮相减时，正好消掉。</Step>
           <Step kind="derive">设想过弯时，外侧车轮相对车身再抬起一点 {m`\mathrm d\vz`}。地面往上的力做功 {m`\vNout\,\mathrm d\vz`}。侧向力 {m`\vFout`} 指向弯心，也就是朝着车身；接地点却往外挪了 {m`\veta\,\mathrm d\vz`}，方向相反，做的是负功。摆臂不变形、没有摩擦，一点功也不吃，剩下的全部压进弹簧和防倾杆，它们在车轮处一共出力 {m`\vSout`}：</Step>
           {d`\vNout\,\mathrm d\vz - \vFout\,\veta\,\mathrm d\vz = \vSout\,\mathrm d\vz`}
           <Step kind="derive">内侧车轮的侧向力也指向弯心，但对它来说是朝外，和接地点挪的方向一样，做正功，符号反过来。约掉 {m`\mathrm d\vz`}：</Step>
@@ -70,7 +71,7 @@ export default function Links() {
           <p>不算弹簧压在下摆臂上的力，两根摆臂只能沿着自己推或拉，这两个力都穿过 {m`\vO`}，对 {m`\vO`} 没有力矩。所以地面的两个力对 {m`\vO`} 的力矩之差，{m`\vNout\vxO-\vFout\vyO`}，只能由弹簧和杆来顶。除以 {m`\vxO`}，就是上面左边的式子。如果地面的合力正好对着 {m`\vO`}，弹簧就什么也感觉不到。</p>
           <Checks>
             <li>{m`\veta = 0`}：{m`\vNout = \vSout`}，全部经过弹簧和杆。</li>
-            <li>这辆车开到极限，外侧前轮出 <V id="outF" /> 侧向力，压着地面 <V id="outN" />，其中 <V id="by" /> 是摆臂直接传下去的。</li>
+            <li>这辆车开到极限，外侧前轮出 <V id="outF" /> 侧向力，压着地面 <V id="outN" />，其中 <V id="by" /> 是摆臂直接传下去的，<V id="wheelN" /> 是车轮自己的重量，剩下的才经过弹簧和杆。</li>
           </Checks>
         </Block>
       </Beside>

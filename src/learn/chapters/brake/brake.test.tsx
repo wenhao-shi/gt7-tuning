@@ -16,7 +16,7 @@ import { atCross, safe as SAFE, standing, trials, wetBest, wetRough } from "./tr
 import { ends, needs, START } from "./need.ts";
 import { evenShare } from "./map.tsx";
 import { Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Road, Side, Turning, Yaw } from "./figures.tsx";
-import { feather, skid } from "./spin.ts";
+import { feather, quick, skid } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
 checkChapter("brake", {
@@ -26,7 +26,7 @@ checkChapter("brake", {
     half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
     labSlow: "69%", mid70: "+4.6%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
     noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeSlow: "+11.4%", slow70: "+10.2%",
-    smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", f60: "27 倍", f80: "10 倍", f70: "2.8 倍", tight: "0.96 倍", tightRear: "99.5%", tilt: "16.3", times: "21",
+    smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", quick70: "54%", f60: "27 倍", f80: "10 倍", f70: "2.8 倍", tight: "0.96 倍", tightRear: "99.5%", tilt: "16.3", times: "21",
     warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
   given: ["GT7", "13-H", "1 弧度", "左头 50%", "右头 85%", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "99%", "30%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
@@ -86,6 +86,14 @@ describe("制动平衡：锁死以后", () => {
     const small = 1e-5; expect(slipUse(TYRE, small) / Math.sin(small)).toBeCloseTo(3 / TYRE.full, 1);
     // skid 里还在滚的那根轴，第一步出的侧向力就是 C·ψ；锁死的那根是 F锁·ψ
     for (const f of [0.6, 0.694, 0.7, 0.8]) { const { first, times } = feather(f), { f: a, r: b } = skid(f, small, 30, 0).path[0]!, [roll, lock] = first === "f" ? [b, a] : [a, b]; expect(roll[1] / lock[1] / times).toBeCloseTo(1, 3); }
+  });
+  test("[loose] 的根号只是近似：和一根根刷毛算的比，刹掉六成时差不到 3%，用掉九成五以上时算少了四成多；60%、70%、80% 往哪边转不受影响", async () => {
+    const root = (u: number) => Math.sqrt(1 - u ** 2), full = Math.tan(TYRE.full);
+    for (const u of [0.1, 0.4, 0.6, 0.9, 0.955]) { const s = full * (1 - Math.cbrt(1 - u)); expect(quick(u) / ((u * (1 + s)) / s / (3 / full))).toBeCloseTo(1, 3); }
+    for (const u of [0.2, 0.4, 0.6]) expect(Math.abs(root(u) / quick(u) - 1)).toBeLessThan(0.12); expect(Math.abs(root(0.6) / quick(0.6) - 1)).toBeLessThan(0.03); expect(root(0.955) / quick(0.955)).toBeLessThan(0.6);
+    const side = (beta: number) => { const { first, use, times } = feather(beta), lf = WHEELBASE * (1 - REF.frontWeight), lr = WHEELBASE - lf, real = (times / root(use)) * quick(use), [near, far] = first === "f" ? [lr, lf] : [lf, lr]; return Math.sign(real * near - far); };
+    for (const beta of [0.6, 0.7, 0.8]) expect(side(beta)).toBe(Math.sign(feather(beta).bracket));
+    const page = await render("brake", reader({ brake: {} })), said = page.slice(page.indexOf("锁死以前，本事就开始丢"), page.indexOf("像箭尾的羽毛")); expect(said).not.toContain("本事却只剩三成"); expect(said).toContain("最多只剩三成");
   });
   test("每一档：后轮先锁就掉头，前轮先锁就摆正", () => {
     for (const f of ALL) for (const tilt of [0.3, 1, 3]) for (const kmh of [80, 120, 200]) {

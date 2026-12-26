@@ -10,16 +10,17 @@ import { checkChapter, drawAt, integral, mixed, reader, render } from "../../tes
 import { need } from "./bend.ts";
 import { Bodies, Circle, Limits, Missing, Question, Rubber, Shift, Tread } from "./figures.tsx";
 import { full, SHOWN } from "./scenes.tsx";
+import { byTan, slipGap } from "./numbers.ts";
 import { neutralShare, shareNow, start, target } from "./start.ts";
 import { best, first, lost, trials } from "./trials.ts";
 
 checkChapter("whole", {
   said: {
-    n100: "1.43", v100: "100 km/h", radius: "55 m", ninety: "4.3°", trackOverR: "3%", mu0: "1.5", s: "0.14", a: "1.71", bk: "0.059",
+    n100: "1.43", v100: "100 km/h", radius: "55 m", ninety: "4.3°", trackOverR: "3%", slipGap: "0.12°", byAngle: "1735 N", byTan: "1725 N", tanGap: "0.3%", muDrop: "18%", mu0: "1.5", s: "0.14", a: "1.71", bk: "0.059",
     peak: "14379 N", heavy: "6671 N", muLight: "1.65", muHeavy: "1.35", Wf: "6781 N", evenF: "10228 N", delta5: "2074 N", sum1: "3573 N",
     sum1kg: "364 kg", star: "0.51", starLimit: "1.40", flat: "−1.1%",
   },
-  given: ["从前端的 0 到后端的 1", "0 是全粘住，1", "1/N", "压着 0 时是 0", "压着 0。", "0 是一起用满", "1.4 个 g", "1000 N", "6000 N", "从 0 到 1", "0 是全归后轴，1 是全归前轴", "直走时是 0", "停着是 0", "一样时是 0", "8°", "90%", "5%", "1 g"],
+  given: ["从前端的 0 到后端的 1", "0 是全粘住，1", "1/N", "压着 0 时是 0", "压着 0。", "0 是一起用满", "1.4 个 g", "1000 N", "6000 N", "从 0 到 1", "0 是全归后轴，1 是全归前轴", "直走时是 0", "停着是 0", "一样时是 0", "8°", "4°", "停在 1", "1°", "10°", "3500 N", "90%", "5%", "1 g"],
   done: { whole: { alpha: 4.3, delta: 2070, lam: 0.51, n: 1.39 } },
 });
 
@@ -32,6 +33,23 @@ describe("整体：说法", () => {
   test("侧偏角和载荷的关系，就是实验室的轮胎", () => {
     for (const deg of [0, 0.5, 2, 4.3, 7.9, 8, 12]) expect(slipUse(TYRE, (deg * Math.PI) / 180)).toBeCloseTo(tyre.grab((deg * Math.PI) / 180), 10);
     for (const N of [500, 3531.6, 6671]) { expect(grip(TYRE, N)).toBeCloseTo(tyre.gripX(N, 0), 6); expect(grip(TYRE, N)).toBeCloseTo(a * N - b * N ** 2, 8); }
+  });
+  test("同一根轴两边的侧偏角：差的是角度自己的 T/R，直走时不差", () => {
+    // 从两个轮子各自的速度算：车绕着弯心转，侧着走的速度一样，往前走的速度随离弯心多远变
+    const side = (alpha: number, x: number) => Math.atan((Math.tan(alpha) * RADIUS) / (RADIUS + x)), T = REF.track;
+    expect(slipGap(0)).toBe(0);
+    for (const deg of range(0.5, 8, 0.5)) { const al = radian(deg), gap = side(al, -T / 2) - side(al, T / 2); expect(slipGap(al)).toBeCloseTo(gap, 12); expect(gap / al / (T / RADIUS)).toBeGreaterThan(0.97); expect(gap / al / (T / RADIUS)).toBeLessThan(1.01); }
+  });
+  test("用角度代替 tan：8° 以内差不到最大力的千分之三，8° 到 10° 两种都停在 1", () => {
+    for (const deg of range(0, 8, 0.1)) expect(Math.abs(slipUse(TYRE, radian(deg)) - byTan(radian(deg)))).toBeLessThan(0.003);
+    for (const deg of range(8, 10, 0.1)) { expect(slipUse(TYRE, radian(deg))).toBeCloseTo(1, 12); expect(byTan(radian(deg))).toBeCloseTo(1, 12); }
+    // 两种算法的读数确实不同，所以要在旁边说明
+    expect(Math.round(slipUse(TYRE, radian(1)) * grip(TYRE, 3500)) - Math.round(byTan(radian(1)) * grip(TYRE, 3500))).toBe(10);
+  });
+  test("话说全了：分母、近似、哪些数是假设的；不向读者提问", async () => {
+    const page = (await render("whole")).replace(/<[^>]+>/g, "");
+    expect(page).toContain("差角度自己的 3%"); expect(page).toContain("读数直接用角度算"); expect(page).toContain("停在 1");
+    for (const old of ["只有一个数是编的", "自己在哪一边？", "自己给的是多少？", "在决定它？"]) expect(page).not.toContain(old);
   });
   test("左右差 ±Δ，正好亏 2bΔ²，和压得多重无关", () => {
     for (const W of [5000, 6781, 9000]) for (const D of [0, 700, 2074]) expect(axleGrip(TYRE, W, 0) - axleGrip(TYRE, W, D)).toBeCloseTo(2 * b * D ** 2, 6);

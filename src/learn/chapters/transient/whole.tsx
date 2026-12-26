@@ -84,7 +84,7 @@ export function Cloud() {
       <text x={c.X(-7.6)} y={c.Y(16.2)}>两倍</text><text x={c.X(-9.5)} y={c.Y(11.2)}>一倍半</text>
       {cloud().map((e) => <circle key={`${e.b.f}${e.b.r}${e.radius}`} className="grain" cx={spot(e)[0]} cy={spot(e)[1]} r={3.4} />)}
       {was.map((e, i) => <g key={i}><path className="faint" d={line(spot(e), spot(now[i]!))} /><circle className="was" cx={spot(e)[0]} cy={spot(e)[1]} r={7} /><circle className="now" cx={spot(now[i]!)[0]} cy={spot(now[i]!)[1]} r={6} /></g>)}
-      <text x={spot(was[1]!)[0] + 50} y={spot(was[1]!)[1] + 4}>快弯</text><text x={spot(was[0]!)[0] + 34} y={spot(was[0]!)[1] - 2}>中速弯</text><text x={c.X(3.4)} y={c.Y(1)} textAnchor="middle">一直回得来</text>
+      <text x={spot(was[1]!)[0] + 50} y={spot(was[1]!)[1] + 4}>快弯</text><text x={spot(was[0]!)[0] + 34} y={spot(was[0]!)[1] - 2}>中速弯</text><text x={c.X(3.4)} y={c.Y(2.3)} textAnchor="middle">查到的都回得来</text>
     </Art>
   );
 }

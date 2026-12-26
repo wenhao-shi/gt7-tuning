@@ -44,16 +44,16 @@ const apart: Trial<Hands> = {
 
 export const LEVELS = { min: 5, max: 60 };
 export const clutchOf = ({ accel, initial }: Pick<Hands, "accel" | "initial">) => holdOf(at({ "diff.accel": accel, "diff.initial": initial }));
-/** 离合片真正让左右差多少：锁住了就是焊死的那么多，锁不住就停在扛得住的最大值 */
-export const kept = ({ want, can }: { want: number; can: number }) => Math.min(want, can);
+/** 这样的离合片，内侧后轮真的比外侧多推多少 N。锁不锁得住用焊死的后轴去问，真的多推多少要重新解：离合片打滑时，一共要推的也变了 */
+export const pushOf = (n: number, h: Pick<Hands, "accel" | "initial">) => state({ n, R: RADIUS }, clutchOf(h)).Pd;
 const hold: Trial<Hands> = {
   presets: [
     { name: "原始", set: { accel: start.accel, initial: start.initial, at: MOMENT } }, { name: "刚好锁住", set: { accel: Math.ceil(need()), initial: start.initial, at: MOMENT } },
     { name: "预紧加满", set: { accel: start.accel, initial: LEVELS.max, at: MOMENT } }, { name: "都最松", set: { accel: LEVELS.min, initial: LEVELS.min, at: MOMENT } }, { name: "快到极限", set: { accel: start.accel, initial: start.initial, at: REACH } },
   ],
   tell: (h) => {
-    const c = { n: h.at, R: RADIUS }, now = standing(c, clutchOf(h)), by = kept(now) - kept(standing(c, clutchOf(start))), did = now.locked ? "两个后轮锁在一起" : "两个后轮还在打滑";
-    if (h.accel === start.accel && h.initial === start.initial) return now.locked ? `${did}，车头和焊死一样推。` : `离合片扛不住，${did}，车头没有焊死那么推。`;
+    const now = standing({ n: h.at, R: RADIUS }, clutchOf(h)), by = pushOf(h.at, h) - pushOf(h.at, start), did = now.locked ? "两个后轮锁在一起" : "离合片在打滑，两个后轮转得不一样快";
+    if (h.accel === start.accel && h.initial === start.initial) return now.locked ? `${did}，车头和焊死一样推。` : `${did}，车头没有焊死那么推。`;
     if (Math.abs(by) < SAME) return `${did}，车头和原来几乎一样推。`;
     return `${did}，车头比原来${by > 0 ? "更推" : "更肯转"}。`;
   },

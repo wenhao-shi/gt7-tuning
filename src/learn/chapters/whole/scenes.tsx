@@ -146,12 +146,12 @@ export function Limits() {
 export function Missing() {
   const X = (l: number) => 60 + l * 600, at = target();
   return (
-    <Art h={420} label={`λ 从 0 到 1。平衡点在 ${at.toFixed(2)}，比它小车尾先滑，比它大车头先滑。这辆车在哪里还不知道`}>
+    <Art h={420} label={`λ 从 0 到 1。平衡点在 ${at.toFixed(2)}，比它小车尾先滑，比它大车头先滑。这辆车自己的 λ 要从零件算`}>
       <Mark s="lam" at={[60, 130]} say="载荷转移里，前轴分走几成"><rect className="rear" x={X(0)} y={160} width={600} height={40} /></Mark>
       <path className="even edge" d={line([X(at), 150], [X(at), 300])} /><path className="even" d={line([X(at), 150], [X(at), 300])} />
       <text x={X(0)} y={228} className="dim">0</text><text x={X(1)} y={228} textAnchor="end" className="dim">1</text>
       <text x={X(at) - 14} y={270} textAnchor="end">← 车尾先滑</text><text x={X(at) + 14} y={270}>车头先滑 →</text><text x={X(at)} y={330} textAnchor="middle">平衡点 {at.toFixed(2)}：两头一起用满</text>
-      {[0.25, 0.75].map((l) => <text key={l} x={X(l)} y={187} textAnchor="middle" className="in">？</text>)}<text x={360} y={384} textAnchor="middle">这辆车自己在哪一边？</text>
+      <text x={360} y={384} textAnchor="middle">这辆车自己的 λ，要从零件算出来</text>
     </Art>
   );
 }

@@ -8,6 +8,8 @@ import { barK, barRate, shareOf, simple, springK, STEPS, STOCK, SWING, type Bars
 const front = GT3.arb.f.value, inner = front.od - 2 * front.wall, squared = (BAR_ARM / (REF.track / 2)) ** 2, bars = barK("f", STOCK.f) + barK("r", STOCK.r);
 /** 和前杆的管子一样硬的实心杆有多粗 */
 const solid = (front.od ** 4 - inner ** 4) ** 0.25;
+/** 换成这样的外径和内径，管子比原来硬几成 */
+export const thick = (od: number, id: number) => (od ** 4 - id ** 4) / (front.od ** 4 - inner ** 4) - 1;
 /** 只算管子、只算平放的胳膊时，前杆的杆端刚度 */
 const part = (which: "tube" | "blade") => { const x = arbState(front, 1, 1e-3); return x.force / (1e-3 * (which === "tube" ? x.tubeShare : 1 - x.tubeShare)); };
 /** 两套弹簧和两根杆加起来的侧倾刚度 */
@@ -20,7 +22,7 @@ const stiff = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num
 export const numbers = {
   kwF: () => stiff(WHEEL_RATE.f), kwR: () => stiff(WHEEL_RATE.r), KsF: () => roll(springK("f")), KsR: () => roll(springK("r")),
   springOnly: () => num(springK("f") / (springK("f") + springK("r")), 3),
-  fourth: () => share(1.1 ** 4 - 1), upright: () => num((front.width / front.thick) ** 2, 1), tubeOnly: () => stiff(part("tube")), bladeFlat: () => stiff(part("blade")),
+  fourth: () => share(thick(1.1 * front.od, 1.1 * inner)), sameWall: () => share(thick(1.1 * front.od, 1.1 * front.od - 2 * front.wall)), upright: () => num((front.width / front.thick) ** 2, 1), tubeOnly: () => stiff(part("tube")), bladeFlat: () => stiff(part("blade")),
   soft: () => stiff(barRate("f", 1)), hard: () => stiff(barRate("f", STEPS.f)), times: () => num(barRate("f", STEPS.f) / barRate("f", 1), 2),
   solid: () => num(solid * 1000, 1, "mm"), heavier: () => num(solid ** 2 / (front.od ** 2 - inner ** 2), 1),
   shear: () => num(arbState(front, STOCK.f, barTravel()).shear / 1e6, 0, "MPa"), e: () => num(BAR_ARM, 2, "m"), half: () => num(REF.track / 2, 2, "m"),

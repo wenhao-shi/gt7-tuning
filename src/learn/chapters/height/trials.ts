@@ -1,6 +1,6 @@
 import type { Trial } from "../../chapter.ts";
 import { brief } from "../../kit/format.ts";
-import { AT, BEST, change, CORNERS, FAST, FOUND, full, GOAL, handed, KEPT, NOSE, pressed, running, shareMoved, STEP, STOCK, TAIL, type Ride } from "./model.ts";
+import { AT, BEST, carried, change, CORNERS, FAST, FOUND, full, GOAL, handed, KEPT, NOSE, pressed, running, STEP, STOCK, TAIL, type Ride } from "./model.ts";
 import type { Hands } from "./start.ts";
 
 /** 离最好的高度这么近，就是正好，mm */
@@ -24,16 +24,16 @@ const level: Trial<Hands> = {
 const NAME = { 20: "慢弯", 55: "中速弯", 130: "快弯" } as Record<number, string>;
 /** 平衡动了不到这么多，就当没有动 */
 export const STILL = 0.003;
-/** 前后分配挪了不到这么多，就当没有挪 */
-export const HELD = 0.005;
+/** 快弯里前后分配挪了不到这么多，就只说不到一个百分点 */
+export const HELD = 0.01;
 /** 三个弯各变快了没有：1 快了，−1 慢了，0 几乎没变 */
 export const faster = (h: Ride) => CORNERS.map((R) => { const x = change(h, R).limit; return x >= GOAL ? 1 : x <= -GOAL ? -1 : 0; });
 const pair: Trial<Hands> = {
   presets: [{ name: "原始", set: { ride: STOCK } }, { name: "只降前面", set: { ride: NOSE } }, { name: "只降后面", set: { ride: TAIL } }, { name: "一起降", set: { ride: { f: STOCK.f - STEP, r: STOCK.r - STEP } } }, { name: "后面降三倍", set: { ride: KEPT } }],
   tell: ({ ride }) => {
     if (ride.f === STOCK.f && ride.r === STOCK.r) return "慢弯里车头先滑，快弯里车尾先滑。所以快弯要多照顾后轮，慢弯要多照顾前轮。";
-    const moved = shareMoved(ride.f - STOCK.f, ride.r - STOCK.r), way = faster(ride), by = change(ride, FAST).balance, now = full(ride, FAST).balance;
-    const did = Math.abs(moved) < HELD ? "下压力的前后分配几乎没变" : `下压力往${moved > 0 ? "前" : "后"}搬了 ${(Math.abs(moved) * 100).toFixed(0)} 个百分点`;
+    const moved = carried(ride), way = faster(ride), by = change(ride, FAST).balance, now = full(ride, FAST).balance;
+    const did = Math.abs(moved) < HELD ? "快弯里，下压力的前后分配只动了不到 1 个百分点" : `快弯里，下压力往${moved > 0 ? "前" : "后"}搬了 ${(Math.abs(moved) * 100).toFixed(0)} 个百分点`;
     const list = ([[1, "更快"], [-1, "更慢"], [0, "几乎没变"]] as const).map(([w, say]) => { const names = CORNERS.filter((_, i) => way[i] === w).map((R) => NAME[R]); return names.length === 3 ? `三个弯都${say}` : names.length ? `${names.join("和")}${say}` : ""; }).filter(Boolean).join("，");
     const feel = Math.abs(by) < STILL ? "平衡几乎不动" : by < 0 ? "车尾更容易甩" : now > STILL ? "换成车头先滑" : "车尾更稳";
     return `${did}：${list}。快弯的弯中，${feel}。`;

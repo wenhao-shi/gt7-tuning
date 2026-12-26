@@ -211,7 +211,7 @@ export default function Ballast() {
         </Block>
       </Beside>
       <Explore id="turn" code={TURN} controls={<TurnKnob />} reads={<TurnReads />} notes={<>
-        <p>总重、前后比例、重心高都没变，所以弯中完全一样，区别只在入弯和出弯。要让 {m`\vIz`} 多一成，两半得各离重心 <V id="apart" />，而前轴离重心只有 <V id="lf" />：车上没有这个地方。</p>
+        <p>总重、前后比例、重心高都没变，所以弯中完全一样，区别只在入弯和出弯。要让 {m`\vIz`} 多一成，两半得各离重心 <V id="apart" />，而前轴离重心只有 <V id="lf" />：前面那块要装到前轴前面去，实验室的滑块也推不到那里。</p>
         <p>所以区别不大。100 kg 从正中推到最前，单单横摆惯量这一项，最急的慢弯入弯也只多 <V id="iSlow" /> 点。大头在车自己身上。GT7 只有一个位置滑块，拆不成两半；这里拆开，是为了把“前后怎么分”和“离中间多远”分开看。</p>
       </>}><TurnLab /></Explore>
 

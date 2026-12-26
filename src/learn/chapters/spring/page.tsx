@@ -137,6 +137,7 @@ export default function Spring() {
       <Explore id="hertz" code={HERTZ} controls={<HertzKnob />} reads={<HertzReads />} notes={<>
         <p>过颠簸的赛道，想把前轴从 <V id="hzF" /> 降到 <V id="goal" />。{m`\vff`} 正比于 {m`\sqrt{\vks}`}，质量和运动比都没变，所以刚度要乘 {m`(${q("goal")}/${q("hzF")})^2 = ${q("square")}`}，得到 <V id="goalK" />，最接近的一档是 <V id="softK" />。频率只低两成，弹簧要软三成半。</p>
         <p>再看钢丝：刚度降三成半，它只细一成多。四次方和平方根合在一起，零件上很小的差别就是车上很明显的差别。</p>
+        <p>这里松手以前，两根弹簧都从停着的位置再压短 <V id="swing" />，所以晃的幅度一样大，软的只是停得更低、晃得更慢。换成一样大的力去压，或者一样重的刹车，软的才动得更多：多出来的压缩量和刚度成反比。</p>
       </>}><Hertz /></Explore>
 
       <Beside id="split" picture={<Split />} notes={[<>{m`\vWf`}、{m`\vWr`} 是整根轴压着的重量，两个轮子一起算，单位 N。高度按频率的平方画，从 0 量起。</>]}>
@@ -222,7 +223,7 @@ export default function Spring() {
           </Aside>
         </Block>
         <Block id="roles" title="弹簧先定，杆再找回来">
-          <p>反过来，防倾杆能做而弹簧做不到的，是<strong>改平衡，却不动车头沉多少、轮子贴不贴路</strong>。</p>
+          <p>反过来，防倾杆能做而弹簧做不到的，是<strong>改平衡，却不动车头沉多少</strong>。左右两个轮子一起压过的颠簸，它也不管。只有一侧压上路肩时，它也在出力：原始的前杆让那个车轮硬 <V id="oneSide" />，轮子就没那么贴路。</p>
           <p>改平衡的力气，弹簧更大：两根弹簧能把小模型的平衡从 <V id="springLow" /> 拉到 <V id="springHigh" />，两根杆只有 <V id="barLow" /> 到 <V id="barHigh" />。所以分工很自然：<strong>弹簧先定车身怎么动，杆再把平衡找回来。</strong></p>
         </Block>
       </Beside>

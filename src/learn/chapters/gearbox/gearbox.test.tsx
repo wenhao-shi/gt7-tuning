@@ -8,7 +8,7 @@ import { APART, boxStrokes, FIRST_WIDE, PAIRS, viewOf } from "./bench.ts";
 import { Chain, Cost, Cross, Feel, Left, Mesh, Need, Place, Slide, Tenth, Toll, Top, Use, Who, Widths } from "./figures.tsx";
 import { between, labCar, labRun, topKmh } from "./lab.ts";
 import { bestEven, EVENS, hole, late, push, spreadCost, STEP, STRAIGHT, tipOf, toothOf } from "./lines.ts";
-import { boxOf, evenRpm, EXIT, FREE, LEAST, lostBy, lowest, pick, pull, RATIOS, readEnd, REAL, rpmIn, run, RW, shareAt, spread, sprint, STEEL, STOCK_BOX, tooth, topFor, TOPS } from "./model.ts";
+import { boxOf, evenRpm, EXIT, FREE, LEAST, lostBy, lowest, pick, pull, RATIOS, readEnd, REAL, rpmIn, run, RW, SAFE, shareAt, spread, sprint, STEEL, STOCK_BOX, tooth, topFor, TOPS } from "./model.ts";
 import { start } from "./start.ts";
 import { bestTop, jump, TINY, trials } from "./trials.ts";
 
@@ -132,10 +132,17 @@ const every = (from: number, to: number, by: number) => Array.from({ length: Mat
 const near = (say: string, real: number) => { const x = secs(say)!; expect([say, Math.abs(x - real) <= (x >= 0.1 ? 0.0501 : 0.0051)]).toEqual([say, true]); };
 
 describe("变速箱：那句话，滑块能到的每一处", () => {
-  test("box：第几挡、多少转；“好用的一段”真的在九成五以内；换了挡推得比原始轻", () => {
-    const [lo, hi] = band(0.95), f = (v: number) => push(STOCK_BOX[pick(STOCK_BOX, v).gear]!, v);
-    for (const v of every(40, 270, 2)) { const say = trials.box.tell({ ...start, v }), { gear, rpm, share } = pick(STOCK_BOX, v); expect([v, say.includes(`${gear + 1} 挡`), say.includes(`${Math.round(rpm / 100) * 100} 转`)]).toEqual([v, true, true]);
-      expect([v, say.includes("还没进")]).toEqual([v, gear === 0 && rpm < lo]); if (say.includes("正在好用")) expect(share).toBeGreaterThan(0.93); if (say.includes("功率没丢")) { expect(share).toBeGreaterThan(0.92); expect(rpm).toBeLessThan(hi + 300); expect(f(v)).toBeLessThan(0.95 * f(start.v)); } }
+  test("box：第几挡、多少转；在不在好用的一段里，和图上那条灰带一个标准；功率还剩几成；换了挡推得比原始轻", () => {
+    const [lo, hi] = band(0.95), f = (v: number) => push(STOCK_BOX[pick(STOCK_BOX, v).gear]!, v), seen = new Set<string>();
+    for (const v of every(40, 270, 2)) {
+      const say = trials.box.tell({ ...start, v }), { gear, rpm, share } = pick(STOCK_BOX, v), inside = rpm >= lo && rpm <= hi;
+      expect([v, say.includes(`${gear + 1} 挡`), say.includes(`${Math.round(rpm / 10) * 10} 转`)]).toEqual([v, true, true]);
+      expect([v, say.includes("在好用的一段里"), say.includes("低一点") || say.includes("还没进"), say.includes("刚转过")]).toEqual([v, inside, rpm < lo, rpm > hi]); seen.add(rpm < lo ? `低 ${gear > 0}` : rpm > hi ? `高 ${gear > 0}` : "里");
+      const said = Number(say.match(/最大的 (\d+)%/)![1]) / 100; expect(share - said).toBeGreaterThanOrEqual(0); expect(share - said).toBeLessThan(0.01); expect([v, said >= 0.95]).toEqual([v, inside]);
+      if (say.includes("推得就轻")) { expect(gear).toBeGreaterThan(0); expect(f(v)).toBeLessThan(0.95 * f(start.v)); }
+    }
+    // 三种情况都真的走得到：1 挡末尾和 6 挡末尾转过了头，刚换进 2 挡时又低了一点
+    expect([...seen].sort()).toEqual(["低 false", "低 true", "里", "高 false", "高 true"].sort());
   });
   test("six：更短就更高更窄、慢的时候更有劲；更长反过来；几乎没动时真的几乎没动", () => {
     const top = (tip: number) => Math.max(...every(0.3, 0.99, 0.01).map((x) => push(tip, tip * x))), was = tipOf(start.ratio);
@@ -165,11 +172,14 @@ describe("变速箱：那句话，滑块能到的每一处", () => {
       if (say.startsWith("偏低")) { expect(top).toBeLessThan(bestTop()); expect(r.rpm).toBeGreaterThan(peakRpm()); } if (say.startsWith("定高了")) { expect(top).toBeGreaterThan(bestTop()); expect(r.rpm).toBeLessThan(peakRpm()); } if (say.startsWith("偏高")) expect(shareAt(r.rpm)).toBeGreaterThan(0.95);
       if (secs(say) !== undefined) near(say, lost[i]!); else expect(lost[i]!).toBeLessThan(0.005); expect(r.gear).toBe(6); }
   });
-  test("tooth：受不受得住、是上限的几倍、比原始轻松还是吃力；三个滑块的每一档", () => {
+  test("tooth：够不够结实、有没有留够手册的余量、是上限的几倍、比原始大还是小；三个滑块的每一档", () => {
     const was = toothOf(start).stress;
     for (const gear of [1, 2, 3, 4, 5, 6]) for (const gap of every(72, 120, 4)) for (const wide of every(15, 40, 1)) { const h = { ...start, gear, gap, wide }, say = trials.tooth.tell(h), x = toothOf(h).stress;
-      if (say.includes("断齿")) expect(x).toBeGreaterThan(STEEL * 1.04); else if (say.includes("低于")) expect(x).toBeLessThan(STEEL * 0.96); else if (say.includes("没有余量")) expect(Math.abs(x / STEEL - 1)).toBeLessThan(0.06);
-      const n = say.match(/约 ([\d.]+) 倍/); if (n) expect(Math.abs(+n[1]! - x / STEEL)).toBeLessThan(+n[1]! < 2 ? 0.051 : 0.51); if (say.includes("轻松")) expect(x).toBeLessThan(was * 0.98); if (say.includes("原来吃力")) expect(x).toBeGreaterThan(was * 1.02); }
+      expect([say.includes("够结实") && !say.includes("不够结实"), say.includes("两成以上")]).toEqual([x <= STEEL / SAFE, x <= STEEL / SAFE]); if (say.includes("没到")) expect(x).toBeLessThan(STEEL); if (say.includes("没有余量")) expect(Math.abs(x / STEEL - 1)).toBeLessThan(0.06); expect(say).not.toContain("断齿");
+      const n = say.match(/约 ([\d.]+) 倍/); if (n) { expect(x).toBeGreaterThan(STEEL * 1.04); expect(Math.abs(+n[1]! - x / STEEL)).toBeLessThan(+n[1]! < 2 ? 0.051 : 0.51); } const left = say.match(/只留了 (\d+)%/); if (left) { expect(STEEL / x - 1 - +left[1]! / 100).toBeGreaterThanOrEqual(0); expect(STEEL / x - 1 - +left[1]! / 100).toBeLessThan(0.01); }
+      if (say.includes("比原来小")) expect(x).toBeLessThan(was * 0.98); if (say.includes("比原来大")) expect(x).toBeGreaterThan(was * 1.02); }
+    // 两轴 110、齿宽 38 毫米：低于上限，可是余量只有不到一成，不能说扛得住
+    const thin = { ...start, gear: 1, gap: 110, wide: 38 }; expect(STEEL / toothOf(thin).stress).toBeCloseTo(1.068, 3); expect(trials.tooth.tell(thin)).toContain("只留了 6% 的余量");
     expect(toothOf({ gear: 1, gap: 144, wide: 20 }).stress / was).toBeCloseTo(1 / 4, 6); expect(toothOf({ gear: 1, gap: 72, wide: 40 }).stress / was).toBeCloseTo(1 / 2, 6);
   });
 });

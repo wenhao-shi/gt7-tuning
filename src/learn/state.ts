@@ -19,8 +19,15 @@ function saved(): Learn {
 }
 export const useLearn = create<Learn>(saved);
 let later: ReturnType<typeof setTimeout> | undefined;
-// 拖动时不必每一下都写
-useLearn.subscribe((s) => { clearTimeout(later); later = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 存不了就算了，只是下次要重来 */ } }, 300); });
+/** 还没写的马上写。没有要写的就什么也不做，免得盖掉另一个标签页刚写的 */
+export function flush() {
+  if (later === undefined) return;
+  clearTimeout(later); later = undefined;
+  try { localStorage.setItem(KEY, JSON.stringify(useLearn.getState())); } catch { /* 存不了就算了，只是下次要重来 */ }
+}
+// 拖动时不必每一下都写；翻走、刷新、去实验室的时候，剩下的那一下不能丢
+useLearn.subscribe(() => { clearTimeout(later); later = setTimeout(flush, 300); });
+if (typeof window !== "undefined") { addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }); }
 
 /** 某一章手上的数。自己的章读和改；别的章只读 */
 export function hands<C extends ChapterId>(id: C) {

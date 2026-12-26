@@ -9,7 +9,7 @@ const hertz: Trial<Hands> = {
   tell: ({ front }) => {
     const by = front / STOCK.f - 1, hz = hertzOf("f", { "spring.f": front }) / hertzOf("f") - 1, mm = Math.abs(rest(front) - rest(STOCK.f)) * 1000, soft = by < 0;
     if (!by) return `一角车身压着，弹簧短了 ${(rest(front) * 1000).toFixed(0)} mm；放开以后每秒晃 ${hertzOf("f").toFixed(1)} 次。车头动起来就是这个快慢。`;
-    return `弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(by))}，停着时${soft ? "多" : "少"}压短 ${mm.toFixed(mm < 9.95 ? 1 : 0)} mm，每秒的次数只${soft ? "少" : "多"} ${share(Math.abs(hz))}。${soft ? "车头动得更慢、更大，刹车时沉得更多。" : "车头动得更快、更小，刹车时沉得更少。"}`;
+    return `弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(by))}，停着时${soft ? "多" : "少"}压短 ${mm.toFixed(mm < 9.95 ? 1 : 0)} mm，每秒的次数只${soft ? "少" : "多"} ${share(Math.abs(hz))}。两根再压下去同样多，晃得一样大；同样用力或同样刹车，${soft ? "软的动得更多" : "硬的动得更少"}。`;
   },
 };
 

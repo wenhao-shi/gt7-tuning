@@ -48,13 +48,13 @@ export function Edge() {
   const x = { min: N0, max: N1, ticks: [1, 1.1, 1.2, 1.3, 1.4], name: "横向加速度（g）" };
   return (
     <>
-      <Plot label={`半径 55 米的弯里慢慢加快。${now.at === null ? "临界车速一直比车快，到极限都回得来" : `从 ${num(now.at, 2)} g 起临界车速比车慢，极限在 ${num(now.top, 2)} g`}`} height={390} x={x} y={{ min: 0, max: V1, ticks: [0, 50, 100, 150, 200], name: "车速（km/h），在 55 m 的弯里慢慢加快" }}>
+      <Plot label={`半径 55 米的弯里慢慢加快。${now.at === null ? "查到的范围里，临界车速一直比车快" : `从 ${num(now.at, 2)} g 起临界车速比车慢，极限在 ${num(now.top, 2)} g`}`} height={390} x={x} y={{ min: 0, max: V1, ticks: [0, 50, 100, 150, 200], name: "车速（km/h），在 55 m 的弯里慢慢加快" }}>
         {({ X, Y, curve }) => <>
           <path className="line" d={curve(own, N0, now.top)} /><text x={X(0.92)} y={Y(own(0.92)) - 14}>车自己</text>
           {now.at !== null && <path className="line b" d={run(now.list, (p) => p.vc, X, Y, V1)} />}
           {now.at !== null && <><rect className="noreturn" x={X(now.at)} width={X(now.top) - X(now.at)} y={Y(16)} height={Y(0) - Y(16)} /><path className="line b" d={line([X(now.at), Y(own(now.at))], [X(now.at), Y(0)])} /><circle className="now" cx={X(now.at)} cy={Y(own(now.at))} r={6} />
             <text x={X(now.at) - 8} y={Y(5)} textAnchor="end">从 {num(now.at, 2)} g 起，不再自己回来</text><text x={X(now.at) - 9} y={Y(own(now.at)) + 26} textAnchor="end" className="dim">碰上了</text></>}
-          {(() => { const p = now.at !== null && now.list.find((q) => q.vc <= V1 - 14); return p ? <text x={X(p.n) - 10} y={Y(p.vc) + 4} textAnchor="end">临界车速</text> : <text x={X(1.0)} y={Y(172)} className="dim">没有碰得到的临界车速</text>; })()}
+          {(() => { const p = now.at !== null && now.list.find((q) => q.vc <= V1 - 14); return p ? <text x={X(p.n) - 10} y={Y(p.vc) + 4} textAnchor="end">临界车速</text> : <text x={X(1.0)} y={Y(172)} className="dim">查到的地方，都没有碰上临界车速</text>; })()}
           <path className="line b" d={line([X(now.top), Y(150)], [X(now.top), Y(0)])} /><path className="line a" d={line([X(was.top), Y(150)], [X(was.top), Y(0)])} /><text x={X(N1)} y={Y(158)} textAnchor="end">极限{same ? "" : ` ${num(now.top, 2)}`}</text>
           <circle className="here" cx={X(n)} cy={Y(own(n))} r={5} />{now.at !== null && vc <= V1 && <><path className="span dash" d={line([X(n), Y(own(n))], [X(n), Y(vc)])} /><circle className="here" cx={X(n)} cy={Y(vc)} r={5} /></>}
         </>}

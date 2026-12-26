@@ -33,12 +33,12 @@ const move: Trial<Hands> = {
 /** 横摆惯量多了不到这么多，车头几乎感觉不到 */
 export const FAINT = 0.01;
 const turn: Trial<Hands> = {
-  presets: [{ name: "原始 都在重心下面", set: { apart: 0 } }, { name: "各离 0.7 m", set: { apart: 0.7 } }, { name: "前后轴上 1.35 m", set: { apart: 1.35 } }, { name: "多一成 1.55 m", set: { apart: 1.55 } }],
+  presets: [{ name: "原始 都在重心下面", set: { apart: 0 } }, { name: "各离 0.7 m", set: { apart: 0.7 } }, { name: "靠近前后轴，各 1.35 m", set: { apart: 1.35 } }, { name: "多一成 1.55 m", set: { apart: 1.55 } }],
   tell: ({ apart }) => {
     const more = split(apart) / YAW - 1;
     if (!apart) return "两块都在重心下面，离转轴没有距离。车头转起来和不加时一样难。";
     if (more < FAINT) return `重心没有动，横摆惯量只多 ${brief(more)}。车头几乎感觉不到。`;
-    return `重心没有动，横摆惯量多了 ${brief(more)}${apart > ARM.f ? "，可是钢板已经挂到前轮前面去了" : ""}。入弯多推头一点，出弯多甩尾一点，弯中不变。`;
+    return `重心没有动，横摆惯量多了 ${brief(more)}${apart > ARM.f ? "，可是前面那块已经到了前轴前面" : ""}。入弯多推头一点，出弯多甩尾一点，弯中不变。`;
   },
 };
 export const trials = { low, move, turn };

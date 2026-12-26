@@ -4,7 +4,7 @@ import { benchOf } from "../../../assembly/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
 import { CAUSES, engine } from "../../model/gap.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
-import { checkChapter, drawAt, mixed } from "../../testing.tsx";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { withBars, EVERY } from "../arb/index.ts";
 import { backOf, brakeFollows, byHand, effect, extra, full, fullSwing, GROUPS, HEIGHT, labCar, LAM, LUMP, moved, pull, put, small, smallSwing, split, steps, table, withYaw, YAW } from "./lab.ts";
 import { Bends, Back, Cost, Ease, Entry, Even, Forces, FourNumbers, Loss, Lumps, Plates, Rest, Slope, Spin, Use } from "./figures.tsx";
@@ -165,11 +165,16 @@ describe("配重：跟着滑块走的那句话", () => {
       expect(backOf(position) < backOf(0)).toBe(front);
     }
   });
-  test("turn：入弯多推头、出弯多甩尾、弯中不变；挂到前轮前面时会说；惯量跟着平方走", () => {
+  test("turn 的图：每块钢板画在它真的位置上；离开重心 0 米时两块叠在重心上；1.35 m 的设定离两根轴都不到 10 cm", async () => {
+    const mid = async (apart: number) => { const page = await render("ballast", reader({ ballast: { apart } })), fig = page.slice(page.indexOf("从上往下看，两块 50 公斤的钢板各离重心")); return [...fig.slice(0, fig.indexOf("</svg>")).matchAll(/<rect class="more" x="([\d.-]+)"[^>]*width="18"/g)].map((m) => (+m[1]! + 9 - 360) / 130); };
+    for (const apart of [0, 0.1, 0.35, 0.7, 1.35, 1.55]) { const at = await mid(apart); expect(at).toHaveLength(2); expect(at[0]).toBeCloseTo(-apart, 6); expect(at[1]).toBeCloseTo(apart, 6); }
+    const { name, set } = trials.turn.presets[2]!; expect(name).toContain("靠近"); for (const a of ["f", "r"] as const) { const off = Math.abs(ARM[a] - set.apart!); expect(off).toBeGreaterThan(0.005); expect(off).toBeLessThan(0.1); }
+  });
+  test("turn：入弯多推头、出弯多甩尾、弯中不变；到了前轴前面时会说；惯量跟着平方走", () => {
     const mid = labCar(100), base = table(withYaw(mid, YAW)); expect(split(1.4) - YAW).toBeCloseTo(4 * (split(0.7) - YAW), 9);
     for (let i = 0; i <= 36; i++) {
       const apart = i / 20, s = once(trials.turn.tell({ ...start, apart })), more = split(apart) / YAW - 1, now = table(withYaw(mid, split(apart)));
-      expect(s.includes("前轮前面")).toBe(apart > ARM.f); expect(s.includes("一样难")).toBe(!apart); expect(s.includes("几乎感觉不到")).toBe(apart > 0 && more < FAINT); if (!apart) continue;
+      expect(s.includes("前轴前面")).toBe(apart > ARM.f); expect(s.includes("一样难")).toBe(!apart); expect(s.includes("几乎感觉不到")).toBe(apart > 0 && more < FAINT); if (!apart) continue;
       now.forEach((row, k) => { expect(row.mid).toBeCloseTo(base[k]!.mid, 4); if (more < FAINT) { expect(Math.abs(row.entry - base[k]!.entry)).toBeLessThan(0.0015); } else { expect(row.entry).toBeGreaterThan(base[k]!.entry); expect(row.exit).toBeLessThan(base[k]!.exit); } });
       // 两块一前一后，重心不动，直接加平方
       expect(50 * apart ** 2 + 50 * apart ** 2 + YAW).toBeCloseTo(split(apart), 9);

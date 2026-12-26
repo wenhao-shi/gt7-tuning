@@ -104,8 +104,10 @@ export function spread(even: number, first = STOCK_BOX[0]!, last = TOP, count = 
 export const GAP = 0.072, WIDE = 0.02;
 /** 小齿轮最少做几个齿；再少，齿根会被切细 */
 export const TEETH = 12;
-/** 最好的渗碳合金钢，齿根长期受力的上限 Pa。设计时还要除以至少 1.2 的安全系数，过载另算 */
+/** 最好的渗碳合金钢，齿根长期受力的上限 Pa。设计时还要除以安全系数 MARGIN，过载另算 */
 export const STEEL = 510e6;
+/** 手册要的安全系数：上限至少是应力的这么多倍 */
+export const SAFE = 1.2;
 /** 齿比是 ratio 的一对：小齿轮半径 m，咬合处的力 N，模数 m，齿根的应力 Pa */
 export function tooth(ratio: number, gap = GAP, wide = WIDE) {
   const r = gap / (1 + ratio), force = GT3.engine.value.torque / r, module = (2 * r) / TEETH; // [gearbox/contact]

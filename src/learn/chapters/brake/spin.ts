@@ -1,11 +1,22 @@
 import { GT3 } from "../../../library/index.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { axleGrip, slipUse } from "../../model/tyre.ts";
+import { pull } from "../tyre/index.ts";
 import { hardest, loadAt } from "./straight.ts";
 
 const lf = WHEELBASE * (1 - REF.frontWeight), lr = WHEELBASE * REF.frontWeight, turn = GT3.body.value.yawInertia;
 
 export interface Spot { t: number; x: number; y: number; /** 车头转过多少 rad */ psi: number; /** 前后轴的力，写在车身坐标里 N：朝前、朝左 */ f: [number, number]; r: [number, number] }
+
+/**
+ * 刹车用掉 u 成时，歪一点点能推回来的力，是不刹车时的几成。照 tyre 那一章的刷毛直接算，不用 [brake/loose] 的根号：
+ * 轮子转慢一份 s，刷毛朝后错开 s、朝旁边错开 (1+s)·tan ψ，先找出刚好刹出 u 的那个 s。只用来说明那条近似差多少
+ */
+export function quick(u: number, psi = 1e-5) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) { const s = (lo + hi) / 2; if (-pull(-s, (1 + s) * Math.tan(psi)).x < u) lo = s; else hi = s; }
+  return pull(-hi, (1 + hi) * Math.tan(psi)).y / pull(0, Math.tan(psi)).y;
+}
 
 /**
  * 一根轴正要锁死的那一刻，还在滚的那根轴用掉了几成（use），还剩多少把车头扳回来的本事。
