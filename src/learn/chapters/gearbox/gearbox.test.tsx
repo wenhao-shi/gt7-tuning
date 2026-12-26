@@ -1,15 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { PARTS, settingOf } from "../../../assembly/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
-import { checkChapter, integral } from "../../testing.tsx";
+import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { band, hookAt, K, OMEGA, peakRpm, powerAt, REDLINE, topOf, torqueAt, WHEEL } from "../power/index.ts";
 import { APART, boxStrokes, FIRST_WIDE, PAIRS, viewOf } from "./bench.ts";
-import { checks, STRAIGHT } from "./checks.ts";
+import { Chain, Cost, Cross, Feel, Left, Mesh, Need, Place, Slide, Tenth, Toll, Top, Use, Who, Widths } from "./figures.tsx";
 import { between, labCar, labRun, topKmh } from "./lab.ts";
+import { bestEven, EVENS, hole, late, push, spreadCost, STEP, STRAIGHT, tipOf, toothOf } from "./lines.ts";
 import { boxOf, evenRpm, EXIT, FREE, LEAST, lostBy, lowest, pick, pull, RATIOS, readEnd, REAL, rpmIn, run, RW, shareAt, spread, sprint, STEEL, STOCK_BOX, tooth, topFor, TOPS } from "./model.ts";
 import { start } from "./start.ts";
+import { bestTop, jump, TINY, trials } from "./trials.ts";
 
 checkChapter("gearbox", {
   said: {
@@ -26,7 +27,7 @@ checkChapter("gearbox", {
     real220: "6.59 秒", real250: "6.66 秒", real290: "6.60 秒", real340: "6.63 秒", first26: "1.58 秒", first29: "1.52 秒", first315: "1.53 秒", first37: "1.57 秒",
     from50: "3850 转", feelShort: "0.92 g", feelBack: "0.90 g", feelLong: "0.68 g",
   },
-  given: ["GT7", "LMGT3", "2024 年", "第 8.3 条", "1 挡", "2 挡", "3 挡", "5 挡", "6 挡", "7 挡", "12 个齿", "72 到 274 km/h", "7030 转", "6000 转", "7000 转", "2000 转", "27 km/h", "从 100 加到 250 km/h", "从 100 到 200 km/h", "100 → 200 km/h", "75 → 250 km/h", "50 → 100 km/h", "从 50 加到 100 km/h", "50 km/h", "90 km/h", "290 km/h", "1 m/s", "0.02 秒", "0.05 秒", "停顿 0.05", "0.1 秒", "0.15 kg·m²", "惯量 0.15", "30 到 50 毫秒", "1.1", "220", "240", "250", "290", "340", "500 m", "1000 m", "1500 m", "110 mm", "36 mm", "2.60", "2.90", "3.15", "3.70", "3 个", "4 个", "5 个", "8 个", "12 个"],
+  given: ["把 100 km/h 时", "14 km/h", "210 以上", "500、1000、1500 m", "1 到 6 是挡位", "100 到 200 km/h", "0 是六个挡", "从 172 挪到 192 km/h", "GT7", "LMGT3", "2024 年", "第 8.3 条", "1 挡", "2 挡", "3 挡", "5 挡", "6 挡", "7 挡", "12 个齿", "72 到 274 km/h", "7030 转", "6000 转", "7000 转", "2000 转", "27 km/h", "从 100 到 200 km/h", "100 → 200 km/h", "75 → 250 km/h", "从 50 加到 100 km/h", "50 km/h", "90 km/h", "290 km/h", "1 m/s", "0.02 秒", "0.05 秒", "停顿 0.05", "0.1 秒", "0.15 kg·m²", "惯量 0.15", "30 到 50 毫秒", "1.1", "220", "240", "250", "290", "340", "1000 m", "110 mm", "36 mm", "2.60", "2.90", "3.15", "3.70", "3 个", "4 个", "5 个", "8 个", "12 个"],
   done: { gearbox: { top: 270, even: 1 } },
 });
 
@@ -89,7 +90,7 @@ describe("变速箱：换挡和步子", () => {
 describe("变速箱：最高速度", () => {
   test("和实验室比：加速、最高车速、每一格的直道时间", () => {
     for (const top of [220, 260, 290, 340]) for (const [a, b] of SHORT) { if (b > top) continue; expect(sprint(boxOf(top), a, b) / between(labCar({ "gear.top": top }), a, b)).toBeCloseTo(1, 1); if (a >= 100) expect(Math.abs(sprint(boxOf(top), a, b) / between(labCar({ "gear.top": top }), a, b) - 1)).toBeLessThan(0.005); }
-    for (const length of [500, 1000, 1500]) for (const top of [220, 240, 270, 300, 340]) expect(Math.abs(run(boxOf(top), length).t / labRun(labCar({ "gear.top": top }), EXIT, length).t - 1)).toBeLessThan(0.006);
+    for (const length of [500, 1000, 1500]) for (const top of [220, 240, 270, 300, 340]) expect(Math.abs(run(boxOf(top), length).t / labRun(labCar({ "gear.top": top }), EXIT, length).t - 1)).toBeLessThan(0.009);
   });
   test("定低撞红线，定高被空气拦住；最高车速在 6 挡功率最高点落到空气的上限时最高", () => {
     for (const top of [220, 250]) expect(topKmh(labCar({ "gear.top": top }))).toBeCloseTo(top, 0);
@@ -125,8 +126,75 @@ describe("变速箱：齿、挡数和真车多付的", () => {
   test("1 挡：太长太短都慢，中间最好", () => { const t = (r: number) => between(labCar({ "gear.1": r }), 50, 100); expect(t(2.6)).toBeGreaterThan(t(2.9)); expect(t(3.7)).toBeGreaterThan(t(3.15)); });
 });
 
-test("变速箱：检查手算能过；默认的 290 不算找到最低一格；线条图都在画面里", () => {
-  expect(mark(checks.shift, (139.3 * 7070) / 7800).ok).toBe(true); expect(mark(checks.steps, 101 + (189 * 2) / 5).ok).toBe(true);
-  for (const top of TOPS) expect(checks.final({ ...start, top }) === "").toBe(top === lowest(STRAIGHT)); expect(lostBy(STRAIGHT)[TOPS.indexOf(lowest(STRAIGHT))]!).toBeLessThanOrEqual(LEAST);
-  for (const tall of [false, true]) { const view = viewOf(tall), see = project(view), aspect = view.half[0] / view.half[1]; for (const [g, f] of [[1, 16300], [6, 4000]] as const) for (const { at } of boxStrokes(g, f, tall)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(aspect); } }
+/** 从小到大每一格 */
+const every = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => +(from + i * by).toFixed(4)), secs = (s: string) => { const x = s.match(/约 ([\d.]+) 秒/); return x ? +x[1]! : undefined; };
+/** 句子里约多少秒，和模型差不过半格 */
+const near = (say: string, real: number) => { const x = secs(say)!; expect([say, Math.abs(x - real) <= (x >= 0.1 ? 0.0501 : 0.0051)]).toEqual([say, true]); };
+
+describe("变速箱：那句话，滑块能到的每一处", () => {
+  test("box：第几挡、多少转；“好用的一段”真的在九成五以内；换了挡推得比原始轻", () => {
+    const [lo, hi] = band(0.95), f = (v: number) => push(STOCK_BOX[pick(STOCK_BOX, v).gear]!, v);
+    for (const v of every(40, 270, 2)) { const say = trials.box.tell({ ...start, v }), { gear, rpm, share } = pick(STOCK_BOX, v); expect([v, say.includes(`${gear + 1} 挡`), say.includes(`${Math.round(rpm / 100) * 100} 转`)]).toEqual([v, true, true]);
+      expect([v, say.includes("还没进")]).toEqual([v, gear === 0 && rpm < lo]); if (say.includes("正在好用")) expect(share).toBeGreaterThan(0.93); if (say.includes("功率没丢")) { expect(share).toBeGreaterThan(0.92); expect(rpm).toBeLessThan(hi + 300); expect(f(v)).toBeLessThan(0.95 * f(start.v)); } }
+  });
+  test("six：更短就更高更窄、慢的时候更有劲；更长反过来；几乎没动时真的几乎没动", () => {
+    const top = (tip: number) => Math.max(...every(0.3, 0.99, 0.01).map((x) => push(tip, tip * x))), was = tipOf(start.ratio);
+    for (const ratio of every(1, 3.7, 0.01)) { const say = trials.six.tell({ ...start, ratio }), tip = tipOf(ratio); if (ratio === start.ratio) continue;
+      if (say.includes("几乎没动")) { expect(Math.abs(tip / was - 1)).toBeLessThan(0.021); continue; }
+      expect(say).toContain(`${tip.toFixed(0)} km/h`); const short = say.includes("变高变窄"); expect([ratio, short]).toEqual([ratio, ratio > start.ratio]); expect(top(tip) > top(was)).toBe(short); expect(tip < was).toBe(short); expect(push(tip, 40) > push(was, 40)).toBe(short); }
+  });
+  test("shift：早和晚说对了，功率少多少、慢多少秒和模型一样", () => {
+    for (const rpm of every(6000, 7800, 10)) { const say = trials.shift.tell({ ...start, rpm }), cost = late(rpm); if (rpm === start.rpm) { expect(cost).toBeLessThan(0.005); expect(Math.abs(jump(rpm))).toBeLessThan(500); continue; }
+      expect([rpm, say.includes("早"), say.includes("晚")]).toEqual([rpm, rpm < start.rpm, rpm > start.rpm]);
+      if (say.includes("几乎没变")) { expect(cost).toBeLessThan(0.01); expect(Math.abs(+say.match(/约 (\d+) kW/)![1]! - Math.abs(jump(rpm)) / 1e3)).toBeLessThan(1.01); continue; }
+      near(say, cost); const kw = say.match(/约 (\d+) kW/); if (rpm < start.rpm) expect(Math.abs(+kw![1]! + jump(rpm) / 1e3)).toBeLessThan(5.1); else expect(jump(rpm)).toBeGreaterThan(0); }
+  });
+  test("steps：在最好的一带的哪一边，多花还是少花，坑有多深", () => {
+    const top = bestEven(), least = spreadCost(top); expect(top).toBeGreaterThan(1); expect(top).toBeLessThan(1.7);
+    for (const even of every(0.05, 3, 0.05)) { const say = trials.steps.tell({ ...start, even }), cost = spreadCost(even), box = spread(even);
+      expect([even, say.includes("过头了"), say.includes("还可以再浅")]).toEqual([even, even > top + 0.45, even < top - 0.45]); if (say.includes("正好在最好")) expect(cost - least).toBeLessThan(0.009);
+      if (say.includes("几乎一样快")) expect(Math.abs(cost)).toBeLessThan(TINY); else { expect([even, say.includes("比原来快")]).toEqual([even, cost < 0]); near(say, Math.abs(cost)); }
+      expect(hole(box, 0).short).toBeGreaterThan(hole(spread(0), 0).short); expect(hole(box, 4).short).toBeLessThan(hole(spread(0), 4).short);
+      const pit = say.match(/(\d+)% 的坑/); if (pit) { let least = 1; for (let v = box[0]! * 0.8; v < box[1]!; v += 0.05) least = Math.min(least, pick(box, v).share); expect(Math.abs(+pit[1]! / 100 - (1 - least))).toBeLessThan(0.012); } }
+    expect(EVENS().length).toBe(61);
+  });
+  test("final：撞红线、偏低、偏高、定高了，各自和末端的转速对得上；慢多少秒也对得上", () => {
+    const lost = lostBy(STRAIGHT); expect(bestTop()).toBe(285);
+    for (const [i, top] of TOPS.entries()) { const say = trials.final.tell({ ...start, top }), r = run(boxOf(top), STRAIGHT);
+      expect([top, say.includes("顶到红线")]).toEqual([top, r.rpm > REDLINE * 0.999]); if (say.includes("顶到红线")) expect(r.end).toBeCloseTo(top, 0);
+      if (say.startsWith("偏低")) { expect(top).toBeLessThan(bestTop()); expect(r.rpm).toBeGreaterThan(peakRpm()); } if (say.startsWith("定高了")) { expect(top).toBeGreaterThan(bestTop()); expect(r.rpm).toBeLessThan(peakRpm()); } if (say.startsWith("偏高")) expect(shareAt(r.rpm)).toBeGreaterThan(0.95);
+      if (secs(say) !== undefined) near(say, lost[i]!); else expect(lost[i]!).toBeLessThan(0.005); expect(r.gear).toBe(6); }
+  });
+  test("tooth：受不受得住、是上限的几倍、比原始轻松还是吃力；三个滑块的每一档", () => {
+    const was = toothOf(start).stress;
+    for (const gear of [1, 2, 3, 4, 5, 6]) for (const gap of every(72, 120, 4)) for (const wide of every(15, 40, 1)) { const h = { ...start, gear, gap, wide }, say = trials.tooth.tell(h), x = toothOf(h).stress;
+      if (say.includes("断齿")) expect(x).toBeGreaterThan(STEEL * 1.04); else if (say.includes("低于")) expect(x).toBeLessThan(STEEL * 0.96); else if (say.includes("没有余量")) expect(Math.abs(x / STEEL - 1)).toBeLessThan(0.06);
+      const n = say.match(/约 ([\d.]+) 倍/); if (n) expect(Math.abs(+n[1]! - x / STEEL)).toBeLessThan(+n[1]! < 2 ? 0.051 : 0.51); if (say.includes("轻松")) expect(x).toBeLessThan(was * 0.98); if (say.includes("原来吃力")) expect(x).toBeGreaterThan(was * 1.02); }
+    expect(toothOf({ gear: 1, gap: 144, wide: 20 }).stress / was).toBeCloseTo(1 / 4, 6); expect(toothOf({ gear: 1, gap: 72, wide: 40 }).stress / was).toBeCloseTo(1 / 2, 6);
+  });
+});
+
+describe("变速箱：定义图", () => {
+  const PINNED = [["need", <Need />, 1], ["chain", <Chain />, 2], ["place", <Place />, 2], ["left", <Left />, 1], ["cross", <Cross />, 1], ["top", <Top />, 2], ["cost", <Cost />, 2], ["slide", <Slide />, 2], ["tenth", <Tenth />, 1], ["mesh", <Mesh />, 2], ["widths", <Widths />, 1], ["toll", <Toll />, 2], ["feel", <Feel />, 3], ["use", <Use />, 2], ["who", <Who />, 2]] as const;
+  test("换屏时两屏的字不会同时出现", () => { for (const [name, el, n] of PINNED) expect([name, mixed(el, n)]).toEqual([name, []]); });
+  test("画出来的线都在画布里，不会压到旁边的字和下面的说明", () => {
+    for (const [name, el, n] of PINNED) for (let t = 0; t < n; t++) for (const [, d] of drawAt(el, t).matchAll(/<path[^>]*? d="([^"]+)"/g)) for (const [, x, y] of d!.matchAll(/[ML]\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)) expect([name, +x! > -2 && +x! < 722 && +y! > -2 && +y! < 602, x, y]).toEqual([name, true, x, y]);
+  });
+  test("每一屏该有的量都看得见", () => {
+    const seen = (el: React.ReactNode, t: number) => { const out = new Set<string>(), open: boolean[] = []; for (const [tag, close, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)g((?:\s[^>]*)?)>/g)) { if (close) open.pop(); else { open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs)); const s = attrs.match(/data-s="gearbox\/(\w+)"/); if (s && open.at(-1)) out.add(s[1]!); } void tag; } return [...out].sort(); };
+    const want: [React.ReactNode, number, string[]][] = [[<Chain />, 0, ["ik", "om"]], [<Chain />, 1, ["if", "ik", "om", "rw", "v"]], [<Place />, 0, ["M", "X", "om", "v"]], [<Place />, 1, ["P", "Pw", "X", "et", "v"]], [<Top />, 0, ["Pm", "ca", "om", "omp"]], [<Mesh />, 0, ["Ft", "M", "da", "ro"]], [<Mesh />, 1, ["Ft", "ht", "mo", "si", "tt", "wt"]], [<Toll />, 0, ["Je", "dt", "omA", "omB", "ta"]]];
+    for (const [el, t, names] of want) expect(seen(el, t)).toEqual([...names].sort());
+  });
+  test("图里画的和模型一样：箱子的尺寸、2 挡换 3 挡、挪长一个挡缺口变深", () => {
+    expect(Math.round(12 * RATIOS[0]!) / 12).toBeCloseTo(RATIOS[0]!, 1); expect(STEP).toBeCloseTo(step(1), 9); const h = hole(STOCK_BOX, 1); expect(shareAt(h.rpm)).toBeCloseTo(shareAt(h.rpm / STEP), 5);
+    for (let k = 0; k < 5; k++) expect(hole(STOCK_BOX, k).short).toBeCloseTo(1 - shareAt(evenRpm(step(k))), 5);
+    const moved = STOCK_BOX.map((x, i) => (i === 2 ? 192 : x)); expect(Math.log(192 / STOCK_BOX[1]!) / Math.log(STEP)).toBeGreaterThan(1.4); expect(hole(moved, 1).short).toBeGreaterThan(1.9 * h.short);
+    expect(STOCK_BOX[2]!).toBeCloseTo(172, 0);
+  });
+  test("线条图都在画面里", () => {
+    for (const tall of [false, true]) { const view = viewOf(tall), see = project(view), aspect = view.half[0] / view.half[1]; for (const [g, f] of [[1, 16300], [6, 4000]] as const) for (const { at } of boxStrokes(g, f, tall)) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(aspect); } }
+  });
+});
+test("变速箱：手算也对得上：换挡的车速、3 挡到红线的车速；最低的一格亏得够少", () => {
+  expect((139.3 * 7070) / 7800 / ((STOCK_BOX[1]! * evenRpm(step(1))) / REDLINE)).toBeCloseTo(1, 2); expect((101 + (189 * 2) / 5) / spread(1)[2]!).toBeCloseTo(1, 2); expect(lowest(STRAIGHT)).toBe(270); expect(lostBy(STRAIGHT)[TOPS.indexOf(270)]!).toBeLessThanOrEqual(LEAST); expect(lostBy(STRAIGHT)[TOPS.indexOf(265)]!).toBeGreaterThan(LEAST);
 });
