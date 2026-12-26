@@ -1,3 +1,6 @@
+import { STOCK } from "./model.ts";
+import { START } from "./need.ts";
+
 export interface Hands {
   /** 试验台上，前轴分几成 %（bench） */
   bench: number;
@@ -7,8 +10,6 @@ export interface Hands {
   rain: number;
   /** 带着刹车入弯时前轴出几成 %。没动过就接着用雨天留下的那个 */
   turn: number | null;
-  /** 打滑以后过了几秒（spin） */
-  t: number;
 }
-export const start: Hands = { bench: 60, d: 0.4, rain: 70, turn: null, t: 0.6 };
-export const turnNow = (s: Hands) => s.turn ?? s.rain;
+export const start: Hands = { bench: STOCK, d: START, rain: STOCK, turn: null };
+export const turnNow = (s: Pick<Hands, "rain" | "turn">) => s.turn ?? s.rain;

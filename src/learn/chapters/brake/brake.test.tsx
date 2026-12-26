@@ -10,9 +10,9 @@ import { checkChapter, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { benchStrokes, benchView } from "./bench.ts";
 import { turnBalance } from "./corner.ts";
-import { checks } from "./checks.ts";
 import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, safeShare, STOCK, TILT, WET } from "./model.ts";
-import { start } from "./start.ts";
+import { start, turnNow, type Hands } from "./start.ts";
+import { standing } from "./trials.ts";
 import { feather, skid } from "./spin.ts";
 import { brakeUse, hardest, loadAt } from "./straight.ts";
 
@@ -27,7 +27,7 @@ checkChapter("brake", {
     warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
   given: ["GT7", "13-H", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "99%", "30%", "−2%", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
-  done: { brake: { d: 1.35, rain: 61, turn: 72 } } });
+  done: { brake: { bench: 60, d: 1.35, rain: 61, turn: 72 } } });
 
 const ALL = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i), DEG = Math.PI / 180;
 describe("制动平衡：直着刹车", () => {
@@ -129,7 +129,8 @@ describe("制动平衡：带着刹车入弯", () => {
   });
   test("不管滑块从雨天的比例还是默认的 70% 开始，都还没到，都要往前挪；到了以后高速弯刚好守住", () => {
     const safe = safeShare(), wet = Math.round(bestShare(WET).beta * 100); expect(safe).toBeGreaterThan(STOCK); expect(STOCK).toBeGreaterThan(wet);
-    for (const rain of [STOCK, wet]) { expect(checks.corner({ ...start, rain })).not.toBe(""); expect(checks.corner({ ...start, rain, turn: safe })).toBe(""); }
+    const all = (h: Hands) => { const s = standing(turnNow(h)); return s.front && s.tail.every(Boolean); };
+    for (const rain of [STOCK, wet]) { expect(all({ ...start, rain })).toBe(false); expect(all({ ...start, rain, turn: safe })).toBe(true); }
     expect(entry(safe)[2]).toBeGreaterThanOrEqual(-0.0205); expect(entry(safe - 1)[2]).toBeLessThan(-0.0205);
   });
   test("高速弯入弯的减速度比低速弯大一半，搬走的重量也是", () => { const [slow, , fast] = [0, 1, 2].map((i) => moment(STOCK, i).d); expect(fast! / slow!).toBeGreaterThan(1.4); expect(fast! / slow!).toBeLessThan(1.6); });
