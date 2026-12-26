@@ -1,4 +1,5 @@
 import { HALF, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts";
+import { path } from "../../kit/scrub.ts";
 import type { P3, View } from "../../three/camera.ts";
 import { ring, type Stroke } from "../../three/strokes.ts";
 import { STEP } from "./model.ts";
@@ -6,16 +7,19 @@ import { STEP } from "./model.ts";
 /*
  * 图“车高滑块动的是哪里”：右前轮和它的悬挂，从车里往外看。只有数，三维画面和线条图都从这里取。
  */
-export type Act = "collar" | "low" | "stop";
+export type Act = "low" | "stop";
 export const ACTS: { id: Act; name: string; label: string }[] = [
-  { id: "collar", name: "座圈", label: "弹簧的下端坐在一个红色的座圈上，座圈拧在减振器筒的螺纹上" },
-  { id: "low", name: "拧下去", label: "座圈拧下去，车身跟着降低，两根摆臂的车身端也低了，车轮没有动" },
+  { id: "low", name: "座圈", label: "弹簧的下端坐在一个红色的座圈上。座圈拧下去，车身跟着降低，两根摆臂的车身端也低了，车轮没有动" },
   { id: "stop", name: "缓冲块", label: "车身降低以后，活塞杆上红色的缓冲块离减振器筒更近" },
 ];
 /** 这一步车身降了多少 m */
-export const DROP: Record<Act, number> = { collar: 0, low: STEP / 1000, stop: STEP / 1000 };
-const WHOLE: View = { from: [-0.62, 0.36, 1.25], at: [0.6, 0.4, 0], half: [0.54, 0.42] }, CLOSE: View = { from: [-0.5, 0.3, 1.25], at: [0.58, 0.44, 0], half: [0.27, 0.21] }, TOP: View = { from: [-0.5, 0.16, 1.25], at: [0.54, 0.55, 0], half: [0.27, 0.21] };
-export const viewOf = (act: Act) => ({ collar: CLOSE, low: WHOLE, stop: TOP })[act];
+export const DROP: Record<Act, number> = { low: STEP / 1000, stop: STEP / 1000 };
+const WHOLE: View = { from: [-0.62, 0.36, 1.25], at: [0.6, 0.4, 0], half: [0.54, 0.42] }, TOP: View = { from: [-0.5, 0.16, 1.25], at: [0.54, 0.55, 0], half: [0.27, 0.21] };
+export const viewOf = (act: Act) => ({ low: WHOLE, stop: TOP })[act];
+
+/** 读到第 t 屏时车身降了多少 m、镜头在哪里。读到第一屏时才降下来 */
+export const downAt = (t: number) => path(t, ACTS.map((a) => DROP[a.id]), 0);
+export function viewAt(t: number): View { const u = Math.min(1, Math.max(0, t)), mix = (a: number[], b: number[]) => a.map((x, i) => x + (b[i]! - x) * u); return { from: mix(WHOLE.from, TOP.from) as P3, at: mix(WHOLE.at, TOP.at) as P3, half: mix(WHOLE.half, TOP.half) as [number, number] }; }
 
 /** 同一样东西的线条版 */
 export function strokes(act: Act): Stroke[] {

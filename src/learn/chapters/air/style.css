@@ -1,11 +1,21 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="air"] {
-  rect.own { fill: #a9b1c1; }
-  rect.air { fill: var(--b); }
-  .key i.own.box { background: #a9b1c1; }
-  /* 数写在条的右边，可能正好落在零线上：给字垫一圈底色 */
-  rect.move ~ text { paint-order: stroke; stroke: #000; stroke-width: 6px; }
-  .line.dotted { stroke-dasharray: 2 5; }
-  /* 这一行最长，手机上缩小一点才放得下 */
-  @media (max-width: 520px) { [data-eq="air/height"] .katex { font-size: 1.02em; } }
+  rect.front { fill: #a9b1c1; } rect.rear { fill: #6b7385; } rect.more { fill: var(--b); } rect.fresh { fill: #f2f4f8; } rect.enough { fill: #596172; }
+  .key i.box.own { background: #a9b1c1; }
+  .iron { fill: var(--b); }
+  .slab { fill: #3c4352; stroke: #a9b1c1; } .scale { fill: #6b7385; }
+  .ground { stroke: #8791a5; stroke-width: 1.5; }
+  .rim { stroke: #8791a5; }
+  .aero { stroke: #a9b1c1; stroke-width: 4; stroke-linecap: round; } .aero.lit { stroke: var(--b); } .aero.wide { stroke-width: 9; stroke-linejoin: round; }
+  .neck { stroke: #8791a5; stroke-width: 2; }
+  .floorline { stroke: #a9b1c1; stroke-width: 3; }
+  .road { stroke: #596172; stroke-width: 2; }
+  .ringout { stroke: #8791a5; fill: #ffffff08; } .warned { stroke: var(--warn); stroke-width: 6; }
+  .line.dotted { stroke-dasharray: 2 5; } .faint2 { stroke: #8791a5; stroke-dasharray: 8 5; }
+  circle.hollow { fill: var(--ink); stroke: var(--read); stroke-width: 2; }
+  .strong { font-weight: 600; fill: var(--text); } text.blue { fill: #6ba8ff; }
+  svg.own { margin-top: 12px; }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  /* 这一行最长，缩小一点才放得下 */
+  [data-eq="air/height"] .katex { font-size: 0.98em; }
 }

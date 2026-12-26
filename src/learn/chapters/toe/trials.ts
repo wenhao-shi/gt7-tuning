@@ -37,8 +37,8 @@ const pair: Trial<Hands> = {
 
 /** 原始设定时，搬完以后和刚歪过去时的回正力矩 */
 export const WAS = once(() => ({ late: righting(STOCK.r, STOCK.f, true), early: righting(STOCK.r, STOCK.f, false) }));
-/** 和原始比，差这么几成以内就是差不多；刚歪那一下剩这么几成以下，就是几乎没有 */
-export const SAME = 0.05, WEAK = 0.4;
+/** 和原始比，差这么几成以内就是差不多；刚歪那一下剩这么几成以下，就是几乎没有；搬完以后剩这么几成以下，就是几乎没剩 */
+export const SAME = 0.05, WEAK = 0.4, GONE = 0.1;
 const back: Trial<Hands> = {
   presets: [
     { name: "原始", set: { toe: STOCK.r, front: STOCK.f } }, { name: "后轮平行", set: { toe: 0, front: STOCK.f } }, { name: "后内束 0.5°", set: { toe: 0.5, front: STOCK.f } },
@@ -51,6 +51,7 @@ const back: Trial<Hands> = {
     const size = Math.abs(by) <= SAME ? "回正的力矩和原来差不多" : by < 0 ? `回正的力矩比原来少 ${share(-by)}` : by < 1 ? `回正的力矩比原来多 ${share(by)}` : `回正的力矩是原来的 ${(by + 1).toFixed(1)} 倍`;
     if (early < 0) return `${size}，可是刚歪过去的那一下是反的。车头会先再歪一点。`;
     if (early < WEAK * was.early) return `${size}，可是刚歪过去的那一下几乎没有力拉它。车头要等载荷搬过去才回得来。`;
+    if (by < GONE - 1) return `${size}，几乎没剩。车头歪了，很久才回得来。`;
     return `${size}。${Math.abs(by) <= SAME ? "车头照样自己转回来。" : by < 0 ? "车头还会自己转回来，只是更没劲，车更敏感。" : "车头被拉回来得更有劲，车更稳。"}`;
   },
 };

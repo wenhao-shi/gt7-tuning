@@ -6,7 +6,8 @@ import { AERO_AT, cabin, hull } from "../../../assembly/view.ts";
 import { C, M, once, tyreShape, wingShape, wingTilt } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
 import { Scene } from "../../three/Scene.tsx";
-import { percentOf, placed, PLANE, PUSH, viewOf, type Act } from "./flow.ts";
+import { Label } from "../../three/Label.tsx";
+import { NAMES, outline, percentOf, placed, PLANE, PUSH, viewOf, type Act } from "./flow.ts";
 import { pressed, STOCK } from "./model.ts";
 
 /* 前唇、尾翼和车身都是实验室那一套零件；流线和镜头在 flow.ts */
@@ -23,9 +24,12 @@ function Body({ act }: { act: Act }) {
   const paint = useMemo(() => new THREE.MeshStandardMaterial({ color: C.b, emissive: C.b, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.DoubleSide }), []);
   const thin = useMemo(() => ({ line: new THREE.MeshBasicMaterial({ color: "#a9b1c1" }), dot: new THREE.MeshBasicMaterial({ color: C.text }), face: new THREE.MeshBasicMaterial({ color: C.b, side: THREE.DoubleSide }), body: new THREE.MeshStandardMaterial({ color: "#6a7180", metalness: 0.3, roughness: 0.5 }), tyre: new THREE.MeshStandardMaterial({ color: "#2b303a", roughness: 0.8 }), ground: new THREE.MeshBasicMaterial({ color: "#3c4352" }) }), []);
   const flow = useMemo(() => placed(act).map(({ at, dots }) => ({ line: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at.filter((_, i) => i % 3 === 0).map((p) => new THREE.Vector3(...p))), 120, 0.0022, 6), dots })), [act]);
+  /** 原来的角度：一圈蓝虚线，隔一段画一段 */
+  const was = useMemo(() => { if (act !== "tilt") return []; const curve = new THREE.CatmullRomCurve3(outline(100).map((p) => new THREE.Vector3(p[0] - 0.004, p[1], p[2])), true), n = 26; return Array.from({ length: n }, (_, i) => new THREE.TubeGeometry(new THREE.LineCurve3(curve.getPointAt(i / n), curve.getPointAt((i + 0.6) / n)), 1, 0.0022, 6)); }, [act]);
+  const blue = useMemo(() => new THREE.MeshBasicMaterial({ color: C.a }), []);
   const tips = useMemo(() => ({ f: new THREE.Vector3(0, PUSH.y.f, AXLE_Z.f).divideScalar(BOLD), r: new THREE.Vector3(0, PUSH.y.r, AXLE_Z.r).divideScalar(BOLD) }), []);
-  useEffect(() => { invalidate(); return () => flow.forEach((f) => f.line.dispose()); }, [flow, invalidate]);
-  useEffect(() => () => { paint.dispose(); Object.values(thin).forEach((x) => x.dispose()); }, [paint, thin]);
+  useEffect(() => { invalidate(); return () => flow.forEach((f) => f.line.dispose()); was.forEach((g) => g.dispose()); }, [flow, was, invalidate]);
+  useEffect(() => () => { paint.dispose(); blue.dispose(); Object.values(thin).forEach((x) => x.dispose()); }, [paint, thin, blue]);
   const all = (list: (() => THREE.BufferGeometry)[]) => list.map((g, i) => <mesh key={i} geometry={g()} material={paint} />);
   return (
     <>
@@ -39,6 +43,8 @@ function Body({ act }: { act: Act }) {
       </group>
       {act === "floor" && <mesh material={thin.ground} position={[PLANE.floor, -0.004, 0]}><boxGeometry args={[0.01, 0.008, 9]} /></mesh>}
       {flow.map(({ line, dots }, i) => <group key={i}><mesh geometry={line} material={thin.line} />{dots.map((p, k) => <mesh key={k} position={p} material={thin.dot}><sphereGeometry args={[0.0065, 12, 8]} /></mesh>)}</group>)}
+      {was.map((g, i) => <mesh key={i} geometry={g} material={blue} />)}
+      {NAMES[act].map(({ at, say, s, lit }) => <Label key={act + say} at={at} s={s} lit={lit}>{say}</Label>)}
       {act === "where" && <group scale={BOLD}>{(["f", "r"] as const).map((a) => <ForceArrow key={a} color={C.text} tip={() => tips[a]} length={() => -force[a] / PUSH.newton / BOLD} />)}</group>}
     </>
   );

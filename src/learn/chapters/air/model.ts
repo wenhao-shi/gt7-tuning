@@ -5,7 +5,8 @@ import type { Term } from "../../chapter.ts";
 import { balance, limits } from "../../model/car.ts";
 import { at, carOf } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
-import { G as g, RADIUS, REF } from "../../model/reference.ts";
+import { G as g, RADIUS, REF, TYRE } from "../../model/reference.ts";
+import { axleGrip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
 
 /** 前后下压力各是原始的百分之几 */
@@ -63,12 +64,24 @@ export const top = (w: Wings) => solve({ ...DEFAULT_SETUP, ...setupOf(w) }).stra
 export const perG = (A: number, W: number, radius: number) => (AIR_DENSITY * A * g * radius) / (2 * W);
 /** 慢、中、快三个弯的半径，和实验室的一样 */
 export const SLOW = 20, FAST = 130;
-/** split 要做到的三件事 */
+/** split 要同时成立的三件事：快弯和中速弯的平衡最多差几个点；快弯的极限不比原始低；最高车速 */
 export const GOAL = { apart: 0.01, top: 268 };
-export function left(w: Wings): string {
-  const mid = full(w).balance, fast = full(w, FAST), was = full(STOCK, FAST), apart = Math.abs(fast.balance - mid);
-  if (apart > GOAL.apart) return `快弯和中速弯的平衡还差 ${(apart * 100).toFixed(1)} 个点。${fast.balance < mid ? "快弯更偏转向过度：后轴相对前轴压得还不够。" : "快弯更偏转向不足：后轴相对前轴压得太多了。"}`;
-  if (fast.limit < was.limit) return `平衡稳住了，可是快弯的极限从 ${was.limit.toFixed(3)} 掉到了 ${fast.limit.toFixed(3)} g。只靠减，抓地就少了。`;
-  if (top(w) < GOAL.top) return `平衡和极限都到了，可是最高车速只剩 ${top(w).toFixed(0)} km/h。阻力加得太多了。`;
-  return "";
+export function standing(w: Wings) {
+  const mid = full(w).balance, fast = full(w, FAST), was = full(STOCK, FAST), speed = top(w), apart = fast.balance - mid;
+  return { mid, fast: fast.balance, apart, limit: fast.limit, was: was.limit, top: speed, holds: { apart: Math.abs(apart) <= GOAL.apart, limit: +fast.limit.toFixed(3) >= +was.limit.toFixed(3), top: speed >= GOAL.top } };
 }
+
+const flat = (Z: Wings) => axleGrip(TYRE, WEIGHT.f + Z.f, 0) + axleGrip(TYRE, WEIGHT.r + Z.r, 0);
+/** 左右压得一样时，整辆车的抓地是没有空气时的几倍 */
+export const gripTimes = (Z: Wings) => flat(Z) / flat({ f: 0, r: 0 });
+/** 整辆车压着的力是没有空气时的几倍 */
+export const loadTimes = (Z: Wings) => 1 + (Z.f + Z.r) / (WEIGHT.f + WEIGHT.r);
+/** 两根轴都多压自己重量的 zeta 那么多，小模型的极限是几个 g。air：只加压力；iron：加的是真的重量，也要跟着拐弯 */
+export function limitWith(zeta: number, kind: "air" | "iron") {
+  const where = at({}, kind === "iron" ? { ...REF, mass: REF.mass * (1 + zeta) } : REF), push: Term = { covers: [], within: 0, replace: (before) => ({ weight: (a, n) => before.weight(a, n) * (1 + zeta) }) };
+  const ends = limits(grow(kind === "iron" ? [arb.model] : [arb.model, push], where)); return Math.min(ends.f, ends.r);
+}
+/** 每根轴加起来的下压力面积 m²，时速两百公里时 */
+export const areaOf = (w: Wings = STOCK): Wings => { const Z = pressed(w, 200), q = 0.5 * AIR_DENSITY * (200 / 3.6) ** 2; return { f: Z.f / q, r: Z.r / q }; };
+/** 横向 n 个 g 过半径 R 的弯，车速是多少 km/h */
+export const speedAt = (n: number, radius: number) => Math.sqrt(n * g * radius) * 3.6;
