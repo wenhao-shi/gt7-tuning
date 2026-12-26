@@ -147,7 +147,7 @@ describe("弹簧：跟着滑块走的那句话", () => {
       if (front === STOCK.f) { expect(s).toContain("3.7 次"); expect(s).toContain("13 mm"); continue; }
       const soft = front < STOCK.f; expect(s).toContain(`弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(k - 1))}`); expect(s).toContain(`${soft ? "多" : "少"}压短 ${Math.abs(mm) < 9.95 ? Math.abs(mm).toFixed(1) : Math.round(Math.abs(mm))} mm`); expect(mm > 0).toBe(soft);
       expect(s).toContain(`只${soft ? "少" : "多"} ${share(Math.abs(f - 1))}`); expect(Math.abs(f - 1)).toBeLessThan(Math.abs(k - 1));
-      expect([s.includes("软的慢"), s.includes("动得更多"), s.includes("硬的快"), s.includes("动得更少")]).toEqual([soft, soft, !soft, !soft]);
+      expect([s.includes("软的动得更多"), s.includes("硬的动得更少")]).toEqual([soft, !soft]);
       // 这次松手，两根晃得一样大；同样大的力去压，软的才走得更多
       const swing = (x: number) => press(x, 0) - rest(x), pushed = (x: number) => 500 / (x * 1000); expect(s).toContain("晃得一样大"); expect(s).not.toMatch(/更慢、更大|更快、更小/); expect(swing(front)).toBeCloseTo(swing(STOCK.f), 12); expect(pushed(front) > pushed(STOCK.f)).toBe(soft);
       expect(sag(front) > sag(STOCK.f)).toBe(soft); expect(dive(front) > dive(STOCK.f)).toBe(soft);
