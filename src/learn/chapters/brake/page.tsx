@@ -1,7 +1,7 @@
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Step } from "../../kit/Prose.tsx";
-import { Bench, BenchKnob, BenchReads, Corner, CornerKnobs, CornerReads, Cross, CrossKnob, CrossReads, Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Rain, RainKnob, RainReads, Road, Side, Spin, Turning, Yaw } from "./figures.tsx";
+import { Bench, BenchKnob, BenchReads, Corner, CornerKnobs, Cross, CrossKnob, CrossReads, Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Rain, RainKnob, RainReads, Road, Side, Spin, Turning, Yaw } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("brake");
 
@@ -186,7 +186,7 @@ export default function Brake() {
           <p>能拉回来的，是把制动力挪给前轴：{m`\vbe`} 越大，前轴剩给侧面的越少，后轴剩得越多，平衡往转向不足走。弯中不刹车，出弯在加油，{m`\vbe`} 不出现，这两段一动不动。</p>
         </Block>
       </Beside>
-      <Explore id="corner" code={TURN} controls={<CornerKnobs />} reads={<CornerReads />} notes={<>
+      <Explore id="corner" code={TURN} controls={<CornerKnobs />} reads={null} notes={<>
         <p>三个弯都守住，要 <V id="safe" />，比雨天的比例靠前一大截，比默认也靠前一点。这时低速弯已经 <V id="safeSlow" />，明显推头。<strong>一个比例管三个弯，照顾了高速弯的车尾，低速弯就得推头。</strong></p>
         <p>前轴每多一格，三个弯都往推头走一点，没有一次反过来；高速弯始终最低。</p>
       </>}><Corner /></Explore>

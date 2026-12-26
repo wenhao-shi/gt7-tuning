@@ -100,7 +100,6 @@ export function CornerKnobs() {
     </>
   );
 }
-export const CornerReads = () => { const front = use(turnNow), now = entry(front), was = entry(STOCK); return <Reads>{NAMES.map((n, i) => <Read key={n} name={n} was={`原始 ${pct(was[i]!)}`}>{pct(now[i]!)}</Read>)}</Reads>; };
 /** corner：三个弯入弯的平衡，和它们随比例怎么走 */
 export function Corner() {
   const front = use(turnNow), now = entry(front), was = entry(STOCK), { lab, mine } = lines();
