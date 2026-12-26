@@ -148,7 +148,7 @@ export function Bench() {
       <Plot label={`功率随转速的变化。${way === "output" ? "输出调整每个转速都减三成" : "限制器只压平高转速"}`} height={wide ? 340 : 260} x={{ ...RPM, ticks: wide ? RPM.ticks : [2000, 4000, 6000] }} y={{ min: 0, max: 400e3, ticks: [0, 1e5, 2e5, 3e5, 4e5], name: "功率 P（kW）", show: (p) => `${p / 1e3}` }}>
         {({ X, Y, curve }) => <>
           <path className="gapfill" d={`${curve((n) => powerAt(n), RPM.min, REDLINE, 120)}${curve((n) => powerAt(n, tune), REDLINE, RPM.min, 120).replace("M", "L")}Z`} />
-          <path className="line b" d={curve((n) => powerAt(n, tune), RPM.min, REDLINE, 160)} /><path className="line a" d={curve((n) => powerAt(n), RPM.min, REDLINE, 160)} /><path className="mark" d={`M${X(rpm)} ${Y(0)}V${Y(Math.max(was, 1))}`} />
+          {/* 限制器在低转速什么都没做，那一段只画蓝的 */}<path className="line b" d={curve((n) => powerAt(n, tune), way === "restrictor" ? BITE : RPM.min, REDLINE, 160)} /><path className="line a" d={curve((n) => powerAt(n), RPM.min, REDLINE, 160)} /><path className="mark" d={`M${X(rpm)} ${Y(0)}V${Y(Math.max(was, 1))}`} />
           <Arrow className="b" x1={X(rpm)} y1={Y(was) + 7} x2={X(rpm)} y2={Y(now)} /><circle className="was" cx={X(rpm)} cy={Y(was)} r={6} /><circle className="now" cx={X(rpm)} cy={Y(now)} r={6} />
           {way === "restrictor" && <text x={X(BITE)} y={Y(powerAt(BITE)) + 40} className="dim">{wide ? "从这里起压平" : "压平"}</text>}
         </>}
