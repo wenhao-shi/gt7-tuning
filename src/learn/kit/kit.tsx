@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
-import { BOOK, type ChapterId, type EqId, type FigId, type NumId, type Own } from "../book.ts";
+import { BOOK, type ChapterId, type EqId, type FigId, type NumId, type Own, type OwnTrial } from "../book.ts";
 import { Experiment, Figure } from "./Experiment.tsx";
+import { Explore } from "./Explore.tsx";
 import { Inline, mathNumber, Numbered, Parts, Ref } from "./math.tsx";
 
 /**
@@ -32,5 +33,7 @@ export function kit<C extends ChapterId>(home: C) {
     pageName: (id: ChapterId) => BOOK.page(id).ordinal,
     Figure: ({ id, ...rest }: Omit<ComponentProps<typeof Figure>, "id"> & { id: Figs; children: ReactNode }) => <Figure id={full(id)} {...rest} />,
     Experiment: ({ id, ...rest }: Omit<ComponentProps<typeof Experiment>, "id"> & { id: Figs & Own<C, "checks">; children: ReactNode }) => <Experiment id={full(id)} {...rest} />,
+    /** 不出题的小实验：设定、滑块、一句话、图。设定和那句话写在这一章的 trials.ts */
+    Explore: ({ id, ...rest }: Omit<ComponentProps<typeof Explore>, "id"> & { id: Figs & OwnTrial<C>; children: ReactNode }) => <Explore id={full(id)} {...rest} />,
   };
 }

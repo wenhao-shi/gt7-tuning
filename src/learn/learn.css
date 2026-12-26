@@ -114,7 +114,7 @@ summary small { margin-left: 1em; font-family: ui-monospace, Menlo, monospace; }
 .fig { margin-block: 2.6em !important; padding: 16px 0; border-block: 1px solid var(--line); }
 figcaption { font-size: 14.5px; line-height: 1.75; color: var(--dim); }
 figcaption b { color: var(--text); font-weight: 600; margin-right: 0.9em; }
-.fig:not(.try) figcaption { margin-top: 12px; }
+.fig:not(.try, .explore) figcaption { margin-top: 12px; }
 svg { display: block; max-width: 100%; overflow: visible; font-size: 13px; fill: none; }
 /* 图里的字都带一圈黑边：万一压到线上，断的是线，不是字 */
 svg text { fill: var(--read); stroke: var(--ink); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
@@ -176,15 +176,15 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .key i.b.dot { background: var(--b); border-color: var(--b); }
 
 /* 实验 */
-.try > * + * { margin-top: 18px; }
+.try > * + *, .explore > * + * { margin-top: 18px; }
 .guess { border: 0; padding: 0; min-width: 0; }
 .guess legend { padding: 0; margin-bottom: 10px; color: var(--text); font-size: 16px; line-height: 1.7; }
 .guess i, .task > i, .why > i { font-style: normal; font-size: 13px; color: var(--dim); margin-right: 1em; }
 .guess > div { display: flex; flex-wrap: wrap; gap: 10px; }
-.guess button, .sum button, .play button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
-.guess button:hover:enabled, .sum button:hover, .play button:hover:enabled { border-color: var(--text); }
+.guess button, .sum button, .play button, .explore > .pick button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
+.guess button:hover:enabled, .sum button:hover, .play button:hover:enabled, .explore > .pick button:hover { border-color: var(--text); }
 .guess button:disabled { color: var(--dim); border-color: var(--line); }
-.guess button[aria-pressed="true"], .play button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
+.guess button[aria-pressed="true"], .play button[aria-pressed="true"], .explore > .pick button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
 .guess button[data-right] { border-color: var(--text); color: var(--text); }
 .guess button[aria-pressed="true"][data-right] { color: var(--ink); }
 /* 还没猜的时候：图照常看得清，滑块、按钮和读数先收着，原来的位置写明怎么打开 */
@@ -201,6 +201,12 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .sum input { width: 7.5em; padding: 4px 10px; background: none; border: 1px solid #4a5263; border-radius: 4px; }
 .sum p { flex-basis: 100%; min-height: 1.8em; color: var(--read); font-size: 15px; }
 .say { font-size: 15px; min-height: 1.9em; }
+/* 不出题的小实验。那句话的位置一直留够（宽屏一行，手机三行）：拖的时候它变长变短，下面的图不跳 */
+.explore > .pick { margin-bottom: 0; }
+.tell { display: block; min-height: 3.5em; color: var(--text); font-size: 17px; line-height: 1.75; text-wrap: pretty; }
+@media (width >= 1000px) { .tell { min-height: 1.75em; } }
+/* 零件和它的图并排，窄屏上下叠 */
+.twin { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; }
 .reads { display: flex; flex-wrap: wrap; gap: 12px 40px; }
 .reads dt { font-size: 13px; color: var(--dim); line-height: 1.5; }
 .reads dd { font-size: 20px; line-height: 1.4; color: var(--text); }
@@ -252,7 +258,9 @@ footer { padding-top: 4em; }
   .eq.numbered { padding-inline: 0; padding-bottom: 2em; font-size: 1em; }
   .eq .no { top: auto; bottom: 0; translate: none; }
   .eq .no i { display: inline; margin-right: 0.6em; }
-  .task, .why { grid-template-columns: minmax(0, 1fr); }
+  .task, .why, .twin { grid-template-columns: minmax(0, 1fr); }
+  .tell { min-height: 5.25em; font-size: 16px; }
+  .explore > .pick button { padding: 4px 12px; font-size: 14px; }
   .sum { padding-left: 0; }
   .key i ~ span { display: block; }
   .card { inset: auto 0 0 0; left: 0; top: auto; width: 100%; max-width: none; max-height: 50vh; border-width: 1px 0 0; border-radius: 0; padding: 16px var(--edge) calc(16px + env(safe-area-inset-bottom)); }

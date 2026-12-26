@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import { arbState, bladeAngle } from "../../../parts/index.ts";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
-import { degree } from "../../kit/format.ts";
+import { degree, share } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
 import { Story } from "../../kit/Story.tsx";
-import { hands, usePassed } from "../../state.ts";
+import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import { target } from "../whole/index.ts";
-import { benchStrokes, BENCH_VIEW } from "./bench.ts";
+import { benchStrokes, BENCH_VIEW, give, TIMES } from "./bench.ts";
 import { ACTS, SPEC as spec, strokes, viewOf, type Act } from "./mechanism.ts";
-import { barK, barRate, nameOf, shareOf, springK, STEPS, STOCK } from "./model.ts";
+import { barK, barRate, lean, nameOf, shareOf, springK, STEPS, STOCK } from "./model.ts";
 import { Sliders } from "./view.tsx";
 import "./style.css";
 
@@ -72,59 +72,100 @@ export function Twist() {
   );
 }
 
-/** 每 1 kN 让这一段退多少 mm */
-const give = (step: number) => { const { force, tubeShare } = arbState(spec, step, 1), all = 1e6 / force; return { tube: all * tubeShare, blade: all * (1 - tubeShare) }; };
-/** bench：两根一样的杆，只差胳膊转了多少 */
+/** 试验台和它的图一样高 */
+const HEIGHT = 290;
+/** bench 的滑块 */
+export const BenchKnob = () => <Range name="前防倾杆的档位" value={use((s) => s.step)} from={STOCK.f} min={1} max={STEPS.f} step={1} show={(x) => `D${x}，胳膊转到 ${Math.round(degree(bladeAngle(spec, x)))}°`} onChange={(step) => put({ step })} />;
+/** 蓝线到红边的一段，画成箭头：往哪边变、变了多少。太短就不画，免得只剩一个尖 */
+const Change = ({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) => (Math.hypot(x2 - x1, y2 - y1) < 7 ? null : <Arrow className="b" {...{ x1, y1, x2, y2 }} />);
+
+/** bench：同样的力，管子和胳膊各让多少。左边是零件，右边是每一档的数，灰和红是同一个意思 */
 export function Bench() {
-  const step = use((s) => s.step), passed = usePassed("arb/bench"), g = give(step), was = give(1);
+  const step = use((s) => s.step), was = give(STOCK.f), all = was.tube + was.blade, rate = (s: number) => Math.round(barRate("f", s) / 1000), now = give(step);
   return (
     <>
-      <BenchView className="bench3d" step={step} still={<Sketch view={BENCH_VIEW} label="两根防倾杆装在试验台上" strokes={benchStrokes()} />} />
-      <p className="key"><i className="a" />D1，胳膊平放<i className="b" />现在的档位<span>两端都走同样远，箭头是要用的力</span></p>
-      <Range name="前防倾杆的档位" value={step} from={1} min={1} max={STEPS.f} step={1} show={(x) => `D${x}，胳膊转到 ${Math.round(degree(bladeAngle(spec, x)))}°`} onChange={(step) => put({ step })} />
+      <div className="twin">
+        <div>
+          <BenchView className="bench3d" step={step} still={<Sketch view={BENCH_VIEW} label="防倾杆装在试验台上，两端受一样大的力" strokes={benchStrokes(step)} />} />
+          <p className="key"><i className="a" />原始 D{STOCK.f} 的胳膊<i className="b" />现在的胳膊<span>两端的力都是 1 kN，变形画成 {TIMES} 倍</span></p>
+        </div>
+        <div>
+          <Plot label={`每 1 kN，管子让 ${now.tube.toFixed(1)} 毫米，胳膊让 ${now.blade.toFixed(1)} 毫米；原始档位胳膊让 ${was.blade.toFixed(1)} 毫米`} height={HEIGHT} x={{ min: 0.4, max: STEPS.f + 0.6, ticks: Array.from({ length: STEPS.f }, (_, i) => i + 1), name: "", show: (x) => `D${x}` }} y={{ min: 0, max: 12, ticks: [0, 4, 8, 12], name: "每 1 kN 杆端退多少（mm）" }}>
+            {({ X, Y, w }) => { const half = Math.min(24, (X(2) - X(1)) * 0.32); return (
+              <>
+                {Array.from({ length: STEPS.f }, (_, i) => { const s = i + 1, { tube, blade } = give(s); return (
+                  <g key={s} className={s === step ? "stack on" : "stack"}><rect className="tube" x={X(s) - half} width={half * 2} y={Y(tube)} height={Y(0) - Y(tube)} /><rect className="blade" x={X(s) - half} width={half * 2} y={Y(tube + blade)} height={Math.max(1, Y(tube) - Y(tube + blade) - 2)} />
+                    {s === 1 && <><text x={X(s)} y={Y(tube / 2) + 4} textAnchor="middle" className="in">管子</text><text x={X(s)} y={Y(tube + blade / 2) + 4} textAnchor="middle" className="in">胳膊</text></>}</g>); })}
+                <path className="line a" d={`M${X(0.4)} ${Y(all)}H${w - 14}`} />
+                {/* 箭头在柱子旁边：变高的时候柱子也是红的，画在里面看不见 */}
+                <Change x1={X(step) + half + 8} y1={Y(all)} x2={X(step) + half + 8} y2={Y(now.tube + now.blade)} />
+              </>); }}
+          </Plot>
+          <p className="key"><i className="a" />原始 D{STOCK.f} 一共退这么多<i className="b box" />现在的胳膊<i className="box tube" />管子</p>
+        </div>
+      </div>
       <Reads>
-        <Read name="每 1 kN，管子这一段让杆端退" was={`D1 时 ${was.tube.toFixed(2)}`}>{g.tube.toFixed(2)} mm</Read><Read name="每 1 kN，胳膊这一段让杆端退" was={`D1 时 ${was.blade.toFixed(2)}`}>{g.blade.toFixed(2)} mm</Read>
-        <Read name={<>杆端刚度 {m`\vkb`}</>}>{passed ? `${Math.round(barRate("f", step) / 1000)} N/mm` : "过了检查再显示"}</Read>
+        <Read name="胳膊让杆端退" was={`原始 ${was.blade.toFixed(2)}`}>{now.blade.toFixed(2)} mm</Read><Read name="管子让杆端退" was={`原始 ${was.tube.toFixed(2)}`}>{now.tube.toFixed(2)} mm</Read>
+        <Read name={<>整根杆：杆端刚度 {m`\vkb`}</>} was={`原始 ${rate(STOCK.f)}`}>{rate(step)} N/mm</Read>
       </Reads>
-      {passed && <Plot label="六个档位的柔度：管子一直不变，胳膊越来越小" height={230} x={{ min: 0.4, max: STEPS.f + 0.6, ticks: Array.from({ length: STEPS.f }, (_, i) => i + 1), name: "", show: (x) => `D${x}` }} y={{ min: 0, max: 12, ticks: [0, 4, 8, 12], name: "每 1 kN 杆端退多少（mm）" }}>
-        {({ X, Y }) => Array.from({ length: STEPS.f }, (_, i) => { const s = i + 1, { tube, blade } = give(s), half = Math.min(24, (X(2) - X(1)) * 0.32); return (
-          <g key={s} className={s === step ? "stack on" : "stack"}><rect className="tube" x={X(s) - half} width={half * 2} y={Y(tube)} height={Y(0) - Y(tube)} /><rect className="blade" x={X(s) - half} width={half * 2} y={Y(tube + blade)} height={Math.max(0, Y(tube) - Y(tube + blade) - 2)} />
-            <text x={X(s)} y={Y(tube + blade) - 7} textAnchor="middle">{Math.round(barRate("f", s) / 1000)}</text>{s === 1 && <><text x={X(s)} y={Y(tube / 2) + 4} textAnchor="middle" className="in">管子</text><text x={X(s)} y={Y(tube + blade / 2) + 4} textAnchor="middle" className="in">胳膊</text></>}</g>); })}
-      </Plot>}
     </>
   );
 }
 
-/** share：四个侧倾刚度，和它们决定的 λ */
+/** share 的滑块 */
+export const ShareKnobs = () => <Sliders bars={use((s) => s.bars)} onChange={(bars) => put({ bars })} />;
+/** share：哪根轴更硬，载荷因此怎么分，车身歪多少 */
 export function Share() {
-  const bars = use((s) => s.bars), passed = usePassed("arb/share"), want = useTarget(), [ref, w] = useWidth();
-  const L = 44, scale = (w - L - 8) / 420, rows = (["f", "r"] as const).map((a) => ({ a, name: a === "f" ? "前轴" : "后轴", spring: springK(a) / 1000, bar: barK(a, bars[a]) / 1000, was: (springK(a) + barK(a, STOCK[a])) / 1000 }));
-  const lam = shareOf(bars), X = (l: number) => L + ((l - 0.48) / 0.24) * (w - L - 8), low = shareOf({ f: 1, r: STEPS.r }), high = shareOf({ f: STEPS.f, r: 1 }), bare = springK("f") / (springK("f") + springK("r"));
+  const bars = use((s) => s.bars), want = useTarget(), [ref, w] = useWidth(), wide = w > 720, c = wide ? w - 270 : w;
+  const L = 40, R = 8, span = c - L - R, scale = span / 420, lam = shareOf(bars), was = shareOf(STOCK), X = (l: number) => L + l * span, low = shareOf({ f: 1, r: STEPS.r }), high = shareOf({ f: STEPS.f, r: 1 }), bare = springK("f") / (springK("f") + springK("r"));
+  const rows = (["f", "r"] as const).map((a) => ({ a, name: a === "f" ? "前轴" : "后轴", spring: springK(a) / 1000, bar: barK(a, bars[a]) / 1000, was: barK(a, STOCK[a]) / 1000 }));
   return (
     <>
-      <div ref={ref}>
-        <svg width={w} height={132} viewBox={`0 0 ${w} 132`} role="img" aria-label={rows.map((r) => `${r.name}：弹簧 ${r.spring.toFixed(0)}，防倾杆 ${r.bar.toFixed(0)}`).join("；")}>
-          <text x={L} y={12} className="dim">侧倾刚度 K（kN·m/rad）</text>
-          {rows.map(({ a, name, spring, bar, was }, i) => {
-            // 红条里放得下、也碰不到蓝线，字才写在里面；不然写到最右边
-            const y = 26 + i * 54, from = L + spring * scale + 10, end = L + (spring + bar) * scale, blue = L + was * scale, fits = end > from + 46 && (blue < from - 4 || blue > from + 42), at = fits ? from : Math.max(end, blue) + 8;
-            return (
-            <g key={a}><text x={0} y={y + 20}>{name}</text>
-              <rect className="spring" x={L} y={y} width={spring * scale} height={30} /><rect className="rod" x={L + spring * scale + 2} y={y} width={bar * scale - 2} height={30} />
-              <path className="line a" d={`M${L + was * scale} ${y - 5}v40`} />
-              <text x={L + 8} y={y + 20} className="in">弹簧 {spring.toFixed(0)}</text><text x={at} y={y + 20} className={fits ? "in" : undefined}>杆 {bar.toFixed(0)}</text></g>); })}
-        </svg>
-        <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b box" />防倾杆，现在 {nameOf(bars)}</p>
-        {passed && <svg width={w} height={104} viewBox={`0 0 ${w} 104`} role="img" aria-label={`前轴分走的比例 ${lam.toFixed(3)}，两根杆能调到的范围是 ${low.toFixed(3)} 到 ${high.toFixed(3)}`}>
-          <text x={L} y={12} className="dim">前轴分走几成 λ</text><path className="base thin" d={`M${X(0.48)} 56H${X(0.72)}`} />
-          <path className="reach" d={`M${X(low)} 56H${X(high)}`} /><text x={X(low)} y={78} textAnchor="middle" className="dim">{low.toFixed(3)}</text><text x={X(high)} y={78} textAnchor="middle" className="dim">{high.toFixed(3)}</text>
-          <path className="line soft" d={`M${X(want)} 44v24`} /><text x={X(want)} y={36} textAnchor="middle">你想要的 {want.toFixed(3)}</text>
-          <path className="line soft" d={`M${X(bare)} 50v12`} /><text x={X(bare)} y={98} textAnchor="middle" className="dim">不装杆 {bare.toFixed(3)}</text>
-          <path className="line a" d={`M${X(shareOf(STOCK))} 44v24`} /><circle className="now" cx={X(lam)} cy={56} r={6} /><text x={X(lam)} y={36} textAnchor={lam < 0.6 ? "start" : "middle"}>{lam.toFixed(3)}</text>
-        </svg>}
+      <div ref={ref} className={wide ? "side" : "side stacked"}>
+        <div>
+          <svg width={c} height={142} viewBox={`0 0 ${c} 142`} role="img" aria-label={rows.map((r) => `${r.name}：弹簧 ${r.spring.toFixed(0)}，防倾杆 ${r.bar.toFixed(0)}，原始 ${r.was.toFixed(0)}`).join("；")}>
+            <text x={0} y={12} className="dim">每根轴抵抗侧倾有多硬 K（kN·m/rad）</text>
+            {rows.map(({ a, name, spring, bar, was }, i) => {
+              const y = 26 + i * 60, from = L + spring * scale, end = from + bar * scale, blue = from + was * scale;
+              return (
+              <g key={a}><text x={0} y={y + 20}>{name}</text>
+                <rect className="spring" x={L} y={y} width={spring * scale - 2} height={30} /><rect className="rod" x={from} y={y} width={Math.min(bar, was) * scale} height={30} />{bar > was && <rect className="more" x={blue} y={y} width={end - blue} height={30} />}
+                <path className="line a" d={`M${blue} ${y - 5}v50`} /><Change x1={blue} y1={y + 39} x2={end} y2={y + 39} />
+                <text x={L + 8} y={y + 20} className="in">弹簧 {spring.toFixed(0)}</text><text x={from + 6} y={y + 20} className="in">杆 {bar.toFixed(0)}</text></g>); })}
+          </svg>
+          <svg width={c} height={130} viewBox={`0 0 ${c} 130`} role="img" aria-label={`载荷转移前轴搬 ${share(lam)}，原始 ${share(was)}。两根杆能调到的范围是 ${low.toFixed(3)} 到 ${high.toFixed(3)}，想要的是 ${want.toFixed(3)}`}>
+            <text x={0} y={12} className="dim">一共要搬的载荷不变，前后怎么分</text>
+            <rect className="front" x={X(0)} y={26} width={X(Math.min(lam, was)) - X(0)} height={34} /><rect className="rear" x={X(Math.max(lam, was))} y={26} width={X(1) - X(Math.max(lam, was))} height={34} />
+            <rect className="more" x={X(Math.min(lam, was))} y={26} width={Math.abs(X(lam) - X(was))} height={34} />
+            <path className="line a" d={`M${X(was)} 20v46`} /><path className="line b" d={`M${X(lam)} 20v46`} />
+            <text x={X(0) + 8} y={48} className="in">前轴搬 {share(lam)}</text><text x={X(1) - 8} y={48} textAnchor="end" className="in">后轴 {share(1 - lam)}</text>
+            <path className="reach" d={`M${X(low)} 80H${X(high)}`} /><text x={X(high) + 10} y={84} className="dim">能调到的范围</text>
+            <path className="line soft" d={`M${X(want)} 66v24`} /><text x={X(want) + 14} y={106} textAnchor="end">你想要的 {want.toFixed(2)}</text>
+            <path className="line soft" d={`M${X(bare)} 74v12`} /><text x={X(bare) + 4} y={106} className="dim">只有弹簧 {bare.toFixed(2)}</text>
+          </svg>
+        </div>
+        <Lean by={lean(bars)} w={wide ? 220 : w} />
       </div>
-      <Sliders bars={bars} onChange={(bars) => put({ bars })} />
-      {!passed && <p className="say">图里只给四个 K。{m`\vlam`} 过了检查再显示。</p>}
+      <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b box" />现在 {nameOf(bars)}<span>红的是变了的部分，箭头指着往哪边变</span></p>
+      <Reads>
+        {rows.map((r) => <Read key={r.a} name={<>{r.name}一共 {r.a === "f" ? m`\vKf` : m`\vKr`}</>} was={`原始 ${(r.spring + r.was).toFixed(0)}`}>{(r.spring + r.bar).toFixed(0)}</Read>)}
+        <Read name={<>前轴分走几成 {m`\vlam`}</>} was={`原始 ${was.toFixed(3)}`}>{lam.toFixed(3)}</Read>
+      </Reads>
     </>
+  );
+}
+
+/** 从车后面看，车身歪多少。歪的角度整个放大了，只比多少；下面的条再比一次，小的变化也看得见 */
+function Lean({ by, w }: { by: number; w: number }) {
+  const h = 246, near = w > 300, L = near ? 40 : 8, cx = L + 100, floor = 172, A = 16, X = (x: number) => L + x * 168, end = X(by), blue = X(1), at = (turn: number) => `translate(${cx} ${floor}) rotate(${turn})`;
+  const shell = "M-86 -32V-62Q-84 -70 -74 -72L-52 -78L-38 -110Q-35 -116 -28 -116H28Q35 -116 38 -110L52 -78L74 -72Q84 -70 86 -62V-32Z";
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从车后面看，车身歪的角度是原始的 ${share(by)}`}>
+      <text x={near ? 0 : L} y={12} className="dim">车身歪多少（从车后看，放大了）</text>
+      {[-1, 1].map((s) => <rect key={s} className="patch" x={cx + s * 86 - 13} y={floor - 48} width={26} height={48} rx={3} />)}<path className="base thin" d={`M${L} ${floor}H${cx + 100}`} />
+      <path className="line b" transform={at(A * by)} d={shell} /><path className="line a" transform={at(A)} d={shell} />
+      <rect className="rod" x={L} y={190} width={Math.min(end, blue) - L} height={26} />{by > 1 && <rect className="more" x={blue} y={190} width={end - blue} height={26} />}<text x={L + 8} y={207} className="in">原始的 {share(by)}</text>
+      <path className="line a" d={`M${blue} 185v46`} /><Change x1={blue} y1={225} x2={end} y2={225} />
+    </svg>
   );
 }

@@ -35,6 +35,17 @@ export interface Sum {
 /** 动手的检查：看读者现在调到哪里。没到就说差在哪，到了返回空。手上有哪些数每章不同，类型写在各章的 checks.ts */
 export type Reach = (hands: any) => string;
 
+/**
+ * 一个小实验：几个点一下就到的设定，和一句跟着现在的设定走的话。H 是这一章读者手上的数。
+ * 设定改的就是滑块自己的数，所以点过以后可以接着拖。
+ */
+export interface Trial<H = any> {
+  /** 第一个是原始设定，也就是一进来的样子。set 要写全这个实验的每一个滑块，不然点下去停在哪里要看之前拖到了哪里 */
+  presets: readonly { name: string; set: Partial<H> }[];
+  /** 现在发生了什么、为什么，一句话。从模型算，滑块能到的每一处都要对，包括原始设定 */
+  tell: (hands: H) => string;
+}
+
 /** 这一章把小模型的哪一项讲细了 */
 export interface Term {
   /** 它顶替了完整计算里的哪几件事。第三页的对比图据此知道哪些已经讲过 */
@@ -60,6 +71,8 @@ export interface Chapter {
   numbers: Record<string, () => string>;
   /** 每个实验最后的检查。名字和图的名字一样；有检查的图就是实验 */
   checks: Record<string, Sum | Reach>;
+  /** 不出题的小实验。名字和图的名字一样；写在这里的图不要再写进 checks */
+  trials?: Record<string, Trial>;
   /** 读者手上的数，一开始是多少 */
   start: object;
   model?: Term;

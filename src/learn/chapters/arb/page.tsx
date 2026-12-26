@@ -1,9 +1,9 @@
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Sec, Step } from "../../kit/Prose.tsx";
-import { Bench, Mechanics, Share, Twist, useTarget } from "./figures.tsx";
+import { Bench, BenchKnob, Mechanics, Share, ShareKnobs, Twist, useTarget } from "./figures.tsx";
 
-const { m, d, q, quote, V, Eq, R, P, Figure, Experiment } = kit("arb");
+const { m, d, q, V, Eq, R, P, Figure, Explore } = kit("arb");
 
 /** 每个实验背后正在跑的代码 */
 const BENCH = codeOf("parts/arb/law.ts", "bladeAngle", "polar", "arbCompliance", "arbRate"), SHARE = codeOf("learn/chapters/arb/roll.ts");
@@ -94,11 +94,9 @@ export default function Arb() {
           <li>单位：第一项 {m`\mathrm{m^2\cdot m/(N\cdot m^2) = m/N}`}，第二项一样。</li>
           <li>胳膊无限硬，只剩管子，所以再怎么转胳膊，前杆也不会超过 <V id="tubeOnly" />。</li>
         </Checks>
-        <Experiment id="bench" code={BENCH} ask={<>胳膊从平放转到立起，自己硬了 <V id="upright" /> 倍。整根前杆硬了几倍？</>} options={[`${quote("upright")} 倍`, "5 倍左右", "2.4 倍左右"]} right={2}
-          task={<>拖动档位，看两根杆哪里在变形。然后用两段各退多少，算出 D6 的杆端刚度是 D1 的几倍。</>}
-          why={<><p>D1 是 <V id="soft" />，D6 是 <V id="hard" />，差 <V id="times" /> 倍。胳膊立起来以后几乎不退了，可管子那一段一点没变，杆能有多硬就由它封了顶。</p><p>柱子上的数是每一档的杆端刚度。每格转的角度一样，刚度却是中间几格变得多、两头变得少：胳膊的柔度大致跟着 {m`\cos^2\vth`} 走，它在 0° 和 90° 附近都很平。</p></>}>
-          <Bench />
-        </Experiment>
+        <Explore id="bench" code={BENCH} controls={<BenchKnob />}><Bench /></Explore>
+        <p>从最软的 D1 到最硬的 D6，胳膊自己硬了 <V id="upright" /> 倍，整根杆只从 <V id="soft" /> 到 <V id="hard" />，硬了 <V id="times" /> 倍。两段串联，软的那一段说了算：胳膊立直以后，说了算的就是管子。</p>
+        <p>每格转的角度一样，中间几格却变得多，两头变得少。胳膊的柔度大致跟着 {m`\cos^2\vth`} 走，它在 0° 和 90° 附近都很平。</p>
       </Sec>
 
       <Sec title="为什么做成这个尺寸">
@@ -120,11 +118,9 @@ export default function Arb() {
         <Step kind="derive">弹簧和防倾杆并排抵抗同一个侧倾角，力矩相加，所以每根轴 {m`\vK = \vKs+\vKb`}。代进 <R eq="share" />：</Step>
         <Eq id="answer" />
         <p><P id="whole" />的未知数，现在是一串从钢的性质一路算下来的数。前杆 D3 给 <V id="KbF" />，后杆 D4 给 <V id="KbR" /> kN·m/rad，加上弹簧的 <V id="KsF" /> 和 <V id="KsR" />，这辆车 {m`\vlam = ${q("lam")}`}。</p>
-        <Experiment id="share" code={SHARE} ask={<>只调两根防倾杆，能不能把 {m`\vlam`} 降到你想要的那个数？</>} options={["能，很轻松", "刚好够", "够不着"]} right={2}
-          task={<>两根杆怎么调，{m`\vlam`} 最小？把滑块拖过去，用图里的四个数算出这个最小值（保留三位小数）。</>}
-          why={<><p>前杆最软、后杆最硬，{m`\vlam = ${q("lamMin")}`}；反过来是 <V id="lamMax" />。整车抵抗侧倾的能力里，两根杆一共只占 <V id="barPart" />，剩下的都在弹簧手里，而弹簧自己就要 <V id="springOnly" />。</p><p>你留在滑块上的这一对档位，会带到<P id="again" />。</p></>}>
-          <Share />
-        </Experiment>
+        <Explore id="share" code={SHARE} controls={<ShareKnobs />}><Share /></Explore>
+        <p>前杆最软、后杆最硬，{m`\vlam`} 最小，是 <V id="lamMin" />；反过来最大，是 <V id="lamMax" />。想要的 <Want /> 在范围外面。原始档位下，整车抵抗侧倾的本事里两根杆一共只占 <V id="barPart" />，剩下的都在弹簧手里，而弹簧自己就要 <V id="springOnly" />。</p>
+        <p>你留在滑块上的这一对档位，会带到<P id="again" />。</p>
       </Sec>
 
       <Sec title="带走一条规则">

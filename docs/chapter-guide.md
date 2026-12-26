@@ -64,6 +64,7 @@
 | `<Checks>`、`<Aside title>`、`<Sec title>` | 检查一下、可以跳过的旁证、一节 |
 | `<Figure id note>` | 只看不动的图 |
 | `<Experiment id ask options right task why code>` | 实验：猜、动手、检查、解释。`given` 放猜之前就要看的东西 |
+| `<Explore id controls code>` | 不出题的小实验，见下面 |
 | `Code`，`codeOf(文件, 函数名…)` | 正在跑的代码，直接从源文件取。注释里写 `[whole/axle]` 会变成能点的编号 |
 
 画图：
@@ -73,6 +74,25 @@
 - `kit/controls.tsx`：`Range` 滑块（给了 `from` 就标出原来的位置）、`Reads` 和 `Read` 读数、`useWidth` 量宽度
 - `kit/Story.tsx`：图钉在上面，字从下面走过，读到哪段图就做到哪步
 - `kit/Live.tsx`：三维画面。`live(() => import("./Bench.tsx"))`，同时要给它一张线条图 `still`
+
+不出题的小实验（`防倾杆` 一章先用上了，别的章还是 `Experiment`，两种可以并存）：
+
+- 从上到下是设定按钮、滑块、一句话、图。一进来就全能动，没有猜、检查和藏起来的解释
+- 在自己章里写 `trials.ts`，放进 `index.ts` 的 `trials`；同一张图不要再写进 `checks`
+
+  ```ts
+  export const trials = {
+    speed: {
+      presets: [{ name: "原始", set: { speed: 100 } }, { name: "加倍", set: { speed: 200 } }],
+      tell: ({ speed }) => (speed > 100 ? "更快，空气压得更重。" : "……"),
+    } satisfies Trial<Hands>,
+  };
+  ```
+
+- `presets` 改的就是滑块的数。第一个是原始设定，和 `start` 一样；每一个都写全这个实验的滑块
+- `tell` 只看读者手上的数，从模型算出这句话。测试要把滑块能到的每一处都走一遍，核对它说的每一件事
+- 页面里写 `<Explore id="speed" controls={<SpeedKnob />} code={MODEL}><Speed /></Explore>`：滑块单独做成一个组件，图里不再放
+- 没有 `checks` 的章，目录里不画圆点
 
 读者手上的数：`const { use, put } = hands("arb")`。前一个实验的结果应当是后一个的起点。别的章的数可以读，不要改。
 

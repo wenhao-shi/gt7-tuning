@@ -24,6 +24,8 @@ function Shot({ view, turn }: { view: View; turn: React.RefObject<number> }) {
     const far = distance([n[6]!, n[7]!], size.width / size.height);
     camera.position.set(n[0]!, n[1]!, n[2]!).normalize().multiplyScalar(far).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn.current).add(at);
     camera.lookAt(at);
+    // 名字（Label）在这一帧就要按新的镜头放，不等画的时候才更新
+    camera.updateMatrixWorld();
   });
   return null;
 }
@@ -46,8 +48,8 @@ export function Scene({ label, view, children }: { label: string; view: View; ch
           <Lightformer intensity={1.6} position={[0, 1.5, -6]} scale={[8, 1, 1]} />
         </Environment>
         <directionalLight position={[2.5, 6, -4]} intensity={1.2} />
-        {children}
         <Shot view={view} turn={turn} />
+        {children}
       </Canvas>
     </div>
   );

@@ -12,7 +12,7 @@ import { barRoll, frontShare, springRoll } from "./roll.ts";
 export type Bars = Record<Axle, number>;
 export const STOCK: Bars = { f: DEFAULT_SETUP["arb.f"], r: DEFAULT_SETUP["arb.r"] };
 export const STEPS: Bars = { f: GT3.arb.f.value.steps, r: GT3.arb.r.value.steps };
-/** 猜的那一下：前杆调到最软，后杆调到最硬 */
+/** 最能让前轴少分的一对：前杆调到最软，后杆调到最硬 */
 export const SWING: Bars = { f: 1, r: STEPS.r };
 export const EVERY: Bars[] = Array.from({ length: STEPS.f }, (_, f) => Array.from({ length: STEPS.r }, (_, r) => ({ f: f + 1, r: r + 1 }))).flat();
 export const sameBars = (x: Bars, y: Bars) => x.f === y.f && x.r === y.r;
@@ -25,6 +25,10 @@ export const springK = (a: Axle, T = REF.track) => springRoll(WHEEL_RATE[a], T);
 export const barK = (a: Axle, step: number) => barRoll(barRate(a, step), BAR_ARM);
 /** 这一页的结果：由两根杆的档位算出前轴分走几成 */
 export const shareOf = (b: Bars, T = REF.track) => frontShare(springK("f", T) + barK("f", b.f), springK("r", T) + barK("r", b.r));
+
+const whole = (b: Bars) => springK("f") + springK("r") + barK("f", b.f) + barK("r", b.r);
+/** 车身歪多少，原始档位算 1：要扳回来的力矩一样，两根轴加起来越硬，歪得越少（[arb/moment]） */
+export const lean = (b: Bars) => whole(STOCK) / whole(b);
 
 /** 这一章讲细了哪一项：λ 不再是假设的数。它本来就是小模型缺的一块，没有替完整计算补上哪件事 */
 export const term: Term = {

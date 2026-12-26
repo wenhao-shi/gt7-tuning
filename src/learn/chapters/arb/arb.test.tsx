@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { GT3 } from "../../../library/index.ts";
 import { arbRate } from "../../../parts/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
 import { used } from "../../model/car.ts";
 import { engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { checkChapter, integral, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
-import { benchStrokes, BENCH_VIEW } from "./bench.ts";
-import { checks } from "./checks.ts";
+import { armAt, benchStrokes, BENCH_VIEW, bent, give, PUSH, RULER } from "./bench.ts";
 import { ACTS, GOAL, pose, strokes, viewOf } from "./mechanism.ts";
-import { barK, barRate, EVERY, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
+import { barK, barRate, EVERY, lean, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
+import { start } from "./start.ts";
+import { trials } from "./trials.ts";
 
 checkChapter("arb", {
   said: {
@@ -51,9 +51,45 @@ describe("防倾杆：说法", () => {
     // 完整计算里，前轴分得多、亏得也多，先滑的却是后轴
     expect(engine(withBars(STOCK)).balance).toBeLessThan(0); expect(shareOf(STOCK)).toBeGreaterThan(0.6);
   });
-  test("按正文给的数手算、四舍五入以后也能过；想要的 λ 来自读者前面调出来的", async () => {
-    expect(mark(checks.bench, 2.4).ok && mark(checks.share, 0.576).ok).toBe(true);
-    expect(await render("arb", reader({ whole: { lam: 0.53 } }, { passed: { "whole/ends": true } }))).toContain("0.53");
+  test("想要的 λ 来自读者前面调出来的", async () => { expect(await render("arb", reader({ whole: { lam: 0.53 } }, { passed: { "whole/ends": true } }))).toContain("0.53"); });
+});
+
+/** 滑块能到的每一档，那句话说了什么，就拿模型核对什么 */
+describe("防倾杆：跟着滑块走的那句话", () => {
+  const steps = Array.from({ length: STEPS.f }, (_, i) => i + 1), was = give(STOCK.f), says = (step: number) => trials.bench.tell({ ...start, step }), tells = (bars: typeof STOCK) => trials.share.tell({ ...start, bars });
+  test("bench：力一样大时，管子在每一档都拧得一样多；变软变硬都来自胳膊", () => {
+    for (const step of steps) {
+      const { tube, blade } = give(step), s = says(step), harder = barRate("f", step) - barRate("f", STOCK.f);
+      expect(tube).toBeCloseTo(was.tube, 9); expect(bent(step).root).toBeCloseTo(bent(STOCK.f).root, 9); expect(1e6 / (tube + blade)).toBeCloseTo(barRate("f", step), 3);
+      expect([s.includes("弯得更多"), s.includes("变软")]).toEqual([blade > was.blade, harder < 0]); expect(/弯得少了|几乎不弯/.test(s)).toBe(blade < was.blade);
+      // “硬不过它”：离只剩管子已经不远
+      const cap = 1e6 / tube; expect(barRate("f", step)).toBeLessThan(cap); expect(s.includes("硬不过它")).toBe(barRate("f", step) > 0.85 * cap);
+    }
+    expect(steps.filter((x) => says(x).includes("几乎不弯"))).toEqual([STEPS.f]); expect(give(STEPS.f).blade).toBeLessThan(0.15 * was.blade);
+    expect(says(STOCK.f)).toContain("差不多大"); expect(was.blade / was.tube).toBeGreaterThan(0.8); expect(was.blade / was.tube).toBeLessThan(1.25);
+  });
+  test("share：哪根杆动了、往哪边动、哪根轴多搬、搬了多少，四十二种档位都对", () => {
+    const K = (a: "f" | "r", b: typeof STOCK) => springK(a) + barK(a, b[a]);
+    for (const b of EVERY) {
+      const s = tells(b), by = shareOf(b) - shareOf(STOCK), f = b.f - STOCK.f, r = b.r - STOCK.r, springs = (springK("f") + springK("r")) / (K("f", b) + K("r", b));
+      // “大头是弹簧”
+      expect(springs).toBeGreaterThan(0.55);
+      if (!f && !r) { expect(s).toContain("63%"); expect(K("f", b)).toBeGreaterThan(K("r", b)); expect(springK("f")).toBeGreaterThan(barK("f", b.f) * 2); continue; }
+      if (f * r > 0) {
+        expect(s).toContain(f > 0 ? "一起变硬" : "一起变软"); expect(s).toContain(`${f > 0 ? "少" : "多"}歪 ${Math.round(Math.abs(lean(b) - 1) * 100)}%`); expect(lean(b) < 1).toBe(f > 0); expect(s.includes("几乎没动")).toBe(Math.abs(by) < 0.02);
+        if (Math.abs(by) < 0.02) continue;
+        expect(K("f", b) / K("f", STOCK) > K("r", b) / K("r", STOCK)).toBe(by > 0); expect(s).toContain(`${by > 0 ? "前" : "后"}轴${f > 0 ? "硬得更多" : ""}`);
+      } else {
+        expect([s.includes("前杆调硬"), s.includes("前杆调软"), s.includes("后杆调硬"), s.includes("后杆调软")]).toEqual([f > 0, f < 0, r > 0, r < 0]);
+        expect(s).toContain(`${by > 0 ? "前" : "后"}轴相对更硬`); expect(by > 0).toBe(f > 0 || r < 0);
+      }
+      expect(s).toContain(`多搬 ${Math.abs(by * 100).toFixed(1)} 个百分点`); expect(Math.abs(by)).toBeGreaterThan(0.005); expect(Math.abs(by)).toBeLessThan(0.08);
+    }
+  });
+  test("车身少歪多少：同样的力矩除以两根轴加起来的硬度", () => { expect(lean(STOCK)).toBe(1); for (const b of EVERY) expect(lean(b) * (springK("f") + springK("r") + barK("f", b.f) + barK("r", b.r))).toBeCloseTo(springK("f") + springK("r") + barK("f", STOCK.f) + barK("r", STOCK.r), 3); });
+  test("设定的名字和它放的档位一致", () => {
+    expect(trials.bench.presets.map((p) => p.set.step)).toEqual([STOCK.f, 1, STEPS.f]);
+    expect(trials.share.presets.map((p) => [p.name, p.set.bars])).toEqual([["原始", STOCK], ["前杆最硬", { f: STEPS.f, r: STOCK.r }], ["后杆最硬", { f: STOCK.f, r: STEPS.r }], ["都最软", { f: 1, r: 1 }], ["都最硬", STEPS]]);
   });
 });
 
@@ -66,6 +102,10 @@ describe("防倾杆：画面", () => {
     const inside = (view: typeof BENCH_VIEW, all: ReturnType<typeof strokes>) => { const see = project(view), wide = view.half[0] / view.half[1]; for (const { at } of all) for (const p of at) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(0.95); expect(Math.abs(x)).toBeLessThan(0.98 * wide); } };
     // 转胳膊那一步只看一头，箭头要完整
     for (const { id } of ACTS) inside(viewOf(id), strokes(id).filter((s) => (id === "blade" ? s.as === "force" && s.at[0]![0] > 0 : s.as)));
-    inside(BENCH_VIEW, benchStrokes().filter((s) => s.as));
+    for (let step = 1; step <= STEPS.f; step++) {
+      inside(BENCH_VIEW, benchStrokes(step).filter((s) => s.as));
+      // 三维画面里箭头还要长一点，尺子在尖端外面
+      const { root, bend } = bent(step), [x, y, z] = armAt(1, root, bend).at(-1)!; inside(BENCH_VIEW, [{ at: [[x, y - PUSH - 0.063, z], [x, y, RULER - 0.02]] }]);
+    }
   });
 });
