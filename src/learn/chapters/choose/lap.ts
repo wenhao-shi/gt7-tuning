@@ -95,13 +95,20 @@ function ceiling(car: CarModel, shape: Corner, foot: Foot, { ds: want = DS, from
   for (let i = out; i < n; i++) { a[i] = hook(car, { ...road(i), v2: w[i]! }, ds, tyres); w[i + 1] = w[i]! + 2 * ds * a[i]!; }
   return w.map((x, i) => ({ v: Math.sqrt(x), bend: curvature[Math.round((marks.turnIn + i * ds) / step)]! * shape.radius, ds, a: a[i] }));
 }
+/** 照平常走时，一辆车在一种弯里的极限车速。算过的记住：一圈里同一种弯有两个，换赛道也还是它 */
+const ceilings = { share: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>(), limit: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>() };
+export function ceilingOf(car: CarModel, id: CornerId, foot: Foot = "share") {
+  let known = ceilings[foot].get(car); if (!known) ceilings[foot].set(car, (known = new Map()));
+  let c = known.get(id); if (!c) known.set(id, (c = ceiling(car, cornerOf(id), foot, {})));
+  return c;
+}
 /** 一圈：从每个弯的极限车速出发，往前按能加多快算，往后按能刹多快算，每个点取最慢的 */
 export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share", how: How = {}): Lap {
-  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, ceil = Object.fromEntries(CORNERS.map((c) => [c.id, ceiling(car, c, foot, how)]));
+  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, usual = how.ds === undefined && how.from === undefined, top = (car: CarModel, id: CornerId) => (usual ? ceilingOf(car, id, foot) : ceiling(car, cornerOf(id), foot, how)), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, top(car, c.id)]));
   // 一个点：最快能有多快，方向打了几成，到下一个点多远，是不是直道
   const at: { v: number; bend: number; ds: number; a: number | undefined; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
   track.forEach(({ corner, after }, k) => {
-    const c = k === how.only?.at ? ceiling(how.only.car, cornerOf(corner), foot, how) : ceil[corner]!, n = Math.max(1, Math.round(after / ds)), from = at.length, row = 3 * rowOf(corner), { ease } = cornerOf(corner);
+    const c = k === how.only?.at ? top(how.only.car, corner) : ceil[corner]!, n = Math.max(1, Math.round(after / ds)), from = at.length, row = 3 * rowOf(corner), { ease } = cornerOf(corner);
     c.slice(0, -1).forEach((p, i) => at.push({ ...p, line: false, cell: row + (i * p.ds < ease ? 0 : (c.length - 1 - i) * p.ds > ease ? 1 : 2) }));
     const mid = at.length;
     for (let i = 0; i < n; i++) at.push({ v: i ? Infinity : c.at(-1)!.v, bend: 0, ds: after / n, a: undefined, line: true, cell: row + 2 });
@@ -115,12 +122,12 @@ export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot =
   spans.forEach(([, from, to], k) => { const row = 3 * rowOf(track[(k + 1) % track.length]!.corner); for (let i = from; i < to; i++) if (v[next(i)]! < v[i]!) cell[i] = row; });
   return { time: sum(0, N), parts: spans.map(([a, b, c]) => ({ corner: sum(a, b), straight: sum(b, c) })), v, dt, cell };
 }
-/** 单独一条直道：进来 from，末端必须减到 to（m/s），踩到底再刹车。花几秒，最快到多少 */
+/** 单独一条直道：进来 from，末端必须减到 to（m/s），踩到底再刹车。花几秒，最快到多少，每走 ds 米车速是多少 */
 export function sprint(car: CarModel, from: number, to: number, length: number) {
   const up = pull(car), down = brakes(car), n = Math.round(length / DS), ds = length / n, go = [from ** 2], stop = [to ** 2];
   for (let i = 0; i < n; i++) { go.push(go[i]! + 2 * ds * up(Math.sqrt(go[i]!))); stop.push(stop[i]! + 2 * ds * down(Math.sqrt(stop[i]!))); }
   const v = go.map((w, i) => Math.sqrt(Math.min(w, stop[n - i]!)));
-  return { time: v.slice(1).reduce((t, x, i) => t + (2 * ds) / (x + v[i]!), 0), peak: Math.max(...v), start: up(from) };
+  return { time: v.slice(1).reduce((t, x, i) => t + (2 * ds) / (x + v[i]!), 0), peak: Math.max(...v), start: up(from), v, ds };
 }
 /** 赛道的形状：每个点的位置 m，和 lap 的点一一对应 */
 export function road(track: readonly Piece[] = TRACK) {

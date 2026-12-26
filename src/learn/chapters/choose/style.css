@@ -1,15 +1,33 @@
 /* 只有这一章用的样式 */
 [data-chapter="choose"] {
-  .road { stroke: #3c4352; stroke-width: 1.5; }
-  .band { stroke: #c3c9d6; stroke-linejoin: round; fill: none; }
+  .sheet { display: flex; height: clamp(300px, 72svh, 700px); }
+  .road { stroke: #596172; stroke-width: 2; }
+  .begin { stroke: var(--text); stroke-width: 2.5; }
+  .band { stroke: #c3c9d6; stroke-linejoin: round; vector-effect: none !important; }
+  .band.in { stroke: var(--text); } .band.quiet { stroke: #6b7385; }
+  .slice { stroke: var(--text); stroke-width: 7; }
+  .area { fill: #ffffff1c; }
+  .total { fill: #c3c9d6; } .total.in { fill: var(--text); }
+  .more { fill: var(--b); } .quietbar { fill: #6b7385; }
+  .shell { fill: #14171f; stroke: #8791a5; stroke-width: 1.4; }
+  .tyre { fill: #6b7385; } .tyre.hot { fill: var(--warn); }
+  .bend { stroke: #3c4352; stroke-width: 3; } .bend.lit { stroke: var(--text); }
+  .still { fill: #6b7385; }
   .arrow.quiet { opacity: 0.55; }
-  .bet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 16px; }
-  .bet input { width: 6em; padding: 4px 10px; background: none; border: 1px solid #4a5263; border-radius: 4px; }
-  .aim { stroke: var(--text); stroke-dasharray: 3 4; }
-  circle.try { fill: #c3c9d6; opacity: 0.75; }
-  .play[inert] .bet { display: none; }
-  .words :is(td, thead th), .pushes :is(td, thead th):nth-child(2) { text-align: left; }
-  .key span { display: block; }
-  .nine span { white-space: nowrap; }
-  @media (width < 720px) { .nine span { display: block; } }
+  .leaf { fill: #ffffff14; stroke: #596172; stroke-width: 1; }
+  .aim { stroke: var(--text); stroke-width: 1.6; }
+  .zone { fill: #ffffff10; }
+  .miss { stroke: var(--b); stroke-width: 1.6; }
+  .try { fill: #c3c9d6; opacity: 0.8; }
+  .words { min-width: 100%; }
+  .words :is(td, thead th) { text-align: left; }
+  .switches { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 10px; }
+  .switch { display: flex; align-items: center; gap: 4px 14px; margin: 0; padding: 0; border: 0; font-size: 14px; color: var(--dim); }
+  .switch legend { float: left; margin-right: 12px; padding: 0; }
+  .switch label { display: flex; align-items: center; gap: 6px; cursor: pointer; } .switch label[data-on] { color: var(--text); }
+  .switch input { margin: 0; accent-color: var(--text); }
+  @media (width >= 1080px) { .explore .sliders.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; } }
+  /* 矮的屏幕上，说明排紧一点，一屏放得下 */
+  @media (width >= 1080px) and (height < 900px) { .explore .after :is(p, li) { font-size: 14.5px; line-height: 1.6; } .explore .after > * + * { margin-top: 0.7em; } }
+  @media (width < 720px) { .sheet { height: 343px; } }
 }
