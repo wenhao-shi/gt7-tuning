@@ -36,7 +36,7 @@ describe("订成一本", () => {
   });
   test("在中间插进一章，后面的编号和页码都跟着走，前面的不动", () => {
     const book = makeBook([ALL.whole, ALL.arb, fake("air"), ALL.again]);
-    expect([book.eq("arb/answer").no, book.eq("air/two").no, book.eq("again/worth").no, book.fig("again/gap").no]).toEqual(["2.11", "3.2", "4.2", "4.1"]);
+    expect([book.eq("arb/answer").no, book.eq("air/two").no, book.eq("again/worth").no, book.fig("again/gap").no]).toEqual(["2.11", "3.2", "4.2", "4.2"]);
     expect([book.page("air").ordinal, book.page("again").ordinal]).toEqual(["第三页", "第四页"]); expect(book.page("air").tries).toEqual(["air/try"]);
     expect(makeBook(Array.from({ length: 21 }, (_, i) => fake(`x${i}`))).pages.map((p) => p.ordinal).filter((_, i) => [9, 10, 19, 20].includes(i))).toEqual(["第十页", "第十一页", "第二十页", "第二十一页"]);
   });

@@ -1,12 +1,13 @@
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
-import { num, once, pct, pts } from "../../kit/format.ts";
+import { num, once, pct, pts, share } from "../../kit/format.ts";
 import { limits, type SimpleCar } from "../../model/car.ts";
 import { at, engine, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF, TYRE } from "../../model/reference.ts";
 import { EVERY, nameOf, shareOf, simple, STEPS, STOCK, SWING, type Bars } from "../arb/index.ts";
-import { COUPE, fades, full, grown, HARD, ledger, LOADS, rough, stepAfter, TALL, TERMS, tug, mean } from "./model.ts";
+import { behind, COUPE, fades, full, grown, HARD, ledger, mean, reach, rough, stepAfter, swung, TALL, TERMS, tug } from "./model.ts";
+import { waste } from "./waste.ts";
 
 const real = once(() => full(STOCK)), book = once(() => ledger()), row = (id: CauseId) => book().find((s) => s.id === id)!;
 const guess = once(() => rough()), says = (id: CauseId) => guess().find((r) => r.covers.includes(id))!;
@@ -24,7 +25,7 @@ const swing = (f: typeof simple | typeof full, car: SimpleCar) => f(SWING, car).
 const worth = (car: SimpleCar) => 8 * b * 1.4 * car.mass * G * (car.cgHeight / car.track) ** 2;
 const frontOnly = (car: SimpleCar) => full({ f: STEPS.f, r: STOCK.r }, car).balance - full({ f: 1, r: STOCK.r }, car).balance;
 const exit = (s: Bars) => pct(solve({ ...DEFAULT_SETUP, "arb.f": s.f, "arb.r": s.r }).table[1].cells.exit.balance);
-const alone = once(() => tug([])), both = once(() => tug([LOADS.squash]));
+const alone = once(() => tug([])), both = once(() => behind(["squash", "push"]));
 
 export const numbers = {
   realB: () => pct(real().balance), smallB: () => pct(grown(STOCK)), gap: () => num((simple(STOCK).balance - real().balance) * 100, 1),
@@ -41,7 +42,10 @@ export const numbers = {
   combos: () => `${EVERY.length}`, best: () => nameOf(best()), bestLimit: () => num(full(best()).limit, 2), bestB: () => pct(full(best()).balance, 2),
   worth: () => num(worth(REF), 2), worthModel: () => num((simple(STOCK).balance - simple(SWING).balance) / (shareOf(STOCK) - shareOf(SWING)), 2), worthTimes: () => num(worth(COUPE) / worth(REF), 1),
   swingTimes: () => num(swing(full, COUPE) / swing(full, REF), 1), swingTimesS: () => num(swing(simple, COUPE) / swing(simple, REF), 1),
-  frontCoupe: () => num(frontOnly(COUPE) * 100, 1), frontTall: () => num(frontOnly(TALL) * 100, 1), tall: () => num(TALL.cgHeight, 2, "m"),
+  frontCoupe: () => num(frontOnly(COUPE) * 100, 1), frontBest: () => num(reach(0.56) * 100, 1), frontTall: () => num(frontOnly(TALL) * 100, 1), tall: () => num(TALL.cgHeight, 2, "m"),
+  waste: () => share(waste(real().share), 1), heavier: () => num(swung({ ...REF, mass: COUPE.mass }).by / swung().by, 2), heavierS: () => num(swung({ ...REF, mass: COUPE.mass }).small / swung().small, 2),
+  higher: () => num(swung({ ...REF, cgHeight: COUPE.cgHeight }).by / swung().by, 1), higherS: () => num(swung({ ...REF, cgHeight: COUPE.cgHeight }).small / swung().small, 1),
+  swingS: () => num((simple(HARD).balance - simple(SWING).balance) * 100, 1),
   exit: () => exit(STOCK), exitLow: () => exit(SWING), exitHigh: () => exit(HARD),
   slowB: () => pct(engine(at({}, REF, 20)).balance), fastB: () => pct(engine(at({}, REF, 130)).balance),
 };

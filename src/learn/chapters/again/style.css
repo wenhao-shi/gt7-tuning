@@ -1,25 +1,28 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="again"] {
+  .more { fill: var(--b); } .more.pale { fill: color-mix(in srgb, var(--b) 55%, black); }
+  .blue { fill: var(--a); } .blue.pale { fill: color-mix(in srgb, var(--a) 55%, black); }
+  .warn { fill: var(--warn); }
+  .hollow { fill: #ffffff0a; stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .light { fill: #c3c9d6; } .dark { fill: #596172; stroke: #a9b1c1; stroke-width: 1.4; }
+  .ground { stroke: #8791a5; stroke-width: 2; }
+  .gapmark { stroke: var(--b); stroke-width: 4; }
+  text.clear { stroke-width: 12px; }
   .goal { fill: #ffffff1c; }
   circle.all { fill: #6b7385; }
   circle.grown { fill: none; stroke: var(--text); stroke-width: 1.5; }
   .key i.dot.all { background: #6b7385; border-color: #6b7385; }
-  .key i.dot.grown { border-color: var(--text); border-width: 1.5px; }
-  .eight th small { display: block; font-size: 12px; font-weight: 400; }
-  .eight tbody td { vertical-align: top; }
-  .eight :is(td, thead th):nth-child(2) { text-align: left; }
-  .way { letter-spacing: 0.1em; color: var(--text); }
-  @media (width < 720px) { .eight { font-size: 13.5px; } .eight :is(td, thead th) { padding-left: 7px; } }
+  .fillup { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .sheet .art { height: 100%; }
+  .sheet.strip { display: flex; }
+  .sheet.twin { height: clamp(300px, 64svh, 600px); gap: 28px; } .sheet.axles { height: clamp(220px, 40svh, 350px); gap: 28px; } .sheet.strip { height: clamp(100px, 19svh, 170px); }
+  .explore .sliders.tightly { gap: 0; }
+  @media (width < 720px) { .sheet.twin { height: auto; } .sheet.twin .art { height: 466px; } .sheet.axles { height: 168px; grid-template-columns: 1fr 1fr; gap: 14px; } .sheet.strip { height: 92px; } }
   /* 先打开哪几件：一排可以同时勾上的开关，不是选一个答案 */
-  .switch { gap: 8px 18px; font-size: 15px; }
+  .switch { gap: 4px 18px; font-size: 15px; margin-bottom: 0; }
   .switch span { flex-basis: 100%; color: var(--dim); }
-  .switch button, .switch button[aria-pressed="true"] { display: flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: none; color: var(--read); }
-  .switch button[aria-pressed="true"] { color: var(--text); }
+  .hand > .switch button { display: flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: none; color: var(--read); }
+  .hand > .switch button[aria-checked="true"] { color: var(--text); }
   .switch button::before { content: ""; width: 12px; height: 12px; border: 1px solid var(--dim); border-radius: 2px; }
-  .switch button[aria-pressed="true"]::before { border-color: var(--text); background: var(--text); }
-  .why table.values { width: auto; min-width: min(100%, 24rem); max-width: 42rem; }
-  .turn button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
-  .cars td, .cars thead th { text-align: right; padding: 4px 0 4px 40px; }
-  .cars tr + tr > *, .cars tbody tr > * { border-top: 1px solid #1b1f28; }
-  .cars th[scope="row"] { padding: 4px 0; }
+  .switch button[aria-checked="true"]::before { border-color: var(--text); background: var(--text); }
 }
