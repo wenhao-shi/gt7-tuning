@@ -1,3 +1,4 @@
+import { Cell } from "../../kit/room.tsx";
 import { useContext } from "react";
 import { At, ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
@@ -92,18 +93,18 @@ export function Lock() {
         </>; }}
       </Plot>
       <div className="trio">
-        <Art h={420} label="同样的两个角，左边是原始阻尼，右边是现在的"><InTime><Corner spot={one} z={f(a, "z")} y={f(a, "y")} tone="a" /><Corner spot={two} z={f(b, "z")} y={f(b, "y")} tone="b" /></InTime><text x={one.x} y={392} textAnchor="middle" className="dim">原始</text><text x={two.x} y={392} textAnchor="middle" className="dim">现在</text></Art>
-        <Plot label={`两种晃法的阻尼比：车身 ${num(now.body, 2)}，车轮 ${num(now.wheel, 2)}`} height={230} x={{ min: 0, max: 150, ticks: [0, 50, 100, 150], name: "滑块（%）" }} y={{ min: 0, max: 1.05, ticks: [0, 0.5, 1], name: "阻尼比 ζ" }}>
+        <Cell wide={0.26} tall={200}><Art h={420} label="同样的两个角，左边是原始阻尼，右边是现在的"><InTime><Corner spot={one} z={f(a, "z")} y={f(a, "y")} tone="a" /><Corner spot={two} z={f(b, "z")} y={f(b, "y")} tone="b" /></InTime><text x={one.x} y={392} textAnchor="middle" className="dim">原始</text><text x={two.x} y={392} textAnchor="middle" className="dim">现在</text></Art></Cell>
+        <Cell wide={0.36}><Plot label={`两种晃法的阻尼比：车身 ${num(now.body, 2)}，车轮 ${num(now.wheel, 2)}`} height={230} x={{ min: 0, max: 150, ticks: [0, 50, 100, 150], name: "滑块（%）" }} y={{ min: 0, max: 1.05, ticks: [0, 0.5, 1], name: "阻尼比 ζ" }}>
           {({ X, Y }) => <>
             <path className="line faint" d={`M${X(0)} ${Y(0)}L${X(100)} ${Y(1)}`} /><text x={X(92)} y={Y(0.72)} className="dim">一个质量时</text>
             <path className="line" d={path("body", X, Y)} /><path className="line soft" d={path("wheel", X, Y)} /><text x={X(150)} y={Y(all.at(-1)!.body) - 16} textAnchor="end">车身慢晃</text><text x={X(150)} y={Y(1) + 18} textAnchor="end" className="dim">车轮快跳</text>
             <path className="mark" d={`M${X(peak.at)} ${Y(peak.body) - 8}V${Y(0)}`} /><text x={X(peak.at) + 5} y={Y(0) - 8} className="dim">顶在 {peak.at}%</text>
             <circle className="now" cx={X(percent)} cy={Y(now.body)} r={5} /><circle className="now" cx={X(percent)} cy={Y(now.wheel)} r={5} /><circle className="was" cx={X(MEAN)} cy={Y(was.body)} r={6} /><circle className="was" cx={X(MEAN)} cy={Y(was.wheel)} r={6} />
           </>}
-        </Plot>
-        <Plane label={`阻尼 ${percent}% 时，车身慢晃的特征值在哪里`} height={230} now={now.roots} was={was.roots} trail={all.map((p) => p.roots)}>
+        </Plot></Cell>
+        <Cell wide={0.32}><Plane label={`阻尼 ${percent}% 时，车身慢晃的特征值在哪里`} height={230} now={now.roots} was={was.roots} trail={all.map((p) => p.roots)}>
           {({ X, Y }) => <><path className="line" d={`M${X(0) - 7} ${Y(hold)}h14`} /><text x={X(0) - 10} y={Y(hold) - 7} textAnchor="end">锁死 {num(hold, 2)}</text></>}
-        </Plane>
+        </Plane></Cell>
       </div>
       <p className="key"><i className="a" />原始 {MEAN}%<i className="b" />现在 {percent}%<span>涂色的是又沉到停稳位置以下的那一段。车轮的特征值在图外</span></p>
     </Play>

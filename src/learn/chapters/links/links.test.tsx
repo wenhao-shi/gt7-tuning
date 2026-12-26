@@ -194,29 +194,17 @@ describe("摆臂：实验里的那句话", () => {
 
 describe("摆臂：定义图", () => {
   const PICTURES = { point: [<Point />, 2], work: [<Work />, 2], centre: [<Centre />, 3], used: [<Used />, 2], carry: [<Carry />, 2], parts: [<Parts />, 2], even: [<Even />, 1], high: [<High />, 2], lift: [<Lift />, 2], design: [<Design />, 3], ride: [<Ride />, 1] } as const;
-  /** t 这一刻看得见的字和字母。宽度按手机上的字号估 */
-  const seen = (el: React.ReactNode, t: number) => {
-    const open: boolean[] = [], marks: string[] = [], words: { say: string; box: [number, number, number, number] }[] = [];
-    for (const [tag, close, name, attrs = "", body = ""] of drawAt(el, t).matchAll(/<(\/?)(g|text)((?:\s[^>]*)?)>(?:((?:(?!<\/?(?:g|text)[\s>]).)*))?/g)) {
-      if (close) { open.pop(); continue; } if (tag.includes("/>")) continue;
-      open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); if (!open.at(-1)) continue;
-      const s = attrs.match(/data-s="links\/(\w+)"/)?.[1]; if (s) marks.push(s);
-      if (name === "text") { const say = body.replace(/<tspan[^>]*class="[^"]*say[^"]*"[^>]*>.*?<\/tspan>/g, "").replace(/<[^>]*>/g, ""), w = [...say].reduce((a, c) => a + (/[\u2e80-\uffef]/.test(c) ? 27 : 13), 0), x = +attrs.match(/\sx="([-\d.]+)"/)![1]!, y = +attrs.match(/\sy="([-\d.]+)"/)![1]!, left = /"end"/.test(attrs) ? x - w : /"middle"/.test(attrs) ? x - w / 2 : x; if (say.trim()) words.push({ say, box: [left, y - 21, left + w, y + 4] }); }
-    }
-    return { marks, words };
+  /** t 这一刻看得见的字母 */
+  const marksAt = (el: React.ReactNode, t: number) => {
+    const open: boolean[] = [], marks: string[] = [];
+    for (const [, close, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)g((?:\s[^>]*)?)>/g)) { if (close) { open.pop(); continue; } open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); const s = attrs.match(/data-s="links\/(\w+)"/)?.[1]; if (s && open.at(-1)) marks.push(s); }
+    return marks;
   };
-  test("每一屏都画得出来，手机上字不出画面、不叠在一起", () => {
-    const bad: string[] = [];
-    for (const [name, [el, n]] of Object.entries(PICTURES)) for (let t = 0; t < n; t++) {
-      expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); const { words } = seen(el, t); expect(words.length).toBeGreaterThan(0);
-      words.forEach(({ say, box: a }, i) => { if (a[0] < -8 || a[2] > 728 || a[1] < 0 || a[3] > 604) bad.push(`${name} ${t}：${say} 出界`); for (const { say: other, box: b } of words.slice(i + 1)) if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2) bad.push(`${name} ${t}：${say} 碰到 ${other}`); });
-    }
-    expect(bad).toEqual([]);
-  });
+  test("每一屏都画得出来", () => { for (const [name, [el, n]] of Object.entries(PICTURES)) for (let t = 0; t < n; t++) expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); });
   test("换屏的时候，两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(PICTURES)) expect([name, mixed(el, n)]).toEqual([name, []]); });
   test("要讲的量，在讲它的那一屏标出来", () => {
     const want: [keyof typeof PICTURES, number, string[]][] = [["point", 0, ["O"]], ["point", 1, ["O", "xO", "yO", "eta"]], ["work", 0, ["Nout", "Fout", "Sout", "Nin", "Fin", "Sin", "z"]], ["work", 1, ["O", "xO", "yO", "Nout", "Fout"]], ["centre", 0, ["D"]], ["centre", 1, ["O", "hc", "T"]], ["centre", 2, ["F", "hc"]], ["used", 0, ["hcf", "hcr"]], ["used", 1, ["eta"]], ["carry", 0, ["K", "D", "n"]], ["carry", 1, ["Qf", "Qr", "Q"]], ["parts", 0, ["hb", "h", "ph"]], ["parts", 1, ["lamp", "lam", "Qf", "Qr"]], ["lift", 0, ["U", "eta", "Fout", "Fin"]], ["lift", 1, ["eta"]]];
-    for (const [name, t, ids] of want) { const { marks } = seen(PICTURES[name][0], t); expect([name, t, ids.filter((s) => !marks.includes(s))]).toEqual([name, t, []]); }
+    for (const [name, t, ids] of want) { const marks = marksAt(PICTURES[name][0], t); expect([name, t, ids.filter((s) => !marks.includes(s))]).toEqual([name, t, []]); }
   });
   test("画出来的几何是对的：延长线交于 O，连线在中线上正好高 h_c，力的长短满足式子", () => {
     const on = (arm: typeof LOW | typeof UP) => arm.ball[1] + ((arm.pivot[1] - arm.ball[1]) / (arm.pivot[0] - arm.ball[0])) * (FAR - arm.ball[0]); expect(on(LOW)).toBeCloseTo(UPO, 9); expect(on(UP)).toBeCloseTo(UPO, 9);

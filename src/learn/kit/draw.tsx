@@ -2,6 +2,7 @@ import { createContext, createElement, useContext, useLayoutEffect, useRef, useS
 import { BOOK } from "../book.ts";
 import { At } from "./Beside.tsx";
 import { glyph } from "./glyph.ts";
+import { Room } from "./room.tsx";
 
 /*
  * 画定义图用的几样东西。属性可以写成 (t) => 值：t 是读到第几段（kit/scrub.ts），滚动时直接写进 DOM，不重新渲染。
@@ -26,9 +27,9 @@ export function A({ as = "path", children, ...attrs }: { as?: string; children?:
 
 /** 画布，w × h 格。字号按缩放补回来：放大时跟着大一点，缩小时不小于 13 像素 */
 export function Art({ w = 720, h = 600, label, children }: { w?: number; h?: number; label: string; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null), [k, setK] = useState(1);
+  const box = useRef<HTMLDivElement>(null), room = useContext(Room), [k, setK] = useState(room ? Math.min(room.w / w, room.h / h) : 1);
   useLayoutEffect(() => { const el = box.current!, set = () => { const x = Math.min(el.clientWidth / w, el.clientHeight / h); if (x > 0) setK(x); }, o = new ResizeObserver(set); set(); o.observe(el); return () => o.disconnect(); }, [w, h]);
-  return <div className="art" ref={box} data-small={k < 0.62 || undefined}><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} style={{ fontSize: Math.max(13, Math.min(18, 16 * k)) / k }}><Scale value={k}>{children}</Scale></svg></div>;
+  return <div className="art" ref={box} data-small={k < 0.62 || undefined} data-k={room ? k : undefined}><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} style={{ fontSize: Math.max(13, Math.min(18, 16 * k)) / k }}><Scale value={k}>{children}</Scale></svg></div>;
 }
 
 /** 图里没有登记成字母的量，比如 z、κy。和公式用同一套字体 */

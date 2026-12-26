@@ -21,7 +21,7 @@ export function Tread() {
       <Way />
       <rect className="tyre" x={425} y={30} width={150} height={540} rx={46} /><rect className="contact" x={435} y={TOP} width={130} height={LONG} rx={14} />
       <A as="rect" className="sliding" x={435} width={130} y={(t: number) => Y(edge(t))} height={(t: number) => LONG * s(t)} opacity={(t: number) => slid(t)} />
-      <Show on={only(0)}><path className="span dash" d={line([CX, 300], [CX, 44])} /><text x={CX - 16} y={24} textAnchor="end">轮子朝着的方向</text><Vec from={[CX, 300]} to={dir(262)} /><text x={dir(262)[0] + 16} y={54}>真正走的方向</text><text x={590} y={420} className="dim">接地面</text></Show>
+      <Show on={only(0)}><path className="span dash" d={line([CX, 300], [CX, 44])} /><text x={CX - 16} y={24} textAnchor="end">轮子朝着的方向</text><Vec from={[CX, 300]} to={dir(262)} /><text x={dir(262)[0] - 6} y={30}>真正走的方向</text><text x={584} y={420} className="dim">接地面</text></Show>
       <Mark s="al" on={only(0)} anchor="middle" at={[CX + 27, 92]}><Turn at={[CX, 300]} r={190} from={Math.PI / 2} to={Math.PI / 2 - TILT} /></Mark>
       <Mark s="F" on={only(0)} at={[262, 288]} say="地面推轮胎的力"><Vec from={[425, 300]} to={[262, 300]} /></Mark>
       <Show on={(t) => since(t, 1)}>
@@ -31,7 +31,7 @@ export function Tread() {
         <text x={210} y={104} textAnchor="middle" className="dim">从车后面看其中三根</text>
         <path className="plate" d={line([50, 210], [380, 210])} /><text x={50} y={192}>轮胎：毛根长在上面</text><path className="thin" d={line([50, 380], [380, 380])} /><text x={50} y={450}>地面：毛尖踩住不动</text>
         {[["前端", 0], ["中间", 0.5], ["后端", 1]].map(([name, u], i) => { const x = 90 + i * 105, off = Number(u) * 60; return <g key={name}><path className="hair" d={line([x + off, 210], [x, 380])} /><circle className="root" cx={x + off} cy={210} r={5} /><circle className="tip0" cx={x} cy={380} r={5} /><text x={x} y={410} textAnchor="middle" className="dim">{name}</text></g>; })}
-        <Vec from={[150, 148]} to={[50, 148]} /><text x={162} y={154}>把轮子往弯内拉</text><text x={590} y={Y(0) + 5} className="dim">前端</text><text x={590} y={Y(1) + 5} className="dim">后端</text><text x={590} y={Y(0.5)} className="dim">越往后越歪</text>
+        <Vec from={[150, 148]} to={[50, 148]} /><text x={162} y={154}>把轮子往弯内拉</text><text x={584} y={Y(0) + 5} className="dim">前端</text><text x={584} y={Y(1) + 5} className="dim">后端</text><text x={584} y={Y(0.5)} className="dim">越往后越歪</text>
       </Show>
       {/* 从前到后的尺子，和每米胎面的力 */}
       <Show on={(t) => since(t, 2)}><path className="base" d={line([AXIS, Y(0)], [AXIS, Y(1)])} /></Show>
@@ -55,7 +55,7 @@ export function Tread() {
       <Mark s="t" on={only(4, 5)} at={[610, Y(1 - T0 / 2) + 6]} say="在滑的一截"><Span from={[594, Y(1 - T0)]} to={[594, Y(1)]} /></Mark>
       <Mark s="F" on={only(5)} at={[40, 262]} after=" = 总面积"><Vec from={[180, 280]} to={[40, 280]} /></Mark>
       <Mark s="as" on={(t) => since(t, 6)} at={[40, 200]} before={<><It>α</It> = </>} /><Mark s="mu" on={(t) => since(t, 6)} at={[40, 262]} before={<><It>F</It> = </>} after={<It>N</It>}><Vec from={[180, 280]} to={[40, 280]} /></Mark>
-      <Show on={(t) => since(t, 6)}><text x={AXIS - 14} y={Y(0.5) + 6} textAnchor="end">整块在滑</text><text x={590} y={Y(0.5)}><It>t</It> = 1</text></Show>
+      <Show on={(t) => since(t, 6)}><text x={AXIS - 14} y={Y(0.5) + 6} textAnchor="end">整块在滑</text><text x={584} y={Y(0.5)}><It>t</It> = 1</text></Show>
     </Art>
   );
 }
