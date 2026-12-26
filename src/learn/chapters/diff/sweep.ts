@@ -14,7 +14,10 @@ import { edge, OPEN, state, term, type Case } from "./model.ts";
 const PHASES = ["entry", "mid", "exit"] as const;
 type Phase = (typeof PHASES)[number];
 /** 平衡表：弯（慢、中、快）→ 这个阶段的平衡 */
-export const cells = (phase: Phase, setup: Partial<Setup> = {}) => solve({ ...DEFAULT_SETUP, ...setup }).table.map((r) => r.cells[phase].balance);
+export const cells = (phase: Phase, setup: Partial<Setup> = {}) => tableOf(setup).map((r) => r.cells[phase].balance);
+/** 同一套设定，正文、图和那几句话都要问，只算一次 */
+const tables = new Map<string, ReturnType<typeof solve>["table"]>();
+function tableOf(setup: Partial<Setup>) { const key = JSON.stringify(setup); let t = tables.get(key); if (!t) tables.set(key, (t = solve({ ...DEFAULT_SETUP, ...setup }).table)); return t; }
 /** 原始设定，和把离合片拿掉以后 */
 export const lab = once(() => { const car = carOf(at()); return Object.fromEntries(PHASES.map((p) => { const now = cells(p); return [p, { now, open: now.map((b, i) => b - causes(car, CORNERS[i]!, p).diff) }]; })) as Record<Phase, { now: number[]; open: number[] }>; });
 /** 出弯那一格，前轴和后轴各离用满多远：车速的平方还能乘几 */

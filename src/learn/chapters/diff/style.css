@@ -1,10 +1,25 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="diff"] {
-  .ring { stroke: #8791a5; stroke-width: 1.5; }
-  .cross { stroke: #1b1f28; }
-  .way { stroke: var(--dim); stroke-dasharray: 3 4; }
-  .road { stroke: #596172; stroke-width: 1.5; }
-  .gear { stroke: #8791a5; stroke-width: 1.5; fill: #ffffff08; }
+  .hair { stroke: #c3c9d6; stroke-width: 1.4; }
+  .root { fill: var(--text); }
+  .was0 { stroke: #7c879c; stroke-dasharray: 4 4; }
+  .tooth { stroke: #8791a5; stroke-width: 1.6; }
+  .pinion { fill: #1a0c10; stroke: var(--b); stroke-width: 2; }
   .hub { fill: #a9b1c1; }
-  .lines p + p { margin-top: 16px; }
+  .ring { fill: #1a0c10; stroke: var(--b); stroke-width: 1.8; stroke-linejoin: round; }
+  .platea { fill: var(--b); }
+  .plateb { fill: #6b7385; }
+  .cross0 { stroke: #c3c9d6; stroke-width: 9; stroke-linecap: round; }
+  .bore { fill: var(--ink); }
+  .bar2 { fill: #6b7385; }
+  .now0 { fill: var(--b); }
+  .now0.deep { fill: #a81a32; }
+  .old0 { stroke: var(--a); stroke-width: 1.8; stroke-dasharray: 6 5; }
+  .zone { fill: #ffffff12; }
+  text.clear { stroke-width: 12px; }
+  .hollow { fill: var(--ink); stroke: var(--text); stroke-width: 2; }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .key i.box.front { background: #a9b1c1; }
+  .key i.box.rear { background: #6b7385; }
+  .key i.open { width: 10px; height: 10px; border: 2px solid var(--text); border-radius: 50%; }
 }

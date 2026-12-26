@@ -1,0 +1,45 @@
+import type { Trial } from "../../chapter.ts";
+import { num } from "../../kit/format.ts";
+import { at } from "../../model/gap.ts";
+import { RADIUS } from "../../model/reference.ts";
+import { holdOf, standing, weldedAt } from "./model.ts";
+import { need } from "./numbers.ts";
+import { MOMENT, start, type Hands } from "./start.ts";
+
+/** 滑块最快到这里：再快，这根轴自己就先用满了 */
+export const LIMIT = 1.33;
+/** 小于这么多 N，就算两边一样多 */
+export const EVEN = 150;
+/** 和原来差不到这么多 N，就算没有变 */
+export const SAME = 100;
+/** 句子里只说到百位 */
+export const about = (x: number) => (Math.abs(x) < 100 ? "不到 100 N" : `约 ${num(Math.round(Math.abs(x) / 100) * 100)} N`);
+
+const apart: Trial<Hands> = {
+  presets: [{ name: "原始", set: { n: MOMENT, R: RADIUS } }, { name: "急弯 20 m", set: { n: MOMENT, R: 20 } }, { name: "慢慢开 0.6 g", set: { n: 0.6, R: RADIUS } }, { name: "快弯 130 m", set: { n: MOMENT, R: 130 } }, { name: "快弯到极限", set: { n: LIMIT, R: 130 } }],
+  tell: ({ n, R }) => {
+    const now = weldedAt({ n, R }).Pd, by = now - weldedAt({ n: start.n, R: start.R }).Pd;
+    if (now < -EVEN) return `外侧反而多推${about(now)}，把车头往弯里拧。`;
+    if (now < EVEN) return "两边推得几乎一样多，车头不被拧。";
+    if (Math.abs(by) < SAME) return `内侧比外侧多推${about(now)}，把车头往弯外拧。`;
+    return `内侧比外侧多推${about(now)}，车头往弯外拧得${by > 0 ? "更狠" : "轻一些"}。`;
+  },
+};
+
+export const LEVELS = { min: 5, max: 60 };
+export const clutchOf = ({ accel, initial }: Pick<Hands, "accel" | "initial">) => holdOf(at({ "diff.accel": accel, "diff.initial": initial }));
+/** 离合片真正让左右差多少：锁住了就是焊死的那么多，锁不住就停在扛得住的最大值 */
+export const kept = ({ want, can }: { want: number; can: number }) => Math.min(want, can);
+const hold: Trial<Hands> = {
+  presets: [
+    { name: "原始", set: { accel: start.accel, initial: start.initial, at: MOMENT } }, { name: "刚好锁住", set: { accel: Math.ceil(need()), initial: start.initial, at: MOMENT } },
+    { name: "预紧加满", set: { accel: start.accel, initial: LEVELS.max, at: MOMENT } }, { name: "都最松", set: { accel: LEVELS.min, initial: LEVELS.min, at: MOMENT } }, { name: "快到极限", set: { accel: start.accel, initial: start.initial, at: LIMIT } },
+  ],
+  tell: (h) => {
+    const c = { n: h.at, R: RADIUS }, now = standing(c, clutchOf(h)), by = kept(now) - kept(standing(c, clutchOf(start))), did = now.locked ? "两个后轮锁在一起" : "两个后轮还在打滑";
+    if (h.accel === start.accel && h.initial === start.initial) return now.locked ? `${did}，车头和焊死一样推。` : `离合片扛不住，${did}，车头没有焊死那么推。`;
+    if (Math.abs(by) < SAME) return `${did}，车头和原来几乎一样推。`;
+    return `${did}，车头比原来${by > 0 ? "更推" : "更肯转"}。`;
+  },
+};
+export const trials = { apart, hold };
