@@ -1,0 +1,184 @@
+import type { ReactNode } from "react";
+import { DEG } from "../../../engine/index.ts";
+import { A, Art, It, line, Show, Span, Turn, Vec, type P2 } from "../../kit/draw.tsx";
+import { num, once, pct } from "../../kit/format.ts";
+import { during, path, since, until } from "../../kit/scrub.ts";
+import { TYRE } from "../../model/reference.ts";
+import { back, KNOCK, righting, steerFor, turnIn } from "./back.ts";
+import { price, table } from "./lab.ts";
+import { arm } from "./model.ts";
+import { bite, each, gain, lf, lr, rear } from "./pair.ts";
+import { PEAK, STOCK } from "./start.ts";
+import { go, Mark, type Num } from "./wheels.tsx";
+
+/* 画在画布里的坐标图，和被推歪的车 */
+const N = (x: number) => num(x, 0, "N"), up = Math.PI / 2;
+const plot = (f: (x: number) => P2, from: number, to: number, points = 60) => line(...Array.from({ length: points + 1 }, (_, i) => f(from + ((to - from) * i) / points)));
+interface Scale { from: number; to: number; at: P2 }
+const on = ({ from, to, at: [a, b] }: Scale) => (v: number) => a + ((v - from) / (to - from)) * (b - a);
+/** 坐标轴。side 是纵轴的名字，name 是横轴的 */
+function Axes({ x, y, xs, ys, name, side }: { x: Scale; y: Scale; xs: [number, string][]; ys: [number, string][]; name: string; side: string }) {
+  const X = on(x), Y = on(y);
+  return <g className="axis">
+    {ys.map(([v, t]) => <g key={v}><path d={line([x.at[0], Y(v)], [x.at[1], Y(v)])} /><text x={x.at[0] - 10} y={Y(v) + 6} textAnchor="end">{t}</text></g>)}
+    {xs.map(([v, t]) => <g key={v}><path className="base" d={line([X(v), y.at[0]], [X(v), y.at[0] + 7])} /><text x={X(v)} y={y.at[0] + 30} textAnchor="middle">{t}</text></g>)}
+    <path className="base" d={line([x.at[0], y.at[0]], [x.at[1], y.at[0]])} /><text x={x.at[0] - 40} y={y.at[1] - 20}>{side}</text><text x={x.at[1]} y={y.at[0] + 58} textAnchor="end">{name}</text>
+  </g>;
+}
+
+/* curve ———— 弯里的两个后轮。为了看得清，这张图用内束 0.5° */
+export const SHOWN = 0.5;
+const top = once(() => rear(PEAK));
+/** 三屏：各多出多少，两项加起来，到极限 */
+export const curveAt = once(() => [top().al, top().al, TYRE.full].map((al) => { const m = top().most, now = each(m, al, SHOWN * DEG), was = each(m, al, 0), g = gain(m, al, SHOWN * DEG); return { al, now, was, out: now.out - was.out, in: now.in - was.in, all: now.out + now.in - was.out - was.in, load: g.load, bend: g.bend }; }));
+export function Curve() {
+  const m = top().most, s = curveAt(), x: Scale = { from: 0, to: 9, at: [66, 476] }, y: Scale = { from: 0, to: 8000, at: [500, 80] }, X = on(x), Y = on(y), al: Num = (t) => path(t, s.map((v) => v.al / DEG)), one = (t: number) => until(t, 1), last = (t: number) => since(t, 2);
+  const F = (side: "out" | "in", a: number) => m[side] * bite(a * DEG), zero = 330, k = 0.24, bars: [string, string, Num, number][] = [["外侧", "front", (t) => path(t, s.map((v) => v.out)), 0], ["内侧", "rear", (t) => path(t, s.map((v) => v.in)), 0], ["赚", "front", (t) => path(t, s.map((v) => v.load)), 1], ["扣", "rear", (t) => path(t, s.map((v) => v.bend)), 1]];
+  const col = (i: number) => 540 + (i % 2) * 62, seen = [(t: number) => during(t, 0), (t: number) => during(t, 1), last];
+  return (
+    <Art label="外侧和内侧后轮的侧向力曲线。束角让外侧轮往前走 ε，内侧轮往后退 ε；旁边是各多出多少，加起来是 F_ε">
+      <Axes x={x} y={y} xs={[0, 2, 4, 6, 8].map((v) => [v, `${v}`])} ys={[2000, 4000, 6000, 8000].map((v) => [v, `${v / 1000}`])} side="一个后轮的侧向力（kN）" name="轮子自己的侧偏角（°）" />
+      <Mark s="Fo" anchor="end" at={[468, Y(m.out) - 12]} before="外侧轮最多 "><path className="line" d={plot((a) => [X(a), Y(F("out", a))], 0, 9)} /></Mark>
+      <Mark s="Fi" anchor="end" at={[468, Y(m.in) + 30]} before="内侧轮最多 "><path className="line soft" d={plot((a) => [X(a), Y(F("in", a))], 0, 9)} /></Mark>
+      <Mark s="as" anchor="end" at={[X(8) - 8, Y(500)]} say=""><path className="mark" d={line([X(8), Y(0)], [X(8), Y(m.out)])} /></Mark>
+      <Mark s="al" on={one} at={[X(s[0]!.al / DEG) - 22, Y(300)]} anchor="end"><path className="mark" d={line([X(s[0]!.al / DEG), Y(0)], [X(s[0]!.al / DEG), Y(F("out", s[0]!.al / DEG))])} /></Mark>
+      <Mark s="ep" on={one} at={[X(s[0]!.al / DEG + SHOWN) + 10, Y(F("out", s[0]!.al / DEG)) + 6]}><path className="span" d={line([X(s[0]!.al / DEG), Y(F("out", s[0]!.al / DEG))], [X(s[0]!.al / DEG + SHOWN), Y(F("out", s[0]!.al / DEG))])} /><path className="gap" d={line([X(s[0]!.al / DEG + SHOWN), Y(F("out", s[0]!.al / DEG))], [X(s[0]!.al / DEG + SHOWN), Y(F("out", s[0]!.al / DEG + SHOWN))])} /></Mark>
+      <Mark s="ep" on={one} anchor="end" at={[X(s[0]!.al / DEG - SHOWN) - 10, Y(F("in", s[0]!.al / DEG)) + 2]}><path className="span" d={line([X(s[0]!.al / DEG), Y(F("in", s[0]!.al / DEG))], [X(s[0]!.al / DEG - SHOWN), Y(F("in", s[0]!.al / DEG))])} /><path className="gap" d={line([X(s[0]!.al / DEG - SHOWN), Y(F("in", s[0]!.al / DEG))], [X(s[0]!.al / DEG - SHOWN), Y(F("in", s[0]!.al / DEG - SHOWN))])} /></Mark>
+      {(["out", "in"] as const).map((side) => <g key={side}><A as="circle" className="here" r={6} cx={(t: number) => X(al(t))} cy={(t: number) => Y(F(side, al(t)))} /><A as="circle" className="now" r={7} cx={(t: number) => X(al(t) + (side === "out" ? SHOWN : -SHOWN))} cy={(t: number) => Y(F(side, al(t) + (side === "out" ? SHOWN : -SHOWN)))} /></g>)}
+      <path className="span" d={line([522, zero], [712, zero])} /><text x={712} y={60} textAnchor="end">多出多少</text>
+      {seen.map((show, step) => <Show key={step} on={show}>
+        {bars.filter(([, , , at]) => at === (step === 1 ? 1 : 0)).map(([name, tone, f], i) => { const v = f(step), h = v * k; return <g key={name}><rect className={tone} x={col(i) - 14} y={h > 0 ? zero - h : zero} width={34} height={Math.max(1.5, Math.abs(h))} /><text x={col(i) + 3} y={h > 0 ? zero - h - 12 : zero - h + 28} textAnchor="middle">{num(v)}</text>{step < 2 && <text x={col(i) + 3} y={h > 0 ? zero + 32 : zero - 14} textAnchor="middle" className="dim">{name}</text>}</g>; })}
+        <Mark s="Fe" anchor="middle" at={[684, zero + 32]}><rect className="total" x={667} y={zero - Math.max(1.5, s[step]!.all * k)} width={34} height={Math.max(1.5, s[step]!.all * k)} /></Mark><text x={684} y={zero - Math.max(0, s[step]!.all * k) - 12} textAnchor="middle">{num(s[step]!.all)}</text>
+      </Show>)}
+    </Art>
+  );
+}
+
+/* peak ———— 载荷转移，乘剩下的坡度 */
+export function Peak() {
+  const x: Scale = { from: 0, to: 1, at: [70, 650] }, y: Scale = { from: 0, to: 1, at: [500, 80] }, X = on(x), Y = on(y), slope = (u: number) => (1 - u) ** (2 / 3), hump = (u: number) => u * slope(u);
+  const area = `${plot((u) => [X(u), Y(hump(u) * 2)], 0, 1, 100)}Z`;
+  return (
+    <Art label="横轴是横向加速度占后轴极限的几成。载荷转移直线上升，曲线剩下的坡度下降，乘起来在六成处最大">
+      <Axes x={x} y={y} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6"], [0.8, "0.8"], [1, "1"]]} ys={[]} side="各自占最大值的几成" name="横向加速度占后轴极限的几成" />
+      <path className="hump" d={area} /><path className="line b" d={plot((u) => [X(u), Y(hump(u) * 2)], 0, 1, 100)} />
+      <path className="line" d={line([X(0), Y(0)], [X(1), Y(1)])} /><path className="line soft" d={plot((u) => [X(u), Y(slope(u))], 0, 1, 100)} />
+      <text x={X(0.84)} y={Y(0.93)} textAnchor="end">载荷转移</text><text x={X(0.03)} y={Y(0.68)}>剩下的坡度</text><text x={X(0.4)} y={Y(0.22)} textAnchor="middle">两个乘起来</text>
+      <Mark s="n" at={[X(0.6) + 12, Y(0.08)]} say="最管用的地方"><path className="mark" d={line([X(0.6), Y(0)], [X(0.6), Y(hump(0.6) * 2)])} /></Mark><circle className="now" cx={X(0.6)} cy={Y(hump(0.6) * 2)} r={7} />
+      <Mark s="nr" anchor="end" at={[X(1) + 34, Y(0.5)]}><path className="mark" d={line([X(1), Y(0)], [X(1), Y(1)])} /></Mark>
+    </Art>
+  );
+}
+
+/* limit ———— 完整计算的弯中平衡，三种弯，束角推到两头 */
+export function Limit() {
+  const [out, was, inn] = [-0.5, STOCK.r, 0.5].map((r) => table(r).map((b) => b * 100)) as [number[], number[], number[]], y: Scale = { from: -8, to: 4, at: [530, 80] }, Y = on(y), xs = [190, 390, 590];
+  return (
+    <Art label={`弯中的平衡：${["慢弯", "中速弯", "快弯"].map((c, i) => `${c}外束 ${pct(out[i]! / 100)}，原始 ${pct(was[i]! / 100)}，内束 ${pct(inn[i]! / 100)}`).join("；")}`}>
+      <g className="axis">{[-8, -6, -4, -2, 0, 2, 4].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([80, Y(v)], [700, Y(v)])} /><text x={68} y={Y(v) + 6} textAnchor="end">{v > 0 ? `+${v}` : `${v}`.replace("-", "−")}</text></g>)}<text x={24} y={50}>弯中的平衡（%）</text></g>
+      <text x={700} y={Y(3.4)} textAnchor="end" className="dim">车头先滑</text><text x={96} y={Y(-7.6)} className="dim">车尾先滑</text>
+      {xs.map((x, i) => <g key={x}><rect className="total" x={x - 42} width={84} y={Y(inn[i]!)} height={Y(out[i]!) - Y(inn[i]!)} /><path className="line a" d={line([x - 58, Y(was[i]!)], [x + 58, Y(was[i]!)])} /><text x={x} y={Y(out[i]!) + 30} textAnchor="middle">只挪 {num(inn[i]! - out[i]!, 1)}</text><text x={x} y={572} textAnchor="middle">{["慢弯", "中速弯", "快弯"][i]}</text></g>)}
+    </Art>
+  );
+}
+
+/* knock ———— 车头朝右歪了 1°，画大 14 倍；四个轮子平行 */
+export const TILT = 14;
+export function Knock() {
+  const a = -TILT * DEG, k = 116, c = (t: number): P2 => [path(t, [340, 172]), 300], F = back({ f: 0, r: 0 }, true).F, size = 0.026, one = (t: number) => until(t, 0), two = (t: number) => since(t, 1);
+  const axle = (d: number) => (t: number) => go(c(t), a, d * k), side = (p: P2, d: number): P2 => [p[0] + Math.cos(a) * d, p[1] - Math.sin(a) * d];
+  const sums = [false, true].map((over) => { const b = back({ f: 0, r: 0 }, over); return { over, f: b.F.f * lf, r: b.F.r * lr, M: b.M }; }), H = 0.0585, base = 520;
+  return (
+    <Art label="从上面看，车头朝右歪了 1 度，车还在往原来的方向走。前轴的侧向力 F_f 把车头推得更歪，后轴的 F_r 把它转回来，合起来是回正的力矩 M_z">
+      <A as="g" transform={(t: number) => `translate(${c(t).map((x) => x.toFixed(1)).join(" ")}) rotate(${TILT})`}>
+        <path className="body solid" d={`M-98 ${-lf * k - 44}Q0 ${-lf * k - 100} 98 ${-lf * k - 44}V${lr * k + 64}H-98Z`} />
+        {[-lf, lr].map((d) => <g key={d}>{[-1, 1].map((s) => <rect key={s} className="tyre" x={s * 92 - 16} y={d * k - 38} width={32} height={76} rx={7} />)}</g>)}
+        <circle className="dot" r={7} />
+        <g><path className="span dash" d={line([0, 0], [0, -lf * k - 112])} /></g>
+      </A>
+      <A className="span dash" d={(t: number) => line(c(t), [c(t)[0], 26])} />
+      <Mark s="al" anchor="middle" on={one} at={go(c(0), a / 2, 252)}><Turn at={c(0)} r={236} from={up} to={up + a} /></Mark>
+      <text x={24} y={34} className="dim">↑ 车还在往这边走</text>
+      <Mark s="Ff" at={(t) => { const p = side(axle(lf)(t), F.f * size); return [p[0] + 10, p[1] + 8]; }}><Vec from={axle(lf)} to={(t) => side(axle(lf)(t), F.f * size)} /></Mark>
+      <Mark s="Fr" at={(t) => { const p = side(axle(-lr)(t), F.r * size); return [p[0] + 10, p[1] + 8]; }}><Vec from={axle(-lr)} to={(t) => side(axle(-lr)(t), F.r * size)} /></Mark>
+      {([["lf", 0, lf], ["lr", 0, -lr]] as const).map(([s, from, to]) => <Mark key={s} s={s} on={one} anchor="end" at={(() => { const p = side(go(c(0), a, ((from + to) / 2) * k), -140); return [p[0] - 10, p[1] + 6]; })()}><Span from={side(go(c(0), a, from), -132)} to={side(go(c(0), a, to * k), -132)} /></Mark>)}
+      <Mark s="Mz" on={one} at={[c(0)[0] + 88, c(0)[1] + 8]} say="转回来为正"><Turn className="b" at={c(0)} r={70} from={-0.5} to={1.2} /></Mark>
+      <Show on={one}><text x={520} y={250}>推得更歪</text><text x={510} y={530}>转回来</text></Show>
+      <Show on={two}>
+        <text x={420} y={34}>力 × 力臂（kN·m）</text><path className="span" d={line([420, base], [708, base])} />
+        {sums.map((s, i) => { const x = 432 + i * 146, top = base - s.r * H, low = base - s.f * H; return <g key={i}><rect className="front" x={x} y={top} width={52} height={base - top} /><rect className="rear" x={x + 58} y={low} width={52} height={base - low} /><rect className="total" x={x + 58} y={top} width={52} height={low - top} />
+          <text x={x + 26} y={base - 16} textAnchor="middle" className="in">后轴</text><text x={x + 84} y={base - 16} textAnchor="middle" className="in">前轴</text><text x={x + 55} y={top - 44} textAnchor="middle">还剩 {num(s.M)}</text><text x={x + 55} y={top - 16} textAnchor="middle" className="dim">{num(s.r / 1000, 1)}</text><text x={x + 55} y={base + 32} textAnchor="middle">{s.over ? "载荷搬完" : "刚歪过去"}</text></g>; })}
+        <text x={564} y={base + 62} textAnchor="middle" className="dim">红的：剩下的力矩（N·m）</text>
+      </Show>
+    </Art>
+  );
+}
+
+/* terms ———— 后轮内束，三件事折算成后轴多出的力 */
+export const termsOf = (toe: number) => { const b = back({ f: 0, r: 0 }, true), { load, bend } = gain(b.most.r, KNOCK, toe * DEG); return { load, bend, arm: (b.F.r * arm(toe * DEG)) / lr }; };
+export function Terms() {
+  const sign = (v: number) => `${v > 0 ? "+" : ""}${num(v)}`, X = (v: number) => 180 + (v / 290) * 450, H = 48;
+  const groups = [STOCK.r, 0.5].map((toe, i) => { const { load, bend, arm } = termsOf(toe), all = load + bend + arm; return { toe, y: 34 + i * 292, rows: [["外侧压得重", 0, load], ["曲线是弯的", load, load + bend], ["力臂变长", load + bend, all], ["合起来", 0, all]] as [string, number, number][] }; });
+  return (
+    <Art label="后轮内束 0.2° 和 0.5°，后轴多出的力，三项相加">
+      {groups.map(({ toe, y, rows }) => <g key={toe}>
+        <text x={20} y={y} className="dim">内束 {toe}°</text><path className="mark" d={line([X(0), y + 14], [X(0), y + 24 + 4 * H])} />
+        {rows.map(([name, from, to], k) => { const top = y + 26 + k * H, tip = X(to), d = Math.sign(to - from), neck = tip - d * Math.min(9, Math.abs(X(to) - X(from))); return <g key={name}>
+          {k < 3 && <path className="thin" d={line([tip, top + 22], [tip, top + H])} />}
+          <path className={k === 3 ? "move b" : "move"} d={`M${X(from)} ${top}H${neck}L${tip} ${top + 11}L${neck} ${top + 22}H${X(from)}Z`} />
+          <text x={20} y={top + 17}>{name}</text><text x={Math.max(X(from), tip) + 12} y={top + 17}>{sign(to - from)}</text>
+        </g>; })}
+      </g>)}
+    </Art>
+  );
+}
+
+/* steer ———— 前轮刚打过 1° */
+export function Steer() {
+  const x: Scale = { from: -0.5, to: 0.5, at: [80, 690] }, y: Scale = { from: 2700, to: 3700, at: [500, 80] }, X = on(x), Y = on(y), f = (toe: number, over: boolean) => turnIn(DEG, toe * DEG, over), all = (t: number) => until(t, 0) + since(t, 2), end = (t: number) => since(t, 2), mid = (t: number) => during(t, 1);
+  const u: Scale = { from: 0.85, to: 1.2, at: [80, 690] }, v: Scale = { from: 2900, to: 3900, at: [500, 80] }, U = on(u), W = on(v), need = f(0, true), OUT = -0.2, more = steerFor(need, OUT), g = (s: number, toe: number, over: boolean) => turnIn(s * DEG, toe * DEG, over);
+  return (
+    <Art label="前轮刚打过 1 度，前轴的侧向力随前束角怎么变：载荷还没搬时，内束外束都少一点；搬完以后，内束多，外束少。另一张：过同一个弯，前轮外束要多打一点方向，第一下的力更大">
+      <Show on={all}>
+        <Axes x={x} y={y} xs={[[-0.4, "−0.4"], [-0.2, "−0.2"], [0, "0"], [0.2, "0.2"], [0.4, "0.4"]]} ys={[2800, 3000, 3200, 3400, 3600].map((n) => [n, `${n}`])} side="前轴的侧向力（N），方向都打 1°" name="← 外束　前束角 ε（°）　内束 →" />
+        <path className="line" d={plot((t) => [X(t), Y(f(t, false))], -0.5, 0.5)} /><path className="line soft" d={plot((t) => [X(t), Y(f(t, true))], -0.5, 0.5)} />
+        <text x={X(-0.48)} y={Y(f(-0.45, false)) - 34}>载荷还没搬</text><text x={X(-0.24)} y={Y(f(-0.34, true)) + 24} className="dim">载荷搬完</text>
+        {[-0.2, 0, 0.2].map((t) => <g key={t}><circle className="here" cx={X(t)} cy={Y(f(t, false))} r={6} /><circle className="here" cx={X(t)} cy={Y(f(t, true))} r={6} /></g>)}
+      </Show>
+      <Show on={(t) => until(t, 0)}>{[-0.2, 0.2].map((t) => <g key={t}><text x={X(t) + (t > 0 ? 16 : 0)} y={Y(f(t, true)) + (t > 0 ? 26 : -16)} textAnchor={t > 0 ? "start" : "end"}>{num(f(t, true))}</text></g>)}<text x={X(0) + 10} y={Y(f(0, true)) + 32}>{num(f(0, true))}</text></Show>
+      <Show on={end}>{[-0.2].map((t) => <g key={t}><path className="gap" d={line([X(t), Y(f(t, false)) + 8], [X(t), Y(f(t, true)) - 8])} /></g>)}<text x={X(-0.12)} y={Y(3060)}>同样的方向，两个答案</text></Show>
+      <Show on={mid}>
+        <Axes x={u} y={v} xs={[[0.9, "0.9"], [1, "1"], [1.1, "1.1"], [1.2, "1.2"]]} ys={[3000, 3200, 3400, 3600, 3800].map((n) => [n, `${n}`])} side="前轴的侧向力（N）" name="方向打多少（°）" />
+        <path className="mark" d={line([80, W(need)], [690, W(need)])} /><text x={690} y={W(need) + 28} textAnchor="end" className="dim">这个弯要的力</text>
+        <path className="line soft" d={plot((s) => [U(s), W(g(s, 0, true))], 0.88, 1.2)} /><path className="line b" d={plot((s) => [U(s), W(g(s, OUT, true))], 0.92, 1.2)} />
+        {([[1, 0, "here"], [more, OUT, "now"]] as const).map(([s, toe, c]) => <g key={c}><path className={c === "now" ? "gap" : "span"} d={line([U(s), W(need)], [U(s), W(g(s, toe, false))])} /><circle className={c} cx={U(s)} cy={W(need)} r={7} /><circle className={c} cx={U(s)} cy={W(g(s, toe, false))} r={7} /></g>)}
+        <text x={U(1) - 14} y={W(g(1, 0, false)) - 14} textAnchor="end">平行：第一下 {num(g(1, 0, false))}</text><text x={U(more) - 14} y={W(g(more, OUT, false)) - 10} textAnchor="end">外束：第一下 {num(g(more, OUT, false))}</text>
+      </Show>
+    </Art>
+  );
+}
+
+/* stop ———— 上面是回正的力矩，下面是直道上的拖拽，横轴都是束角 */
+export function Stop() {
+  const x: Scale = { from: -0.5, to: 0.5, at: [84, 690] }, y: Scale = { from: -400, to: 700, at: [390, 60] }, z: Scale = { from: 0, to: 30, at: [530, 440] }, X = on(x), Y = on(y), Z = on(z), one = (t: number) => until(t, 0), two = (t: number) => since(t, 1), marks: P2 = [-0.2, 0.2];
+  const front = (e: number) => righting(STOCK.r, e, true), range = [-0.21, 0.5] as const;
+  const Spot = ({ at, f }: { at: number; f: (e: number) => number }): ReactNode => <circle className={at === STOCK.r ? "was" : "here"} cx={X(at)} cy={Y(f(at))} r={at === STOCK.r ? 7 : 5} />;
+  return (
+    <Art label="回正的力矩随束角怎么变。后轮：载荷搬完以后内束越大越多，过了 0.2 度涨得慢；刚歪过去时反而变少。直道上的拖拽按平方涨">
+      <g className="axis">{[-400, 0, 400].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([84, Y(v)], [690, Y(v)])} /><text x={72} y={Y(v) + 6} textAnchor="end">{`${v}`.replace("-", "−")}</text></g>)}<text x={24} y={34}>回正的力矩（N·m）</text>
+        {[0, 20].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([84, Z(v)], [690, Z(v)])} /><text x={72} y={Z(v) + 6} textAnchor="end">{v}</text></g>)}<text x={24} y={424}>直道上多拖（N）</text>
+        {[-0.4, -0.2, 0, 0.2, 0.4].map((v) => <text key={v} x={X(v)} y={556} textAnchor="middle">{`${v}`.replace("-", "−")}</text>)}<text x={690} y={586} textAnchor="end">← 外束　束角 ε（°）　内束 →</text></g>
+      <path className="mark" d={line([X(0), 60], [X(0), 530])} />
+      <Show on={one}>
+        <path className="line" d={plot((e) => [X(e), Y(righting(e, 0, true))], -0.5, 0.5)} /><path className="line soft" d={plot((e) => [X(e), Y(righting(e, 0, false))], -0.5, 0.5)} />
+        {[-0.2, 0, 0.2, 0.5].map((e) => <g key={e}><Spot at={e} f={(r) => righting(r, 0, true)} /><Spot at={e} f={(r) => righting(r, 0, false)} /></g>)}
+        <text x={X(0.5)} y={Y(righting(0.5, 0, true)) - 20} textAnchor="end">后轮，载荷搬完</text><text x={X(0.26)} y={Y(195)} className="dim">后轮，刚歪</text>
+      </Show>
+      <Show on={two}>
+        <path className="line" d={plot((e) => [X(e), Y(front(e))], ...range)} />{[...marks, 0].map((e) => <circle key={e} className={e ? "here" : "was"} cx={X(e)} cy={Y(front(e))} r={e ? 5 : 7} />)}
+        <text x={X(0.03)} y={Y(front(0.02)) - 14}>前轮，载荷搬完</text>
+      </Show>
+      <path className="line" d={plot((e) => [X(e), Z(price(0, e))], -0.5, 0.5, 40)} /><circle className="was" cx={X(STOCK.r)} cy={Z(price(0, STOCK.r))} r={7} />
+    </Art>
+  );
+}

@@ -28,3 +28,12 @@ export function turnIn(steer: number, toe: number, over: boolean) {
   const first = sum(each(most(WEIGHT.f, 0), steer, 0));
   return sum(each(most(WEIGHT.f, over ? moved("f", first / WEIGHT.f) : 0), steer, toe));
 }
+
+/** 后束角、前束角是几度时，回正的力矩 N·m。over 是载荷搬完了没有 */
+export const righting = (rear: number, front: number, over: boolean) => back({ f: front * DEG, r: rear * DEG }, over).M;
+/** 前轮束角是 toe 度时，要打几度方向，载荷搬完以后前轴才出得了 F 牛 */
+export function steerFor(F: number, toe: number) {
+  let lo = 0, hi = 4;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (turnIn(mid * DEG, toe * DEG, true) < F) lo = mid; else hi = mid; }
+  return lo;
+}
