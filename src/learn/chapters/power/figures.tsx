@@ -11,7 +11,7 @@ import { benchStrokes, benchView } from "./bench.ts";
 import { FULL, IDLE, OMEGA, peakRpm, PEAK_TORQUE, powerAt, REDLINE, torqueAt } from "./engine.ts";
 import { EFF, hookAt, pushAt, topOf, WHEEL } from "./model.ts";
 import { drag, FORCE, POWER_BOX, seam } from "./road.tsx";
-import { start, TO, tuneOf } from "./start.ts";
+import { N_MAX, start, TO, tuneOf } from "./start.ts";
 import { BITE, chain, cost, EVEN, forces, V } from "./trials.ts";
 import "./style.css";
 
@@ -95,13 +95,13 @@ export function Top() {
 export const EdgeKnobs = () => (
   <div className="sliders">
     <Range name={<>车速 {m`\vv`}</>} of={of("v")} value={use((s) => s.v)} from={start.v} min={50} max={240} step={1} show={(x) => `${x} km/h`} onChange={(v) => put({ v })} />
-    <Range name={<>横向 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0} max={1.3} step={0.05} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
+    <Range name={<>横向 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0} max={N_MAX} step={0.05} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
     <CutKnob />
   </div>
 );
 export function EdgeReads() {
   const h = use((s) => s), { engine, tyre } = forces(h), e = seam(h.n, h.cut);
-  return <Reads><Read name="真推得出来的">{kn(Math.min(engine, tyre))}</Read><Read name="谁先到头">{engine < tyre ? "发动机" : "后轮"}</Read><Read name={<>分界 {m`\vvc`}</>}>{e ? `${e.toFixed(0)} km/h` : "240 以上"}</Read></Reads>;
+  return <Reads><Read name="最多推得出">{kn(Math.min(engine, tyre))}</Read><Read name="谁先到头">{engine < tyre ? "发动机" : "后轮"}</Read><Read name={<>分界 {m`\vvc`}</>}>{e ? `${e.toFixed(0)} km/h` : "240 以上"}</Read></Reads>;
 }
 /** edge：和上面那张图同一副坐标轴。白的是后轮能接的，红的是发动机能推的，谁低谁说了算 */
 export function Edge() {
@@ -111,14 +111,14 @@ export function Edge() {
   return (
     <>
       <Plot label={`车速 ${v}、横向 ${n.toFixed(2)} g 时，发动机能推 ${kn(engine)}，后轮能接 ${kn(tyre)}`} height={wide ? 430 : 300} x={{ min: FORCE.xs[0], max: FORCE.xs[1], ticks: FORCE.xt, name: "车速（km/h）" }} y={{ min: 0, max: 20e3, ticks: FORCE.yt, name: "推力 X（kN）", show: (x) => `${x / 1e3}` }}>
-        {({ X, Y, curve }) => { const eng = (p: number) => { const from = Math.max(40, (p / 20e3) * 3.6); return curve((k) => pushAt(p, k / 3.6), from, 240); }, tyres = tyreCurve.map(([k, x], i) => `${i ? "L" : "M"}${X(k).toFixed(1)} ${Y(x).toFixed(1)}`).join(""), split = e ?? 240; return <>
+        {({ X, Y, curve }) => { const eng = (p: number) => { const from = Math.max(40, (p / 20e3) * 3.6); return curve((k) => pushAt(p, k / 3.6), from, 240); }, tyres = tyreCurve.map(([k, x], i) => `${i ? "L" : "M"}${X(k).toFixed(1)} ${Y(x).toFixed(1)}`).join(""), split = e ?? 240, last = tyreCurve.at(-1)![1]; return <>
           <rect className="tyrezone" x={X(40)} y={Y(20e3)} width={Math.max(0, X(split) - X(40))} height={Y(0) - Y(20e3)} />
           <path className="line" d={tyres} /><path className="line b" d={eng(P)} /><path className="line a" d={eng(WHEEL)} />
           <Def s={of("v")}><path className="mark" d={`M${X(v)} ${Y(0)}V${Y(19e3)}`} /></Def>
           {e && <Def s={of("vc")}><path className="even" d={`M${X(e)} ${Y(0)}v-10`} /><text x={X(e)} y={Y(1100)} textAnchor="middle"><Letter s={of("vc")} /></text></Def>}
           {engine > tyre && <path className="waste" d={`M${X(v)} ${Y(tyre)}V${Y(Math.min(20e3, engine))}`} />}
           <circle className="here" cx={X(v)} cy={Y(low)} r={7} />
-          <text x={X(236)} y={Y(tyreCurve.at(-1)![1]) + (n > 1.1 ? 24 : -12)} textAnchor="end">后轮能接的</text>
+          <text x={X(236)} y={Math.min(Y(last) - 12, last < 10e3 ? Y(10e3) - 6 : Infinity)} textAnchor="end">后轮能接的</text>
           {split - 40 > 34 && <text x={X(40) + 8} y={Y(2600)} className="dim">后轮说了算</text>}{split < 170 && <text x={X(236)} y={Y(1000)} textAnchor="end" className="dim">发动机说了算</text>}
         </>; }}
       </Plot>
@@ -128,7 +128,7 @@ export function Edge() {
           <path className="even" d={`M${Z(low)} 1V72`} />
         </svg>
       </div>
-      <p className="key"><i className="a" />发动机，满功率<i className="b" />发动机，现在 {cut}%<span>白点是真推得出来的；空框是用不上的。功率接着上一个实验里留下的数</span></p>
+      <p className="key"><i className="a" />发动机，满功率<i className="b" />发动机，现在 {cut}%<span>白点是最多推得出的；空框是用不上的。功率接着上一个实验里留下的数</span></p>
     </>
   );
 }

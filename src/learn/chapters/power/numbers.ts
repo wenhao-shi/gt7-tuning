@@ -6,6 +6,7 @@ import { loadAt } from "../brake/index.ts";
 import { biteRpm, chokedFlow, HOLES, MOUTHFUL, peakRpm, PEAK_TORQUE, PER_AIR, pistonPull, powerAt, REDLINE, torqueAt } from "./engine.ts";
 import { between, labEdge, labEven, OUT, RES, topKmh } from "./lab.ts";
 import { AREA, costOf, EFF, edgeAt, evenLength, gain, gainOnTyres, hookAt, K, KG, kgPerPercent, POWER, pushAt, topOf, WAYS, WHEEL } from "./model.ts";
+import { LINE_TOP, N_MAX } from "./start.ts";
 
 const kw = (w: number, d = 0) => num(w / 1e3, d, "kW"), kmh = (v: number, d = 0) => num(v * 3.6, d, "km/h"), kn = (x: number) => num(x / 1e3, 1, "kN"), sec = (t: number) => num(t, 2, "秒"), rpm = (n: number) => num(n, 0, "转"), at = (v: number) => v / 3.6;
 const best = peakRpm(), secs = (power: number, from: number, to: number, mass = REF.mass) => gain(power, mass, at(from), at(to));
@@ -28,7 +29,7 @@ export const numbers = {
   slower: () => num(secs(WHEEL * 0.7, 100, 200) / secs(WHEEL, 100, 200), 2), naive: () => num(1 / 0.7, 2), slowerHigh: () => num(secs(WHEEL * 0.7, 200, 240) / secs(WHEEL, 200, 240), 2),
   rollTop: () => num(topOf(WHEEL) * 3.6 - rolling(REF.mass), 0, "km/h"), rollKg: () => num(rolling(REF.mass) - rolling(REF.mass + 100), 1, "km/h"),
   /* 后轮 */
-  mu: () => num(hookMu(), 2), first: () => kn(Math.max(...Array.from({ length: 80 }, (_, i) => OUT(100).drive.push(5 + i * 0.25)))), first70: () => kn(Math.max(...Array.from({ length: 80 }, (_, i) => OUT(70).drive.push(5 + i * 0.25)))), hook: () => kn(hookAt(0, at(60))), edge0: () => kmh(edgeAt(0)), edge1: () => kmh(edgeAt(1)), lab1: () => kmh(at(labEdge(1))), labNoAir: () => kmh(at(labEdge(1, ["air"]))),
+  mu: () => num(hookMu(), 2), first: () => kn(Math.max(...Array.from({ length: 80 }, (_, i) => OUT(100).drive.push(5 + i * 0.25)))), first70: () => kn(Math.max(...Array.from({ length: 80 }, (_, i) => OUT(70).drive.push(5 + i * 0.25)))), hook: () => kn(hookAt(0, at(60))), edge0: () => kmh(edgeAt(0)), edge1: () => kmh(edgeAt(1)), nMax: () => num(N_MAX, 2, "g"), lineTop: () => num(LINE_TOP, 1, "g"), lab1: () => kmh(at(labEdge(1))), labNoAir: () => kmh(at(labEdge(1, ["air"]))),
   /* 限制器 */
   flow: () => num(chokedFlow(HOLES), 2, "kg"), flowPower: () => kw(chokedFlow(HOLES) * PER_AIR), bite: () => rpm(biteRpm(70)), low0: () => kw(powerAt(3000)), lowO: () => kw(powerAt(3000, { output: 70, restrictor: 100 })), lowR: () => kw(powerAt(3000, { output: 100, restrictor: 70 })),
   o1: () => sec(between(OUT(70), 50, 100)), r1: () => sec(between(RES(70), 50, 100)), o2: () => sec(between(OUT(70), 100, 200)), r2: () => sec(between(RES(70), 100, 200)), o3: () => kmh(at(topKmh(OUT(70)))), r3: () => kmh(at(topKmh(RES(70)))),

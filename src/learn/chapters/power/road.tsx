@@ -9,6 +9,7 @@ import { Centre, COG, FRONT, Side, spot, TYRE } from "./car.tsx";
 import { labEdge, OUT, topKmh } from "./lab.ts";
 import { AREA, cornerG, edgeAt, gain, hookAt, K, pushAt, topOf, WHEEL } from "./model.ts";
 import { hookMu } from "./numbers.ts";
+import { LINE_TOP } from "./start.ts";
 
 /* 路上的三样阻拦：空气、质量、后轮 */
 const { Mark } = kit("power");
@@ -160,7 +161,7 @@ export function seam(n: number, cut = 100, max = 240): number | undefined {
   const k = edgeAt(n, (WHEEL * cut) / 100) * 3.6;
   return k <= max ? k : undefined;
 }
-const NS = Array.from({ length: 65 }, (_, i) => i * 0.02), mine = once(() => NS.flatMap((n): P2[] => { const k = seam(n); return k ? [[k, n]] : []; })), inLab = once(() => NS.filter((_, i) => i % 5 === 0).map((n): P2 => [labEdge(n), n]).filter(([k]) => k <= 240));
+const NS = Array.from({ length: 65 }, (_, i) => i * 0.02), mine = once(() => NS.filter((n) => n < LINE_TOP + 1e-9).map((n): P2 => [edgeAt(n) * 3.6, n])), inLab = once(() => NS.filter((_, i) => i % 5 === 0).map((n): P2 => [labEdge(n), n]).filter(([k]) => k <= 240));
 export function Map2({ noAir }: { noAir: string }) {
   const f = frame({ x: [70, 690], y: [500, 90], xs: FORCE.xs, ys: [0, 1.5] }), b = mine(), vc = edgeAt(1) * 3.6, lab = labEdge(1), none = parseFloat(noAir), go = (p: P2[]) => line(...p.map(([k, n]): P2 => [f.X(k), f.Y(n)]));
   return (
