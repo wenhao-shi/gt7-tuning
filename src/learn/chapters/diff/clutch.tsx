@@ -71,7 +71,7 @@ export function Law() {
 
       <Show on={two}>
         <text x={20} y={30} className="dim">从侧面看一个后轮</text><circle className="face" cx={W[0]} cy={W[1]} r={r} /><path className="thin" d={line([20, W[1] + r], [320, W[1] + r])} /><circle className="dot" cx={W[0]} cy={W[1]} r={5} />
-        <text x={x0} y={120} className="dim">横向 {MOMENT} g，除过车轮半径以后</text>
+        <text x={x0} y={120} className="dim">横向 {MOMENT} g，地上的力</text>
         <rect className="front" x={x0} y={172} width={s.want * Z} height={36} />
         <text x={x0} y={262}>预紧：{diff.preload} ÷ {wheelRadius} = {num(pre)} N</text><rect className="platea" x={x0} y={276} width={pre * Z} height={36} />
         <text x={x0 + pre * Z + 8} y={366}>坡道：{num(s.can - pre)} N</text><rect className="platea" x={x0 + pre * Z} y={380} width={(s.can - pre) * Z} height={36} />

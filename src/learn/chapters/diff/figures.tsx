@@ -6,6 +6,7 @@ import { degree, num } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
+import { Cell } from "../../kit/room.tsx";
 import { at, carOf } from "../../model/gap.ts";
 import { RADIUS } from "../../model/reference.ts";
 import { hands } from "../../state.ts";
@@ -71,11 +72,11 @@ export function Apart() {
         </svg>
       </div>
       <div className="pair">
-        <Pair now={split(now)} was={split(was)} />
-        <Plot label={`弯半径 ${R} m，焊死的后轴，内侧比外侧多推的力随横向加速度怎么变`} height={330} x={GX} y={{ min: -2000, max: 8000, ticks: [-2000, 0, 2000, 4000, 6000, 8000], name: "内侧比外侧多推（N）", show: (y) => num(y) }}>
+        <Cell wide={0.48}><Pair now={split(now)} was={split(was)} /></Cell>
+        <Cell wide={0.48}><Plot label={`弯半径 ${R} m，焊死的后轴，内侧比外侧多推的力随横向加速度怎么变`} height={330} x={GX} y={{ min: -2000, max: 8000, ticks: [-2000, 0, 2000, 4000, 6000, 8000], name: "内侧比外侧多推（N）", show: (y) => num(y) }}>
           {({ X, Y }) => <><path className="mark" d={`M${X(0.4)} ${Y(0)}H${X(1.4)}`} /><path className="line b" d={through(R, X, Y, (p) => p.Pd)} /><path className="line a" d={through(start.R, X, Y, (p) => p.Pd)} /><text x={X(0.42)} y={Y(-1100)} className="dim">0 以下，外侧推得多</text>
             <circle className="now" cx={X(n)} cy={Y(now.Pd)} r={5} /><circle className="was" cx={X(start.n)} cy={Y(was.Pd)} r={6} /></>}
-        </Plot>
+        </Plot></Cell>
       </div>
       <p className="key"><i className="a" />原始 {start.R} m，{start.n.toFixed(1)} g<i className="b" />现在 {R} m，{n.toFixed(2)} g<span>后轴焊死，匀速</span></p>
     </>

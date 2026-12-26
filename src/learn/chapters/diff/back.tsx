@@ -35,9 +35,9 @@ function Moves({ rows, x, zero, step = 46, top = 74 }: { rows: Move[]; x: (v: nu
 }
 /** phases：实验室的九格，离合片拿掉和装上 */
 export function Phases({ say }: { /** 正文登记过的数，先开放式后原始 */ say: Record<"entry" | "mid" | "exit", readonly [string, string][]> }) {
-  const all = lab(), x = (b: number) => 505 + b * 1130;
+  const all = lab(), x = (b: number) => 498 + b * 1000;
   const rows = (["entry", "mid", "exit"] as const).flatMap((p) => ["20 m", "55 m", "130 m"].map((name, i): Move => ({ name, open: all[p].open[i]!, now: all[p].now[i]!, say: say[p][i]!, head: i ? undefined : { entry: "入弯，松着油门", mid: "弯中，匀速", exit: "出弯，给着油" }[p] })));
-  return <Art h={640} label={`平衡。${rows.map((r) => `${r.head ?? ""}${r.name}：开放式 ${r.say[0]}，装上离合片 ${r.say[1]}`).join("；")}`}><text x={490} y={30} textAnchor="end" className="dim">← 转向过度</text><text x={520} y={30} className="dim">不足 →</text><Moves rows={rows} x={x} zero={0} /></Art>;
+  return <Art h={640} label={`平衡。${rows.map((r) => `${r.head ?? ""}${r.name}：开放式 ${r.say[0]}，装上离合片 ${r.say[1]}`).join("；")}`}><text x={483} y={30} textAnchor="end" className="dim">← 转向过度</text><text x={513} y={30} className="dim">不足 →</text><Moves rows={rows} x={x} zero={0} /></Art>;
 }
 /** ends：两根轴各在几个 g 用满 */
 export function Ends({ say }: { say: readonly [string, string][] }) {
