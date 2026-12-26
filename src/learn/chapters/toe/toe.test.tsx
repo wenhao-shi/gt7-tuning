@@ -17,7 +17,7 @@ import { arm, term } from "./model.ts";
 import { each, extra, gain, lf, lr, most, rear, rearLimit, WEIGHT } from "./pair.ts";
 import { ACTS, ROD, shorten, shownAt, TIMES } from "./rod.ts";
 import { PEAK, start, STOCK } from "./start.ts";
-import { NONE, SAME, top, trials, WAS, WEAK } from "./trials.ts";
+import { GONE, NONE, SAME, top, trials, WAS, WEAK } from "./trials.ts";
 import { STATES } from "./wheels.tsx";
 
 checkChapter("toe", {
@@ -131,6 +131,7 @@ describe("束角：实验", () => {
       expect([...at, s.includes("越歪越多")]).toEqual([...at, late < 0]); if (late < 0) continue;
       const by = late / was.late - 1; expect([...at, s.includes("差不多"), s.includes("原来少"), /原来多|倍/.test(s)]).toEqual([...at, Math.abs(by) <= SAME, by < -SAME, by > SAME]);
       const said = s.match(/(多|少) (\d+)%/); if (said) expect(Math.abs(+said[2]! - Math.abs(by * 100))).toBeLessThanOrEqual(0.5); const times = s.match(/([\d.]+) 倍/); if (times) expect(Math.abs(+times[1]! - late / was.late)).toBeLessThanOrEqual(0.051);
+      if (early >= WEAK * was.early) expect([...at, s.includes("几乎没剩")]).toEqual([...at, late < GONE * was.late]);
       expect([...at, s.includes("是反的"), s.includes("几乎没有力")]).toEqual([...at, 0 > early, early >= 0 && early < WEAK * was.early]);
     }
     expect(trials.back.presets.map((p) => Math.sign(righting(p.set.toe!, p.set.front!, true) - was.late))).toEqual([0, -1, 1, -1, 1, -1]); expect(trials.back.presets.map((p) => righting(p.set.toe!, p.set.front!, true) < 0)).toEqual([false, false, false, true, false, false]);
