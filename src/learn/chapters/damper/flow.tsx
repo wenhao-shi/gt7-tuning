@@ -70,7 +70,7 @@ export function Curve() {
     <Art label="力随活塞速度的变化：只有孔时越来越陡，加上阀片越来越平；实验室用两段直线，阀门打开以前斜率是 c_d，以后减半">
       <path className="thin" d={`M${x0} ${y1}V${y0}H${x1}`} />{[1, 2].map((f) => <g key={f}><path className="grid" d={`M${x0} ${Y(f * 1000)}H${x1}`} /><text className="dim" x={x0 - 10} y={Y(f * 1000) + 6} textAnchor="end">{f} kN</text></g>)}
       <path className="line soft" d={draw(holeOnly, 0, KNEE * Math.sqrt(top / AT_KNEE))} /><text className="dim" x={X(0.094)} y={Y(2200)}>只有孔</text>
-      <path className="line" d={draw(withValve, KNEE, 0.3)} /><text x={X(0.3)} y={Y(withValve(0.3)) + 62} textAnchor="end">孔加阀片</text>
+      <path className="line" d={draw(withValve, KNEE, 0.3)} /><text x={X(0.3)} y={Y(withValve(0.3)) + 96} textAnchor="end">孔加阀片</text>
       <path className="line b" d={draw(twoLines, 0, KNEE) + draw(twoLines, KNEE, 0.3)} /><text x={X(0.215)} y={Y(twoLines(0.24)) - 16} textAnchor="end">实验室用的</text>
       <path className="span dash" d={line([X(KNEE), y0], [X(KNEE), Y(AT_KNEE)], [x0, Y(AT_KNEE)]) + line([X(k3), y0], [X(k3), Y(twoLines(k3))], [x0, Y(twoLines(k3))])} />
       <Mark s="vk" at={[X(KNEE) + 8, y0 - 10]} />
@@ -78,8 +78,8 @@ export function Curve() {
       <Mark s="cd" before="½ " at={[X(0.18) + 10, Y(twoLines(0.16)) + 14]}><path className="span" d={line([X(0.14), Y(twoLines(0.14))], [X(0.18), Y(twoLines(0.14))], [X(0.18), Y(twoLines(0.18))])} /></Mark>
       <Mark s="vd" at={[x1, y0 + 34]} anchor="end" before="活塞的速度 " after="（mm/s）" /><text className="dim" x={X(KNEE)} y={y0 + 28} textAnchor="middle">40</text><text className="dim" x={X(k3)} y={y0 + 28} textAnchor="middle">120</text>
       <Mark s="Fd" at={[x0, 22]} anchor="middle" />
-      <Span from={[X(KNEE), y0 + 50]} to={[X(k3), y0 + 50]} /><text x={(X(KNEE) + X(k3)) / 2} y={y0 + 82} textAnchor="middle">快到三倍</text>
-      <Span from={[x0 + 14, Y(AT_KNEE)]} to={[x0 + 14, Y(twoLines(k3))]} /><text x={x0 + 24} y={Y((AT_KNEE + twoLines(k3)) / 2) - 12}>力到两倍</text>
+      <Span from={[X(KNEE), y0 + 50]} to={[X(k3), y0 + 50]} /><text x={(X(KNEE) + X(k3)) / 2} y={y0 + 82} textAnchor="middle">快三倍</text>
+      <Span from={[x0 + 14, Y(AT_KNEE)]} to={[x0 + 14, Y(twoLines(k3))]} /><text x={x0 + 6} y={Y(twoLines(k3)) - 14}>力两倍</text>
     </Art>
   );
 }

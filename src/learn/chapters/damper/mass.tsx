@@ -39,30 +39,33 @@ function Way({ at, dir }: { at: P2; dir: P2 }) { const s = 11 * usePx(), n = Mat
 
 /** loops：弹簧、干摩擦、和速度成正比，来回一趟各围出多大面积；旁边是弹簧里存着的，和收走几成 */
 export function Loops() {
-  const cx = 226, cy = 214, X = 158, f = (u: number) => 0.5 * u + 0.62 * u ** 3 + 0.16 * Math.sin(5 * u), H = 118, on = (u: number): P2 => [cx + X * u, cy - H * f(u)];
-  const a: F = (t) => during(t, 0), b: F = (t) => during(t, 1), c: F = (t) => since(t, 2), bc: F = (t) => since(t, 1), F0 = 62, C = 104, sx = 470, sy = 196, sX = 150, sH = 120, bar = 200, box = (k: number, h: number) => <rect className={k < 1 ? "loop small" : "loop"} x={cx - X * k} y={cy - h} width={2 * X * k} height={2 * h} />, oval = (k: number) => <ellipse className={k < 1 ? "loop small" : "loop"} cx={cx} cy={cy} rx={X * k} ry={C * k} />;
+  const cx = 226, cy = 214, X = 158, f = (u: number) => 0.5 * u + 0.62 * u ** 3 + 0.16 * Math.sin(5 * u);
+  const a: F = (t) => during(t, 0), c: F = (t) => since(t, 1), F0 = 50, ux = 170, uX = 118, uy = 128, uH = 90, dy = 420, sat = (u: number): P2 => [ux + uX * u, uy - uH * f(u)], C = 104, sx = 470, sy = 196, sX = 150, sH = 120, bar = 200, box = (k: number) => <rect className={k < 1 ? "loop small" : "loop"} x={ux - uX * k} y={dy - F0} width={2 * uX * k} height={2 * F0} />, oval = (k: number) => <ellipse className={k < 1 ? "loop small" : "loop"} cx={cx} cy={cy} rx={X * k} ry={C * k} />;
   const Bars = ({ on: seen, big, small, say }: { on: F; big: number; small: number; say: string }) => <Show on={seen}><text x={sx} y={300}>每个来回收走几成</text>{([["大晃", big], ["小一半", small]] as const).map(([name, v], i) => <g key={name}><rect className="track" x={sx} y={336 + i * 62} width={bar} height={16} /><rect className="front" x={sx} y={336 + i * 62} width={bar * v} height={16} /><text className="dim" x={sx} y={330 + i * 62}>{name}</text></g>)}<text x={sx} y={452}>{say}</text></Show>;
   return (
     <Art label="横着是车身的位置，竖着是力。只看位置的力，来回走同一条线，面积是零；干摩擦围出长方形；和速度成正比的力围出椭圆，大晃小晃都收走同样几成">
-      <path className="thin" d={`M${cx - X - 34} ${cy}H${cx + X + 34}M${cx} ${cy + 148}V${cy - 148}`} /><text className="dim" x={cx + 10} y={cy - 142}>力</text>
-      <Mark s="z" at={[cx + X + 26, cy + 30]}><Vec className="soft" from={[cx + X + 10, cy]} to={[cx + X + 44, cy]} /></Mark>
+      {[uy, dy].map((y) => <Show key={y} on={a}><path className="thin" d={`M${ux - uX - 24} ${y}H${ux + uX + 30}M${ux} ${y + 96}V${y - 100}`} /><text className="dim" x={ux + 10} y={y - 84}>力</text></Show>)}
+      <Mark s="z" on={a} at={[ux + uX + 38, uy + 6]} /><Mark s="z" on={a} at={[ux + uX + 38, dy + 6]} />
       <Show on={a}>
-        <path className="loop flat" d={line(...Array.from({ length: 61 }, (_, i) => on(-1 + i / 30)))} />
-        <path className="ringlit" d={`${line([on(0.6)[0], cy], on(0.6), on(0.7), [on(0.7)[0], cy])}Z`} />
-        <Vec from={[on(0.65)[0] - 70, on(0.65)[1] - 44]} to={[on(0.65)[0] - 2, on(0.65)[1] - 74]} /><Vec from={[on(0.65)[0] + 52, on(0.65)[1] + 14]} to={[on(0.65)[0] + 14, on(0.65)[1] + 58]} />
-        <text x={sx} y={120}>往上走这一小段</text><text x={sx} y={152}>+{it("F")}({it("z")}) d{it("z")}</text><text x={sx} y={214}>往下走同一小段</text><text x={sx} y={246}>−{it("F")}({it("z")}) d{it("z")}</text>
-        <text x={cx} y={cy + 206} textAnchor="middle">去和回是同一条线，围出的面积是零</text>
+        <path className="line" d={line(...Array.from({ length: 61 }, (_, i) => sat(-1 + i / 30)))} />
+        <path className="ringlit" d={`${line([sat(0.6)[0], uy], sat(0.6), sat(0.7), [sat(0.7)[0], uy])}Z`} />
+        <text x={sx - 80} y={34}>只看位置的力</text><text className="dim" x={sx - 80} y={92}>往上走这一小段</text><text x={sx - 80} y={122}>+{it("F")}({it("z")}) d{it("z")}</text><text className="dim" x={sx - 80} y={166}>往下走同一小段</text><text x={sx - 80} y={196}>−{it("F")}({it("z")}) d{it("z")}</text>
+        <path className="thin" d="M40 272H690" />
+        {box(1)}{box(0.5)}<Way at={[ux + uX * 0.75, dy + F0]} dir={[1, 0]} /><Way at={[ux - uX * 0.75, dy - F0]} dir={[-1, 0]} />
+        <text x={sx - 80} y={326}>干摩擦：每个来回收走几成</text>{([["大晃", 0.35], ["小一半", 0.7]] as const).map(([name, v], i) => <g key={name}><text className="dim" x={sx - 80} y={376 + i * 66}>{name}</text><rect className="track" x={sx - 80} y={386 + i * 66} width={bar} height={16} /><rect className="front" x={sx - 80} y={386 + i * 66} width={bar * v} height={16} /></g>)}
       </Show>
-      <Show on={b}>{box(1, F0)}{box(0.5, F0)}<Way at={[cx + X * 0.75, cy + F0]} dir={[1, 0]} /><Way at={[cx - X * 0.75, cy - F0]} dir={[-1, 0]} /></Show>
-      <Mark s="Fo" on={b} at={[cx + 24, cy - F0 / 2 + 6]}><Span from={[cx + 14, cy]} to={[cx + 14, cy - F0]} /></Mark>
+      <Mark s="Fo" on={a} at={[ux + 18, dy - F0 / 2 + 8]}><Span from={[ux + 10, dy]} to={[ux + 10, dy - F0]} /></Mark>
+      <Mark s="X" on={a} anchor="middle" at={[ux + uX / 2, dy + 136]}><Span from={[ux, dy + 104]} to={[ux + uX, dy + 104]} /><path className="span dash" d={line([ux + uX, dy], [ux + uX, dy + 104])} /></Mark>
+      <Show on={c}><path className="thin" d={`M${cx - X - 34} ${cy}H${cx + X + 34}M${cx} ${cy + 148}V${cy - 148}`} /><text className="dim" x={cx + 10} y={cy - 142}>力</text></Show>
+      <Mark s="z" on={c} at={[cx + X + 26, cy + 30]}><Vec className="soft" from={[cx + X + 10, cy]} to={[cx + X + 44, cy]} /></Mark>
       <Show on={c}>{oval(1)}{oval(0.5)}<Way at={[cx, cy + C]} dir={[1, 0]} /><Way at={[cx, cy - C]} dir={[-1, 0]} /></Show>
       <Mark s="cw" on={c} after={<> {it("ω")} {it("X")}</>} at={[cx + 24, cy - C * 0.62]}><Span from={[cx + 14, cy]} to={[cx + 14, cy - C]} /></Mark>
       <Mark s="Wo" on={c} at={[cx - 84, cy - 50]} anchor="middle" />
-      <Mark s="X" on={bc} anchor="middle" at={[cx + X / 2, cy + 160]}><Span from={[cx, cy + 128]} to={[cx + X, cy + 128]} /><path className="span dash" d={line([cx + X, cy], [cx + X, cy + 128])} /></Mark>
+      <Mark s="X" on={c} anchor="middle" at={[cx + X / 2, cy + 160]}><Span from={[cx, cy + 128]} to={[cx + X, cy + 128]} /><path className="span dash" d={line([cx + X, cy], [cx + X, cy + 128])} /></Mark>
       {/* 弹簧里存着的 */}
-      <Show on={bc}><path className="thin" d={`M${sx} ${sy}H${sx + sX + 24}M${sx} ${sy}V${sy - sH - 20}`} /><path className="line" d={line([sx, sy], [sx + sX, sy - sH])} /><path className="ringlit" d={`${line([sx, sy], [sx + sX, sy - sH], [sx + sX, sy])}Z`} /><path className="span dash" d={line([sx + sX, sy], [sx + sX, sy - sH])} /><text className="dim" x={sx + sX + 8} y={sy - sH / 2}>{it("k")}<tspan className="it sub" dy="0.25em">w</tspan><tspan dy="-0.2em"> {it("X")}</tspan></text><text className="dim" x={sx} y={sy - sH - 30}>弹簧的力</text></Show>
-      <Mark s="Eo" on={bc} at={[sx + sX * 0.62, sy - 18]} /><Mark s="X" on={bc} anchor="middle" at={[sx + sX / 2, sy + 42]}><Span from={[sx, sy + 14]} to={[sx + sX, sy + 14]} /></Mark>
-      <Bars on={b} big={0.35} small={0.7} say="晃得越大，越不够" /><Bars on={c} big={0.6} small={0.6} say="大小一样" />
+      <Show on={c}><path className="thin" d={`M${sx} ${sy}H${sx + sX + 24}M${sx} ${sy}V${sy - sH - 20}`} /><path className="line" d={line([sx, sy], [sx + sX, sy - sH])} /><path className="ringlit" d={`${line([sx, sy], [sx + sX, sy - sH], [sx + sX, sy])}Z`} /><path className="span dash" d={line([sx + sX, sy], [sx + sX, sy - sH])} /><text className="dim" x={sx + sX + 8} y={sy - sH / 2}>{it("k")}<tspan className="it sub" dy="0.25em">w</tspan><tspan dy="-0.2em"> {it("X")}</tspan></text><text className="dim" x={sx} y={sy - sH - 30}>弹簧的力</text></Show>
+      <Mark s="Eo" on={c} at={[sx + sX * 0.62, sy - 18]} /><Mark s="X" on={c} anchor="middle" at={[sx + sX / 2, sy + 42]}><Span from={[sx, sy + 14]} to={[sx + sX, sy + 14]} /></Mark>
+      <Bars on={c} big={0.6} small={0.6} say="大小一样" />
       {/* 一个来回有多久 */}
       <Show on={c}><path className="thin" d="M60 520H690" /><path className="line soft" d={wave((t) => Math.cos(2 * Math.PI * t), 60, 690, 3, 520, 34)} /><text className="dim" x={690} y={574} textAnchor="end">时间 →</text></Show>
       <Mark s="om" on={c} before="2π/" anchor="middle" at={[165, 590]} say="一个来回几秒"><Span from={[60, 562]} to={[270, 562]} /></Mark>

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { eigen, hz, swings, zeta } from "./eigen.ts";
-import { Band, Holes, Inside, Loops, Modes, Release, Sides } from "./figures.tsx";
+import { Band, Contact, Holes, Inside, Loops, Modes, Release, Sides, ValveMap } from "./figures.tsx";
 import { ACTS, CYCLE, forceOf, moment, openAt, strokes, viewOf } from "./inside.ts";
 import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, eaten, endHz, FRONT, heightOf, lab, lockHz, MEAN, modesOf, overshoot, OWN, ratios, REAR, release, rollDamping, solved, stateOf, STOCK, unbent, VALVE, wheelDamping, type Corner, type Valve } from "./model.ts";
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, OIL, PIPE, twoLines, withValve } from "./oil.ts";
@@ -248,12 +248,12 @@ describe("减振器：跟着滑块走的那句话", () => {
 
 describe("减振器：图", () => {
   test("几屏共用的图：换屏的时候，两屏的字不会叠在一起", () => {
-    for (const [name, el, n] of [["loops", <Loops />, 3], ["inside", <Inside />, 2], ["holes", <Holes />, 4], ["release", <Release />, 3], ["modes", <Modes />, 4], ["band", <Band />, 3], ["sides", <Sides />, 2]] as [string, ReactNode, number][]) expect([name, mixed(el, n)]).toEqual([name, []]);
+    for (const [name, el, n] of [["loops", <Loops />, 2], ["inside", <Inside />, 2], ["holes", <Holes />, 4], ["release", <Release />, 2], ["modes", <Modes />, 3], ["band", <Band />, 2], ["sides", <Sides />, 2], ["map", <ValveMap />, 2]] as [string, ReactNode, number][]) expect([name, mixed(el, n)]).toEqual([name, []]);
   });
   test("每个字母都标在讲它的那一屏", () => {
     /** 这一屏看得见的定义 */
     const seen = (el: ReactNode, t: number) => { const out = new Set<string>(), open: boolean[] = []; for (const [tag, close, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)g((?:\s[^>]*)?)>/g)) { if (close) open.pop(); else if (!tag.endsWith("/>")) { open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); const s = attrs.match(/data-s="damper\/(\w+)"/)?.[1]; if (s && open.at(-1)) out.add(s); } } return [...out]; };
-    for (const [el, t, want] of [[<Loops />, 1, ["Fo", "X", "Eo"]], [<Loops />, 2, ["cw", "X", "Wo", "Eo", "om"]], [<Holes />, 0, ["vd", "Fd", "Ap", "Ah", "Q", "dp"]], [<Holes />, 1, ["Lh", "eta", "dp", "Ah"]], [<Holes />, 2, ["ro", "Q", "Ah"]], [<Holes />, 3, ["dp", "Ah"]], [<Release />, 0, ["S", "z"]], [<Release />, 1, ["ze", "cw"]], [<Release />, 2, ["om"]], [<Modes />, 0, ["z", "y", "r", "ms", "mw", "kw", "cw", "kt"]], [<Modes />, 2, ["kst", "omo", "omt"]], [<Band />, 1, ["omx"]], [<Sides />, 0, ["cb", "cr"]], [<Sides />, 1, ["Fm", "vm", "cb", "cr"]]] as [ReactNode, number, string[]][]) expect(seen(el, t)).toEqual(expect.arrayContaining(want));
+    for (const [el, t, want] of [[<Loops />, 0, ["Fo", "X", "z"]], [<Loops />, 1, ["cw", "X", "Wo", "Eo", "om"]], [<Holes />, 0, ["vd", "Fd", "Ap", "Ah", "Q", "dp"]], [<Holes />, 1, ["Lh", "eta", "dp", "Ah"]], [<Holes />, 2, ["ro", "Q", "Ah"]], [<Holes />, 3, ["dp", "Ah"]], [<Release />, 0, ["S", "z", "ze", "cw"]], [<Release />, 1, ["om"]], [<Modes />, 0, ["z", "y", "r", "ms", "mw", "kw", "cw", "kt"]], [<Modes />, 1, ["kst", "omo", "omt"]], [<Contact />, 0, ["N", "g"]], [<Band />, 1, ["omx"]], [<Sides />, 0, ["cb", "cr"]], [<Sides />, 1, ["Fm", "vm", "cb", "cr"]]] as [ReactNode, number, string[]][]) expect(seen(el, t)).toEqual(expect.arrayContaining(want));
   });
   test("剖面里的油：往下是压缩，力往上；掉头以后阀片换边，任何一刻都跟得上钟", () => {
     for (const { id } of ACTS) { const T = CYCLE[id]; expect(moment(id, T * 0.1).down).toBe(true); expect(moment(id, T * 0.6).down).toBe(false); expect(moment(id, T * 0.1).force).toBeCloseTo(forceOf(true), 6); expect(-moment(id, T * 0.6).force).toBeCloseTo(forceOf(false), 6); near(moment(id, T * 0.4999).place, moment(id, T * 0.5001).place, 0.01); }

@@ -18,24 +18,23 @@ export const ROADS: Record<BumpId, string> = { kerb: "压上路肩", teeth: "锯
 
 /** band：路面每秒起伏几次，接地力变多少；车身动多少，从哪里开始加阻尼反而更颠，到哪里为止 */
 export function Band() {
-  const x0 = 96, x1 = 690, y0 = 490, y1 = 56, X = (f: number) => x0 + ((x1 - x0) * f) / 20, a: F = (t) => during(t, 0), b: F = (t) => during(t, 1), c: F = (t) => since(t, 2), bc: F = (t) => since(t, 1), top = 850, Yf = (v: number) => y0 - ((y0 - y1) * Math.min(v, top)) / top, Yb = (v: number) => y0 - ((y0 - y1) * Math.min(v, 5)) / 5;
-  const curve = (f: (hz: number) => number, Y: (v: number) => number, max: number) => { let out = "", pen = false; for (let i = 0; i <= 400; i++) { const hz = 0.4 + (19.6 * i) / 400, v = f(hz); if (v > max) { pen = false; continue; } out += `${pen ? "L" : "M"}${X(hz).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; } return out; };
-  const force = (r: number) => curve((hz) => answer(FRONT, r, hz).force / 1000, Yf, top), body = (r: number) => curve((hz) => answer(FRONT, r, hz).body, Yb, 5), cross = crossHz(FRONT), end = endHz(FRONT), lock = lockHz(FRONT), at5 = [0.35, 1.4].map((r) => answer(FRONT, r, 5).body) as [number, number];
+  const x0 = 96, x1 = 690, y0 = 490, y1 = 56, X = (f: number) => x0 + ((x1 - x0) * f) / 20, Xb = (f: number) => x0 + ((x1 - x0) * f) / 16, a: F = (t) => during(t, 0), b: F = (t) => since(t, 1), top = 850, Yf = (v: number) => y0 - ((y0 - y1) * Math.min(v, top)) / top, Yb = (v: number) => y0 - ((y0 - y1) * Math.min(v, 5)) / 5;
+  const curve = (f: (hz: number) => number, X: (hz: number) => number, Y: (v: number) => number, max: number, upTo: number) => { let out = "", pen = false; for (let i = 0; i <= 400; i++) { const hz = 0.4 + ((upTo - 0.4) * i) / 400, v = f(hz); if (v > max) { pen = false; continue; } out += `${pen ? "L" : "M"}${X(hz).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; } return out; };
+  const force = (r: number) => curve((hz) => answer(FRONT, r, hz).force / 1000, X, Yf, top, 20), body = (r: number, upTo = 16) => curve((hz) => answer(FRONT, r, hz).body, Xb, Yb, 5, upTo), cross = crossHz(FRONT), end = endHz(FRONT), lock = lockHz(FRONT), at5 = [0.35, 1.4].map((r) => answer(FRONT, r, 5).body) as [number, number];
   return (
-    <Art label="横轴是路面每秒起伏几次。先看接地力变多少：阻尼太小有两个尖，太大时尖搬到锁死的频率。再看车身动多少：比分界慢，加阻尼更稳；比它快，加阻尼更颠，直到 13.8 赫兹">
-      <path className="thin" d={`M${x0} ${y1 - 10}V${y0}H${x1}`} />{[5, 10, 15, 20].map((f) => <text key={f} className="dim" x={X(f)} y={y0 + 28} textAnchor="middle">{f}</text>)}<text className="dim" x={x1} y={y0 + 60} textAnchor="end">路面每秒起伏几次（Hz）</text>
+    <Art h={640} label="横轴是路面每秒起伏几次。先看接地力变多少：阻尼太小有两个尖，太大时尖搬到锁死的频率。再看车身动多少：比分界慢，加阻尼更稳；比它快，加阻尼更颠，直到 13.8 赫兹">
+      <path className="thin" d={`M${x0} ${y1 - 10}V${y0}H${x1}`} />{([[a, X, [5, 10, 15, 20]], [b, Xb, [5, 10, 15]]] as const).map(([on, X, ticks], i) => <Show key={i} on={on}>{ticks.map((f) => <text key={f} className="dim" x={X(f)} y={y0 + 28} textAnchor="middle">{f}</text>)}</Show>)}<text className="dim" x={x1} y={y0 + 62} textAnchor="end">路面每秒起伏几次（Hz）</text>
       <Show on={a}>{[200, 400, 600, 800].map((v) => <g key={v}><path className="grid" d={`M${x0} ${Yf(v)}H${x1}`} /><text className="dim" x={x0 - 10} y={Yf(v) + 6} textAnchor="end">{v}</text></g>)}<text x={x0} y={24}>路面每高 1 mm，接地力变多少牛</text>
         <path className="line soft" d={force(0.15)} /><path className="line" d={force(1.5)} /><path className="line a" d={force(MEAN / 100)} />
-        <text className="dim" x={X(16.6)} y={Yf(620)} textAnchor="middle">15%：车轮跳</text><text x={X(6)} y={Yf(770)}>150%：锁成一块</text><text className="blue" x={X(9)} y={Yf(answer(FRONT, MEAN / 100, 9).force / 1000) + 40}>原始 {MEAN}%</text><path className="span dash" d={line([X(lock), y0], [X(lock), y1])} /></Show>
-      <Show on={bc}>{[1, 2, 3, 4].map((v) => <g key={v}><path className="grid" d={`M${x0} ${Yb(v)}H${x1}`} /><text className="dim" x={x0 - 10} y={Yb(v) + 6} textAnchor="end">{v}</text></g>)}<text x={x0} y={24}>车身晃的幅度，是路面起伏的几倍</text></Show>
-      <Show on={b}><path className="line soft" d={body(0)} /><path className="line" d={body(50)} /><circle className="here" cx={X(cross)} cy={Yb(answer(FRONT, 0, cross).body)} r={6} />
-        <text className="dim" x={X(2.35)} y={Yb(3.2)} textAnchor="end">没有阻尼</text><text x={X(6.1)} y={Yb(3.7)}>完全锁死</text></Show>
-      <Show on={c}><path className="line soft" d={body(0.35)} /><path className="line" d={body(1.4)} />
-        <path className="span dash" d={line([X(end), y0], [X(end), y1 + 90])} /><text x={X(end)} y={y1 + 80} textAnchor="middle">{end.toFixed(1)}</text>
-        <Span from={[X(5), Yb(at5[0])]} to={[X(5), Yb(at5[1])]} /><circle className="here" cx={X(5)} cy={Yb(at5[0])} r={5} /><circle className="here" cx={X(5)} cy={Yb(at5[1])} r={5} />
-        <text x={X(5) + 12} y={Yb(at5[1]) - 8}>140%</text><text className="dim" x={X(2.7)} y={Yb(2.9)} textAnchor="end">35%</text>
-        <Span from={[X(cross), 516 + 46]} to={[X(end), 562]} /><text x={(X(cross) + X(end)) / 2} y={590} textAnchor="middle">越硬，车身越颠</text></Show>
-      <Mark s="omx" on={bc} after="/2π" at={[X(cross) + 8, y0 - 12]}><path className="span dash" d={line([X(cross), y0], [X(cross), y1])} /></Mark>
+        <text className="dim" x={x1} y={Yf(660)} textAnchor="end">15%：车轮跳</text><text x={X(6)} y={Yf(770)}>150%：锁成一块</text><text className="blue" x={X(6.4)} y={Yf(answer(FRONT, MEAN / 100, 8).force / 1000) + 40}>原始 {MEAN}%</text><path className="span dash" d={line([X(lock), y0], [X(lock), y1])} /></Show>
+      <Show on={b}>{[1, 2, 3, 4].map((v) => <g key={v}><path className="grid" d={`M${x0} ${Yb(v)}H${x1}`} /><text className="dim" x={x0 - 10} y={Yb(v) + 6} textAnchor="end">{v}</text></g>)}<text x={x0} y={24}>车身晃的幅度，是路面起伏的几倍</text>
+        <path className="line faint" d={body(0, 9)} /><path className="line faint" d={body(50, 9)} /><text className="dim" x={Xb(2.5)} y={Yb(4.3)} textAnchor="end">无阻尼</text><text className="dim" x={Xb(5.9)} y={Yb(4.3)}>完全锁死</text>
+        <path className="line soft" d={body(0.35)} /><path className="line" d={body(1.4)} /><circle className="here" cx={Xb(cross)} cy={Yb(answer(FRONT, 0, cross).body)} r={6} />
+        <path className="span dash" d={line([Xb(end), y0], [Xb(end), y1 + 90])} /><text x={Xb(end)} y={y1 + 80} textAnchor="middle">{end.toFixed(1)}</text>
+        <Span from={[Xb(5), Yb(at5[0])]} to={[Xb(5), Yb(at5[1])]} /><circle className="here" cx={Xb(5)} cy={Yb(at5[0])} r={5} /><circle className="here" cx={Xb(5)} cy={Yb(at5[1])} r={5} />
+        <text x={Xb(7)} y={Yb(2.4)}>140%</text><text className="dim" x={Xb(2.15)} y={Yb(2.9)} textAnchor="end">35%</text>
+        <Span from={[Xb(cross), 586]} to={[Xb(end), 586]} /><text x={(Xb(cross) + Xb(end)) / 2} y={620} textAnchor="middle">越硬，车身越颠</text></Show>
+      <Mark s="omx" on={b} after="/2π" at={[Xb(cross) + 8, y0 - 12]}><path className="span dash" d={line([Xb(cross), y0], [Xb(cross), y1])} /></Mark>
     </Art>
   );
 }
@@ -61,7 +60,7 @@ const innerWide = () => (typeof innerWidth === "undefined" ? 1600 : innerWidth);
 
 /** sides：车轮抬起来、落回去，车身各挨什么力；然后看一直来回时，减振器平均把车身往哪边拉 */
 export function Sides() {
-  const a: F = (t) => during(t, 0), b: F = (t) => since(t, 1), one: Spot = { x: 180, y: 318, k: 0.82 }, two: Spot = { x: 540, y: 318, k: 0.82 }, up: F = () => 26, down: F = () => -20, FLIP = { bump: VALVE.rebound, rebound: VALVE.bump };
+  const a: F = (t) => during(t, 0), b: F = (t) => since(t, 1), one: Spot = { x: 160, y: 318, k: 0.82 }, two: Spot = { x: 514, y: 318, k: 0.82 }, up: F = () => 26, down: F = () => -20, FLIP = { bump: VALVE.rebound, rebound: VALVE.bump };
   const bars = CASES.map((id) => ({ id, was: lab(VALVE, id).jolt, now: lab(FLIP, id).jolt })), bx = 190, w = (v: number) => (v / 34) * 440;
   /** 车身底边受的力：start 在车身下沿 */
   const Push = ({ s, x, long, dir }: { s: Spot; x: number; long: number; dir: 1 | -1 }) => { const p = to(s, x, REST.body - 6); return dir > 0 ? <Vec from={[p[0], p[1] + long]} to={[p[0], p[1]]} /> : <Vec from={[p[0], p[1]]} to={[p[0], p[1] + long]} />; };
@@ -104,23 +103,25 @@ export function Bent() {
   );
 }
 
-/** map：横着是压缩，竖着是回弹。同一条斜线上总量一样；从起点出发，每一种毛病往哪边走 */
+/** map：横着是压缩，竖着是回弹。同一条斜线上总量一样。先看只改分法，路肩怎么变；再看每一种毛病往哪边走 */
 export function ValveMap() {
-  const x0 = 96, y0 = 520, S = 3.12, X = (p: number) => x0 + p * S, Y = (p: number) => y0 - p * S, P = (b: number, r: number): P2 => [X(b), Y(r)], o = P(VALVE.bump, VALVE.rebound);
+  const x0 = 96, y0 = 520, S = 3.12, X = (p: number) => x0 + p * S, Y = (p: number) => y0 - p * S, P = (b: number, r: number): P2 => [X(b), Y(r)], o = P(VALVE.bump, VALVE.rebound), a: F = (t) => during(t, 0), b: F = (t) => since(t, 1);
+  const swaps = [{ bump: VALVE.bump - 15, rebound: VALVE.rebound + 15 }, VALVE, { bump: VALVE.rebound, rebound: VALVE.bump }];
   return (
     <Art label="压缩和回弹两个滑块排成一张图。起点是 45、90，回弹是压缩的两倍。往右上总量变大，往左上是把压缩换给回弹">
       <path className="ground" d={line([x0, y0 - 150 * S + 6], [x0, y0], [x0 + 172 * S, y0])} />
       {[50, 100, 150].map((p) => <g key={p}><path className="grid" d={line(P(p, 0), P(p, 146))} /><path className="grid" d={line(P(0, p), P(166, p))} /><text className="dim" x={X(p)} y={y0 + 26} textAnchor="middle">{p}</text><text className="dim" x={x0 - 10} y={Y(p) + 6} textAnchor="end">{p}</text></g>)}
-      <path className="span dash" d={line(P(0, 135), P(135, 0))} /><text className="dim" x={X(98)} y={Y(24)} >总量一样</text>
-      <path className="span dash" d={line(P(0, 0), P(74, 148))} /><text className="dim" x={X(77)} y={Y(140)}>回弹是压缩的两倍</text>
+      <path className="span dash" d={line(P(0, 135), P(135, 0))} /><text className="dim" x={X(115)} y={Y(26)}>总量一样</text>
       <Mark s="cb" before="压缩 " after="（%）" at={[x0 + 172 * S, y0 + 54]} anchor="end" /><Mark s="cr" before="回弹 " after="（%）" at={[x0 - 60, 20]} />
-      <g className="move4">
-        <Vec from={P(45, 98)} to={P(45, 130)} /><text x={X(48)} y={Y(116)}>① 还在晃</text>
-        <Vec from={P(41, 84)} to={P(28, 55)} /><text x={X(33)} y={Y(47)}>② 太碎，抓地发虚</text>
-        <Vec from={P(39, 95)} to={P(18, 117)} /><text x={X(4)} y={Y(125)}>③ 弹开</text>
-        <Vec from={P(51, 85)} to={P(66, 71)} /><text x={X(70)} y={Y(71)}>④ 越坐越低</text>
-      </g>
-      <circle className="here" cx={o[0]} cy={o[1]} r={8} /><text x={o[0] + 22} y={o[1] + 6}>起点 45/90</text>
+      <Show on={a}>{swaps.map((v) => { const [x, y] = P(v.bump, v.rebound); return <g key={v.bump}><circle className="here" cx={x} cy={y} r={8} /><text x={x + 20} y={y - 6}>{v.bump}/{v.rebound}：路肩 {share(lab(v, "kerb").variation[1], 1)}</text></g>; })}</Show>
+      <Show on={b}><path className="span dash" d={line(P(0, 0), P(74, 148))} /><text className="dim" x={X(79)} y={Y(139)}>回弹是压缩的两倍</text>
+        <g className="move4">
+          <Vec from={P(45, 98)} to={P(45, 128)} /><text x={X(45)} y={Y(133)} textAnchor="middle">① 还在晃</text>
+          <Vec from={P(41, 84)} to={P(28, 55)} /><text x={X(33)} y={Y(47)}>② 太碎发虚</text>
+          <Vec from={P(39, 95)} to={P(18, 117)} /><text x={X(3)} y={Y(89)}>③ 弹开</text>
+          <Vec from={P(51, 85)} to={P(66, 71)} /><text x={X(70)} y={Y(71)}>④ 越坐越低</text>
+        </g>
+        <circle className="here" cx={o[0]} cy={o[1]} r={8} /><text x={o[0] + 22} y={o[1] + 6}>起点 45/90</text></Show>
     </Art>
   );
 }
