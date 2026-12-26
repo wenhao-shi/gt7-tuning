@@ -7,7 +7,7 @@ import { Plot } from "../../kit/plot.tsx";
 import { G, RADIUS } from "../../model/reference.ts";
 import { hands } from "../../state.ts";
 import { Car, Hairs, LF, LR, Mark, of, Piece } from "./car.tsx";
-import { edge, wheels } from "./drive.ts";
+import { edge, ends, wheels } from "./drive.ts";
 import { INNER_MOST, TENTH } from "./inner.ts";
 import { PUSH_MAX, start } from "./start.ts";
 import { cruise, onCircle, pressed } from "./trials.ts";
@@ -98,36 +98,40 @@ export const ThrottleKnobs = () => (
   </div>
 );
 export function ThrottleReads() {
-  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = wheels(nx, ax), was = wheels(start.nx, start.ax);
-  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.P.toFixed(0)}`}>{N(now.P)}</Read><Read name="其中用来加速的" was="原始 0">{N(now.speedUp)}</Read></Reads>;
+  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = wheels(nx, ax), was = wheels(start.nx, start.ax), or = (x: number) => (pressed({ nx, ax }).state === "over" ? "—" : N(x));
+  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.P.toFixed(0)}`}>{or(now.P)}</Read><Read name="其中用来加速的" was="原始 0">{or(now.speedUp)}</Read></Reads>;
 }
+const LINES = once(() => Array.from({ length: 41 }, (_, i) => ({ a: i / 80, ...ends(i / 80) })));
+const SLID = { f: "车头往外推", r: "车尾往外甩", spin: "内侧轮空转" };
 export function Throttle() {
-  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = pressed({ nx, ax }), was = pressed(start), over = now.state === "over", [ref, w] = useWidth(), L = 44, full = (w - L - 10) / 1.2, bar = (x: number) => full * Math.min(x, 1.2), rear = now.end === "r";
-  const C: P2 = [150, 120], turn = over ? (rear ? 28 : -6) : 10, q = (turn * Math.PI) / 180, k = 42, spot: P2 = rear ? [C[0] + LR * k * Math.sin(q) + 46, C[1] + LR * k * Math.cos(q)] : [C[0] - LF * k * Math.sin(q) + 46, C[1] - LF * k * Math.cos(q)];
+  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = pressed({ nx, ax }), was = pressed(start), over = now.state === "over", [ref, w] = useWidth(), L = 44, full = (w - L - 10) / 1.2, bar = (x: number) => full * Math.min(x, 1.2), rear = now.end === "r", spin = now.end === "spin", says = over ? SLID[now.end] : "还在线上";
+  const C: P2 = [150, 120], turn = over && !spin ? (rear ? 28 : -6) : 10, q = (turn * Math.PI) / 180, k = 42, spot: P2 = rear ? [C[0] + LR * k * Math.sin(q) + 46, C[1] + LR * k * Math.cos(q)] : [C[0] - LF * k * Math.sin(q) + 46, C[1] - LF * k * Math.cos(q)];
+  /** 用掉几成。连推力都给不出的，没有几成可说 */
+  const used = (x: number) => (x === Infinity ? "推不出来" : x > 2 ? "200% 以上" : share(x, x > 0.985 && x < 1.015 ? 1 : 0)), trace = (Y: (n: number) => number, X: (a: number) => number, of: (l: { f: number; r: number }) => number) => `M${LINES().map((l) => `${X(l.a).toFixed(1)} ${Y(of(l)).toFixed(1)}`).join("L")}`;
   return (
     <>
       <div className="used">
         <div ref={ref}>
-          <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${share(now.f)}，后轴用掉 ${share(now.r)}；原始 ${share(was.f)} 和 ${share(was.r)}`}>
+          <svg width={w} height={150} viewBox={`0 0 ${w} 150`} role="img" aria-label={`前轴用掉 ${used(now.f)}，后轴${spin ? "" : "用掉 "}${used(now.r)}；原始 ${share(was.f)} 和 ${share(was.r)}`}>
             <text x={0} y={12} className="dim">各用掉了几成</text><path className="mark" d={`M${L + full} 18V146`} /><text x={L + full} y={12} textAnchor="middle">用满</text>
             {([["前轴", now.f, was.f], ["后轴", now.r, was.r]] as const).map(([name, x, x0], i) => { const y = 30 + i * 62; return (
-              <g key={name}><text x={0} y={y + 19}>{name}</text><rect className="track" x={L} y={y} width={full} height={28} /><rect className={x > 1.0005 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={28} />
-                <path className="line b" d={`M${L + bar(x)} ${y - 4}v36`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v36`} /><text x={L + 8} y={y + 19} className="in">{share(x, x > 0.985 && x < 1.015 ? 1 : 0)}</text></g>); })}
+              <g key={name}><text x={0} y={y + 19}>{name}</text><rect className="track" x={L} y={y} width={full} height={28} /><rect className={x > 1 ? "bar over" : "bar"} x={L} y={y} width={bar(x)} height={28} />
+                <path className="line b" d={`M${L + bar(x)} ${y - 4}v36`} /><path className="line a" d={`M${L + bar(x0)} ${y - 4}v36`} /><text x={L + 8} y={y + 19} className="in">{used(x)}</text></g>); })}
           </svg>
         </div>
-        <div className="slide"><Art w={300} h={230} label={over ? (rear ? "车尾往外甩" : "车头往外推") : "车在线上"}>
-          <Car at={C} k={k} turn={turn} tone={{ f: over && now.f > 1.0005 ? "over" : "", r: over && now.r > 1.0005 ? "over" : "" }} />{over && <Vec from={spot} to={[spot[0] + 54, spot[1] + (rear ? 14 : 0)]} />}<text x={296} y={222} textAnchor="end">{over ? (rear ? "车尾往外甩" : "车头往外推") : "还在线上"}</text>
+        <div className="slide"><Art w={300} h={230} label={over ? says : "车在线上"}>
+          <Car at={C} k={k} turn={turn} tone={{ f: now.f > 1 ? "over" : "", r: now.r > 1 && !spin ? "over" : "", ri: spin ? "over" : "" }} />{over && !spin && <Vec from={spot} to={[spot[0] + 54, spot[1] + (rear ? 14 : 0)]} />}<text x={296} y={222} textAnchor="end">{says}</text>
         </Art></div>
       </div>
       <Plot label={`向前加速 ${ax.toFixed(3)} g，横向 ${nx.toFixed(3)} g`} height={360} x={{ min: 0, max: 0.5, ticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], name: "向前的加速度（g）", show: (x) => x.toFixed(1) }} y={{ min: 0.8, max: 1.45, ticks: [0.8, 1, 1.2, 1.4], name: "横向加速度（g）", show: (x) => x.toFixed(1) }}>
-        {({ X, Y, curve }) => <>
-          <path className="area" d={`${curve((a) => Math.min(edge(a, "f"), edge(a, "r")), 0, 0.5, 40)}L${X(0.5)} ${Y(0.8)}L${X(0)} ${Y(0.8)}Z`} />
-          <path className="line soft" d={curve((a) => edge(a, "f"), 0, 0.5, 30)} /><path className="line" d={curve((a) => edge(a, "r"), 0, 0.5, 30)} />
-          <text x={X(0.49)} y={Y(edge(0.4, "f")) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.36)} y={Y(edge(0.36, "r")) + 28} textAnchor="end">后轴用满</text><text x={X(0.03)} y={Y(0.87)} className="dim">线以下，两根轴都够用</text>
+        {({ X, Y }) => <>
+          <path className="area" d={`${trace(Y, X, (l) => Math.min(l.f, l.r))}L${X(0.5)} ${Y(0.8)}L${X(0)} ${Y(0.8)}Z`} />
+          <path className="line soft" d={trace(Y, X, (l) => l.f)} /><path className="line" d={trace(Y, X, (l) => l.r)} />
+          <text x={X(0.49)} y={Y(ends(0.4).f) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.36)} y={Y(ends(0.36).r) + 28} textAnchor="end">后轴用满</text><text x={X(0.03)} y={Y(0.87)} className="dim">线以下，两根轴都够用</text>
           <path className="line b" d={`M${X(start.ax)} ${Y(start.nx)}L${X(ax)} ${Y(nx)}`} strokeDasharray="2 4" /><circle className="now" cx={X(ax)} cy={Y(nx)} r={7} /><circle className="was" cx={X(start.ax)} cy={Y(start.nx)} r={6} />
         </>}
       </Plot>
-      <p className="key"><i className="a dot" />原始，匀速<i className="b dot" />现在<span>琥珀色：要出的比能出的多，这一头滑了</span></p>
+      <p className="key"><i className="a dot" />原始，匀速<i className="b dot" />现在<span>琥珀色：要出的比能出的多，抓不住了</span></p>
     </>
   );
 }

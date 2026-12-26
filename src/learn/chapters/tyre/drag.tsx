@@ -6,7 +6,7 @@ import { balance } from "../../model/car.ts";
 import { at as stock } from "../../model/gap.ts";
 import { REF, TYRE } from "../../model/reference.ts";
 import { Axes, Car, Limits, LF, LR, Mark, of, Piece, plot, Way } from "./car.tsx";
-import { coastEdge, edge, spare, wheels } from "./drive.ts";
+import { coastEdge, edge, ends, spare, wheels } from "./drive.ts";
 import { atExit, atSteady, why } from "./exit.ts";
 import { airDrag, dragArea, termFor } from "./model.ts";
 import { after, before, byAngle, EASED, real, small, softer, stages, top } from "./numbers.ts";
@@ -103,14 +103,14 @@ export function Pitch() {
 
 /** trade：两次各让出 5%，换来的加速 */
 export function Trade() {
-  const X = (a: number) => 100 + a * 1400, Y = (n: number) => 480 - (n - 1.15) * 1700, steps = [top(), EASED(), 0.9 * top()], gain = [0, ...steps.slice(1).map(spare)];
+  const X = (a: number) => 100 + a * 1400, Y = (n: number) => 480 - (n - 1.15) * 1700, steps = [top(), EASED(), 0.9 * top()], gain = [0, ...steps.slice(1).map((n) => spare(n))];
   return (
     <Art label={`横向让出 5%，换来 ${quote("gain")} 的加速；再让 5%，只多换来 ${quote("gain2")}`}>
       <Axes x={[100, 680]} y={[480, 90]} xs={[0, 0.1, 0.2, 0.3, 0.4].map((a) => [X(a), String(a)])} ys={[1.2, 1.3].map((n) => [Y(n), n.toFixed(1)])} name="向前的加速度（g）" side="横向加速度（g）" />
-      <path className="line soft" d={plot((a) => [X(a), Y(edge(a, "f"))], 0, 0.41, 30)} /><path className="line" d={plot((a) => [X(a), Y(edge(a, "r"))], 0, 0.315, 40)} />
-      <text x={X(0.41)} y={Y(edge(0.3, "f")) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.315)} y={Y(1.165)}>后轴用满</text>
+      <path className="line soft" d={plot((a) => [X(a), Y(ends(a).f)], 0, 0.41, 30)} /><path className="line" d={plot((a) => [X(a), Y(ends(a).r)], 0, 0.315, 40)} />
+      <text x={X(0.41)} y={Y(ends(0.3).f) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.315)} y={Y(1.165)}>后轴用满</text>
       {[1, 2].map((i) => <g key={i}><path className="span dash" d={line([X(gain[i - 1]!), Y(steps[i - 1]!)], [X(gain[i - 1]!), Y(steps[i]!)])} /><Vec className="b" from={[X(gain[i - 1]!), Y(steps[i]!)]} to={[X(gain[i]!), Y(steps[i]!)]} /><text x={X(gain[i - 1]!) + (i === 1 ? 14 : -8)} y={Y(steps[i]!) + 34} textAnchor={i === 1 ? "start" : "end"}>{i === 1 ? `换来 ${quote("gain")}` : `再换 ${quote("gain2")}`}</text></g>)}
-      <circle className="was" cx={X(0)} cy={Y(top())} r={7} /><text x={X(0) + 18} y={Y(top()) - 12}>不加速时的极限</text>
+      <circle className="was" cx={X(0)} cy={Y(top())} r={7} /><text x={X(0) + 18} y={Y(top()) - 36}>不加速时的极限</text>
     </Art>
   );
 }

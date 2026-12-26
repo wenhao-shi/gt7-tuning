@@ -2,14 +2,14 @@ import { chapter, fig } from "../../chapter.ts";
 import { drawn } from "./drawn.ts";
 import { equations } from "./equations.ts";
 import { numbers } from "./numbers.ts";
-import { start } from "./start.ts";
+import { start, tidy } from "./start.ts";
 import { symbols } from "./symbols.ts";
 import { trials } from "./trials.ts";
 
 /* 零件·动力：同一个车速只有功率说了算；低速被后轮拦住，高速被空气拦住 */
 export default chapter({
   id: "power", section: "零件", short: "动力", title: "动力：功率推车，三样东西拦着它",
-  symbols, equations, numbers, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start, tidy,
   figures: {
     cylinder: fig("空气换成扭矩，再换成功率", "一个气缸走完一个循环，曲轴转两圈。扭矩看一口吸多少空气，功率看一秒吸多少。"),
     curve: fig("扭矩和功率随转速怎么变", "左边的刻度是扭矩，右边的是功率。功率的最高点在扭矩最高点的后面。"),

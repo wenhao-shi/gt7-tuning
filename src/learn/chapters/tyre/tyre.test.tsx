@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import { G, tyresOf } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
@@ -9,34 +10,36 @@ import { at, CAUSES, carOf, carWith, engine, type At } from "../../model/gap.ts"
 import { grow } from "../../model/grow.ts";
 import { RADIUS, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
+import { useLearn } from "../../state.ts";
 import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
 import arb, { EVERY } from "../arb/index.ts";
 import camber from "../camber/index.ts";
 import links from "../links/index.ts";
 import spring from "../spring/index.ts";
 import { both, pull } from "./bristle.ts";
-import { coastEdge, coasting, edge, spare, wheels } from "./drive.ts";
+import { coastEdge, coasting, edge, ends, need, spare, wheels } from "./drive.ts";
 import { atExit, atSteady, exitMoment, exits, medium, rearNow, why } from "./exit.ts";
 import { honest, planar } from "./honest.ts";
 import { sideLeft, slipFor, term, termFor } from "./model.ts";
+import { reach } from "./reach.ts";
 import { after, apart, byAngle, EASED, full, small, softer, stages, top } from "./numbers.ts";
 import { INNER_MOST, TENTH } from "./inner.ts";
 import { PUSH_MAX, start } from "./start.ts";
-import { cruise as steadyAt, onCircle, pressed, trials } from "./trials.ts";
-import { Bristles, Knobs, Pitch, Product, Rear, Round, Scrub, Soft } from "./figures.tsx";
+import { cruise as steadyAt, next, onCircle, pressed, trials } from "./trials.ts";
+import { Bristles, Knobs, Pitch, Product, Rear, Round, Scrub, Soft, Throttle, ThrottleReads } from "./figures.tsx";
 
 checkChapter("tyre", {
   said: {
     coast: "0.17 g", inner: "1860 N", innerMost: "2975 N", half: "87%", tenth: "1297 N", tenthShare: "44%", apart: "2%", apart80: "6%", area: "1.15 m²", p10: "1025 N", p13: "2053 N", times: "2.0",
     nTenth: "1.347", nr0: "1.432", nr1: "1.353", nf: "1.349", P: "3175 N", frontPart: "40%", each: "1588 N", lostIn: "458 N", lostOut: "168 N",
     lost: "626 N", uneven: "389 N", B1: "+0.4%", real1: "+0.4%", by: "−5.8", step: "−4.6", honestR: "1.368", honestB: "+1.3%", honestA: "7°", P5: "2245 N", by5: "−2.9", by9: "−6.4", fwd: "+17.3%", softB: "+0.6",
-    gain: "0.17 g", naive: "0.07 g", gain2: "0.10 g", coastB: "−4.6%", exitTimes: "1.7", exitLoss: "2.2", exitOuter: "73%", exitSaved: "68%", mid: "−19.0%", 
+    gain: "0.18 g", naive: "0.07 g", gain2: "0.11 g", coastB: "−4.6%", exitTimes: "1.7", exitLoss: "2.2", exitOuter: "73%", exitSaved: "68%", mid: "−19.0%",
     yaw: "−8.2",
     exitShare: "51%",
     stockIn: "+4.6%", stockMid: "−2.5%", bestIn: "+10.5%", bestMid: "+2.1%", bestOut: "−14.5%", lockIn: "+4.6%", lockMid: "−2.5%", lockOut: "−13.7%", wingIn: "+9.7%", wingMid: "+1.0%", wingOut: "−14.7%",
   },
   given: ["GT7", "GT3", "1 m", "1.0 g", "1.3 g", "8°", "5°", "9°", "90°", "5%", "95%", "0.2 g", "1 个点", "不推车时是 0", "从 0 到 1", "停着是 0", "0 是两头一起用满"],
-  done: { tyre: { push: 1297, alpha: 8, n: 1.345, ax: 0.17, nx: 1.28 } },
+  done: { tyre: { push: 1297, alpha: 8, n: 1.345, ax: 0.175, nx: 1.28 } },
 });
 
 const before = (where: At) => limits(grow([arb.model], where)), cruise = tyresOf(carWith(at(), ["push"])), moment = (n: number, a = 0) => cruise({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G });
@@ -117,11 +120,13 @@ describe("轮胎：放回整车", () => {
     const f = full(); expect(f.inner).toBeGreaterThan(2 * f.outer); expect(f.front / f.P).toBeGreaterThan(0.35);
     expect(f.inner + f.outer).toBeGreaterThan(2 * grip(TYRE, REF.mass * G * (1 - REF.frontWeight) / 2) - f.most.ri - f.most.ro); expect(slipFor(1)).toBe(TYRE.full);
   });
-  test("加速和拐弯的两条线：和引擎差不到千分之八，先几乎贴着，后来后轴掉得快", () => {
+  test("加速和拐弯的两条线：斜到底时和引擎差不到千分之八；按最合适的角度，后轴的线高一点点，最多 0.027 g；先几乎贴着，后来后轴掉得快", () => {
     const find = (a: number, axle: "f" | "r") => { let lo = 0.5, hi = 1.6; for (let i = 0; i < 25; i++) { const n = (lo + hi) / 2; if (moment(n, a).slide(axle) < 1) lo = n; else hi = n; } return lo; };
     for (const a of [0, 0.1, 0.17, 0.3, 0.45]) for (const axle of ["f", "r"] as const) expect(Math.abs(edge(a, axle) / find(a, axle) - 1)).toBeLessThan(0.008);
-    for (const a of [0.05, 0.1, 0.15]) expect(Math.abs(edge(a, "f") - edge(a, "r"))).toBeLessThan(0.006);
-    for (const a of [0.25, 0.3, 0.4, 0.5]) expect(edge(a, "r")).toBeLessThan(edge(a, "f") - 0.02);
+    for (let a = 0; a < 0.51; a += 0.05) { const now = ends(a); expect(now.f).toBeCloseTo(edge(a, "f"), 8); expect(now.r).toBeGreaterThan(edge(a, "r")); expect(now.r - edge(a, "r")).toBeLessThan(0.027); }
+    expect(ends(0).r / edge(0, "r") - 1).toBeLessThan(0.005);
+    for (const a of [0, 0.05, 0.1, 0.15, 0.2]) expect(Math.abs(ends(a).f - ends(a).r)).toBeLessThan(0.0131); expect(ends(0).f).toBeLessThan(ends(0).r);
+    for (const a of [0.2, 0.25, 0.3, 0.4, 0.5]) expect(ends(a).r).toBeLessThan(ends(a).f); for (const a of [0.2, 0.3, 0.4]) expect(ends(a).r - ends(a + 0.1).r).toBeGreaterThan(1.6 * (ends(a).f - ends(a + 0.1).f));
     // 先让出的最值钱
     let last = Infinity; for (let i = 1; i <= 5; i++) { const more = spare(top() * (1 - 0.05 * i)) - spare(top() * (1 - 0.05 * (i - 1))); expect(more).toBeLessThan(last); last = more; }
     expect(spare(EASED())).toBeGreaterThan(2 * (top() - EASED()));
@@ -193,24 +198,51 @@ describe("轮胎：跟着滑块走的那句话", () => {
       if (s.includes("还有余量")) expect(w.useR).toBeLessThanOrEqual(0.9); if (s.includes("不到 1%")) expect(lost).toBeLessThan(0.01); else if (s.includes("侧面因此")) expect(s).toContain(whole(lost));
     }
   });
-  test("throttle：哪根轴不够用、差多少、车会怎样、该收油门还是少拐一点，每一格都对", () => {
-    const seen = new Set<string>();
-    for (const nx of range(0.8, 1.4, 0.01)) for (const ax of range(0, 0.5, 0.01)) {
-      const s = trials.throttle.tell({ ...start, nx, ax }), w = wheels(nx, ax), most = Math.max(w.useF, w.useR), rear = w.useR >= w.useF; two(s); seen.add(pressed({ nx, ax }).state);
-      expect(s.includes("都还有余量")).toBe(most <= 0.985); expect(s.includes("要出的，比能出的多")).toBe(most > 1.0005);
-      if (most > 1.0005) { expect(s.includes("车尾")).toBe(rear); expect(s.includes("车头")).toBe(!rear); }
-      if (s.includes("再加一点油门")) expect(Math.max(wheels(nx, ax + 0.005).useF, wheels(nx, ax + 0.005).useR)).toBeLessThan(1);
-      if (s.includes("差不多用满")) {
-        expect(s.includes("两根轴都差不多")).toBe(Math.min(w.useF, w.useR) > 0.985); let a = ax; while (Math.max(wheels(nx, a).useF, wheels(nx, a).useR) <= 1.0005) a += 0.001;
-        const on = wheels(nx, a); expect(a - ax).toBeLessThan(0.1); expect(s.includes("先是车尾")).toBe(on.useR >= on.useF); expect(s.includes("先是车头")).toBe(on.useR < on.useF); if (!s.startsWith("两根")) expect(s.startsWith("后轴") ? w.useR : w.useF).toBeGreaterThan(0.97);
-      }
-      // 收油门有没有用
-      if (most > 1.0005) { const calm = wheels(nx, 0), fits = Math.max(calm.useF, calm.useR) <= 1.0001; if (Math.abs(nx - top()) > 0.001) expect(s.includes("收一点油门")).toBe(fits); }
-      // 内侧后轮推得打滑时，后轴一定已经不够用，不会说成还有余量
-      if (w.P / 2 > w.most.ri) expect(w.useR).toBeGreaterThan(1);
+  /** 不用 reach：把后轮斜的角度一小格一小格试过去，看侧面最多能出多少，车走不走得成 */
+  const tried = (n: number, a: number) => {
+    const w = wheels(n, a), push = (al: number) => w.air + w.front + w.speedUp + w.Fr * Math.sin(al), left = (c: number, x: number) => (x > c ? NaN : Math.sqrt(c * c - x * x)); let most = 0;
+    for (let i = 1; i <= 800; i++) { const al = (TYRE.full * i) / 800, x = push(al) / 2, give = (left(w.most.ri, x) + left(w.most.ro, x)) * (1 - (1 - al / TYRE.full) ** 3); if (give > most) most = give; }
+    return { front: w.Ff / (w.most.fi + w.most.fo), rear: w.Fr / most, spin: push(0) / 2 / w.most.ri };
+  };
+  test("能出的：和一个角度一个角度试出来的一样；用不满的时候，车真有一个站得住的角度，推力就是读数写的", () => {
+    for (const nx of range(0.8, 1.4, 0.05)) for (const ax of range(0, 0.5, 0.05)) {
+      const now = need(nx, ax), by = tried(nx, ax), w = wheels(nx, ax); expect(now.front).toBeCloseTo(by.front, 9); expect(now.spin).toBeCloseTo(by.spin, 9); if (now.rear < 1.5) expect(Math.abs(now.rear / by.rear - 1)).toBeLessThan(1e-4);
+      const held = (sideLeft(w.most.ri, w.P / 2) + sideLeft(w.most.ro, w.P / 2)) * w.use; if (now.rear < 0.999) expect(Math.abs(held / w.Fr - 1)).toBeLessThan(0.001); else if (now.rear > 1.001) expect(held).toBeLessThan(w.Fr);
     }
-    expect([...seen].sort()).toEqual(["full", "over", "spare"]);
-    const at = (name: string) => pressed({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set }); expect(at("原始 匀速").state).toBe("spare"); expect([at("刚好用满").state, at("刚好用满").most < 1]).toEqual(["full", true]); expect([at("给多了").state, at("给多了").end]).toEqual(["over", "r"]); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]); expect(at("再回点方向").most).toBeLessThan(1);
+    // 斜到底算出来不够、其实够的那一处；内侧后轮连推力都给不出的那一处
+    expect(wheels(1, 0.5).useR).toBeGreaterThan(1.07); expect(need(1, 0.5).rear).toBeLessThan(0.99); expect(need(1.28, 0.5).spin).toBeGreaterThan(1.12);
+  });
+  test("reach：不用出力就是 0，用满正好是 1，一个圆接不住推力就是空转；推力不随角度变时，回到直角三角形", () => {
+    const base = { side: { f: 3, r: 4 }, front: 6, circles: [5], push: () => 3 }; expect(reach(base).front).toBe(0.5); expect(reach(base).rear).toBeCloseTo(1, 9); expect(reach(base).spin).toBeCloseTo(0.6, 9);
+    expect(reach({ ...base, side: { f: 0, r: 0 }, push: () => 5 })).toEqual({ front: 0, rear: 0, spin: 1 }); expect(reach({ ...base, push: () => 5.1 })).toMatchObject({ rear: Infinity }); expect(reach({ ...base, front: 0 }).front).toBe(Infinity);
+    expect(reach({ ...base, circles: [2, 8], push: () => 5 }).spin).toBeCloseTo(1.25, 9); expect(reach({ ...base, circles: [0, 8], push: () => 0 }).spin).toBe(0);
+  });
+  test("throttle：哪根轴不够用、差多少、空不空转、该收油门还是少拐一点，每一格都对", () => {
+    const seen = new Set<string>(), said = new Set<string>();
+    for (const nx of range(0.8, 1.4, 0.01)) {
+      const stop = { f: spare(nx, "front"), r: spare(nx) }, calm = need(nx, 0), fits = Math.max(calm.front, calm.rear) <= 1;
+      for (const ax of range(0, 0.5, 0.01)) {
+        const s = trials.throttle.tell({ ...start, nx, ax }), { front, rear, spin } = need(nx, ax), most = Math.max(front, rear, spin), over = most > 1, spins = spin > 1; two(s); seen.add(pressed({ nx, ax }).state);
+        expect(s.includes("都还有余量")).toBe(most <= 0.985); expect(s.includes("要出的，比能出的")).toBe(over && !spins); expect(s.includes("空转")).toBe(spins);
+        if (over && !spins) { expect(s.startsWith("后轴")).toBe(rear >= front); expect(s.includes("车尾")).toBe(rear >= front); expect(s.includes("车头")).toBe(rear < front); if (most > 1.01 && most <= 2) expect(s).toContain(`多 ${whole(most - 1)}，`); expect(s.includes("多一倍还不止")).toBe(most > 2); }
+        if (s.includes("再加一点油门")) { const on = need(nx, ax + 0.005); expect(Math.max(on.front, on.rear, on.spin)).toBeLessThan(1); }
+        if (s.includes("差不多用满")) { said.add(s.slice(0, 3)); expect(s.includes("两根轴都差不多")).toBe(Math.min(front, rear) > 0.985); expect(s.includes("先是车尾")).toBe(stop.r <= stop.f); if (!s.startsWith("两根")) expect(s.startsWith("后轴")).toBe(rear > front); expect(Math.min(stop.f, stop.r) - ax).toBeLessThan(0.1); }
+        // 收油门有没有用
+        if (over) expect(s.includes("收一点油门")).toBe(fits);
+        // 内侧后轮连推力都给不出时，后轴的侧面一定也不够，不会说成还有余量
+        if (spins) expect(rear).toBe(Infinity);
+      }
+    }
+    expect([...seen].sort()).toEqual(["full", "over", "spare"]); expect([...said].sort()).toEqual(["两根轴", "前轴差", "后轴差"]);
+    // 先走的是哪一头：油门一点点加上去，和试出来的一样
+    for (const nx of [1.25, 1.28, 1.3, 1.305, 1.32]) { let a = 0; for (;;) { const by = tried(nx, a); if (Math.max(by.front, by.rear) > 1) { expect([nx, next({ nx })]).toEqual([nx, by.rear > by.front ? "r" : "f"]); break; } a += 0.0005; } }
+    const at = (name: string) => pressed({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set }), told = (name: string) => trials.throttle.tell({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set });
+    expect(at("原始 匀速").state).toBe("spare"); expect(told("刚好用满")).toBe("两根轴都差不多用满了。再加油门，先是车尾往外甩。"); expect(told("给多了")).toBe("后轴要出的，比能出的多 17%，车尾往外甩。收一点油门，或者再回一点方向。"); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]); expect(told("再回点方向")).toBe("后轴差不多用满了。再加油门，先是车尾往外甩。");
+  });
+  test("throttle：图和读数跟那句话说的是同一件事；设定都停在滑块的格子上", () => {
+    for (const { set } of trials.throttle.presets) for (const x of [set.ax! / 0.005, (set.nx! - 0.8) / 0.005]) expect(Math.abs(x - Math.round(x))).toBeLessThan(1e-9);
+    const shown = (hands: { nx: number; ax: number }) => { const s = useLearn.getInitialState(), was = s.hands; s.hands = { ...was, tyre: { ...start, ...hands } }; try { return [renderToStaticMarkup(<Throttle />), renderToStaticMarkup(<ThrottleReads />)] as const; } finally { s.hands = was; } };
+    for (const nx of range(0.8, 1.4, 0.1)) for (const ax of range(0, 0.5, 0.05)) { const { front, rear, spin } = need(nx, ax), over = Math.max(front, rear, spin) > 1, [fig, reads] = shown({ nx, ax }); expect([nx, ax, reads.split("—").length - 1]).toEqual([nx, ax, over ? 2 : 0]); expect([nx, ax, fig.includes("推不出来")]).toEqual([nx, ax, spin > 1]); expect(fig.includes("内侧轮空转")).toBe(spin > 1); expect(fig.includes("还在线上")).toBe(!over); expect(/Infinity|NaN/.test(fig + reads)).toBe(false); expect(fig.split('"bar over"').length - 1).toBe(+(front > 1) + +(rear > 1)); }
   });
 });
 
