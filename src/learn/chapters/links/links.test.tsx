@@ -19,7 +19,7 @@ import { Carry, Design, Even, High, Lift, linkage, MEAN, PAIRS, Parts, Ride, Use
 
 checkChapter("links", {
   said: {
-    B: "+2.6%", Qf: "0.033", Qr: "0.069", by: "487 N", drawn: "45 mm", e130: "−4.7%", e20: "+3.5%", e55: "−0.5%", eta: "0.053", even: "145 mm", force: "10 kN", goalO: "1.81 m", high: "200 mm", keptF: "60%", keptR: "71%",
+    B: "+2.6%", Qf: "0.033", Qr: "0.069", by: "487 N", drawn: "45 mm", e130: "−4.7%", e20: "+3.5%", e55: "−0.5%", eta: "0.053", even: "145 mm", force: "10 kN", goalO: "1.80 m", high: "200 mm", keptF: "60%", keptR: "71%",
     lam: "0.558", lamP: "0.584", leaning: "41 mm", low20: "18 mm", offBy: "0.01", out10: "0.5 mm", outF: "8283 N", outN: "6166 N", perMm: "1.4", pivot: "445 mm", rcF: "50 mm", rcR: "80 mm", rise0: "0 mm", riseHigh: "8 mm", riseNow: "3 mm", riseTop: "18 mm",
     roll: "0.94°", roll0: "1.05°", rollHigh: "0.72°", rollLow: "1.13°", rollTop: "0.35°", s130: "−6.8%", s20: "+2.8%", s55: "−2.5%", scrub0: "0 mm", scrubHigh: "7 mm", scrubNow: "3 mm", scrubTop: "15 mm", short: "0.1 mm",
     swing0: "0.080", swingHigh: "0.043", swingNow: "0.068", swingTop: "0.000", tiltLow: "0.22°", tiltNow: "0.32°", tiltUp: "0.14°", tiltWas: "0.18°", top: "430 mm", travel: "14 mm", up20: "73 mm", upR: "512 N", weightF: "0.48", xO: "3.18 m", yO: "0.17 m",

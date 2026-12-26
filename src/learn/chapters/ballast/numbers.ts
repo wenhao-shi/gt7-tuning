@@ -16,8 +16,9 @@ const part = (radius: number, i: number) => { const { from, to } = steps(radius)
 /** 实验室里加 200 kg，推到最前 */
 const heavy = () => engine({ setup: {}, car: put(-50, 200, REF.cgHeight), radius: R.mid });
 /** 国际汽联图 257A-1 的钢板：一块多大 m²，四个角各切掉一个小三角 */
-const PLATE = 0.25 * 0.18 - 2 * 0.015 ** 2, thick = (kg: number, density: number) => kg / (density * PLATE);
-const STEEL = 7850, TUNGSTEN = 19300;
+const PLATE = 0.25 * 0.18 - 2 * 0.015 ** 2;
+export const thick = (kg: number, density: number) => kg / (density * PLATE);
+export const STEEL = 7850, TUNGSTEN = 19300;
 /** 方向打到底要走多远 m */
 const ease = { slow: 20, mid: 39, fast: 92 };
 
