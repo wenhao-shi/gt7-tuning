@@ -28,9 +28,8 @@ export const STILL = 0.003;
 export const HELD = 0.005;
 /** 三个弯各变快了没有：1 快了，−1 慢了，0 几乎没变 */
 export const faster = (h: Ride) => CORNERS.map((R) => { const x = change(h, R).limit; return x >= GOAL ? 1 : x <= -GOAL ? -1 : 0; });
-export const stands = (h: Ride) => CORNERS.map((R) => ({ name: NAME[R]!, by: change(h, R).limit, ok: change(h, R).limit >= GOAL }));
 const pair: Trial<Hands> = {
-  presets: [{ name: "原始", set: { ride: STOCK } }, { name: "只降前面", set: { ride: NOSE } }, { name: "只降后面", set: { ride: TAIL } }, { name: "一起降", set: { ride: { f: STOCK.f - STEP, r: STOCK.r - STEP } } }, { name: "后面多降两倍", set: { ride: KEPT } }],
+  presets: [{ name: "原始", set: { ride: STOCK } }, { name: "只降前面", set: { ride: NOSE } }, { name: "只降后面", set: { ride: TAIL } }, { name: "一起降", set: { ride: { f: STOCK.f - STEP, r: STOCK.r - STEP } } }, { name: "后面降三倍", set: { ride: KEPT } }],
   tell: ({ ride }) => {
     if (ride.f === STOCK.f && ride.r === STOCK.r) return "慢弯里车头先滑，快弯里车尾先滑。所以快弯要多照顾后轮，慢弯要多照顾前轮。";
     const moved = shareMoved(ride.f - STOCK.f, ride.r - STOCK.r), way = faster(ride), by = change(ride, FAST).balance, now = full(ride, FAST).balance;

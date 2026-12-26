@@ -12,7 +12,7 @@ import { hertzOf, RATIO } from "../spring/index.ts";
 import { airless, AT, atLimit, BEST, better, BOTH, carAt, change, CORNERS, dive, FAST, FOUND, full, gain, GOAL, handed, LOW, pressed, shareAtHeight, KEPT, lab, loss, moved, NOSE, parkFor, part, RANGE, rated, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, TIMES, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import { swap, WAYS } from "./swap.ts";
 import { Arms, Low, Rake, Tip, Turn, Use, Weight } from "./figures.tsx";
-import { faster, floorAt, HELD, LITTLE, NEAR, stands, STILL, trials } from "./trials.ts";
+import { faster, floorAt, HELD, LITTLE, NEAR, STILL, trials } from "./trials.ts";
 import { ACTS, DROP, strokes, viewOf } from "./view3d.ts";
 
 checkChapter("height", { said: {
@@ -98,15 +98,15 @@ describe("车身高度：合起来", () => {
     for (const d of [5, 10, 15, 20]) expect(change(moved(d, 0), FAST).limit).toBeGreaterThan(0.002);
     expect(change(moved(30, 0), FAST).limit).toBeLessThan(0); expect(full(moved(30, 0), FAST).balance).toBeGreaterThan(0); expect(change(NOSE, SLOW).balance / change(NOSE, FAST).balance).toBeCloseTo(0.25, 1);
   });
-  test("推断的那个数换成 0 到 1.5 倍：前后一起降会变号，只降后面和按三倍降都不变号", () => {
+  test("推断的那个数换成 0 到 1.5 倍：前后一起降会变号，只降后面和后面降三倍都不变号", () => {
     expect(rated(BOTH, 0, FAST).limit).toBeGreaterThan(0.005); expect(rated(BOTH, 1.5, FAST).limit).toBeLessThan(-0.005);
     for (const k of [0, 0.5, 1, 1.5]) for (const h of [TAIL, KEPT]) expect(rated(h, k, FAST).limit).toBeGreaterThan(0.002);
     expect(balanceTable(withRate(STOCK, 0), [TRACK[2]!])[0]!.cells.entry.balance).toBeGreaterThan(0); expect(lab(STOCK).table[2]!.cells.entry.balance).toBeLessThan(0);
   });
   test("pair：三个弯都快的地方有，但是不多；修好一个坏了一个的都有", () => {
     const ok = ALL.filter(better); expect(ok.length).toBeGreaterThan(3); expect(ok.length).toBeLessThan(ALL.length / 4); expect(better(KEPT)).toBe(true);
-    expect([STOCK, NOSE, TAIL, BOTH, KEPT].map((h) => stands(h).map((x) => x.ok))).toEqual([[false, false, false], [true, false, false], [false, true, true], [true, true, false], [true, true, true]]);
-    for (const h of ALL) { expect(stands(h).every((x) => x.ok)).toBe(better(h)); for (const R of CORNERS) { expect(change(h, R).limit).toBeLessThan(0.028); expect(change(h, R).limit).toBeGreaterThan(-0.054); } expect(full(h, FAST).balance).toBeGreaterThan(-0.24); expect(full(h, FAST).balance).toBeLessThan(0.17); }
+    expect([STOCK, NOSE, TAIL, BOTH, KEPT].map((h) => faster(h).map((x) => x === 1))).toEqual([[false, false, false], [true, false, false], [false, true, true], [true, true, false], [true, true, true]]);
+    for (const h of ALL) { expect(faster(h).every((x) => x === 1)).toBe(better(h)); for (const R of CORNERS) { expect(change(h, R).limit).toBeLessThan(0.028); expect(change(h, R).limit).toBeGreaterThan(-0.054); } expect(full(h, FAST).balance).toBeGreaterThan(-0.24); expect(full(h, FAST).balance).toBeLessThan(0.17); }
     // “挨着分配不变那条线往下走”：都在原始的左下方，分配挪得不多
     for (const h of ok) { expect(h.f).toBeLessThan(STOCK.f); expect(h.r).toBeLessThan(STOCK.r); expect(Math.abs(shareMoved(h.f - STOCK.f, h.r - STOCK.r))).toBeLessThan(0.025); }
   });

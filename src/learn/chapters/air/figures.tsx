@@ -94,8 +94,8 @@ const SOME = [SLOW, 30, 40, RADIUS, 75, 100, FAST], sayTop = (x: number) => num(
 export function SplitKnobs() {
   const w: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, { holds, apart, limit, was, top: speed } = standing(w);
   return <><div className="sliders">{([["front", "前下压力", STOCK.f, "Af"], ["rear", "后下压力", STOCK.r, "Ar"]] as const).map(([k, name, from, s]) => <Range key={k} name={<>{name}，按比例改 {s === "Af" ? m`\vAf` : m`\vAr`}</>} of={of(s)} value={k === "front" ? w.f : w.r} from={from} {...RANGE} step={1} show={(x) => `${x}%`} onChange={(x) => put(k === "front" ? { front: x } : { rear: x })} />)}</div>
-    <Holds label="三件事现在各自成不成立" items={[
-      { name: `快弯和中速弯的平衡，相差不超过 ${GOAL.apart * 100} 个点`, ok: holds.apart, now: `${(Math.abs(apart) * 100).toFixed(1)} 点` }, { name: `快弯的极限，不比原始的 ${was.toFixed(3)} g 低`, ok: holds.limit, now: `${limit.toFixed(3)} g` }, { name: `最高车速不低于 ${GOAL.top} km/h`, ok: holds.top, now: speed.toFixed(1) },
+    <Holds label="三个数现在各是多少，上限或者下限在哪里" items={[
+      { name: "快弯和中速弯的平衡，相差", now: `${(Math.abs(apart) * 100).toFixed(1)}`, side: "most", limit: `${GOAL.apart * 100} 点`, ok: holds.apart }, { name: "快弯的极限，下限是原始", now: limit.toFixed(3), side: "least", limit: `${was.toFixed(3)} g`, ok: holds.limit }, { name: "最高车速", now: speed.toFixed(1), side: "least", limit: `${GOAL.top} km/h`, ok: holds.top },
     ]} /></>;
 }
 export function SplitReads() {

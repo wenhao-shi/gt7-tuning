@@ -36,7 +36,7 @@ export const STILL = { limit: 0.005, top: 1, balance: 0.01 };
 const split: Trial<Hands> = {
   presets: [
     { name: "原始", set: { front: STOCK.f, rear: STOCK.r } }, { name: "加前 122", set: { front: 122, rear: 100 } }, { name: "减前 60", set: { front: 60, rear: 100 } },
-    { name: "加后 140", set: { front: 100, rear: 140 } }, { name: "都做到", set: { front: 80, rear: 120 } },
+    { name: "加后 140", set: { front: 100, rear: 140 } }, { name: "减前加后", set: { front: 80, rear: 120 } },
   ],
   tell: ({ front, rear }) => {
     const w = { f: front, r: rear }, { apart, holds, fast, limit, was, top: speed } = standing(w), first = fast < -STILL.balance ? "快弯里车尾先滑" : fast > STILL.balance ? "快弯里车头先滑" : "快弯里两头差不多一起滑";

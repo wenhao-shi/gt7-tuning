@@ -127,9 +127,9 @@ export function SplitKnobs() {
   const valve = use((s) => s.valve), one = (key: keyof Valve, name: string, s: "cb" | "cr") => <Range name={<>{name} {s === "cb" ? m`\vcb` : m`\vcr`}，前后一样</>} of={of(s)} value={valve[key]} from={VALVE[key]} min={10} max={150} step={5} show={pct0} onChange={(x) => put({ valve: { ...valve, [key]: x } })} />, { kerb, air, rough, holds } = standing(valve);
   const more = (x: number) => `${x > 0.0005 ? "+" : x < -0.0005 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}`;
   return <><div className="sliders">{one("bump", "压缩", "cb")}{one("rebound", "回弹", "cr")}</div>
-    <Holds label="几件事现在各自成不成立" items={[
-      { name: `压上路肩，右前轮波动不超过 ${share(LIMIT)}`, ok: holds.kerb, now: share(kerb, 1) }, { name: "压上路肩，右侧车轮不离地", ok: holds.air, now: `${num((air[0] + air[1]) * 1000)} ms` },
-      { name: `粗糙路面，前轮波动最多加 ${(SLACK * 100).toFixed(1)} 个百分点`, ok: holds.front, now: more(rough[0]!) }, { name: `粗糙路面，后轮波动最多加 ${(SLACK * 100).toFixed(1)} 个百分点`, ok: holds.rear, now: more(rough[1]!) },
+    <Holds label="几个数现在各是多少，上限在哪里" items={[
+      { name: "压上路肩，右前轮波动", now: share(kerb, 1), side: "most", limit: share(LIMIT), ok: holds.kerb }, { name: "压上路肩，右侧车轮离地", now: num((air[0] + air[1]) * 1000), side: "most", limit: "0 ms", ok: holds.air },
+      { name: "粗糙路面，前轮波动加了", now: more(rough[0]!), side: "most", limit: `${(SLACK * 100).toFixed(1)} 点`, ok: holds.front }, { name: "粗糙路面，后轮波动加了", now: more(rough[1]!), side: "most", limit: `${(SLACK * 100).toFixed(1)} 点`, ok: holds.rear },
     ]} /></>;
 }
 /** 一条横条：蓝线是原始，红色是变了的那一段 */
