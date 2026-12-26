@@ -12,7 +12,7 @@ import { trials } from "./trials.ts";
  */
 export default chapter({
   id: "height", section: "零件", short: "车身高度", title: "车身高度：一个滑块，动了三样东西",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     part: fig("车高滑块动的是哪里", "弹簧下面有一个座圈，拧在减振器筒上。座圈往下，车身就往下，缓冲块离筒口更近。"),
     turn: fig("座圈拧一点，车身低多少", "从车后面看一侧。车轮不动，座圈往下，弹簧一样长，车身低得比座圈多。"),

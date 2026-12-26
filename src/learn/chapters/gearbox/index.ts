@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 零件·变速箱：发动机好用的转速只有一小段，六对齿轮让它一直待在附近 */
 export default chapter({
   id: "gearbox", section: "零件", short: "变速箱", title: "变速箱：让发动机一直待在山顶附近",
-  symbols, equations, numbers, checks: {}, trials, start,
+  symbols, equations, numbers, trials, start,
   figures: {
     need: fig("为什么要能换比例", "发动机如果直接连着车轮，好用的转速只对应一小段车速。"),
     chain: fig("从发动机到后轮", "一对齿轮的齿数定比例；两级比例接起来，车速就定死了转速。"),

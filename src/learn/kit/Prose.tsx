@@ -3,8 +3,6 @@ import type { Kind } from "../chapter.ts";
 import type { Listing } from "./code.ts";
 import { KIND, withRefs } from "./math.tsx";
 
-export const Sec = ({ title, children }: { title: string; children: ReactNode }) => <section className="sec"><h2>{title}</h2>{children}</section>;
-
 /** 推理的一步，左边标着它是怎么来的 */
 export const Step = ({ kind, children }: { kind: Kind; children: ReactNode }) => (
   <div className="step" data-kind={kind}><b className="kind" title={KIND[kind].note}>{KIND[kind].name}</b><p>{children}</p></div>

@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·束角：左右两个轮子不平行。补上最后那一点力臂，再说清楚稳态为什么看不见它 */
 export default chapter({
   id: "toe", section: "零件", short: "束角", title: "束角：差零点几度，凭什么有感觉",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     rod: fig("束角在哪里调", "从上面看后悬挂。红色的拉杆变长变短，车轮就转过一点。"),
     ruler: fig("拉杆的长度和车轮的角度", "从上面看右后轮：束角 ε、拉杆缩短的 x_t、拉杆离转动轴线的 r_t 各是怎么量的；再看地面的力怎么把拉杆拉长。"),

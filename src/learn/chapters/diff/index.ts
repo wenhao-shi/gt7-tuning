@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·差速器：两个后轮怎么分推力。补上“差速器” */
 export default chapter({
   id: "diff", section: "零件", short: "差速器：左右怎么分", title: "两个后轮，为什么不干脆焊在一起",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     paths: fig("两个后轮走的路不一样长", "俯视一个弯，外侧轮的圆弧长。焊在一起时，两个轮子送出的胎面一样多，一个被往前推，一个被往后拖。"),
     gears: fig("一个小齿轮，怎么把扭矩分成两半", "从上面看后轴正中间：先看小齿轮受的力，再看三样东西各走多快。"),

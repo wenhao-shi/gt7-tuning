@@ -15,25 +15,9 @@ export const eq = (kind: Kind, name: string, tex: string): Equation => ({ kind, 
 export interface Sym { tex: string; name: string; unit?: string; /** 这辆车的数值；会变的量不写 */ here?: string }
 export const sym = (tex: string, name: string, unit?: string, here?: string): Sym => ({ tex, name, unit, here });
 
-/** 一张图或一个实验。shows 是指到“图 x.y”时看到的一句话：画的是什么、该看哪里；实验不要在这里说出答案 */
+/** 一张图或一个实验。shows 是指到“图 x.y”时看到的一句话：画的是什么、该看哪里 */
 export interface Fig { name: string; shows: string }
 export const fig = (name: string, shows: string): Fig => ({ name, shows });
-
-/** 动笔的检查：算出一个数再填 */
-export interface Sum {
-  answer: number;
-  /** 差几成以内算对 */
-  within: number;
-  unit: string;
-  /** 常见的算错，各自说明错在哪 */
-  slips: { value: number; say: string }[];
-  /** 不是常见错误时给的提示。[axle] 会变成可以点的“式 1.8” */
-  hint: string;
-  /** 算对以后改读者手上的什么，比如把答案摆到图上 */
-  then?: (x: number) => object;
-}
-/** 动手的检查：看读者现在调到哪里。没到就说差在哪，到了返回空。手上有哪些数每章不同，类型写在各章的 checks.ts */
-export type Reach = (hands: any) => string;
 
 /**
  * 一个小实验：几个点一下就到的设定，和一句跟着现在的设定走的话。H 是这一章读者手上的数。
@@ -73,12 +57,10 @@ export interface Chapter {
   figures: Record<string, Fig>;
   /** 正文里引用的每一个算出来的数 */
   numbers: Record<string, () => string>;
-  /** 每个实验最后的检查。名字和图的名字一样；有检查的图就是实验 */
-  checks: Record<string, Sum | Reach>;
-  /** 不出题的小实验。名字和图的名字一样；写在这里的图不要再写进 checks */
-  trials?: Record<string, Trial>;
-  /** 每个用到的字母的定义画在哪里。写了它，这一章就用“一屏一件事、左图右文”的版面，测试也会查有没有漏画的 */
-  drawn?: Record<string, Drawn>;
+  /** 小实验。名字和图的名字一样 */
+  trials: Record<string, Trial>;
+  /** 每个用到的字母的定义画在哪里。测试会查有没有漏画的 */
+  drawn: Record<string, Drawn>;
   /** 读者手上的数，一开始是多少 */
   start: object;
   model?: Term;

@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 原理·收尾：从赛道、车和车手，找到该先动哪个滑块 */
 export default chapter({
   id: "choose", section: "原理", short: "先动哪一个", title: "先动哪一个：从赛道、车和车手找到滑块",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     loop: fig("一圈是怎么加起来的", "赛道的俯视图：先看一小段路，再看每个弯花几秒。"),
     carry: fig("出弯快一点，后面的直道省多少", "横轴是时间，竖轴是车速。第二次从加速曲线靠后的地方开始，跳过的路在末端补上。"),

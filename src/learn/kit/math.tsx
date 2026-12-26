@@ -49,7 +49,7 @@ export function Ref({ eq, fig }: { eq?: string; fig?: string }) {
   return <button type="button" className="ref" data-ref={eq ? `eq:${eq}` : `fig:${fig}`}>{eq ? `式 ${BOOK.eq(eq).no}` : `图 ${BOOK.fig(fig!).no}`}</button>;
 }
 
-/** 普通文字里的引用：[whole/axle] 是式子，[fig:whole/ends] 是图；不带章名的，当成 home 这一章的。代码注释和检查的提示都用它 */
+/** 普通文字里的引用：[whole/axle] 是式子，[fig:whole/ends] 是图；不带章名的，当成 home 这一章的。代码注释用它 */
 export function withRefs(text: string, home?: string): ReactNode {
   return text.split(/(\[(?:fig:)?(?:\w+\/)?\w+\])/).map((t, i) => {
     if (i % 2 === 0) return t;

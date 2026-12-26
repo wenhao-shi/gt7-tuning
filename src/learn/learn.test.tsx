@@ -7,7 +7,6 @@ import { chapter, eq, fig, type Term } from "./chapter.ts";
 import * as ALL from "./chapters.ts";
 import { Gap, Owner } from "./chapters/again/figures.tsx";
 import { withBars, STEPS, STOCK } from "./chapters/arb/index.ts";
-import { mark } from "./kit/Experiment.tsx";
 import { withRefs } from "./kit/math.tsx";
 import { balance, limits } from "./model/car.ts";
 import { at, CAUSES, carOf, engine, type At, type CauseId } from "./model/gap.ts";
@@ -20,7 +19,7 @@ import { Trail } from "./Reader.tsx";
 /** 一章假的 */
 const fake = (id: string, section: "原理" | "零件" = "零件", model?: Term) => chapter({
   id, section, short: `零件 ${id}`, title: id, symbols: {}, equations: { one: eq("derive", "第一个", "x"), two: eq("derive", "第二个", "y") }, figures: { look: fig("看", "看"), try: fig("试", "试") },
-  numbers: {}, checks: { try: () => "" }, start: {}, model, page: async () => ({ default: () => null }),
+  numbers: {}, trials: {}, drawn: {}, start: {}, model, page: async () => ({ default: () => null }),
 });
 /** 只用最早的三章来试，以后加了别的章，这里不用改 */
 const SAMPLE = [ALL.whole, ALL.arb, ALL.again], sample = makeBook(SAMPLE);
@@ -37,17 +36,13 @@ describe("订成一本", () => {
   test("在中间插进一章，后面的编号和页码都跟着走，前面的不动", () => {
     const book = makeBook([ALL.whole, ALL.arb, fake("air"), ALL.again]);
     expect([book.eq("arb/answer").no, book.eq("air/two").no, book.eq("again/worth").no, book.fig("again/gap").no]).toEqual(["2.11", "3.2", "4.2", "4.2"]);
-    expect([book.page("air").ordinal, book.page("again").ordinal]).toEqual(["第三页", "第四页"]); expect(book.page("air").tries).toEqual(["air/try"]);
+    expect([book.page("air").ordinal, book.page("again").ordinal]).toEqual(["第三页", "第四页"]);
     expect(makeBook(Array.from({ length: 21 }, (_, i) => fake(`x${i}`))).pages.map((p) => p.ordinal).filter((_, i) => [9, 10, 19, 20].includes(i))).toEqual(["第十页", "第十一页", "第二十页", "第二十一页"]);
   });
   test("两章可以有同名的式子，文字里的 [名字] 先认自己的章", () => {
     const text = (s: string, home?: string) => renderToStaticMarkup(<>{withRefs(s, home)}</>);
     expect(text("由[share]", "arb")).toContain('data-ref="eq:arb/share"'); expect(text("见[fig:share]和[whole/axle]", "arb")).toMatch(/fig:arb\/share.*eq:whole\/axle/);
     expect(text("数组[0]和[nothing]", "arb")).toBe("数组[0]和[nothing]");
-  });
-  test("填的数：差得不多就算对，差得多就说大了还是小了", () => {
-    const sum = { answer: 100, within: 0.02, unit: "", slips: [{ value: 50, say: "漏了一半" }], hint: "再想想" };
-    expect([mark(sum, 101), mark(sum, 50), mark(sum, 120), mark(sum, 80)]).toEqual([{ ok: true, say: "" }, { ok: false, say: "漏了一半" }, { ok: false, say: "大了。再想想" }, { ok: false, say: "小了。再想想" }]);
   });
 });
 

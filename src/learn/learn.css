@@ -31,7 +31,7 @@ small { font-size: 0.8em; color: var(--dim); }
 
 /* 正文一栏。图比字宽，两边各伸出去一样多 */
 article { width: min(var(--column), 100% - 2 * var(--edge)); margin: 0 auto; padding: 24px 0 120px; }
-article > * + *, .sec > * + * { margin-top: 1.1em; }
+article > * + * { margin-top: 1.1em; }
 .fig, .trail { --w: min(var(--wide), 100vw - 2 * var(--edge)); width: var(--w); margin-inline: calc((100% - var(--w)) / 2); }
 
 .trail ol { list-style: none; padding: 0; }
@@ -40,7 +40,6 @@ article > * + *, .sec > * + * { margin-top: 1.1em; }
 .trail a:hover, .trail a[aria-current] { color: var(--text); }
 .trail a[aria-current] { border-color: var(--text); }
 .trail small { display: block; font-size: 12px; }
-.marks { position: absolute; right: 0; top: 16px; display: flex; gap: 5px; }
 /* 页数多了以后的目录 */
 .trail .all { margin-top: 14px; padding: 4px 0; border: 0; background: none; font-size: 14px; color: var(--text); }
 .trail .all::before { content: "＋"; margin-right: 0.4em; color: var(--dim); }
@@ -48,21 +47,13 @@ article > * + *, .sec > * + * { margin-top: 1.1em; }
 .trail .all small { display: inline; margin-left: 1em; }
 .contents:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 6px; padding: 14px 0 18px; border-block: 1px solid var(--line); }
 .contents h2 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--dim); }
-.contents a { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; align-items: baseline; padding: 5px 0; border: 0; }
+.contents a { display: grid; grid-template-columns: 2em minmax(0, 1fr); align-items: baseline; padding: 5px 0; border: 0; }
 .contents small { display: inline; }
-.contents .marks { position: static; align-self: center; }
-.marks i { width: 7px; height: 7px; border: 1px solid var(--dim); border-radius: 50%; }
-.marks i[data-done] { background: var(--text); border-color: var(--text); }
 .title { padding: 56px 0 12px; }
 .title p { color: var(--dim); font-size: 15px; }
 h1 { color: var(--text); font-size: clamp(28px, 5vw, 40px); line-height: 1.35; font-weight: 600; text-wrap: balance; }
 h2 { color: var(--text); font-size: 24px; line-height: 1.5; font-weight: 600; margin-bottom: 0.7em; }
-.sec { margin-top: 5.2em !important; }
 .lead { font-size: 20px; line-height: 1.8; color: var(--text); }
-.sec ul { padding-left: 1.3em; }
-.sec ol { padding-left: 1.5em; }
-.sec li + li { margin-top: 0.35em; }
-.sec li::marker { color: var(--dim); }
 
 /* 每一步的来历：宽屏写在左边空白处，窄屏写在句首 */
 .kind { color: var(--dim); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
@@ -114,7 +105,7 @@ summary small { margin-left: 1em; font-family: ui-monospace, Menlo, monospace; }
 .fig { margin-block: 2.6em !important; padding: 16px 0; border-block: 1px solid var(--line); }
 figcaption { font-size: 14.5px; line-height: 1.75; color: var(--dim); }
 figcaption b { color: var(--text); font-weight: 600; margin-right: 0.9em; }
-.fig:not(.try, .explore) figcaption { margin-top: 12px; }
+.fig:not(.explore) figcaption { margin-top: 12px; }
 svg { display: block; max-width: 100%; overflow: visible; font-size: 13px; fill: none; }
 /* 图里的字都带一圈黑边：万一压到线上，断的是线，不是字 */
 svg text { fill: var(--read); stroke: var(--ink); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
@@ -180,32 +171,12 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .key i.b.dot { background: var(--b); border-color: var(--b); }
 
 /* 实验 */
-.try > * + *, .explore > div > * + *, .explore > div + div { margin-top: 18px; }
-.guess { border: 0; padding: 0; min-width: 0; }
-.guess legend { padding: 0; margin-bottom: 10px; color: var(--text); font-size: 16px; line-height: 1.7; }
-.guess i, .task > i, .why > i { font-style: normal; font-size: 13px; color: var(--dim); margin-right: 1em; }
-.guess > div { display: flex; flex-wrap: wrap; gap: 10px; }
-.guess button, .sum button, .play button, .hand > .pick button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
-.guess button:hover:enabled, .sum button:hover, .play button:hover:enabled, .hand > .pick button:hover { border-color: var(--text); }
-.guess button:disabled { color: var(--dim); border-color: var(--line); }
-.guess button[aria-pressed="true"], .play button[aria-pressed="true"], .hand > .pick button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
-.guess button[data-right] { border-color: var(--text); color: var(--text); }
-.guess button[aria-pressed="true"][data-right] { color: var(--ink); }
-/* 还没猜的时候：图照常看得清，滑块、按钮和读数先收着，原来的位置写明怎么打开 */
-.play[inert] :is(.sliders, .range, .reads, .say, .pick), .play[inert] > button { display: none; }
-.gate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; border: 1px dashed #4a5263; border-radius: 4px; font-size: 15px; line-height: 1.7; color: var(--read); }
-.gate button { padding: 0; border: 0; border-bottom: 1px solid var(--dim); background: none; color: var(--dim); font-size: 14px; }
-.gate button:hover { color: var(--text); border-color: var(--text); }
+.explore > div > * + *, .explore > div + div { margin-top: 18px; }
+.play button, .hand > .pick button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
+.play button:hover:enabled, .hand > .pick button:hover { border-color: var(--text); }
+.play button[aria-pressed="true"], .hand > .pick button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
 .play > * + * { margin-top: 14px; }
-.task, .why { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); font-size: 16px; line-height: 1.8; }
-.task > i, .why > i { padding-top: 2px; }
-.why { padding-top: 16px; border-top: 1px solid var(--line); }
-.why > div > * + * { margin-top: 0.7em; }
-.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-left: 4.2em; font-size: 16px; }
-.sum input { width: 7.5em; padding: 4px 10px; background: none; border: 1px solid #4a5263; border-radius: 4px; }
-.sum p { flex-basis: 100%; min-height: 1.8em; color: var(--read); font-size: 15px; }
-.say { font-size: 15px; min-height: 1.9em; }
-/* 不出题的小实验。那句话的位置一直留够：拖的时候它变长变短，下面的东西不跳 */
+/* 那句话的位置一直留够：拖的时候它变长变短，下面的东西不跳 */
 .tell { display: block; min-height: 5.25em; color: var(--text); font-size: 17px; line-height: 1.75; text-wrap: pretty; }
 .caveat { font-size: 13.5px; line-height: 1.7; color: var(--dim); }
 .reads { display: flex; flex-wrap: wrap; gap: 12px 40px; }
@@ -251,18 +222,14 @@ footer { padding-top: 4em; }
   .near { gap: 10px; }
   .contents:not([hidden]) { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
   .contents a { padding: 8px 0; }
-  .contents .marks { margin: 0; }
   .trail a { font-size: 13px; }
-  .marks { position: static; margin-top: 6px; }
   .title { padding-top: 36px; }
   .pair, .sliders { grid-template-columns: minmax(0, 1fr); }
   .eq.numbered { padding-inline: 0; padding-bottom: 2em; font-size: 1em; }
   .eq .no { top: auto; bottom: 0; translate: none; }
   .eq .no i { display: inline; margin-right: 0.6em; }
-  .task, .why { grid-template-columns: minmax(0, 1fr); }
   .tell { font-size: 16px; }
   .hand > .pick button { padding: 4px 12px; font-size: 14px; }
-  .sum { padding-left: 0; }
   .key i ~ span { display: block; }
   .card { inset: auto 0 0 0; left: 0; top: auto; width: 100%; max-width: none; max-height: 50vh; border-width: 1px 0 0; border-radius: 0; padding: 16px var(--edge) calc(16px + env(safe-area-inset-bottom)); }
 }
@@ -287,22 +254,9 @@ footer { padding-top: 4em; }
 .lost button { margin-left: 1em; border: 0; border-bottom: 1px solid var(--dim); background: none; color: var(--text); }
 .bench3d { height: clamp(240px, 46vw, 420px); }
 
-/* 图钉在上面，字从下面走过 */
-.pin { position: sticky; top: 0; z-index: 2; margin-block: 0 !important; padding: 0 0 12px; background: var(--ink); border-top: 0; }
 .stage3d { height: min(46vh, 460px); }
-.acts { display: flex; justify-content: space-between; align-items: center; gap: 10px 24px; font-size: 14px; line-height: 1.6; color: var(--dim); }
-/* 两行的位置一直留着：换一步，下面的字不会跟着跳 */
-.acts p { min-height: 3.2em; align-content: center; }
-.acts b { color: var(--text); margin-right: 0.9em; }
-.acts > div { display: flex; flex: none; gap: 8px; }
-.acts button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 2px 11px; font-size: 14px; color: var(--read); white-space: nowrap; }
-.acts button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
-.lines { display: grid; gap: 60px; padding: 36px 0 48px; }
-.lines > div { opacity: 0.6; transition: opacity 0.3s; }
-.lines > div[data-now] { opacity: 1; }
-@media (width < 720px) { .acts { flex-direction: column; align-items: stretch; } .acts > div { justify-content: space-between; gap: 4px; } .acts button { padding: 4px 8px; font-size: 13px; } .stage3d { height: 32vh; } }
+@media (width < 720px) { .stage3d { height: 32vh; } }
 /* 横过来的手机太矮，钉住的图会把字全挡住 */
-@media (height < 560px) { .pin { position: static; } }
 
 .move { fill: #a9b1c1; }
 .move.b { fill: var(--b); }
@@ -320,7 +274,6 @@ th { font-weight: 500; color: var(--dim); text-align: left; }
 .play .ref { padding: 0; border: 0; border-bottom: 1px dotted var(--dim); border-radius: 0; background: none; font-size: inherit; line-height: 1.3; }
 .play .ref:hover:enabled { border-bottom-style: solid; }
 /* 正文里要强调的词 */
-.sec em { font-style: normal; border-bottom: 1px solid var(--dim); }
 /* 几种调法放在一起比的小表格 */
 table.values { width: 100%; }
 .values caption { padding-bottom: 6px; color: var(--dim); font-size: 14px; text-align: left; }
@@ -336,7 +289,7 @@ table.values { width: 100%; }
 @media (width < 720px) { .values { font-size: 14px; } }
 
 /*
- * 一屏一件事：左边的图停着，右边的字一屏一屏走过去。只有登记了 drawn 的章用（Reader 写上 data-layout）。
+ * 一屏一件事：左边的图停着，右边的字一屏一屏走过去。Reader 写上 data-layout。
  * 1080px 以下并排放不开，图停在上面，字从下面走过。宽度和 kit/Beside.tsx 的 BESIDE 一样。
  */
 [data-layout="beside"] {
@@ -479,7 +432,7 @@ table.values { width: 100%; }
 .player input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--text); }
 .player input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--text); }
 
-/* 几个条件，各自成不成立（kit/Holds.tsx）：实心、空心，再加上字 */
+/* 几个条件，现在是多少、线在哪里（kit/Holds.tsx） */
 .holds { list-style: none; padding: 0; font-size: 14px; line-height: 1.6; }
 .holds { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 8px; }
 .holds li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; padding: 3px 0; color: var(--read); }

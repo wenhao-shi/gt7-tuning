@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 原理·回到整体：八件事记进同一本账，哪些互相牵着，方向和大小各能信多少，还欠什么 */
 export default chapter({
   id: "again", section: "原理", short: "回到整体", title: "回到整体：八件事，一本账",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     account: fig("一根轴的极限，变几成", "平衡是后轴和前轴的极限之比。多算一件事，要出的多了几成，能出的多了几成，余下的开快一点花掉。"),
     gap: fig("从简单模型到完整模型，一件一件打开", "两列点是前轴和后轴各在几个 g 用满。每一行多算一件事，最右边是平衡变了几个百分点。"),

@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 原理·瞬态：从直行到稳稳过弯，中间怎么走；停在那里以后，碰一下还回不回得来 */
 export default chapter({
   id: "transient", section: "原理", short: "瞬态", title: "瞬态：能停在那里，不等于停得稳",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     rod: fig("一根杆，两团质量", "从上面看。两头各有自己走的方向，轮子朝着的方向和它差一个侧偏角。"),
     gain: fig("斜多少，出多少力", "侧偏角还小的时候，力和它成正比。斜率就是 c。"),

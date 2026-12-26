@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 零件·减振器：把弹簧还回来的能量收走，还要让车轮贴住路面 */
 export default chapter({
   id: "damper", section: "零件", short: "阻尼", title: "减振器：弹簧还回来的，得有人收走",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     corner: fig("车身压在一根弹簧上", "一个角，先只看车身：位置 z 从停稳时量起，弹簧往回推，能量来回倒。"),
     loops: fig("来回一趟，收走多少", "三种力随位置画出来。来回两条线围出的面积，就是收走的能量。"),

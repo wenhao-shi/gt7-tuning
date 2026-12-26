@@ -64,5 +64,5 @@ export const REACH = { f: [160, 380], r: [160, 280], step: 10 } as const;
 export const GOAL = 3;
 export const goalRate = () => toWheel(1, 1 / RATIO.f) * cornerMass("f") * (2 * Math.PI * GOAL) ** 2 / 1000;
 export const SOFT = Math.round(goalRate() / REACH.step) * REACH.step;
-/** 第二个实验做完以后：前弹簧软了，前杆拧到最硬来补 */
+/** 第二个实验的结果：前弹簧软了，前杆拧到最硬来补 */
 export const FIXED: Pick = { ...STOCK, f: SOFT, barF: STEPS.f };

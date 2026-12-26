@@ -57,7 +57,7 @@ describe("防倾杆：说法", () => {
     expect(engine(withBars(STOCK)).balance).toBeLessThan(0); expect(shareOf(STOCK)).toBeGreaterThan(0.6);
   });
   test("画的是平衡点，不是读者在前面留下的 λ：那个滑块过了检查还能再拖走", async () => {
-    const page = await render("arb", reader({ whole: { lam: 0.7 } }, { passed: { "whole/ends": true } })); expect(page).toContain("平衡点 0.51"); expect(page).not.toContain("0.70");
+    const page = await render("arb", reader({ whole: { lam: 0.7 } })); expect(page).toContain("平衡点 0.51"); expect(page).not.toContain("0.70");
     // 平衡点上两根轴同时用满；往两边走，先滑的那一头正好相反
     const B = (lam: number) => balance(limits(plain(REF, lam))); expect(B(even())).toBeCloseTo(0, 6); expect(B(even() + 0.02)).toBeGreaterThan(0); expect(B(even() - 0.02)).toBeLessThan(0);
   });
