@@ -1,3 +1,4 @@
+import { DEG } from "../../../engine/index.ts";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
 import { ByStep } from "../../kit/Beside.tsx";
 import { Letter } from "../../kit/draw.tsx";
@@ -10,7 +11,7 @@ import { Rows } from "../../kit/Rows.tsx";
 import type { Scrub } from "../../kit/scrub.ts";
 import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
-import { righting } from "./back.ts";
+import { course, righting, SHOWN, type Moment } from "./back.ts";
 import { price } from "./lab.ts";
 import { extra, rearLimit } from "./pair.ts";
 import { ROD_VIEW, stepOf, strokes } from "./rod.ts";
@@ -69,28 +70,27 @@ export const BackKnobs = () => (
     <Range name={<>前束角 {m`\vepf`}</>} of={of("epf")} value={use((s) => s.front)} from={start.front} min={-0.5} max={0.5} step={0.01} show={nameOf} onChange={(front) => put({ front })} />
   </div>
 );
-const LOW = -1000, HIGH = 1400;
-/** back：左边的车上画剩下的力矩把车头往哪边带、多有劲；右边两根柱子是刚歪过去和载荷搬完 */
+/** back：左边的车上画载荷搬完时，剩下的力矩把车头先往哪边转、多有劲；右边是后来，车头和车走的方向各朝哪里 */
 export function Back() {
   const toe = use((s) => s.toe), front = use((s) => s.front);
   return (
     <>
-      <div className="pair knocked"><Cell wide={0.5}><Nose /></Cell><Cell wide={0.46}><Moments /></Cell></div>
-      <p className="key"><i className="a" />原始，后 {nameOf(STOCK.r)}<i className="b box" />现在<span>前 {nameOf(front)}，后 {nameOf(toe)}</span></p>
+      <div className="pair knocked"><Cell wide={0.5}><Nose /></Cell><Cell wide={0.46}><Paths /></Cell></div>
+      <p className="key"><i className="a" />原始，后 {nameOf(STOCK.r)}<i className="b box" />现在<span>前 {nameOf(front)}，后 {nameOf(toe)}</span><span>粗线是车头，细线是车走的方向</span></p>
     </>
   );
 }
-const TALL = 430, rowsOf = (toe: number, front: number) => [false, true].map((over) => ({ over, was: righting(STOCK.r, STOCK.f, over), now: righting(toe, front, over) }));
+const TALL = 430;
 function Nose() {
   const toe = use((s) => s.toe), front = use((s) => s.front), [ref, w] = useWidth(320), h = TALL, cx = w * 0.46, cy = 262, tilt = 12;
-  const late = rowsOf(toe, front)[1]!, gone = late.now < 0;
+  const late = { was: righting(STOCK.r, STOCK.f, true), now: righting(toe, front, true) }, gone = late.now < 0;
   const wheel = (x: number, y: number, a: number) => <rect key={`${x}${y}`} className="tyre" x={x - 9} y={y - 21} width={18} height={42} rx={4} transform={`rotate(${a} ${x} ${y})`} />;
-  /** 车头那里的箭头：回正朝左，越歪朝右，长短按比例 */
+  /** 车头那里的箭头：往回朝左，往外朝右，长短按比例 */
   const len = (M: number) => -M * Math.min(0.12, (w - cx - 30) / 900), nose = cy - 172;
   return (
         <div ref={ref}>
-          <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从上面看，车头朝右歪了 1 度。载荷搬完以后，剩下的力矩 ${num(late.now)} 牛米，${gone ? "把车头推得更歪" : "把车头转回来"}`}>
-            <text x={0} y={14} className="dim">载荷搬完以后，车头被带往哪边</text>
+          <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`从上面看，车头朝右歪了 1 度。载荷搬完时，剩下的力矩 ${num(late.now)} 牛米，车头先${gone ? "往外转" : "往回转"}`}>
+            <text x={0} y={14} className="dim">载荷搬完时，车头先往哪边转</text>
             <path className="mark" d={`M${cx} ${h - 12}V34`} /><text x={cx - 8} y={h - 6} textAnchor="end" className="dim">↑ 车还在往这边走</text>
             <g transform={`rotate(${tilt} ${cx} ${cy})`}>
               <path className="body solid" d={`M${cx - 48} ${cy - 118}Q${cx} ${cy - 150} ${cx + 48} ${cy - 118}V${cy + 122}H${cx - 48}Z`} />
@@ -98,24 +98,33 @@ function Nose() {
               <circle className="dot" cx={cx} cy={cy} r={4} />
               <g className="def" data-s={of("Mz")}><Arrow className="b" x1={cx} y1={nose} x2={cx + len(late.now)} y2={nose} /><Arrow className="a" x1={cx} y1={nose + 14} x2={cx + len(late.was)} y2={nose + 14} /></g>
             </g>
-            <text x={0} y={52}>{gone ? "" : "← 转回来"}</text><text x={w} y={52} textAnchor="end">{gone ? "越来越歪 →" : ""}</text>
+            <text x={0} y={52}>{gone ? "" : "← 往回转"}</text><text x={w} y={52} textAnchor="end">{gone ? "往外转 →" : ""}</text>
           </svg>
         </div>
   );
 }
-function Moments() {
-  const rows = rowsOf(use((s) => s.toe), use((s) => s.front)), h = TALL;
+/** 两条线从 1° 和 0° 出发，合到一起；合到哪里，车就朝哪里 */
+function Paths() {
+  const toe = use((s) => s.toe), front = use((s) => s.front), now = course(toe, front), was = course(STOCK.r, STOCK.f), same = toe === STOCK.r && front === STOCK.f, deg = (rad: number) => rad / DEG;
+  const shown = (run: Moment[]) => run.filter((m) => m.t < SHOWN + 1e-6), at = (run: Moment[], t: number) => run.find((m) => m.t > t - 1e-6)!, more = now.end >= was.end, high = more ? now : was, low = more ? was : now, name = (x: typeof now) => `${x === was ? "原始" : "现在"}最后 ${num(x.end, 2)}°`;
   return (
-        <Plot label={rows.map((r) => `${r.over ? "载荷搬完" : "刚歪过去"}：${num(r.now)} 牛米，原始 ${num(r.was)}`).join("；")} height={h} x={{ min: 0, max: 2, ticks: [], name: "" }} y={{ min: LOW, max: HIGH, ticks: [-400, 0, 400, 800, 1200], name: "剩下的力矩（N·m）", show: (x) => num(x) }}>
-          {({ X, Y }) => <>
-            <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(2)}`} /><text x={X(0) + 4} y={Y(HIGH) + 14} className="dim">↑ 转回来</text><text x={X(0) + 4} y={Y(LOW) - 6} className="dim">↓ 越来越歪</text>
-            {rows.map((r, i) => { const x = X(i + 0.5), b = 30; return <g key={i}><rect className="total" x={x - b} width={2 * b} y={Math.min(Y(0), Y(r.now))} height={Math.max(1.5, Math.abs(Y(r.now) - Y(0)))} /><path className="line a" d={`M${x - b - 14} ${Y(r.was)}H${x + b + 14}`} />
-              <text x={x} y={r.now < 0 ? Y(r.now) + 20 : Math.min(Y(r.now), Y(r.was)) - 10} textAnchor="middle">{num(r.now)}</text><text x={x} y={h - 14} textAnchor="middle">{r.over ? "载荷搬完" : "刚歪过去"}</text></g>; })}
-          </>}
+        <Plot label={`从 1 度开始，车头和车走的方向约 ${num(now.time, 1)} 秒对齐，停在离原来的方向 ${num(now.end, 2)} 度；原始停在 ${num(was.end, 2)} 度`} height={TALL} x={{ min: 0, max: SHOWN, ticks: [0, 0.5, 1, 1.5, 2], name: "被推歪以后（秒）", show: (x) => (x ? x.toFixed(1) : "0") }} y={{ min: 0, max: 2.2, ticks: [0, 0.5, 1, 1.5, 2], name: "离原来的方向（°）", show: (x) => (x % 1 ? x.toFixed(1) : `${x}`) }}>
+          {({ X, Y }) => {
+            const draw = (run: Moment[], of: (m: Moment) => number) => shown(run).map((m, i) => `${i ? "L" : "M"}${X(m.t).toFixed(1)} ${Y(deg(of(m))).toFixed(1)}`).join("");
+            /** 字的底线放在 y。碰到刻度线就挪到线的上面或者下面 */
+            const clear = (y: number, way: "up" | "down") => { const hit = [0.5, 1, 1.5, 2].map(Y).find((g) => g > y - 15 && g < y + 6); return hit === undefined ? y : way === "up" ? hit - 7 : hit + 17; };
+            return <>
+              <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(SHOWN)}`} /><text x={X(SHOWN)} y={Y(0) - 9} textAnchor="end" className="dim">0° 是原来的方向</text>
+              {([["b", now], ["a", was]] as const).map(([c, { run }]) => <g key={c}><path className={`line ${c} nose`} d={draw(run, (m) => m.nose)} /><path className={`line ${c} way`} d={draw(run, (m) => m.path)} /></g>)}
+              <circle className="now" cx={X(SHOWN)} cy={Y(deg(at(now.run, SHOWN).nose))} r={6} /><circle className="was" cx={X(SHOWN)} cy={Y(deg(at(was.run, SHOWN).nose))} r={5} />
+              <text x={X(0) + 6} y={clear(Y(Math.max(1, deg(at(now.run, 0.3).nose))) - 12, "up")}>车头</text><text x={X(0.12)} y={Y(0.3)}>车走的方向</text>
+              {!same && <text x={X(SHOWN)} y={clear(Y(deg(at(high.run, SHOWN).nose)) - 14, "up")} textAnchor="end">{name(high)}</text>}<text x={X(SHOWN)} y={clear(Y(deg(at(low.run, 1.2).path)) + 24, "down")} textAnchor="end">{same ? `最后 ${num(was.end, 2)}°` : name(low)}</text>
+            </>;
+          }}
         </Plot>
   );
 }
 export function BackReads() {
-  const toe = use((s) => s.toe), front = use((s) => s.front), M = (r: number, f: number, over: boolean) => righting(r, f, over);
-  return <Reads><Read name="刚歪过去" was={`原始 ${num(M(STOCK.r, STOCK.f, false))}`}>{num(M(toe, front, false), 0, "N·m")}</Read><Read name={<>载荷搬完 {m`\vMz`}</>} was={`原始 ${num(M(STOCK.r, STOCK.f, true))}`}>{num(M(toe, front, true), 0, "N·m")}</Read><Read name="直道上多拖" was={`原始 ${num(price(STOCK.f, STOCK.r), 1)}`}>{num(price(front, toe), 1, "N")}</Read></Reads>;
+  const toe = use((s) => s.toe), front = use((s) => s.front), M = (r: number, f: number) => righting(r, f, true), end = (r: number, f: number) => course(r, f).end;
+  return <Reads><Read name={<>载荷搬完 {m`\vMz`}</>} was={`原始 ${num(M(STOCK.r, STOCK.f))}`}>{num(M(toe, front), 0, "N·m")}</Read><Read name="最后偏出去" was={`原始 ${num(end(STOCK.r, STOCK.f), 2)}°`}>{num(end(toe, front), 2)}°</Read><Read name="直道上多拖" was={`原始 ${num(price(STOCK.f, STOCK.r), 1)}`}>{num(price(front, toe), 1, "N")}</Read></Reads>;
 }
