@@ -94,7 +94,7 @@ function Source({ hc }: { hc: Heights }) {
 /** height：两个侧倾中心放多高，摆臂和弹簧各传多少，前轴因此分走几成 */
 export function Height() {
   const hc = use((s) => s.hc), [ref, w] = useWidth(), now = splitOf(hc), was = splitOf(), wide = w > 560;
-  const tall = wide ? 210 : 180, base = 0.68 * tall + 2, h = base + 26, L = wide ? 120 : 88, Xa = { f: L, r: w - L }, Y = (u: number) => base - u * tall, cg = { x: Xa.f + (Xa.r - Xa.f) * (1 - REF.frontWeight), y: Y(REF.cgHeight) };
+  const tall = wide ? 210 : 180, base = 0.68 * tall + 2, h = base + (wide ? 26 : 38), L = wide ? 120 : 88, Xa = { f: L, r: w - L }, Y = (u: number) => base - u * tall, cg = { x: Xa.f + (Xa.r - Xa.f) * (1 - REF.frontWeight), y: Y(REF.cgHeight) };
   // 零线两边都留够：滑块能拖到的每一个数都装得下
   const left = wide ? 48 : 0, scale = (w - left - (wide ? 74 : 8)) / (2700 + 220), zero = left + 220 * scale, bar = wide ? 36 : 20, row = bar * 2 + (wide ? 34 : 48), T0 = wide ? 26 : 46;
   const lam = (x: number) => 12 + ((x - 0.34) / 0.41) * (w - 24), none = withoutArms(), lone = weight("f") / (REF.mass * G), moved = Math.abs(now.share - was.share) > 5e-4;
@@ -122,8 +122,10 @@ export function Height() {
           <circle className="here" cx={cg.x} cy={cg.y} r={6} /><text x={cg.x} y={cg.y - 12} textAnchor="middle">重心</text>
           {(["f", "r"] as const).map((a) => { const out = a === "f" ? -1 : 1, x = Xa[a] + out * 15; return (
             <g key={a}><circle className="now" cx={Xa[a]} cy={Y(hc[a])} r={6} /><circle className="was" cx={Xa[a]} cy={Y(STOCK[a])} r={4} />
-              <g className="def" data-s={of(HC[a])}>{Math.abs(hc[a]) > 0.02 && <Arrow x1={x} y1={base} x2={x} y2={Y(hc[a])} />}<text x={x + out * 8} y={hc[a] < 0 ? Y(hc[a]) + 8 : Math.min(base - 7, Y(hc[a]) + 5)} textAnchor={a === "f" ? "end" : "start"}><Letter s={of(HC[a])} /> {signed(hc[a] * 1000)}</text></g>
-              <text x={a === "f" ? 0 : w} y={h - 4} textAnchor={a === "f" ? "start" : "end"} className="dim">{AXLE[a]}</text></g>); })}
+              <g className="def" data-s={of(HC[a])}>{Math.abs(hc[a]) > 0.02 && <Arrow x1={x} y1={base} x2={x} y2={Y(hc[a])} />}
+                {/* 手机上轮子里外都放不下这几个字，写到地面下面 */}
+                {wide ? <text x={x + out * 8} y={hc[a] < 0 ? Y(hc[a]) + 8 : Math.min(base - 7, Y(hc[a]) + 5)} textAnchor={a === "f" ? "end" : "start"}><Letter s={of(HC[a])} /> {signed(hc[a] * 1000)}</text> : <text x={Xa[a]} y={h - 6} textAnchor="middle">{AXLE[a]} <Letter s={of(HC[a])} /> {signed(hc[a] * 1000)}</text>}</g>
+              {wide && <text x={a === "f" ? 0 : w} y={h - 4} textAnchor={a === "f" ? "start" : "end"} className="dim">{AXLE[a]}</text>}</g>); })}
         </svg>
       </div>
       <p className="key"><i className="a" />原始<i className="b box" />摆臂传走的<i className="held box" />弹簧和杆扛的<span>侧面图里，前后轮画近了</span></p>

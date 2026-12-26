@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BOOK, symbolsIn, type ChapterId, type Hands } from "./book.ts";
@@ -7,6 +7,7 @@ import { At, EveryNote } from "./kit/Beside.tsx";
 import { mark } from "./kit/Experiment.tsx";
 import { isAt } from "./kit/Explore.tsx";
 import { makeScrub } from "./kit/scrub.ts";
+import { clashes, SCREENS, shots } from "./labels.tsx";
 import { loadPage } from "./Reader.tsx";
 import { fresh, SKIP, useLearn, type Learn } from "./state.ts";
 import { Reader } from "./view.ts";
@@ -36,10 +37,29 @@ export const reader = (hands: SomeHands = {}, rest: Partial<Learn> = {}): Learn 
 /** 这位读者看到的一页。钉住的图下面一次只有一句话；every 把每一屏的都写出来 */
 export async function render(id: ChapterId, state = reader(), every = false) {
   await loadPage(id);
-  // 在服务器上渲染时读的是初始状态，所以直接改它，用完放回去
+  return holding(state, () => renderToStaticMarkup(<EveryNote value={every}><Reader start={id} /></EveryNote>));
+}
+/** 手上是这些数的时候做一件事。在服务器上渲染时读的是初始状态，所以直接改它，用完放回去 */
+function holding<T>(state: Learn, f: () => T): T {
   const now = useLearn.getInitialState(), before = { ...now };
   Object.assign(now, state);
-  try { return renderToStaticMarkup(<EveryNote value={every}><Reader start={id} /></EveryNote>); } finally { Object.assign(now, before); }
+  try { return f(); } finally { Object.assign(now, before); }
+}
+/** 每张钉住的图的每一屏、每个实验的每个设定，在两种屏幕上，有没有字相碰或者出画面。返回哪里不对 */
+export function labelsOf(id: ChapterId, Body: ComponentType): string[] {
+  const { trials = {}, figures } = BOOK.page(id), bad = new Set<string>(), reasons = new Set<string>(), used = new Set<string>(), seen = new Set<string>();
+  for (const { name: screen, size } of SCREENS) {
+    const look = (state: Learn, only: string | undefined, preset: string) => { for (const { fig, step, html } of holding(state, () => shots(Body, { ...size, only }))) {
+      seen.add(fig); for (const [, why] of html.matchAll(/data-overlap="([^"]*)"/g)) reasons.add(why!);
+      for (const x of clashes(html, used)) bad.add(`${screen} ${fig} ${preset || `第 ${step} 屏`}：${x}`);
+    } };
+    look(reader(), undefined, "");
+    for (const [fig, { presets }] of Object.entries(trials)) for (const { name, set } of presets) look(reader({ [id]: set } as SomeHands), fig, name);
+  }
+  // 每张图都得查到；例外要写清楚理由，用不上了就删掉
+  for (const f of Object.keys(figures)) if (!seen.has(f)) bad.add(`${f} 没有查到`);
+  for (const why of reasons) { if (why.length < 6) bad.add(`例外“${why}”没有写清楚理由`); if (!used.has(why)) bad.add(`例外“${why}”用不上了`); }
+  return [...bad];
 }
 
 /** 每一章都要过的检查。它们是给写的人用的：哪里不对就指到哪里 */
@@ -119,6 +139,7 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
       expect(missing).toEqual([]);
       const knobs = first.match(/<div class="range"[^>]*>/g) ?? []; expect(knobs.filter((k) => !(k.match(/data-of="\w+\/(\w+)"/)?.[1]! in drawn))).toEqual([]);
     });
+    if (c.drawn) test("图里的字不相碰，也不出画面：宽屏和手机，每一屏，每个设定", async () => { expect(labelsOf(id, (await c.page()).default as ComponentType)).toEqual([]); });
     test("不说“显然”“可以证明”", () => { expect(sources).not.toMatch(/显然|易得|可以证明|不难看出|众所周知/); });
   });
 

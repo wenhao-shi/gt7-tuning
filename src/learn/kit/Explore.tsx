@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { BOOK, type ChapterId } from "../book.ts";
 import { hands } from "../state.ts";
 import type { Listing } from "./code.ts";
 import { Code } from "./Prose.tsx";
+import { Room } from "./room.tsx";
 
 /** 两个设定一不一样。手上的数只有数字、文字、列表和它们的组合 */
 const same = (a: unknown, b: unknown): boolean => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => same(v, (b as Record<string, unknown>)[k])));
@@ -24,7 +25,8 @@ export function Explore({ id, controls, reads, children, notes, code }: {
   notes: ReactNode;
   code: Listing;
 }) {
-  const { chapter, id: own, no, name } = BOOK.fig(id), { presets, tell } = BOOK.trial(id), { use, put } = hands(chapter.id as ChapterId), now = use((h) => h);
+  const { chapter, id: own, no, name } = BOOK.fig(id), { presets, tell } = BOOK.trial(id), { use, put } = hands(chapter.id as ChapterId), now = use((h) => h), room = useContext(Room);
+  if (room) return room.only && room.only !== own ? null : <div data-shot={`${own}@`}>{children}</div>;
   return (
     <section className="block" id={`${chapter.id}/at-${own}`} data-block={name}>
       <figure className="fig explore" id={`${chapter.id}/fig-${own}`}>
