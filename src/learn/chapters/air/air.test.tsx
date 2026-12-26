@@ -30,7 +30,7 @@ checkChapter("air", {
     rearB: "+1.2%", bothLim: "1.73", bothTop: "258 km/h",
     noseLim: "1.60", noseB: "−15.6%", noseTop: "271 km/h", lessTop: "277 km/h", bothB: "−7.3%",
   },
-  given: ["20 m", "55 m", "130 m", "GT7", "268 km/h", "1.605 g", "1 个点", "140%", "60 到 140"],
+  given: ["20 m", "55 m", "130 m", "GT7", "140%", "60 到 140"],
   done: { air: { gap: 39, speed: 200, front: 80, rear: 120 } },
 });
 

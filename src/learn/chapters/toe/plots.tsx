@@ -161,12 +161,13 @@ export function Steer() {
 /* stop ———— 上面是回正的力矩，下面是直道上的拖拽，横轴都是束角 */
 export function Stop() {
   const x: Scale = { from: -0.5, to: 0.5, at: [84, 690] }, y: Scale = { from: -400, to: 700, at: [390, 60] }, z: Scale = { from: 0, to: 30, at: [530, 440] }, X = on(x), Y = on(y), Z = on(z), one = (t: number) => until(t, 0), two = (t: number) => since(t, 1), marks: P2 = [-0.2, 0.2];
-  const front = (e: number) => righting(STOCK.r, e, true), range = [-0.21, 0.5] as const;
+  // 前轮的那条高得多，换一把尺子，整条才放得下
+  const front = (e: number) => righting(STOCK.r, e, true), YF = on({ from: -100, to: 1300, at: [390, 60] }), grid = (vs: number[], Y: (v: number) => number) => vs.map((v) => <g key={v}><path className={v ? "" : "base"} d={line([84, Y(v)], [690, Y(v)])} /><text x={72} y={Y(v) + 6} textAnchor="end">{`${v}`.replace("-", "−")}</text></g>);
   const Spot = ({ at, f }: { at: number; f: (e: number) => number }): ReactNode => <circle className={at === STOCK.r ? "was" : "here"} cx={X(at)} cy={Y(f(at))} r={at === STOCK.r ? 7 : 5} />;
   return (
-    <Art label="回正的力矩随束角怎么变。后轮：载荷搬完以后内束越大越多，过了 0.2 度涨得慢；刚歪过去时反而变少。直道上的拖拽按平方涨">
-      <g className="axis">{[-400, 0, 400].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([84, Y(v)], [690, Y(v)])} /><text x={72} y={Y(v) + 6} textAnchor="end">{`${v}`.replace("-", "−")}</text></g>)}<text x={24} y={34}>回正的力矩（N·m）</text>
-        {[0, 20].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([84, Z(v)], [690, Z(v)])} /><text x={72} y={Z(v) + 6} textAnchor="end">{v}</text></g>)}<text x={24} y={424}>直道上多拖（N）</text>
+    <Art label="回正的力矩随束角怎么变。后轮：载荷搬完以后内束越大越多，过了 0.2 度涨得慢；刚歪过去时反而变少。前轮：外束越多，回正越多。直道上的拖拽，前轮后轮都按平方涨">
+      <g className="axis"><Show on={one}>{grid([-400, 0, 400], Y)}</Show><Show on={two}>{grid([0, 400, 800, 1200], YF)}</Show><text x={24} y={34}>回正的力矩（N·m）</text>
+        {grid([0, 20], Z)}<text x={24} y={424}>直道上多拖（N）</text>
         {[-0.4, -0.2, 0, 0.2, 0.4].map((v) => <text key={v} x={X(v)} y={556} textAnchor="middle">{`${v}`.replace("-", "−")}</text>)}<text x={690} y={586} textAnchor="end">← 外束　束角 ε（°）　内束 →</text></g>
       <path className="mark" d={line([X(0), 60], [X(0), 530])} />
       <Show on={one}>
@@ -175,10 +176,11 @@ export function Stop() {
         <text x={X(0.5)} y={Y(righting(0.5, 0, true)) - 20} textAnchor="end">后轮，载荷搬完</text><text x={X(0.26)} y={Y(195)} className="dim">后轮，刚歪</text>
       </Show>
       <Show on={two}>
-        <path className="line" d={plot((e) => [X(e), Y(front(e))], ...range)} />{[...marks, 0].map((e) => <circle key={e} className={e ? "here" : "was"} cx={X(e)} cy={Y(front(e))} r={e ? 5 : 7} />)}
-        <text x={X(0.03)} y={Y(front(0.02)) - 14}>前轮，载荷搬完</text>
+        <path className="line" d={plot((e) => [X(e), YF(front(e))], -0.5, 0.5)} />{[...marks, 0].map((e) => <circle key={e} className={e ? "here" : "was"} cx={X(e)} cy={YF(front(e))} r={e ? 5 : 7} />)}
+        <text x={X(0.03)} y={YF(front(0.02)) - 14}>前轮，载荷搬完</text>
       </Show>
-      <path className="line" d={plot((e) => [X(e), Z(price(0, e))], -0.5, 0.5, 40)} /><circle className="was" cx={X(STOCK.r)} cy={Z(price(0, STOCK.r))} r={7} />
+      <Show on={one}><path className="line" d={plot((e) => [X(e), Z(price(0, e))], -0.5, 0.5, 40)} /><circle className="was" cx={X(STOCK.r)} cy={Z(price(0, STOCK.r))} r={7} /></Show>
+      <Show on={two}><path className="line" d={plot((e) => [X(e), Z(price(e, 0))], -0.5, 0.5, 40)} /><circle className="was" cx={X(0)} cy={Z(0)} r={7} /></Show>
     </Art>
   );
 }

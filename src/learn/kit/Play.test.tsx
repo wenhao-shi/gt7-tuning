@@ -24,7 +24,7 @@ describe("会放的画面", () => {
     expect(at(1)).toContain('aria-label="播放"'); expect(at(1)).toContain('aria-label="松手以后的时间"'); expect(at(1)).not.toContain("data-off"); expect(at(0)).toContain('data-off="true"');
   });
 });
-test("几个条件：成立还是不成立，写成字，也用实心和空心分开", () => {
-  const s = renderToStaticMarkup(<Holds label="现在" items={[{ name: "不离地", ok: true, now: "0 ms" }, { name: "够稳", ok: false, now: "31%" }]} />);
-  expect(s).toContain('data-ok="true"'); expect(s).toContain("<i>成立</i><span>不离地</span><output>0 ms</output>"); expect(s).toContain("<i>不成立</i><span>够稳</span><output>31%</output>"); expect(s).not.toMatch(/class="marks"|完成|做到/);
+test("几个数各有一条线：写现在是多少、线在哪里，不判对错", () => {
+  const s = renderToStaticMarkup(<Holds label="现在" items={[{ name: "离地", now: "0", side: "most", limit: "0 ms", ok: true }, { name: "波动", now: "31%", side: "most", limit: "28%", ok: false }, { name: "车速", now: "270", side: "least", limit: "268 km/h", ok: true }, { name: "极限", now: "1.60", side: "least", limit: "1.61 g", ok: false }]} />);
+  expect(s.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")).toBe("|离地|0|≤ 上限 |0 ms|波动|31%|&gt; 上限 |28%|车速|270|≥ 下限 |268 km/h|极限|1.60|&lt; 下限 |1.61 g|"); expect(s).not.toMatch(/成立|完成|做到/);
 });
