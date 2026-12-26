@@ -3,7 +3,7 @@ import { num, once, pct, pts } from "../../kit/format.ts";
 import { lostIf, SHIFTS, TIGHT } from "./doubt.ts";
 import { abrupt, habit, throttle } from "./driver.ts";
 import { AWAY, cornerOf, sprint, TRACK } from "./lap.ts";
-import { carOf, axles, carry, cellsOf, change, column, corner, ends, FAST_MID, lapOf, lost, RECIPE, saved, SLOW_IN, solution, wanted, WAYS, worth, type Set } from "./model.ts";
+import { carOf, axles, carry, cellsOf, change, column, corner, ends, FAST_MID, GOOD, lapOf, lost, RECIPE, saved, SLOW_IN, solution, wanted, WAYS, worth, type Set } from "./model.ts";
 
 const KMH = 1 / 3.6, ref = () => carOf(), light = () => carOf({}, "light");
 const ms = (x: number) => num(x, 0, "毫秒"), sec = (x: number, digits = 2) => num(x, digits, "秒"), kmh = (v: number) => num(v / KMH, 0, "km/h"), p = (x: number, digits = 1) => pts(x / 100, digits), at = (x: number, digits = 1) => pct(x / 100, digits);
@@ -48,5 +48,3 @@ export const numbers = {
   recipeHome: () => slower(lost(RECIPE, "ref", AWAY)), recipeAway: () => slower(lost(RECIPE, "light", AWAY)), looseAway: () => slower(lost({ "diff.accel": 5 }, "light", AWAY)), backAway: () => slower(lost({ "brake.front": 68 }, "light", AWAY)), goodT: () => slower(lost(GOOD, "light", AWAY)),
   goodLeast: () => slower(Math.max(...Object.values(SHIFTS).map((by) => lostIf(by, GOOD, "light", AWAY)))), tightDiff: () => slower(lostIf(TIGHT, { "diff.accel": 5 })),
 };
-/** 照这一页的办法，小跑车该怎么调。加速灵敏度不动 */
-export const GOOD: Set = { "brake.front": 66, "arb.f": 2, "arb.r": 6, "diff.accel": 36 };
