@@ -1,8 +1,29 @@
-/* 只有这一章用的样式 */
+/* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="gearbox"] {
-  .rig { height: clamp(300px, 46vw, 440px); }
-  .rig.tall { height: 430px; }
-  .cog { fill: #0b0d12; stroke: var(--b); stroke-width: 1.5; stroke-linejoin: round; }
-  .cog.other { stroke: #6b7385; }
-  .key i.grey { border-top-color: #8791a5; }
+  .rig { height: clamp(230px, 41svh, 430px); }
+  .rig.tall { height: 400px; }
+  .good { fill: #ffffff17; }
+  .good.strong { fill: #ffffff38; }
+  .limit { stroke: var(--warn); stroke-width: 1.8; stroke-dasharray: 7 5; }
+  .lost { fill: color-mix(in srgb, var(--b) 60%, transparent); }
+  .fillsoft { fill: #ffffff14; }
+  .line.fat { stroke-width: 5; stroke-linecap: round; }
+  .more { fill: var(--b); }
+  .cog { fill: #10131a; stroke: var(--b); stroke-width: 1.6; stroke-linejoin: round; }
+  .cog.other { stroke: #a9b1c1; }
+  .solid { fill: #3c4352; }
+  .gearb { fill: #10131a; stroke: var(--b); stroke-width: 2; }
+  .shaftline { stroke: #8791a5; stroke-width: 6; }
+  .tyre { fill: #14171f; stroke: #6b7385; stroke-width: 9; }
+  .ground { stroke: #8791a5; stroke-width: 2; }
+  .peakdot { fill: var(--ink); stroke: #a9b1c1; stroke-width: 2; }
+  text.red { fill: #ff6f86; }
+  .key-a { stroke: var(--a); stroke-width: 2.4; stroke-dasharray: 6 5; } .key-b { stroke: var(--b); stroke-width: 2.4; }
+  .toothb, .tootha { stroke-width: 2; stroke-linejoin: round; }
+  .toothb { fill: #ff244714; stroke: var(--b); } .tootha { fill: none; stroke: var(--a); stroke-dasharray: 6 5; }
+  .dial { stroke: #6b7385; stroke-width: 4; } .over:not(.bar) { stroke: var(--warn); stroke-width: 6; } .tick { stroke: #a9b1c1; stroke-width: 1.6; } .needle { stroke: var(--text); stroke-width: 4; stroke-linecap: round; }
+  .cut { fill: #ffffff0f; }
+  .zone { fill: #ffffff10; } .zone.two { fill: #ffffff26; } .zone.three { fill: #ffffff14; }
+  .sheet { display: flex; height: clamp(300px, 60svh, 580px); }
+  @media (width < 720px) { .sheet { height: 300px; } }
 }
