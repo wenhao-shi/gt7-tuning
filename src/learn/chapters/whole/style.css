@@ -26,5 +26,5 @@
   .patch.soon { fill: #f2f4f8; }
   .patch.over { fill: var(--warn); }
   .pair { align-items: end; }
+  @media (width < 720px) { .ends-top { grid-template-columns: minmax(0, 1fr); } }
 }
-@media (width < 720px) { [data-chapter="whole"] .ends-top { grid-template-columns: minmax(0, 1fr); } }
