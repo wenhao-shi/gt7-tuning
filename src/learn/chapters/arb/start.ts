@@ -6,4 +6,4 @@ export interface Hands {
   /** 两根杆（share 起一直用它，后面几页也接着用） */
   bars: Bars;
 }
-export const start: Hands = { step: 1, bars: STOCK };
+export const start: Hands = { step: STOCK.f, bars: STOCK };

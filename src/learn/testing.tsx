@@ -1,8 +1,12 @@
+import type { ReactNode } from "react";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BOOK, type ChapterId, type Hands } from "./book.ts";
+import { BOOK, symbolsIn, type ChapterId, type Hands } from "./book.ts";
 import type { Reach, Sum } from "./chapter.ts";
+import { At } from "./kit/Beside.tsx";
 import { mark } from "./kit/Experiment.tsx";
+import { isAt } from "./kit/Explore.tsx";
+import { makeScrub } from "./kit/scrub.ts";
 import { loadPage } from "./Reader.tsx";
 import { fresh, SKIP, useLearn, type Learn } from "./state.ts";
 import { Reader } from "./view.ts";
@@ -15,6 +19,16 @@ import { Reader } from "./view.ts";
 const strip = (s: string, ...tags: string[]) => tags.reduce((t, tag) => { let out = "", rest = t; for (;;) { const i = rest.search(new RegExp(`<${tag}[\\s>]`)); if (i < 0) return out + rest; const name = tag.split(" ")[0]; let depth = 0, at = i; const re = new RegExp(`<(/?)${name}\\b[^>]*>`, "g"); re.lastIndex = i; for (let m; (m = re.exec(rest)); ) { depth += m[1] ? -1 : 1; at = re.lastIndex; if (!depth) break; } out += rest.slice(0, i); rest = rest.slice(at); } }, s);
 /** 中点法积分：把正文里的积分一小段一小段加起来，和写出来的结果比 */
 export const integral = (f: (x: number) => number, from: number, to: number, n = 4000) => { const h = (to - from) / n; let sum = 0; for (let i = 0; i < n; i++) sum += f(from + (i + 0.5) * h); return sum * h; };
+
+/** 一张 Beside 的图停在 t 这一刻的样子 */
+export const drawAt = (el: ReactNode, t: number) => renderToStaticMarkup(<At value={makeScrub(t)}>{el}</At>);
+/** n 屏共用的一张图：从一屏走到下一屏时，有没有哪一刻两屏各自的字同时看得见。返回撞上的地方，应当是空的 */
+export function mixed(el: ReactNode, n: number): string[] {
+  const words = (t: number) => { const out = new Set<string>(), open: boolean[] = []; let k = 0; for (const [tag, close, name, attrs = ""] of drawAt(el, t).matchAll(/<(\/?)(\w+)((?:\s[^>]*)?)>/g)) { if (name === "g" || name === "text") { if (close) open.pop(); else if (!tag.endsWith("/>")) { open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); if (name === "text") { k++; if (open.at(-1)) out.add(`第 ${k} 个字`); } } } } return out; };
+  const bad: string[] = [];
+  for (let i = 0; i + 1 < n; i++) { const a = words(i), b = words(i + 1); for (let u = 0.05; u < 1; u += 0.05) { const now = [...words(i + u)], old = now.filter((x) => a.has(x) && !b.has(x)), fresh = now.filter((x) => b.has(x) && !a.has(x)); if (old.length && fresh.length) bad.push(`${(i + u).toFixed(2)}：${old[0]} 和 ${fresh[0]}`); } }
+  return bad;
+}
 
 type SomeHands = { [C in ChapterId]?: Partial<Hands<C>> };
 /** 一个走到这一步的读者。hands 只写和开头不同的数 */
@@ -92,6 +106,19 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
       expect([...used].filter((s) => !(s in c.symbols))).toEqual([]); expect(Object.keys(c.symbols).filter((s) => !used.has(s) && !lent.has(c.symbols[s]!))).toEqual([]);
       for (const s of Object.values(c.symbols)) expect(s.name.length).toBeGreaterThan(1);
     });
+    if (c.drawn) test("每个有实物的量都画了定义，滑块拖的量也在里面", async () => {
+      const drawn = c.drawn!, mine = [...first.matchAll(new RegExp(`data-s="${id}/(\\w+)"`, "g"))].map((x) => x[1]!), used = new Set([...mine, ...Object.values(c.equations).flatMap((e) => symbolsIn(e.tex, c).map((k) => k.split("/")[1]!))]);
+      expect([...used].filter((s) => !(s in drawn))).toEqual([]); expect(Object.keys(drawn).filter((s) => !used.has(s))).toEqual([]);
+      const pages = new Map([[id as string, first]]), missing: string[] = [];
+      for (const [s, to] of Object.entries(drawn)) {
+        if (typeof to !== "string") { expect(to.bare.length).toBeGreaterThan(4); continue; }
+        const { chapter, id: own } = BOOK.drawn(`${id}/${s}`)!; if (!pages.has(chapter.id)) pages.set(chapter.id, await render(chapter.id as ChapterId));
+        const [, part = ""] = pages.get(chapter.id)!.split(`id="${chapter.id}/fig-${own}"`), here = part.split(/id="\w+\/fig-/)[0]!;
+        if (![id, chapter.id].some((home) => here.includes(`class="def" data-s="${home}/${s}"`))) missing.push(`${s} 没有画在 ${chapter.id}/${own}`);
+      }
+      expect(missing).toEqual([]);
+      const knobs = first.match(/<div class="range"[^>]*>/g) ?? []; expect(knobs.filter((k) => !(k.match(/data-of="\w+\/(\w+)"/)?.[1]! in drawn))).toEqual([]);
+    });
     test("不说“显然”“可以证明”", () => { expect(sources).not.toMatch(/显然|易得|可以证明|不难看出|众所周知/); });
   });
 
@@ -101,6 +128,20 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
       expect([count(first, 'class="fig try"'), count(first, 'class="play" inert=""'), count(first, 'class="gate"'), count(first, 'class="why"')]).toEqual([trials.length, trials.length, trials.length, 0]);
       expect([count(opened, 'inert=""'), count(opened, 'class="gate"'), count(opened, 'class="task"'), count(opened, 'class="why"')]).toEqual([0, 0, trials.length, 0]);
       expect([count(last, 'inert=""'), count(last, 'class="why"')]).toEqual([0, trials.length]);
+    });
+    if (c.trials) test("不出题的：一进来就能动，没有要猜、要填、要过的东西；设定点下去就停在那里，第一个是一进来的样子", async () => {
+      const own = Object.entries(c.trials!), at = (set: object) => render(id, reader({ [id]: set } as SomeHands)), text = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      expect(own.map(([name]) => name).filter((name) => !(name in c.figures) || name in c.checks)).toEqual([]); expect(count(first, 'class="fig explore"')).toBe(own.length);
+      if (!c.tries.length) { expect(first).not.toMatch(/class="(guess|gate|task|sum|why)"|>检查</); expect(count(first, 'class="marks"')).toBe(count(first.replace(new RegExp(`<a href="#${id}"[\\s\\S]*?</a>`, "g"), ""), 'class="marks"')); }
+      for (const [name, { presets, tell }] of own) {
+        expect([name, isAt(c.start, presets[0]!.set)]).toEqual([name, true]); expect(new Set(presets.map((p) => p.name)).size).toBe(presets.length);
+        const keys = Object.keys(presets[0]!.set).sort();
+        for (const [i, { name: label, set }] of presets.entries()) {
+          expect([label, Object.keys(set).sort()]).toEqual([label, keys]); for (const k of keys) expect(k in c.start).toBe(true);
+          const page = await at(set), mine = page.slice(page.indexOf(`id="${id}/fig-${name}"`)), hands = { ...c.start, ...set };
+          expect([...mine.slice(0, mine.indexOf('class="tell"')).matchAll(/aria-pressed="(\w+)"/g)].map((x) => x[1])).toEqual(presets.map((_, k) => String(k === i))); expect(mine).toContain(`<output class="tell">${text(tell(hands))}</output>`);
+        }
+      }
     });
     if (reaches.length) test("动手的：一开始都没到，照正文说的做就能过", () => { for (const [, check] of reaches) { expect(check(c.start)).not.toBe(""); expect(check(finished.hands[id])).toBe(""); } });
     if (sums.length) test("动笔的：答案能过，常见的错各有各的提示", () => {

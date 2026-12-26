@@ -3,10 +3,21 @@
   .split { display: grid; grid-template-columns: auto minmax(0, 1fr) 3em auto minmax(0, 1fr) 3em; align-items: center; gap: 0 10px; font-size: 13px; line-height: 1.6; color: var(--dim); }
   .split i { height: 6px; border-radius: 2px; background: #a9b1c1; transition: width 0.5s; }
   .split output { color: var(--read); }
-  .stack rect { fill: #6b7385; }
+  /* 深灰是管子和防倾杆，浅灰是别的；红的是正在讲的胳膊，和变了的那一部分 */
+  .stack .tube { fill: #6b7385; }
   .stack .blade { fill: #a9b1c1; }
-  .stack.on .tube, .stack.on .blade { stroke: var(--b); stroke-width: 1.5; }
-  rect.spring { fill: #a9b1c1; }
-  rect.rod { fill: var(--b); }
+  .stack.on .blade { fill: var(--b); }
+  .key i.tube { background: #6b7385; }
+  rect.spring, rect.front { fill: #a9b1c1; }
+  rect.rear, rect.rod { fill: #6b7385; }
+  rect.more { fill: var(--b); }
   .reach { stroke: #8791a5; stroke-width: 5; stroke-linecap: round; }
+  .even { stroke: var(--text); stroke-width: 2; }
+  /* 压在浅灰的条上也看得清 */
+  .even.edge { stroke: var(--ink); stroke-width: 6; }
+  .side { justify-content: space-between; }
+  .bench3d { height: clamp(220px, 40svh, 430px); }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .canvas > .split { flex: none; margin-block: 8px; }
+  @media (width < 720px) { .bench3d { height: 220px; } }
 }

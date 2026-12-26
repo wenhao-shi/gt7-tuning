@@ -16,6 +16,8 @@ export type EqId = Full<"equations">;
 export type FigId = Full<"figures">;
 export type NumId = Full<"numbers">;
 export type TryId = Full<"checks">;
+/** 一章里不出题的小实验 */
+export type OwnTrial<C extends ChapterId> = All[C] extends { trials: infer T } ? keyof T & string : never;
 export type Hands<C extends ChapterId> = All[C]["start"];
 
 const DIGITS = "零一二三四五六七八九";
@@ -40,7 +42,10 @@ export function makeBook(list: readonly Chapter[]) {
     fig: (key: string) => { const { is, ...at } = must(find<Fig>(key, (c) => c.figures), key); return { ...at, ...is }; },
     hasEq: (key: string) => !!find(key, (c) => c.equations), hasFig: (key: string) => !!find(key, (c) => c.figures),
     sym: (key: string): Sym => must(find<Sym>(key, (c) => c.symbols), key).is,
+    /** 这个字母的定义画在哪张图里；没有画、或者这一章还没有登记，就是空 */
+    drawn: (key: string) => { const [home, id] = key.split("/") as [string, string], to = page(home)?.drawn?.[id]; if (typeof to !== "string") return undefined; const at = to.includes("/") ? to : `${home}/${to}`, { is, ...rest } = must(find<Fig>(at, (c) => c.figures), at); return { ...rest, ...is }; },
     check: (key: string) => must(find(key, (c) => c.checks), key).is,
+    trial: (key: string) => must(find(key, (c) => c.trials ?? {}), key).is,
     /** 正文里写出来的样子，算过就记住 */
     quote: (key: string) => { let x = said.get(key); if (x === undefined) said.set(key, (x = must(find(key, (c) => c.numbers), key).is())); return x; },
     /** 各章对小模型的改动，按阅读的先后 */

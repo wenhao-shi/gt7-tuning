@@ -114,7 +114,7 @@ summary small { margin-left: 1em; font-family: ui-monospace, Menlo, monospace; }
 .fig { margin-block: 2.6em !important; padding: 16px 0; border-block: 1px solid var(--line); }
 figcaption { font-size: 14.5px; line-height: 1.75; color: var(--dim); }
 figcaption b { color: var(--text); font-weight: 600; margin-right: 0.9em; }
-.fig:not(.try) figcaption { margin-top: 12px; }
+.fig:not(.try, .explore) figcaption { margin-top: 12px; }
 svg { display: block; max-width: 100%; overflow: visible; font-size: 13px; fill: none; }
 /* 图里的字都带一圈黑边：万一压到线上，断的是线，不是字 */
 svg text { fill: var(--read); stroke: var(--ink); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
@@ -176,15 +176,15 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .key i.b.dot { background: var(--b); border-color: var(--b); }
 
 /* 实验 */
-.try > * + * { margin-top: 18px; }
+.try > * + *, .explore > div > * + *, .explore > div + div { margin-top: 18px; }
 .guess { border: 0; padding: 0; min-width: 0; }
 .guess legend { padding: 0; margin-bottom: 10px; color: var(--text); font-size: 16px; line-height: 1.7; }
 .guess i, .task > i, .why > i { font-style: normal; font-size: 13px; color: var(--dim); margin-right: 1em; }
 .guess > div { display: flex; flex-wrap: wrap; gap: 10px; }
-.guess button, .sum button, .play button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
-.guess button:hover:enabled, .sum button:hover, .play button:hover:enabled { border-color: var(--text); }
+.guess button, .sum button, .play button, .hand > .pick button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 5px 16px; font-size: 15px; line-height: 1.6; color: var(--text); }
+.guess button:hover:enabled, .sum button:hover, .play button:hover:enabled, .hand > .pick button:hover { border-color: var(--text); }
 .guess button:disabled { color: var(--dim); border-color: var(--line); }
-.guess button[aria-pressed="true"], .play button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
+.guess button[aria-pressed="true"], .play button[aria-pressed="true"], .hand > .pick button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
 .guess button[data-right] { border-color: var(--text); color: var(--text); }
 .guess button[aria-pressed="true"][data-right] { color: var(--ink); }
 /* 还没猜的时候：图照常看得清，滑块、按钮和读数先收着，原来的位置写明怎么打开 */
@@ -201,6 +201,9 @@ circle.was { fill: var(--ink); stroke: var(--a); stroke-width: 2; }
 .sum input { width: 7.5em; padding: 4px 10px; background: none; border: 1px solid #4a5263; border-radius: 4px; }
 .sum p { flex-basis: 100%; min-height: 1.8em; color: var(--read); font-size: 15px; }
 .say { font-size: 15px; min-height: 1.9em; }
+/* 不出题的小实验。那句话的位置一直留够：拖的时候它变长变短，下面的东西不跳 */
+.tell { display: block; min-height: 5.25em; color: var(--text); font-size: 17px; line-height: 1.75; text-wrap: pretty; }
+.caveat { font-size: 13.5px; line-height: 1.7; color: var(--dim); }
 .reads { display: flex; flex-wrap: wrap; gap: 12px 40px; }
 .reads dt { font-size: 13px; color: var(--dim); line-height: 1.5; }
 .reads dd { font-size: 20px; line-height: 1.4; color: var(--text); }
@@ -253,6 +256,8 @@ footer { padding-top: 4em; }
   .eq .no { top: auto; bottom: 0; translate: none; }
   .eq .no i { display: inline; margin-right: 0.6em; }
   .task, .why { grid-template-columns: minmax(0, 1fr); }
+  .tell { font-size: 16px; }
+  .hand > .pick button { padding: 4px 12px; font-size: 14px; }
   .sum { padding-left: 0; }
   .key i ~ span { display: block; }
   .card { inset: auto 0 0 0; left: 0; top: auto; width: 100%; max-width: none; max-height: 50vh; border-width: 1px 0 0; border-radius: 0; padding: 16px var(--edge) calc(16px + env(safe-area-inset-bottom)); }
@@ -322,3 +327,127 @@ table.values { width: 100%; }
 /* 换行只在空格和标点处，两行差不多长：不会剩一个字或者一个单位单独在下一行 */
 .values th, .values td { word-break: keep-all; text-wrap: balance; }
 @media (width < 720px) { .values { font-size: 14px; } }
+
+/*
+ * 一屏一件事：左边的图停着，右边的字一屏一屏走过去。只有登记了 drawn 的章用（Reader 写上 data-layout）。
+ * 1080px 以下并排放不开，图停在上面，字从下面走过。宽度和 kit/Beside.tsx 的 BESIDE 一样。
+ */
+[data-layout="beside"] {
+  --pin: min(42svh, 88vw);
+  h2 { font-size: clamp(24px, 2.2vw, 32px); }
+  h3 { color: var(--text); font-size: clamp(20px, 1.6vw, 24px); line-height: 1.5; font-weight: 600; margin-bottom: 0.7em; }
+  .block > div > * + * { margin-top: 1.05em; }
+  .block > div > h2, .block > div > h3 { margin-bottom: 0.2em; }
+  .eq.numbered { margin-block: 0.9em; padding: 0.7em 4.4em 0.7em 0; }
+  .eq.again { position: relative; justify-content: center; padding: 0.1em 4.4em 0.1em 0; color: var(--dim); font-size: 0.94em; }
+  .eq.again + .eq.again { margin-top: 0; }
+  .checks { font-size: 15px; line-height: 1.75; }
+  .checks li + li { margin-top: 0.15em; }
+  .step > .kind { float: left; position: static; margin: 6px 0.8em 0 0; padding: 0 7px; border: 1px solid var(--line); border-radius: 3px; line-height: 20px; }
+  /* html 上有 24px 的 scroll-padding，这里抵掉：一屏正好对齐 */
+  .block { padding-block: 40px; }
+  .block, .beside, .explore { scroll-margin-top: -24px; }
+  .pinned { margin: 0; display: flex; flex-direction: column; background: var(--ink); }
+  .canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+  .art { flex: 1; min-height: 0; position: relative; }
+  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pinned figcaption { flex: none; }
+  .pinned figcaption p { color: var(--dim); font-size: 14px; line-height: 1.7; }
+  .explore { border: 0; padding: 0; margin: 0 !important; width: auto; --w: auto; }
+  .explore figcaption { margin: 0; font-size: clamp(18px, 1.5vw, 22px); font-weight: 600; line-height: 1.5; color: var(--text); }
+  .explore figcaption b { display: block; font-size: 14px; color: var(--dim); font-weight: 500; }
+  .explore .after p { font-size: 15.5px; line-height: 1.8; }
+  .steps { position: fixed; z-index: 3; left: max(20px, (100vw - 1400px) / 2); bottom: 14px; display: flex; align-items: center; gap: 2px; padding: 2px 8px 2px 0; background: var(--ink); font-size: 13px; color: var(--dim); }
+  .steps button { width: 28px; height: 28px; border: 0; background: none; color: var(--dim); font-size: 15px; }
+  .steps button:hover:enabled { color: var(--text); }
+  .steps button:disabled { opacity: 0.35; }
+  .steps a { padding: 4px 6px; color: var(--dim); text-decoration: none; }
+  .steps a:hover { color: var(--text); }
+  .steps span { margin-right: 1em; color: var(--read); }
+}
+@media (width >= 1080px) {
+  [data-layout="beside"] {
+    .beside, .block > .explore, .steps { --side: max(28px, (100vw - 1400px) / 2); }
+    /* 比正文宽：从正文那一栏往两边伸到页边 */
+    .beside, .block > .explore { width: calc(100vw - 2 * var(--side)); margin-inline: calc((100% - 100vw) / 2 + var(--side)) !important; display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); column-gap: clamp(40px, 4.5vw, 72px); }
+    .steps { left: var(--side); }
+    .pinned { position: sticky; top: 0; height: 100svh; padding: 24px 0 54px; }
+    .block { min-height: 100svh; display: grid; align-content: center; padding-block: 32px; }
+    .beside .eq[id] { scroll-margin-top: 36vh; }
+    .explore { align-content: center; grid-template-rows: auto 1fr; }
+    .explore > .play { grid-column: 1; grid-row: 1 / span 2; margin: 0; align-self: center; }
+    .explore > .hand { grid-column: 2; grid-row: 1; }
+    .explore > .after { grid-column: 2; grid-row: 2; }
+    .explore .reads { gap: 8px 28px; }
+    .explore .play > * + * { margin-top: 12px; }
+    .explore .sliders { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  }
+}
+@media (width < 1080px) {
+  [data-layout="beside"] {
+    .steps { display: none; }
+    .beside { margin-block: 56px; }
+    .pinned { position: sticky; top: 0; z-index: 2; width: 100vw; margin-inline: calc((100% - 100vw) / 2); padding: 8px var(--edge) 10px; border-bottom: 1px solid var(--line); }
+    .canvas { height: var(--pin); flex: none; }
+    .pinned figcaption p { min-height: 3.4em; }
+    .passages > .block { min-height: 62svh; padding-block: 48px; scroll-margin-top: calc(var(--pin) + 110px); }
+    .beside .eq[id] { scroll-margin-top: calc(var(--pin) + 130px); }
+  }
+}
+@media (width < 720px) {
+  [data-layout="beside"] {
+    .eq.numbered { padding-inline: 0; padding-bottom: 2em; }
+    .eq.again { padding-inline: 0; flex-direction: column; }
+    .eq.again .no { position: static; translate: none; }
+    .pinned figcaption { font-size: 13px; }
+    .pinned figcaption p { font-size: 12.5px; line-height: 1.6; min-height: 4.8em; }
+  }
+}
+/* 横过来的手机太矮，图不钉住 */
+@media (height < 560px) { [data-layout="beside"] .pinned { position: static; height: auto; } [data-layout="beside"] .canvas { height: 80svh; } }
+
+/* 定义图。标注用白色和灰色：蓝和红只留给原来和现在 */
+.art, .explore {
+  .span { stroke: var(--read); stroke-width: 1.4; }
+  .span.dash { stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .faint { stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 2 4; }
+  .arrow.turn path { stroke-width: 1.8; }
+  .arrow .tip { stroke: none; }
+}
+.art {
+  path, rect, circle { vector-effect: non-scaling-stroke; }
+  .front { fill: #a9b1c1; } .rear, .rod { fill: #6b7385; }
+  .even { stroke: var(--text); stroke-width: 2; } .even.edge { stroke: var(--ink); stroke-width: 6; }
+  .body.solid { fill: #101319; }
+  .face { fill: #2a303c; stroke: #8791a5; stroke-width: 1.4; }
+  .litline { fill: #ffffff14; stroke: var(--b); stroke-width: 2; }
+  .patchlit { fill: #ffffff66; stroke: var(--text); }
+  .ringlit { fill: #ffffff45; }
+  .frame { stroke: #8791a5; stroke-width: 3; }
+  .coil { stroke: #a9b1c1; stroke-width: 2; stroke-linejoin: round; }
+  .clamp path { stroke: #7c879c; }
+  .stem { stroke: #596172; stroke-width: 2; }
+  .tube { stroke: #6b7385; vector-effect: none; stroke-linecap: round; } .tube.big { stroke-width: 20; }
+  .blade { stroke: var(--b); vector-effect: none; stroke-linecap: round; } .blade.big { stroke-width: 9; stroke-linejoin: round; }
+  .tipdot { fill: var(--text); }
+  .wall { fill: #14171f; stroke: #596172; }
+  .bladebody path { fill: #1b1f28; stroke: var(--b); stroke-width: 1.6; stroke-linejoin: round; } .bladebody .faceb { fill: #39404e; }
+  .slice { stroke: #a9b1c1; stroke-width: 1; }
+  svg text.in { font-size: 0.82em; }
+  &[data-small] .say-more { display: none; }
+}
+/* 指着一个量：它自己最亮，图里别的标注退到后面 */
+.def { cursor: help; }
+.def, .tag3d { transition: opacity 0.15s; }
+[data-point] .def:not([data-on]) { opacity: 0.28; }
+[data-point] .def[data-on] > text { font-weight: 700; fill: var(--text); }
+[data-point] .def[data-on] > text.in { fill: var(--ink); }
+[data-point] .def[data-on] .span { stroke: var(--text); stroke-width: 2.6; }
+[data-point] .def[data-on] .arrow path { stroke-width: 3; }
+[data-point] .def[data-on] > rect { stroke: var(--text); stroke-width: 2; }
+[data-point] .katex [data-on] { background: #ffffff33; border-radius: 3px; box-shadow: 0 0 0 2px #ffffff33; }
+.def[data-lit], .tag3d[data-lit] { background: none; box-shadow: none; }
+.it { font-family: KaTeX_Math, serif; font-style: italic; font-size: 1.12em; }
+/* 0.8 × 下沉 0.25 = 后面抬回的 0.2 */
+.it.sub { font-size: 0.8em; }
+@media (hover: hover) { .tag3d[data-s]:hover, svg [data-s]:hover { background: none; box-shadow: none; } }

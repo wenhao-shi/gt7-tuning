@@ -1,6 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
-import { BOOK, type ChapterId, type EqId, type FigId, type NumId, type Own } from "../book.ts";
+import { BOOK, type ChapterId, type EqId, type FigId, type NumId, type Own, type OwnTrial } from "../book.ts";
+import { Beside, Block } from "./Beside.tsx";
+import { Mark } from "./draw.tsx";
 import { Experiment, Figure } from "./Experiment.tsx";
+import { Explore } from "./Explore.tsx";
 import { Inline, mathNumber, Numbered, Parts, Ref } from "./math.tsx";
 
 /**
@@ -9,7 +12,7 @@ import { Inline, mathNumber, Numbered, Parts, Ref } from "./math.tsx";
  */
 export function kit<C extends ChapterId>(home: C) {
   const c = BOOK.page(home), full = (id: string) => (id.includes("/") ? id : `${home}/${id}`);
-  type Eqs = Own<C, "equations">; type Figs = Own<C, "figures">; type Nums = Own<C, "numbers"> | NumId;
+  type Syms = Own<C, "symbols">; type Eqs = Own<C, "equations">; type Figs = Own<C, "figures">; type Nums = Own<C, "numbers"> | NumId;
   return {
     /** 行内公式：m`\vlam = 0.5` */
     m: (s: TemplateStringsArray, ...v: (string | number)[]) => <Inline tex={String.raw(s, ...v)} c={c} />,
@@ -31,6 +34,18 @@ export function kit<C extends ChapterId>(home: C) {
     P: ({ id }: { id: ChapterId }) => <a className="ref" href={`#${id}`}>{BOOK.page(id).ordinal}</a>,
     pageName: (id: ChapterId) => BOOK.page(id).ordinal,
     Figure: ({ id, ...rest }: Omit<ComponentProps<typeof Figure>, "id"> & { id: Figs; children: ReactNode }) => <Figure id={full(id)} {...rest} />,
+    /** 左边停着一张图，右边一屏一屏的字 */
+    Beside: ({ id, ...rest }: Omit<ComponentProps<typeof Beside>, "id"> & { id: Figs }) => <Beside id={full(id)} {...rest} />,
+    /** 一屏，只讲一件事 */
+    Block: (props: Omit<ComponentProps<typeof Block>, "chapter">) => <Block chapter={home} {...props} />,
+    /** 图里画出来的一个量 */
+    Mark: ({ s, ...rest }: Omit<ComponentProps<typeof Mark>, "s"> & { s: Syms }) => <Mark s={full(s)} {...rest} />,
+    /** 字母的全名，给滑块的 of 用 */
+    of: (s: Syms) => full(s),
+    /** 接着上一屏往下推时，把要用的式子再写一遍。不重新编号 */
+    Again: ({ eq }: { eq: Eqs | EqId }) => { const { tex, chapter, no } = BOOK.eq(full(eq)); return <div className="eq again"><Parts tex={tex} c={chapter} /><span className="no">接 ({no})</span></div>; },
     Experiment: ({ id, ...rest }: Omit<ComponentProps<typeof Experiment>, "id"> & { id: Figs & Own<C, "checks">; children: ReactNode }) => <Experiment id={full(id)} {...rest} />,
+    /** 不出题的小实验：设定、滑块、一句话、图。设定和那句话写在这一章的 trials.ts */
+    Explore: ({ id, ...rest }: Omit<ComponentProps<typeof Explore>, "id"> & { id: Figs & OwnTrial<C>; children: ReactNode }) => <Explore id={full(id)} {...rest} />,
   };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { BOOK, symbolsIn, type Page } from "./book.ts";
+import { Steps } from "./kit/Beside.tsx";
 import { Card, Symbols } from "./kit/Card.tsx";
 import { useLearn } from "./state.ts";
 
@@ -91,11 +92,12 @@ export function Reader({ start }: { start?: string }) {
       <Top section={chapter?.section ?? ""} />
       <main>
         {lost && <p className="lost" role="alert">这一页没有下载下来。<button type="button" onClick={() => location.reload()}>再试一次</button></p>}
-        {chapter && Body && <article key={page} data-chapter={page}>
+        {chapter && Body && <article key={page} data-chapter={page} data-layout={chapter.drawn && "beside"}>
           <Trail at={chapter.id} />
           <header className="title"><p>{chapter.section} · {chapter.short}</p><h1>{chapter.title}</h1></header>
           <Body />
           <details className="aside"><summary>这一页的式子里用到的字母</summary><Symbols ids={[...new Set(Object.values(chapter.equations).flatMap((e) => symbolsIn(e.tex, chapter)))]} /></details>
+          {chapter.drawn && <Steps />}
           <footer>{next ? <a className="next" href={`#${next.id}`}><small>下一页　{next.section} · {next.short}</small>{next.title}</a> : <a className="next" href="./"><small>回到</small>调校实验室</a>}</footer>
         </article>}
       </main>
