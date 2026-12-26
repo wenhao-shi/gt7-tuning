@@ -1,3 +1,4 @@
+import { GT3 } from "../../../library/index.ts";
 import { atLimit, at } from "../../model/gap.ts";
 import { degree, num, once, pct, share } from "../../kit/format.ts";
 import { G, REF } from "../../model/reference.ts";
@@ -20,7 +21,7 @@ export const numbers = {
   // 几何
   xO: () => num(1 / O.tilt, 2, "m"), yO: () => num(O.push / O.tilt, 2, "m"), eta: () => num(O.push, 3), out10: () => mm(O.push * 0.01, 1), drawn: () => mm(drawnHeight()),
   // 外侧前轮
-  outF: () => num(jack().f.outer, 0, "N"), by: () => num(jack().f.push * jack().f.outer, 0, "N"), outN: () => num(jack().f.load, 0, "N"),
+  outF: () => num(jack().f.outer, 0, "N"), by: () => num(jack().f.push * jack().f.outer, 0, "N"), outN: () => num(jack().f.load, 0, "N"), wheelKg: () => num(GT3.body.value.unsprung, 0, "kg"), wheelN: () => num(GT3.body.value.unsprung * G, 0, "N"),
   rcF: () => mm(STOCK.f), rcR: () => mm(STOCK.r),
   // 第一个实验
   pivot: () => num(pivotFor(GOAL), 0, "mm"), goalO: () => num(1 / pivotCentre(Math.round(pivotFor(GOAL))).tilt, 2, "m"), tiltWas: () => deg(O.tilt * 0.01), tiltNow: () => deg(pivotCentre(Math.round(pivotFor(GOAL))).tilt * 0.01),
