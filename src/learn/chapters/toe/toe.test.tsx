@@ -1,20 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
 import { solve } from "../../../assembly/index.ts";
-import { DEG, G, tyresOf } from "../../../engine/index.ts";
+import { DEG, downforce, G, tyresOf } from "../../../engine/index.ts";
 import { slipFor } from "../tyre/index.ts";
 import { balance, limits } from "../../model/car.ts";
-import { at, CAUSES, carWith, engine } from "../../model/gap.ts";
+import { at, carOf, CAUSES, carWith, engine } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { REF, TYRE } from "../../model/reference.ts";
-import { checkChapter, drawAt, mixed } from "../../testing.tsx";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import arb from "../arb/index.ts";
 import tyre from "../tyre/index.ts";
-import { back, KNOCK, righting, steerFor, turnIn } from "./back.ts";
+import { back, KNOCK, righting, SPEED, steerFor, turnIn } from "./back.ts";
 import { Curve, Fight, Knock, Steer, Stop, Ruler } from "./figures.tsx";
 import { price } from "./lab.ts";
 import { arm, term } from "./model.ts";
-import { each, extra, gain, lf, lr, most, rear, rearLimit, WEIGHT } from "./pair.ts";
+import { bite, each, extra, gain, lf, lr, most, rear, rearLimit, WEIGHT } from "./pair.ts";
 import { ACTS, ROD, shorten, shownAt, TIMES } from "./rod.ts";
 import { PEAK, start, STOCK } from "./start.ts";
 import { GONE, NONE, SAME, top, trials, WAS, WEAK } from "./trials.ts";
@@ -77,7 +77,11 @@ describe("束角：放回整车", () => {
 
 describe("束角：被推歪，和刚打方向", () => {
   const M = (f: number, r: number, over: boolean, al = KNOCK) => back({ f: f * DEG, r: r * DEG }, over, al).M;
-  test("没有空气、摩擦系数不随载荷变：两项恰好相等", () => { expect(WEIGHT.f * lf).toBeCloseTo(WEIGHT.r * lr, 6); });
+  test("摩擦系数不随载荷变：没有空气，两项恰好相等；200 km/h 的空气一加上，后轴就多出几百 N·m，所以正文先把空气关掉", async () => {
+    const press = downforce(carOf(at()), SPEED / 3.6), left = (air: number) => 1.5 * bite(1 * DEG) * ((WEIGHT.r + air * press.r) * lr - (WEIGHT.f + air * press.f) * lf);
+    expect(left(0)).toBeCloseTo(0, 6); expect(left(1)).toBeGreaterThan(400); expect(left(1)).toBeLessThan(425); expect(press.r).toBeGreaterThan(press.f);
+    const page = await render("toe", reader({ toe: {} })), said = page.slice(page.indexOf("两个大数相减"), page.indexOf("还有一个先后问题")); expect(said.indexOf("把空气关掉")).toBeGreaterThan(0); expect(said.indexOf("把空气关掉")).toBeLessThan(said.indexOf("恰好相等")); expect(said).not.toContain("也不继续歪");
+  });
   test("载荷搬完：后轮内束多回正，外束少回正，到 −0.5° 就反了。前轮反过来", () => {
     for (const al of [0.5, 1, 1.5, 2]) { expect(M(0, 0.2, true, al * DEG)).toBeGreaterThan(M(0, 0, true, al * DEG)); expect(M(0, -0.2, true, al * DEG)).toBeLessThan(M(0, 0, true, al * DEG)); expect(M(-0.2, 0, true, al * DEG)).toBeGreaterThan(M(0, 0, true, al * DEG)); expect(M(0.2, 0, true, al * DEG)).toBeLessThan(M(0, 0, true, al * DEG)); }
     expect(M(0, -0.5, true)).toBeLessThan(0);
