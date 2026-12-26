@@ -69,7 +69,8 @@ export default function Spring() {
           <p>所以<strong>刚度说的是零件，频率说的是车会怎么动</strong>。</p>
         </Block>
         <Block id="scale" title="拿赫兹去比不同的车">
-          <p>GT7 有几百辆车，轻的不到一吨，重的超过两吨，用频率才能放在一起比：一般公路车是一点几 Hz，赛车三到五 Hz。这辆车前后各有一个数，车头 <V id="hzF" />，车尾 <V id="hzR" />。</p>
+          <p>GT7 有几百辆车，轻的不到一吨，重的超过两吨，用频率才能放在一起比。<a href="https://optimumg.com/wp-content/uploads/2020/01/SpringsDampers_Tech_Tip_1.pdf">OptimumG 给的大致范围</a>：一般轿车 0.5 到 1.5 Hz；轿车类赛车和中等下压力的方程式 1.5 到 2 Hz；下压力大的赛车 3 到 5 Hz，还可以更高。</p>
+          <p>这辆虚构的车前后各有一个数。车头 <V id="hzF" />，在最后一档里；车尾 <V id="hzR" />，比这一档的下沿还低一点。</p>
           <p>有一样东西例外：空气往下压的力不随车重变。下压力大的车要更高的频率，不是因为它重，是因为空气压得狠。</p>
         </Block>
       </Beside>

@@ -18,7 +18,7 @@
 | 2 | 悬挂 | 防倾杆 | Anti-Roll Bar | 是 | 全可调悬挂 [三] | 无 |
 | 3 | 悬挂 | 阻尼比（压缩） | Damping Ratio (Compression) | 是 | 全可调悬挂 [三] | 以无振荡为 100% |
 | 4 | 悬挂 | 阻尼比（回弹） | Damping Ratio (Expansion) | 是 | 全可调悬挂 [三] | 以无振荡为 100% |
-| 5 | 悬挂 | 自然频率 | Natural Frequency | 是 | 全可调悬挂 [三] | 公路车约 1.1–1.5 Hz，赛车约 3–5 Hz（典型值，不是范围） |
+| 5 | 悬挂 | 自然频率 | Natural Frequency | 是 | 全可调悬挂 [三] | 公路车约 1.1–1.5 Hz，赛车约 3–5 Hz（典型值，不是范围）。真实车分得更细，OptimumG：一般轿车 0.5–1.5 Hz，轿车类赛车和中等下压力的方程式 1.5–2.0 Hz，只有下压力大的赛车才到 3.0–5.0 Hz 以上（`docs/grip-and-bumps.md` 来源 16） |
 | 6 | 悬挂 | 负外倾角 | Negative Camber Angle | 是 | 全可调悬挂 [三] | 最小为 0 |
 | 7 | 悬挂 | 束角 | Toe Angle | 是 | 全可调悬挂 [三] | 无 |
 | 8 | 差速器 | 初始扭矩 | Initial Torque | [待] | 全可调 LSD | 无 |

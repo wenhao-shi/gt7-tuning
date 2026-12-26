@@ -63,7 +63,7 @@ describe("整体：跟着滑块走的那句话", () => {
     for (const speed of range(40, 110, 1)) {
       const s = trials.turning.tell({ ...start, speed }), n = (speed / 3.6) ** 2 / RADIUS / G; short(s); expect(need(speed)).toBeCloseTo(n, 12);
       if (speed === start.speed) expect(percent(s)).toEqual([Math.round(n * 100)]);
-      else { expect(percent(s)).toEqual([Math.round(Math.abs(speed / 60 - 1) * 100), Math.round(Math.abs((speed / 60) ** 2 - 1) * 100)]); expect([s.includes("车速快"), s.includes("侧向力多")]).toEqual([speed > 60, speed > 60]); }
+      else { const by = (speed / 60) ** 2, twice = by >= 2; expect(percent(s)).toEqual([Math.round(Math.abs(speed / 60 - 1) * 100), ...(twice ? [] : [Math.round(Math.abs(by - 1) * 100)])]); if (twice) expect(s).toContain(`侧向力变成 ${by.toFixed(1)} 倍`); expect([s.includes("车速快"), /侧向力(多|变成)/.test(s)]).toEqual([speed > 60, speed > 60]); }
       expect(s.includes("滑出去")).toBe(n > top); expect(s.includes("快到顶")).toBe(n > 1.2 && n <= top); if (/拐得过去|稳稳/.test(s)) expect(n).toBeLessThan(1.3);
     }
   });
@@ -81,9 +81,11 @@ describe("整体：跟着滑块走的那句话", () => {
     for (const delta of range(0, 3390, 10)) {
       const s = trials.load.tell({ ...start, delta }), x = 1 - axleGrip(TYRE, Wf, delta) / axleGrip(TYRE, Wf, 0); short(s);
       if (!delta) { expect(s).toContain("一点不亏"); expect(x).toBe(0); continue; }
-      expect(percent(s)).toEqual([+(x * 100).toFixed(1)]);
+      expect(percent(s)).toEqual([+(x * 100).toFixed(x < 0.0995 ? 1 : 0)]);
       if (delta === start.delta) continue;
-      const [k, kk] = [...s.matchAll(/([\d.]+) 倍/g)].map((m) => +m[1]!), four = x / lost(1000); expect(k).toBeCloseTo(delta / 1000, 2); expect(s).not.toMatch(/\.\d?0 倍/); if (s.includes("不到")) expect(four).toBeLessThan(kk!); else expect(Math.abs(kk! - four)).toBeLessThan(0.006);
+      // 最多两位有效数字，过了十倍用汉字说
+      const four = x / lost(1000), said = [...s.matchAll(/(不到|约)? ?([\d.]+) 倍|(十一|十)倍多/g)].map((m) => (m[3] ? [m[3] === "十" ? 10 : 11, 1] : m[1] === "不到" ? [0, +m[2]!] : [+m[2]! - (m[1] ? 0.0501 : 1e-9), m[1] ? 0.1002 : 2e-9]) as [number, number]);
+      if (s.includes("几乎一样")) expect(Math.abs(delta / 1000 - 1)).toBeLessThan(0.05); else { expect(said.length).toBe(2); for (const [n, real] of [delta / 1000, four].entries()) { expect(real).toBeGreaterThanOrEqual(said[n]![0]); expect(real).toBeLessThan(said[n]![0] + said[n]![1]); } }
       expect(s.includes("比原来早")).toBe(demand(delta) > demand(1000)); expect(s.includes("比原来晚")).toBe(demand(delta) < demand(1000));
     }
   });
@@ -95,7 +97,7 @@ describe("整体：跟着滑块走的那句话", () => {
         if (s.includes("最好的地方")) { expect(Math.abs(lam - neutralShare())).toBeLessThan(0.001); expect(pct(B)).toBe("0.0%"); expect(low).toBeGreaterThan(best() - 0.001); continue; }
         expect(/^前轴分得(太多|多了一点)/.test(s)).toBe(lam > neutralShare()); expect(s.includes("太多")).toBe(Math.abs(B) >= 0.01);
         // 句子里的百分数就是读数里的 B：高是后轴比前轴高，低也是后轴比前轴低
-        expect(pct(B)).toBe(`${s.includes("后轴的极限高") ? "+" : s.includes("比前轴的极限低") ? "−" : "?"}${percent(s)[0]!.toFixed(1)}%`); expect(s.includes("后轴的极限高")).toBe(L.r > L.f); expect(s.includes("车头往外推")).toBe(L.f < L.r); expect(s.includes("车尾往外甩")).toBe(L.r < L.f); expect(percent(s).length).toBe(1);
+        const wide = Math.abs(B) >= 0.0995; expect(pct(B, wide ? 0 : 1)).toBe(`${s.includes("后轴的极限高") ? "+" : s.includes("比前轴的极限低") ? "−" : "?"}${percent(s)[0]!.toFixed(wide ? 0 : 1)}%`); expect(s.includes("后轴的极限高")).toBe(L.r > L.f); expect(s.includes("车头往外推")).toBe(L.f < L.r); expect(s.includes("车尾往外甩")).toBe(L.r < L.f); expect(percent(s).length).toBe(1);
       }
     }
   });

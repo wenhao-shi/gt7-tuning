@@ -11,7 +11,8 @@ import { bothSides, calm, carWith, caseOf, CASES, ceiling, critical, crossHz, ea
 import { AT_KNEE, FACE, HOLE, holeOnly, KNEE, OIL, PIPE, twoLines, withValve } from "./oil.ts";
 import { alone, answer, DROP, drop, read, ride, shaken, swing } from "./ride.ts";
 import { start } from "./start.ts";
-import { dip, LIMIT, NEAR, SAME, SLACK, standing, STILL, stopsAt, top, trials } from "./trials.ts";
+import { dip, sink, LIMIT, NEAR, SAME, SLACK, standing, STILL, stopsAt, top, trials } from "./trials.ts";
+import { inside } from "./view.tsx";
 
 checkChapter("damper", {
   said: {
@@ -206,11 +207,11 @@ describe("减振器：跟着滑块走的那句话", () => {
     const was = stopsAt(MEAN);
     for (const p of range(10, 150, 0.5)) {
       const s = trials.settle.tell({ ...start, percent: p }), late = stopsAt(p) - was, past = overshoot(p / 100), more = calm((p + 10) / 100, OWN) - calm(p / 100, OWN); two(s);
-      expect(s.includes("一点都不冲过头")).toBe(p >= 100); if (/冲过头 \d/.test(s)) expect(s).toContain(`${(past * 100).toFixed(1)}%`);
+      expect(s.includes("一点都不冲过头")).toBe(p >= 100); if (/冲过头 \d/.test(s)) expect(s).toContain(`冲过头 ${past < 0.0995 ? (past * 100).toFixed(1) : Math.round(past * 100)}%`);
       // 出了边的，停稳的时刻一定在第一次冲过头之后；没出的，在它之前
       if (p < 100) { const half = Math.PI / (OWN * Math.sqrt(1 - (p / 100) ** 2)); expect(/没有出/.test(s)).toBe(past < 0.05); expect(calm(p / 100, OWN) > half).toBe(past > 0.05); }
       if (p === MEAN) { expect(calm(solved / 100 + 0.005, OWN)).toBeLessThan(calm(MEAN / 100, OWN) - 0.05); continue; }
-      expect([s.includes("几乎同时"), s.includes("晚 "), s.includes("早 ")]).toEqual([Math.abs(late) <= SAME, late > SAME, late < -SAME]);
+      expect([s.includes("几乎同时"), s.includes("晚 "), s.includes("早 ")]).toEqual([Math.abs(late) <= SAME, late > SAME, late < -SAME]); const said = s.match(/(\d+) 毫秒/); if (said) expect(Math.abs(+said[1]! - Math.abs(late))).toBeLessThanOrEqual(s.includes("约") ? 5 : 0);
       if (/再硬就爬得更慢|再硬还要慢/.test(s)) expect(more).toBeGreaterThan(0);
     }
     // “再小晃得更厉害”
@@ -225,6 +226,13 @@ describe("减振器：跟着滑块走的那句话", () => {
       if (!flat) expect(s.includes("车轮也跟着跳")).toBe(wheel < 1);
     }
     expect(start.both).toBe(MEAN); expect(trials.lock.tell({ ...start, both: null })).toBe(trials.lock.tell(start));
+  });
+  test("lock：标出来的那一次又沉下去，真的在停稳的位置以下；车身的特征值全程都在图里，车轮的从不进来", () => {
+    for (const p of range(5, 150, 0.5)) {
+      const s = sink(p), { z } = drop(FRONT, p), at = (t: number) => z[Math.round(t * 1000)]!; expect(s.from < s.at && s.at < s.to && s.at < 0.4).toBe(true); expect(at(s.at)).toBe(-s.deep); expect(s.deep).toBeCloseTo(-Math.min(...z.slice(Math.round(s.from * 1000))), 9);
+      const shown = ratios(FRONT, p).roots.filter(inside); expect(shown.length).toBe(1); expect(zeta(shown[0]!)).toBeCloseTo(ratios(FRONT, p).body, 6);
+    }
+    expect(sink(138).deep).toBeGreaterThan(1.5 * sink(MEAN).deep); expect(sink(150).deep).toBeGreaterThan(sink(138).deep);
   });
   test("lock：图里松手以后的样子，走的就是矩阵那条方程", () => {
     for (const p of [20, 67.5, 150]) {

@@ -113,9 +113,9 @@ function Ends() {
     <>
       <Side f={(t) => bounce(f)(t) * up} r={(t) => bounce(r)(t) * up} road={road} />
       <path className="span dash" d={line([FRONT - 40, road - 196], [FRONT + 40, road - 196])} /><path className="span dash" d={line([far - 40, road - 196], [far + 40, road - 196])} />{side(FRONT, f, "ff", "车头")}{side(far, r, "fr", "车尾")}
-      <rect className="rear" x={X(1)} y={y - 12} width={X(2) - X(1)} height={24} /><rect className="front" x={X(3)} y={y - 12} width={X(5) - X(3)} height={24} /><path className="base" d={line([X(0), y + 12], [X(5), y + 12])} />
-      <text x={X(1.5)} y={y - 24} textAnchor="middle">一般公路车</text><text x={X(4.4)} y={y - 24} textAnchor="middle">赛车</text>
-      {[0, 1, 2, 3, 4, 5].map((n) => <text key={n} x={X(n)} y={y + 36} textAnchor="middle" className="dim">{n}</text>)}<text x={X(5) + 24} y={y + 36} className="dim">Hz</text>
+      <rect className="rear" x={X(0.5)} y={y - 12} width={X(1.5) - X(0.5)} height={24} /><rect className="face" x={X(1.5)} y={y - 12} width={X(2) - X(1.5)} height={24} /><path className="front" d={`M${X(3)} ${y - 12}H${X(5)}l16 12l-16 12H${X(3)}Z`} /><path className="base" d={line([X(0), y + 12], [X(5), y + 12])} />
+      <text x={X(0.95)} y={y - 24} textAnchor="middle">一般轿车</text><path className="span dash" d={line([X(1.75), y - 14], [X(1.75), y - 58])} /><text x={X(1.75)} y={y - 66} textAnchor="middle">轿车类赛车、中等下压力的方程式</text><text x={X(4.1)} y={y - 24} textAnchor="middle">下压力大的赛车</text>
+      {[0, 1, 2, 3, 4, 5].map((n) => <text key={n} x={X(n)} y={y + 36} textAnchor="middle" className="dim">{n}</text>)}<text x={X(5) + 20} y={y + 36} className="dim">Hz</text>
       {([["ff", f], ["fr", r]] as const).map(([s, hz]) => <Mark key={s} s={s} anchor="middle" at={[X(hz), y + 86]} after={` = ${hz.toFixed(2)}`}><path className="even edge" d={line([X(hz), y - 16], [X(hz), y + 64])} /><path className="even" d={line([X(hz), y - 16], [X(hz), y + 64])} /></Mark>)}
     </>
   );
