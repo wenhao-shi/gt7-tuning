@@ -2,6 +2,7 @@ import { assess, G, stanceOf, type CarModel } from "../../../engine/index.ts";
 import { buildCar, solve, type Solved } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import { RADIUS, REF, TYRE } from "../../model/reference.ts";
+import { downAreas } from "../air/index.ts";
 import { perNewton, settle, type Ride } from "./settle.ts";
 import { swap, WAYS, type Way } from "./swap.ts";
 
@@ -50,13 +51,16 @@ const { best, shareRate, frontShare, shareAt } = GT3.wing.value;
 export const BEST: Ride = { f: best.f * 1000, r: best.r * 1000 };
 /** 底板各动 1 mm，前轴占的一份多多少 */
 export const RATE: Ride = { f: shareRate.f / 1000, r: shareRate.r / 1000 };
+/** 底板在这两个高度时，下压力里前轴占几成。mm */
+export const shareAtHeight = (H: Ride) => { const a = downAreas(H.f / 1000, H.r / 1000); return a.f / (a.f + a.r); };
 export const shareMoved = (f: number, r: number) => RATE.f * f + RATE.r * r;
 /** 开到原始车高的极限时，两根轴各被空气压多少 N、底板在哪 mm、车速 km/h */
 export function atLimit(radius: number, h = STOCK) {
   const car = carAt(h), n = full(h, radius).limit, s = stanceOf(car)(n * G * radius, 0, n * G);
   return { Z: { f: s.downF, r: s.downR }, H: { f: h.f + s.zf * 1000, r: h.r + s.zr * 1000 }, kmh: Math.sqrt(n * G * radius) * 3.6, roll: s.roll };
 }
-const own: Ride = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * (1 - REF.frontWeight) };
+/** 停着时，每根轴压着的重量 N */
+export const own: Ride = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * (1 - REF.frontWeight) };
 /** [height/tip] 前轴多分到 dη，平衡动多少 */
 export function tip(dEta: number, radius: number) { const { Z } = atLimit(radius); return -(Z.f + Z.r) * (1 / (own.f + Z.f) + 1 / (own.r + Z.r)) * dEta; }
 /** [height/tip] 在滑块的全部范围里，和完整计算最多差多少 */
@@ -78,6 +82,17 @@ export function running(h: Ride, kmh: number) { const { H, Z } = settle({ f: h.f
 /** 停着时前面该多高 mm，跑到时速两百公里正好在最好的高度 */
 export function parkFor(goal = BEST.f, kmh = AT) { let lo = RANGE.f[0] as number, hi = RANGE.f[1] as number; for (let i = 0; i < 40; i++) { const f = (lo + hi) / 2; if (running({ f, r: STOCK.r }, kmh).H.f < goal) lo = f; else hi = f; } return lo; }
 export const FOUND = Math.round(parkFor());
+/** level 的滑块能放到多低：比实验室的最低档还低，好让读者看到放得太低会怎样 */
+export const LOW = 35;
+/** level 里放的前车高交给 pair：实验室最低只到 RANGE.f[0] */
+export const handed = (park: number) => Math.max(RANGE.f[0], park);
+/** 车速 kmh 时，两根轴一共压多少 N；这个车速下，换一个前车高最多能压多少 N */
+const total = (f: number, kmh: number) => { const { Z } = running({ f, r: STOCK.r }, kmh); return Z.f + Z.r; };
+const most = new Map<number, number>();
+export function pressed(park: number, kmh: number) {
+  let top = most.get(kmh); if (top === undefined) { top = 0; for (let f = 30; f <= 80; f += 0.25) top = Math.max(top, total(f, kmh)); most.set(kmh, top); }
+  return { all: total(park, kmh), most: top };
+}
 export { perNewton, type Ride };
 
 /* ---------- 第二个实验 ---------- */
@@ -87,14 +102,9 @@ export const GOAL = 0.002;
 export const TIMES = -RATE.f / RATE.r;
 export const KEPT: Ride = { f: FOUND, r: Math.round(STOCK.r + TIMES * (FOUND - STOCK.f)) };
 export const better = (h: Ride) => CORNERS.every((R) => change(h, R).limit >= GOAL);
-export function left(h: Ride): string {
-  const [slow, mid, fast] = CORNERS.map((R) => change(h, R).limit) as [number, number, number];
-  if (fast < GOAL) return h.f < STOCK.f ? "快弯还没有变快。先滑的是后轴，前面降下来以后，下压力又往前跑了。拿什么把它拉回去？" : "快弯还没有变快。想一想，哪一头降下来，下压力会往后轴去。";
-  if (slow < GOAL) return "快弯好了，慢弯没有。那里先滑的是前轴，前面也要降一点。";
-  return mid < GOAL ? "慢弯和快弯都好了，中速弯还差一点。" : "";
-}
-
 /* ---------- 太低 ---------- */
+/** 底板半宽 m，从画出来的底板量 */
+export const HALF_FLOOR = 0.91;
 /** 快弯前的重刹车里，车头最低的那一刻 */
 export const dive = memo((h) => {
   const f = lab(h).run(2).frames.reduce((a, b) => (b.ride.f < a.ride.f ? b : a));

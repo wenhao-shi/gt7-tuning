@@ -93,3 +93,10 @@ export function edge(axle: Axle, { R, a = 0 }: Omit<Case, "n">, hold: Hold) {
 export function halves({ P, al, side: { in: i, out: o } }: Rear, R: number, stiffer = STIFFER) {
   return { path: ((2 * i * o) / (i + o)) * gap(REF.track, R, al, stiffer), weight: (-P * (o - i)) / (i + o) };
 }
+/** 焊死要多少，离合片在这一刻扛得住多少，锁不锁得住 */
+export function standing({ n, R }: Case, hold: Hold) {
+  const { P, Pd } = state({ n, R }, WELDED), can = hold(P);
+  return { P, want: Pd, can, locked: can >= Math.abs(Pd) };
+}
+/** 焊死的后轴此刻的样子，连同 [diff/apart] 的两项 */
+export function weldedAt(c: Case) { const s = state(c, WELDED); return { ...s, ...halves(s, c.R) }; }

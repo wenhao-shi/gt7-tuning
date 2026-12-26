@@ -1,5 +1,6 @@
 import { align, AXLE_Z, HALF, TIE } from "../../../assembly/index.ts";
 import { DEG } from "../../../engine/index.ts";
+import { path } from "../../kit/scrub.ts";
 import type { P3, View } from "../../three/camera.ts";
 import type { Stroke } from "../../three/strokes.ts";
 
@@ -17,8 +18,12 @@ export const ACTS: { id: Act; name: string; toe: number; label: string }[] = [
   { id: "in", name: "缩短", toe: 0.5, label: "拉杆缩短，两个后轮的前端都朝里转，这是内束" },
   { id: "out", name: "伸长", toe: -0.5, label: "拉杆伸长，两个后轮的前端都朝外转，这是外束" },
 ];
-/** 画面里转过多少度 */
+const actAt = (i: number) => ACTS[Math.min(ACTS.length - 1, Math.max(0, i))]!;
+/** 停在第几屏时画面里转过多少度 */
 export const shown = (act: Act) => ACTS.find((a) => a.id === act)!.toe * TIMES;
+/** 读到第 t 屏时画面里转过多少度，中间是过渡 */
+export const shownAt = (t: number) => path(t, ACTS.map((a) => a.toe * TIMES), 0);
+export const stepOf = (i: number) => actAt(Math.round(i));
 export const ROD_VIEW: View = { from: [0, 3, 0.06], at: [0, 0.3, AXLE_Z.r], half: [1.2, 0.56] };
 
 /** 线条版：两个车轮的俯视轮廓、下摆臂、拉杆，和车走的方向 */

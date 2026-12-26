@@ -5,10 +5,11 @@ import { RADIUS, REF, WHEELBASE } from "../../model/reference.ts";
 import { STIFFER } from "./axle.ts";
 import { RUB, SLOPE } from "./inside.ts";
 import { edge, halves, holdOf, OPEN, state, WELDED } from "./model.ts";
+import { MOMENT } from "./start.ts";
 import { cells, effect, lab, outward, small, turnsOver } from "./sweep.ts";
+import { PART, rolls } from "./turn.ts";
 
-/** 两个实验都停在这一刻：中速弯，横向 1.2 g */
-export const N = 1.2, STOCK = holdOf(at());
+export const N = MOMENT, STOCK = holdOf(at());
 /** 加速灵敏度每一级，β 多多少 */
 export const PER_STEP = carOf(at()).drive.diff.power / DEFAULT_SETUP["diff.accel"];
 export const weld = once(() => { const w = state({ n: N, R: RADIUS }, WELDED); return { ...w, ...halves(w, RADIUS) }; });
@@ -20,6 +21,7 @@ const low = { "diff.accel": 5 };
 const table = <K extends string>(name: K, of: () => number[]) => Object.fromEntries(["20", "55", "130"].map((r, i) => [name + r, () => pct(of()[i]!)])) as Record<`${K}${"20" | "55" | "130"}`, () => string>;
 
 export const numbers = {
+  rollsIn: () => num(rolls(-1), 1, "圈"), rollsOut: () => num(rolls(1), 1, "圈"), goIn: () => num(1 - PART, 2, "m"), goOut: () => num(1 + PART, 2, "m"),
   slip20: () => share(REF.track / 20, 1), slip55: () => share(REF.track / RADIUS, 1), slip130: () => share(REF.track / 130, 1), stiffer: () => num(STIFFER, 1),
   path: () => num(weld().path, 0, "N"), weight: () => num(-weld().weight, 0, "N"), need: () => num(weld().Pd, 0, "N"),
   lever: () => num(T2L, 2), saved: () => num(steady().saved, 0, "N"), owed: () => num(steady().owed, 0, "N"), savedHard: () => num(hard().saved, 0, "N"), owedHard: () => num(hard().owed, 0, "N"),

@@ -1,3 +1,4 @@
+import { DEG } from "../../../engine/index.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { shareOf, STOCK } from "../arb/index.ts";
@@ -35,4 +36,10 @@ export function rearLimit() {
   let lo = 0, hi = 2;
   for (let i = 0; i < 40; i++) { const n = (lo + hi) / 2, m = most(WEIGHT.r, moved("r", n)); if (n * WEIGHT.r < m.out + m.in) lo = n; else hi = n; }
   return lo;
+}
+
+/** 稳稳地过弯，横向 n 个 g，后束角 toe 度：每个轮子、整根轴比两轮平行时多出多少 N */
+export function extra(n: number, toe: number) {
+  const r = rear(n), now = each(r.most, r.al, toe * DEG), was = each(r.most, r.al, 0), out = now.out - was.out, inn = now.in - was.in;
+  return { out, in: inn, all: out + inn };
 }
