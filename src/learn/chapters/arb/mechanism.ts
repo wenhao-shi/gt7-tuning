@@ -10,7 +10,7 @@ import { STEPS } from "./model.ts";
  * 坐在车身上看：车身不动，车轮相对它上下走。摆臂只画了下面一根，位置大致对，杠杆比是真的。
  */
 export type Act = "rest" | "heave" | "roll" | "blade";
-/** 四个动作，由正在读的那一段决定 */
+/** 四个动作，一屏讲一个 */
 export const ACTS: { id: Act; name: string; label: string }[] = [
   { id: "rest", name: "停着", label: "防倾杆横穿车身，两端的胳膊用连杆接到左右摆臂" },
   { id: "heave", name: "两轮一起抬", label: "两个车轮一起抬起，整根杆跟着转，没有变形" },
@@ -26,6 +26,10 @@ export const BAR = { y: 0.43, z: SPEC.arm }, PIVOT = 0.27, HUB = 0.66, LINK = SP
 /** 动到哪一步：两轮一起抬多少、一高一低多少（0 到 1）、胳膊在第几档 */
 export interface Motion { heave: number; roll: number; step: number }
 export const GOAL: Record<Act, Motion> = { rest: { heave: 0, roll: 0, step: 1 }, heave: { heave: 1, roll: 0, step: 1 }, roll: { heave: 0, roll: 1, step: 1 }, blade: { heave: 0, roll: 1, step: STEPS.f } };
+
+const between = (t: number) => { const i = Math.min(ACTS.length - 1, Math.max(0, Math.floor(t))); return [ACTS[i]!.id, ACTS[Math.min(i + 1, ACTS.length - 1)]!.id, Math.min(1, Math.max(0, t - i))] as const; }, mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** 读到第 t 屏时动到哪里：两个动作之间按比例走 */
+export function motionAt(t: number): Motion { const [a, b, u] = between(t), x = GOAL[a], y = GOAL[b]; return { heave: mix(x.heave, y.heave, u), roll: mix(x.roll, y.roll, u), step: mix(x.step, y.step, u) }; }
 
 export function pose({ heave, roll, step }: Motion) {
   /** 左右车轮各抬了多少 m，胳膊各转了多少 */
@@ -44,6 +48,7 @@ export function pose({ heave, roll, step }: Motion) {
 /** 前三步看整根轴；转胳膊那一步凑近看一头，上面留出箭头的位置 */
 const WIDE: View = { from: [0.45, 0.85, -1.9], at: [0.06, 0.38, 0], half: [1.17, 0.5] }, CLOSE: View = { from: [-0.9, 0.9, -0.6], at: [0.5, 0.53, 0.1], half: [0.36, 0.285] };
 export const viewOf = (act: Act) => (act === "blade" ? CLOSE : WIDE);
+export function viewAt(t: number): View { const [a, b, u] = between(t), x = viewOf(a), y = viewOf(b), all = (p: number[], q: number[]) => p.map((v, i) => mix(v, q[i]!, u)); return x === y ? x : { from: all(x.from, y.from) as P3, at: all(x.at, y.at) as P3, half: all(x.half, y.half) as [number, number] }; }
 
 /** 同一根轴的线条版 */
 export function strokes(act: Act): Stroke[] {

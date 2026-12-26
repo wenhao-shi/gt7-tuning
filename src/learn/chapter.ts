@@ -58,6 +58,10 @@ export interface Term {
   replace: (before: Terms, at: At) => Partial<Terms>;
 }
 
+/** 一个字母画在哪张图里：自己的图写名字（"twist"），别的章的写全名（"whole/ends"）。没有实物可画的写清为什么：bare("只是积分用的变量") */
+export type Drawn = string | { bare: string };
+export const bare = (why: string): Drawn => ({ bare: why });
+
 export interface Chapter {
   id: string;
   section: "原理" | "零件";
@@ -73,6 +77,8 @@ export interface Chapter {
   checks: Record<string, Sum | Reach>;
   /** 不出题的小实验。名字和图的名字一样；写在这里的图不要再写进 checks */
   trials?: Record<string, Trial>;
+  /** 每个用到的字母的定义画在哪里。写了它，这一章就用“一屏一件事、左图右文”的版面，测试也会查有没有漏画的 */
+  drawn?: Record<string, Drawn>;
   /** 读者手上的数，一开始是多少 */
   start: object;
   model?: Term;

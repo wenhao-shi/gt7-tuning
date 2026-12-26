@@ -1,4 +1,4 @@
-import { arbState } from "../../../parts/index.ts";
+import { arbState, bladeAngle } from "../../../parts/index.ts";
 import type { Stroke } from "../../three/strokes.ts";
 import type { P3, View } from "../../three/camera.ts";
 import { SPEC } from "./mechanism.ts";
@@ -25,6 +25,14 @@ export const armAt = (side: 1 | -1, root: number, bend: number): P3[] => armLine
 export const BENCH_VIEW: View = { from: [1.6, 0.42, 0.8], at: [0.397, -0.005, -0.134], half: [0.4, 0.235] };
 /** 尖端旁边的尺子放在多远；箭头多长 */
 export const RULER = -(ARM + 0.045), PUSH = 0.13;
+
+/** 胳膊中段的一把量角器：从平放（0°）的方向量到现在，绕的是胳膊自己的长轴。turn 是 0 到 1，走到这个角度的几成 */
+const DIAL = 0.072, ALONG = 0.3;
+export function dial(step: number, turn = 1, r = DIAL): P3 {
+  const { root, bend } = bent(step), i = Math.round(ALONG * 16), [, y, z] = armAt(1, root, bend)[i]!, q = bladeAngle(SPEC, step) * turn;
+  return [REACH + r * Math.cos(q), y - r * Math.sin(q), z];
+}
+export const dialCentre = (step: number): P3 => dial(step, 0, 0);
 
 /** 试验台的线条版：蓝的是原始档位，红的是现在 */
 export function benchStrokes(step: number): Stroke[] {

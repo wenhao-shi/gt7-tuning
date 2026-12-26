@@ -15,12 +15,12 @@ export function useEase() {
   };
 }
 
-/** 换了 view 就平滑地移过去。turn 是读者转过的角度 */
-function Shot({ view, turn }: { view: View; turn: React.RefObject<number> }) {
+/** 换了 view 就平滑地移过去；view 是函数时每一帧现问，它说在哪里就在哪里。turn 是读者转过的角度 */
+function Shot({ view, turn }: { view: View | (() => View); turn: React.RefObject<number> }) {
   const { camera, size, invalidate } = useThree(), ease = useEase(), now = useRef<number[] | null>(null);
   useEffect(() => invalidate(), [view, invalidate]);
   useFrame((_, dt) => {
-    const goal = [...view.from, ...view.at, ...view.half], n = (now.current = now.current ? now.current.map((x, i) => ease(x, goal[i]!, dt)) : goal), at = new THREE.Vector3(n[3], n[4], n[5]);
+    const free = typeof view === "function", v = free ? view() : view, goal = [...v.from, ...v.at, ...v.half], n = (now.current = now.current && !free ? now.current.map((x, i) => ease(x, goal[i]!, dt)) : goal), at = new THREE.Vector3(n[3], n[4], n[5]);
     const far = distance([n[6]!, n[7]!], size.width / size.height);
     camera.position.set(n[0]!, n[1]!, n[2]!).normalize().multiplyScalar(far).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn.current).add(at);
     camera.lookAt(at);
@@ -31,7 +31,7 @@ function Shot({ view, turn }: { view: View; turn: React.RefObject<number> }) {
 }
 
 /** 三维的图。只在有变化时才画下一帧，停着不动就不花力气，在不在屏幕里都一样；左右拖或左右方向键转动 */
-export function Scene({ label, view, children }: { label: string; view: View; children: ReactNode }) {
+export function Scene({ label, view, children }: { label: string; view: View | (() => View); children: ReactNode }) {
   const turn = useRef(0), grab = useRef<number | null>(null), wake = useRef(() => {});
   const spin = (by: number) => { turn.current = THREE.MathUtils.clamp(turn.current + by, -1.4, 1.4); wake.current(); };
   const move = (e: PointerEvent) => { if (grab.current === null) return; spin((grab.current - e.clientX) * 0.007); grab.current = e.clientX; };

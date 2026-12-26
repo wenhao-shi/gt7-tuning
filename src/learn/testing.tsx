@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BOOK, type ChapterId, type Hands } from "./book.ts";
+import { BOOK, symbolsIn, type ChapterId, type Hands } from "./book.ts";
 import type { Reach, Sum } from "./chapter.ts";
 import { mark } from "./kit/Experiment.tsx";
 import { isAt } from "./kit/Explore.tsx";
@@ -92,6 +92,19 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
       const lent = new Set(BOOK.pages.slice(0, c.no - 1).flatMap((p) => Object.values(p.symbols)));
       expect([...used].filter((s) => !(s in c.symbols))).toEqual([]); expect(Object.keys(c.symbols).filter((s) => !used.has(s) && !lent.has(c.symbols[s]!))).toEqual([]);
       for (const s of Object.values(c.symbols)) expect(s.name.length).toBeGreaterThan(1);
+    });
+    if (c.drawn) test("每个有实物的量都画了定义，滑块拖的量也在里面", async () => {
+      const drawn = c.drawn!, mine = [...first.matchAll(new RegExp(`data-s="${id}/(\\w+)"`, "g"))].map((x) => x[1]!), used = new Set([...mine, ...Object.values(c.equations).flatMap((e) => symbolsIn(e.tex, c).map((k) => k.split("/")[1]!))]);
+      expect([...used].filter((s) => !(s in drawn))).toEqual([]); expect(Object.keys(drawn).filter((s) => !used.has(s))).toEqual([]);
+      const pages = new Map([[id as string, first]]), missing: string[] = [];
+      for (const [s, to] of Object.entries(drawn)) {
+        if (typeof to !== "string") { expect(to.bare.length).toBeGreaterThan(4); continue; }
+        const { chapter, id: own } = BOOK.drawn(`${id}/${s}`)!; if (!pages.has(chapter.id)) pages.set(chapter.id, await render(chapter.id as ChapterId));
+        const [, part = ""] = pages.get(chapter.id)!.split(`id="${chapter.id}/fig-${own}"`), here = part.split(/id="\w+\/fig-/)[0]!;
+        if (![id, chapter.id].some((home) => here.includes(`class="def" data-s="${home}/${s}"`))) missing.push(`${s} 没有画在 ${chapter.id}/${own}`);
+      }
+      expect(missing).toEqual([]);
+      const knobs = first.match(/<div class="range"[^>]*>/g) ?? []; expect(knobs.filter((k) => !(k.match(/data-of="\w+\/(\w+)"/)?.[1]! in drawn))).toEqual([]);
     });
     test("不说“显然”“可以证明”", () => { expect(sources).not.toMatch(/显然|易得|可以证明|不难看出|众所周知/); });
   });

@@ -4,8 +4,9 @@ import * as THREE from "three";
 import { GT3 } from "../../../library/index.ts";
 import { ball, barShape, box, buildSpring, C, M, merge, once, rod, tyreShape } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
-import { Scene, useEase } from "../../three/Scene.tsx";
-import { ARM_Y, BAR, GOAL, HALF, HANG, HUB, LINK, PIVOT, pose, SPEC, TOP, viewOf, WHEEL_Y, type Act } from "./mechanism.ts";
+import type { Scrub } from "../../kit/scrub.ts";
+import { Scene } from "../../three/Scene.tsx";
+import { ARM_Y, BAR, HALF, HANG, HUB, LINK, motionAt, PIVOT, pose, SPEC, TOP, viewAt, WHEEL_Y } from "./mechanism.ts";
 
 /* 防倾杆在车上怎么受力。杆的形状、管和胳膊各变形多少，都是实验室那一套；位置和动作在 mechanism.ts */
 /** 车身：都放在杆的后面，不挡住它。托着防倾杆的横梁、挂摆臂的两根纵梁、从后面伸过来的弹簧上座 */
@@ -18,9 +19,9 @@ const lower = once(() => merge([rod([0, 0, -0.15], [HUB - PIVOT, 0, 0], 0.014), 
 const upright = once(() => merge([rod([HUB, ARM_Y, 0], [HUB, WHEEL_Y, 0], 0.017), rod([HUB, WHEEL_Y, 0], [HALF - 0.02, WHEEL_Y, 0], 0.03)]));
 const link = once(() => merge([rod([0, 0, 0], [0, 1, 0], 0.0075)]));
 
-function Parts({ act }: { act: Act }) {
-  const invalidate = useThree((s) => s.invalidate), ease = useEase(), m = M(), bar = barShape(SPEC);
-  const goal = GOAL[act], now = useRef(goal), drawn = useRef(NaN), side = useRef<Record<string, (THREE.Object3D | null)[]>>({ wheel: [], arm: [], link: [], root: [], tip: [] });
+function Parts({ at }: { at: Scrub }) {
+  const invalidate = useThree((s) => s.invalidate), m = M(), bar = barShape(SPEC);
+  const drawn = useRef(NaN), hidden = useRef<(THREE.Object3D | null)[]>([]), side = useRef<Record<string, (THREE.Object3D | null)[]>>({ wheel: [], arm: [], link: [], root: [], tip: [] });
   const keep = (name: string, i: number) => (o: THREE.Object3D | null) => { side.current[name]![i] = o; };
   const paint = useMemo(() => ({ tube: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.42 }), blade: new THREE.MeshStandardMaterial({ color: C.b, roughness: 0.5, emissive: C.b, emissiveIntensity: 0.42 }) }), []);
   const tube = useMemo(() => bar.buildTube(C.b), [bar]), springs = useMemo(() => [0, 1].map(() => buildSpring(GT3.spring.value, 220e3)), []);
@@ -28,13 +29,15 @@ function Parts({ act }: { act: Act }) {
   const blades = useRef<ReturnType<typeof bar.buildBlade>[]>([]), blade = useRef<(THREE.Mesh | null)[]>([]);
   const tips = useMemo(() => [new THREE.Vector3(), new THREE.Vector3()], []), push = useRef([0, 0]);
   useEffect(() => () => { tube.g.dispose(); springs.forEach((s) => s.g.dispose()); blades.current.forEach((b) => b.g.dispose()); paint.tube.dispose(); paint.blade.dispose(); }, [tube, springs, paint]);
-  useEffect(() => invalidate(), [act, invalidate]);
-  useFrame((_, dt) => {
-    const n = now.current = { heave: ease(now.current.heave, goal.heave, dt), roll: ease(now.current.roll, goal.roll, dt), step: ease(now.current.step, goal.step, dt) };
+  useEffect(() => { invalidate(); return at.on(() => invalidate()); }, [at, invalidate]);
+  useFrame(() => {
+    const n = motionAt(at.t);
     const step = Math.round(n.step * 4) / 4;
     if (step !== drawn.current) { blades.current.forEach((b) => b.g.dispose()); blades.current = [0, 1].map(() => bar.buildBlade(step)); blade.current.forEach((o, i) => { if (o) o.geometry = blades.current[i]!.g; }); drawn.current = step; }
     const p = pose({ ...n, step }), { root, bend } = p;
     push.current = p.push;
+    // 凑近看胳膊时，弹簧正好挡在前面，先拿掉
+    for (const o of hidden.current) if (o) o.visible = at.t < 2.3;
     tube.twist(...root);
     [0, 1].forEach((i) => {
       const { wheel, arm, link, root: r, tip } = side.current, a = p.swing[i]!;
@@ -62,8 +65,7 @@ function Parts({ act }: { act: Act }) {
           <group ref={keep("wheel", i)}><mesh geometry={upright()} material={m.cast} /><group position={[HALF, WHEEL_Y, 0]}><mesh geometry={tyreShape.tire()} material={m.rubber} /><mesh geometry={tyreShape.rim()} material={m.steel} /><mesh geometry={tyreShape.mark()} material={m.mark} /></group></group>
           <group ref={keep("arm", i)} position={[PIVOT, ARM_Y, 0]}><mesh geometry={lower()} material={m.forged} /></group>
           <group ref={keep("link", i)}><mesh geometry={link()} material={m.steel} /></group>
-          {/* 凑近看胳膊时，弹簧正好挡在前面，先拿掉 */}
-          <group visible={act !== "blade"}><mesh geometry={seat()} material={m.painted} /><mesh geometry={springs[i]!.g} material={m.spring} position={[HANG, TOP, 0]} rotation-x={Math.PI} /></group>
+          <group ref={(o) => { hidden.current[i] = o; }}><mesh geometry={seat()} material={m.painted} /><mesh geometry={springs[i]!.g} material={m.spring} position={[HANG, TOP, 0]} rotation-x={Math.PI} /></group>
         </group>
       ))}
       {/* 杆对两边连杆的力：抬起的一边往下压，落下的一边往上拉 */}
@@ -72,6 +74,7 @@ function Parts({ act }: { act: Act }) {
   );
 }
 
-export default function Mechanism({ act, label }: { act: Act; label: string }) {
-  return <Scene label={label} view={viewOf(act)}><Parts act={act} /></Scene>;
+/** 动作和镜头都跟着读到的地方走，不自己播放 */
+export default function Mechanism({ at, label }: { at: Scrub; label: string }) {
+  return <Scene label={label} view={() => viewAt(at.t)}><Parts at={at} /></Scene>;
 }

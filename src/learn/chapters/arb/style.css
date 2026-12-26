@@ -16,6 +16,8 @@
   /* 压在浅灰的条上也看得清 */
   .even.edge { stroke: var(--ink); stroke-width: 6; }
   .side { justify-content: space-between; }
-  .bench3d { height: 290px; }
+  .bench3d { height: clamp(220px, 40svh, 430px); }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  .canvas > .split { flex: none; margin-block: 8px; }
   @media (width < 720px) { .bench3d { height: 220px; } }
 }

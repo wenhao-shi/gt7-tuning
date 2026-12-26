@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import { GT3 } from "../../../library/index.ts";
 import { arbRate } from "../../../parts/index.ts";
 import { balance, limits, plain, used } from "../../model/car.ts";
@@ -8,7 +9,10 @@ import { REF } from "../../model/reference.ts";
 import { checkChapter, integral, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { armAt, benchStrokes, BENCH_VIEW, bent, give, PUSH, RULER } from "./bench.ts";
-import { ACTS, GOAL, pose, strokes, viewOf } from "./mechanism.ts";
+import { At } from "../../kit/Beside.tsx";
+import { makeScrub } from "../../kit/scrub.ts";
+import { Arm, Balance, Ends, Lever, Roll, Sizes, Springs, Tube } from "./figures.tsx";
+import { ACTS, GOAL, motionAt, pose, strokes, viewAt, viewOf } from "./mechanism.ts";
 import { barK, barRate, drift, even, EVERY, lean, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
 import { start } from "./start.ts";
 import { trials } from "./trials.ts";
@@ -19,7 +23,7 @@ checkChapter("arb", {
     soft: "96 N/mm", hard: "228 N/mm", times: "2.37", solid: "30.7 mm", heavier: "2.1", shear: "43 MPa", e: "0.62 m", half: "0.85 m", endF: "120 N/mm", squared: "0.53",
     atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%", lamSoft: "0.63", lamHard: "0.64", stiffer: "31%",
   },
-  given: ["GT7", "90°", "0°", "D1", "D3", "D4", "D6", "1 弧度"],
+  given: ["GT7", "是 0", "90°", "0°", "D1", "D3", "D4", "D6", "1 弧度"],
   done: { whole: { lam: 0.51 }, arb: { step: 6, bars: SWING } },
 });
 
@@ -102,6 +106,33 @@ describe("防倾杆：跟着滑块走的那句话", () => {
     expect(trials.bench.presets.map((p) => p.set.step)).toEqual([STOCK.f, 1, STEPS.f]);
     expect(trials.share.presets.map((p) => [p.name, p.set.bars])).toEqual([["原始", STOCK], ["前杆最硬", { f: STEPS.f, r: STOCK.r }], ["后杆最硬", { f: STOCK.f, r: STEPS.r }], ["都最软", { f: 1, r: 1 }], ["都最硬", STEPS]]);
   });
+});
+
+describe("防倾杆：定义图", () => {
+  const ALL = { Roll: [<Roll />, 3], Springs: [<Springs />, 3], Tube: [<Tube />, 3], Arm: [<Arm />, 3], Ends: [<Ends />, 3], Sizes: [<Sizes solid="30.7 mm" times="2.1" shear="43 MPa" />, 2], Lever: [<Lever />, 4], Balance: [<Balance />, 1] } as const;
+  const draw = (el: React.ReactNode, t: number) => renderToStaticMarkup(<At value={makeScrub(t)}>{el}</At>);
+  test("滚到哪里都画得出来；停下来的时候，看得见的字都在画布以内", () => {
+    for (const [name, [el, n]] of Object.entries(ALL)) for (let t = -1; t <= n - 1; t += 0.25) {
+      const html = draw(el, t); expect([name, t, /NaN|undefined|Infinity/.test(html)]).toEqual([name, t, false]);
+      if (t < 0 || t % 1) continue;
+      const shown = html.split('<g opacity="').filter((x) => !x.startsWith("0.0")).join("");
+      for (const [, x, y] of shown.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"/g)) { expect([name, t, +x! > 8 && +x! < 712]).toEqual([name, t, true]); expect([name, t, +y! > 10 && +y! < 600]).toEqual([name, t, true]); }
+    }
+  });
+  test("每一段看得见的量，正是那一段在讲的", () => {
+    const seen = (el: React.ReactNode, t: number) => new Set([...draw(el, t).matchAll(/<g opacity="([\d.]+)" visibility="visible"><g class="def" data-s="arb\/(\w+)"/g)].filter((x) => +x[1]! > 0.9).map((x) => x[2]!));
+    const has = (el: React.ReactNode, t: number, yes: string[], no: string[]) => { const s = seen(el, t); expect(yes.filter((x) => !s.has(x))).toEqual([]); expect(no.filter((x) => s.has(x))).toEqual([]); };
+    has(<Roll />, 0, ["ph"], ["K", "D", "lam"]); has(<Roll />, 1, ["K", "D", "T"], ["lam", "Kf"]); has(<Roll />, 2, ["Kf", "Kr", "Df", "Dr", "lam"], ["K", "T"]);
+    has(<Tube />, 0, ["psi", "gam", "rho", "Lt"], ["tau", "Gs", "J"]); has(<Tube />, 1, ["tau", "gam", "Gs"], ["psi", "J"]); has(<Tube />, 2, ["M", "J", "rho", "tau", "Dout", "Din"], ["Lt", "Gs"]);
+    has(<Arm />, 0, ["E", "I", "wb", "tb"], ["th", "del"]); has(<Arm />, 1, ["del", "c", "Fb"], ["I", "th"]); has(<Arm />, 2, ["th", "Ia", "Ib", "Fb"], ["del", "c"]);
+    has(<Ends />, 0, ["M", "psi", "c"], ["del", "kb"]); has(<Ends />, 1, ["psi", "del"], ["kb", "M"]); has(<Ends />, 2, ["kb"], ["del"]);
+    has(<Lever />, 0, ["e", "T"], ["kb", "Kb", "Kbf"]); has(<Lever />, 1, ["kb", "Kb", "e"], ["Kbf"]); has(<Lever />, 3, ["Ksf", "Kbf", "Ksr", "Kbr", "lam"], ["kb", "e"]);
+  });
+  test("三维画面停下来的那一刻，就是那一段说的动作；中间是过渡，往回滚还是同样的样子", () => {
+    ACTS.forEach(({ id }, i) => { expect(motionAt(i)).toEqual(GOAL[id]); expect(viewAt(i)).toEqual(viewOf(id)); });
+    expect(motionAt(-1)).toEqual(GOAL.rest); expect(motionAt(0.5).heave).toBeCloseTo(0.5, 9); expect(motionAt(9)).toEqual(GOAL.blade);
+  });
+  test("图 share 里写着：结论来自小模型，完整计算在弯中正相反", async () => { const page = await render("arb"); expect(page).toContain("实验室的完整计算在弯中得到的正相反，是车尾先滑"); expect(engine(withBars(STOCK)).balance).toBeLessThan(0); });
 });
 
 describe("防倾杆：画面", () => {

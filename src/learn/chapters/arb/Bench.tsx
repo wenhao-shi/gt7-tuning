@@ -6,7 +6,8 @@ import { barShape, box, C, M, merge, once } from "../../../parts/shape.ts";
 import { ForceArrow } from "../../../parts/view.ts";
 import { Label } from "../../three/Label.tsx";
 import { Scene, useEase } from "../../three/Scene.tsx";
-import { ARM, armAt, armLine, BENCH_VIEW, bent, PUSH, REACH, RULER } from "./bench.ts";
+import { ARM, armAt, armLine, BENCH_VIEW, bent, dial, dialCentre, PUSH, REACH, RULER } from "./bench.ts";
+import { bladeAngle } from "../../../parts/index.ts";
 import { SPEC } from "./mechanism.ts";
 import { STOCK } from "./model.ts";
 
@@ -58,6 +59,11 @@ function Bar({ step }: { step: number }) {
       <Piece from={0} to={TOP - 0.002} z={RULER} color={C.steel} />
       <Piece grab={(o) => { piece.current = o; }} from={TOP} to={top} z={RULER} color={C.b} />
       <Piece from={TOP} to={was} z={RULER - 0.02} color={C.a} />
+      {/* 滑块拖的就是这个角：0° 是平放，90° 是立直 */}
+      <Line points={[dialCentre(step), dial(step, 0, 0.09)]} color={C.text} lineWidth={1.5} dashed dashSize={0.006} gapSize={0.005} depthTest={false} renderOrder={3} />
+      <Line points={[dialCentre(step), dial(step, 1, 0.09)]} color={C.text} lineWidth={2} depthTest={false} renderOrder={3} />
+      {step > 1 && <Line points={Array.from({ length: 17 }, (_, i) => dial(step, i / 16))} color={C.text} lineWidth={2} depthTest={false} renderOrder={3} />}
+      <Label lit s="arb/th" at={dial(step, 0.5, 0.125)}>{`θ = ${Math.round((bladeAngle(SPEC, step) * 180) / Math.PI)}°`}</Label>
       <Label at={[REACH, TOP / 2, RULER - 0.1]}>管子拧的</Label><Label lit at={[REACH, Math.max(top, was) - 0.012, RULER - 0.1]}>胳膊弯的</Label>
       {[-1, 1].map((k, i) => <ForceArrow key={k} color={C.text} tip={() => ends[i]!} length={() => k * PUSH} />)}
     </>

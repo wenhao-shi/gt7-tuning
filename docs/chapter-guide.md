@@ -77,7 +77,7 @@
 
 不出题的小实验（`防倾杆` 一章先用上了，别的章还是 `Experiment`，两种可以并存）：
 
-- 从上到下是设定按钮、滑块、一句话、图。一进来就全能动，没有猜、检查和藏起来的解释
+- 自己占一屏。宽屏上左边是模型和图，右边是设定、滑块、一句话、读数和说明；窄屏上从上到下。一进来就全能动，没有猜、检查和藏起来的解释
 - 在自己章里写 `trials.ts`，放进 `index.ts` 的 `trials`；同一张图不要再写进 `checks`
 
   ```ts
@@ -91,8 +91,25 @@
 
 - `presets` 改的就是滑块的数。第一个是原始设定，和 `start` 一样；每一个都写全这个实验的滑块
 - `tell` 只看读者手上的数，从模型算出这句话。测试要把滑块能到的每一处都走一遍，核对它说的每一件事
-- 页面里写 `<Explore id="speed" controls={<SpeedKnob />} code={MODEL}><Speed /></Explore>`：滑块单独做成一个组件，图里不再放
+- 页面里写 `<Explore id="speed" controls={<SpeedKnob />} reads={<SpeedReads />} notes={<p>…</p>} code={MODEL}><Speed /></Explore>`：滑块和读数各做成一个组件，图里不再放
+- 滑块写上 `of={of("v")}`，拖的时候图里的这个量会亮
 - 没有 `checks` 的章，目录里不画圆点
+
+一屏一件事、左图右文（`防倾杆` 一章先用上了，别的章的版面不变）：
+
+- 在自己章里写 `drawn.ts`，放进 `index.ts` 的 `drawn`：每个用到的字母画在哪张图里。写了它，这一章才换成这种版面，测试也会查有没有漏画的
+
+  ```ts
+  export const drawn: Record<string, Drawn> = { ph: "roll", n: "whole/ends", w: bare("只是积分用的变量") };
+  ```
+
+- 页面由 `<Block id title>` 组成，一屏只讲一件事；开始新的一节用 `big`。几屏共用一张图时外面包一层 `<Beside id picture notes>`：图停着，读到第几屏，图就做到第几步。`notes` 每屏一句，写清量的是什么、哪边是正、零在哪里、单位
+- 接着上一屏往下推，开头用 `<Again eq="strain" />` 把要用的式子再写一遍
+- 图用 `kit/draw.tsx` 画：`Art` 是画布，`Mark` 是一个量（尺寸线加字母），`Span` 尺寸线、`Vec` 箭头、`Turn` 转角，`A` 是任意一个 SVG 元素，`look` 斜着看立体的东西
+  - 属性可以写成 `(t) => 值`。t 是读到第几屏：-1 还没到，0 是第一屏，中间是过渡。值直接写进 DOM，不要在滚动时 `setState`
+  - `during(t, 1)` 只在那一屏看得见，`path(t, [a, b, c])` 依次经过几个值，都在 `kit/scrub.ts`
+- 定义图要能照着去量：从哪里到哪里、绕哪根轴、哪边是正。刚度和比例画成“加什么、量什么”。标注只用白和灰
+- 三维画面从 `picture={(at) => …}` 拿到 `at`，在 `useFrame` 里读 `at.t`，用 `at.on(invalidate)` 叫醒它
 
 读者手上的数：`const { use, put } = hands("arb")`。前一个实验的结果应当是后一个的起点。别的章的数可以读，不要改。
 

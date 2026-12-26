@@ -42,6 +42,8 @@ export function makeBook(list: readonly Chapter[]) {
     fig: (key: string) => { const { is, ...at } = must(find<Fig>(key, (c) => c.figures), key); return { ...at, ...is }; },
     hasEq: (key: string) => !!find(key, (c) => c.equations), hasFig: (key: string) => !!find(key, (c) => c.figures),
     sym: (key: string): Sym => must(find<Sym>(key, (c) => c.symbols), key).is,
+    /** 这个字母的定义画在哪张图里；没有画、或者这一章还没有登记，就是空 */
+    drawn: (key: string) => { const [home, id] = key.split("/") as [string, string], to = page(home)?.drawn?.[id]; if (typeof to !== "string") return undefined; const at = to.includes("/") ? to : `${home}/${to}`, { is, ...rest } = must(find<Fig>(at, (c) => c.figures), at); return { ...rest, ...is }; },
     check: (key: string) => must(find(key, (c) => c.checks), key).is,
     trial: (key: string) => must(find(key, (c) => c.trials ?? {}), key).is,
     /** 正文里写出来的样子，算过就记住 */

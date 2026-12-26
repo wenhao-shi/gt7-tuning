@@ -32,7 +32,7 @@ describe("订成一本", () => {
   });
   test("编号跟着先后走", () => {
     expect(["whole/turn", "whole/axle", "arb/answer", "again/worth"].map((k) => sample.eq(k).no)).toEqual(["1.1", "1.8", "2.11", "3.2"]);
-    expect([sample.fig("arb/share").no, sample.page("again").ordinal]).toEqual(["2.4", "第三页"]);
+    expect([sample.fig("arb/share").no, sample.page("again").ordinal]).toEqual(["2.10", "第三页"]);
   });
   test("在中间插进一章，后面的编号和页码都跟着走，前面的不动", () => {
     const book = makeBook([ALL.whole, ALL.arb, fake("air"), ALL.again]);
