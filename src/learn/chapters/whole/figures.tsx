@@ -8,7 +8,7 @@ import { G, REF, TYRE } from "../../model/reference.ts";
 import { axleGrip, grip, slipUse } from "../../model/tyre.ts";
 import { hands } from "../../state.ts";
 import { need } from "./bend.ts";
-import { HALF, HT, LF, LR, Mark, plot, RearCar, Tag, TopCar, Way } from "./car.tsx";
+import { HALF, HT, LF, LR, Mark, plot, RearCar, TopCar, Way } from "./car.tsx";
 import { shareNow, start, target } from "./start.ts";
 import { best, first, lost, past } from "./trials.ts";
 import "./style.css";

@@ -24,7 +24,7 @@ checkChapter("damper", {
     kerbFlip: "38.2%", roughFlip: "17.7%", joltKerb: "28.9", joltFlip: "31.7", joltTeeth: "14.2", joltTeethFlip: "16.9", joltRough: "5.2", joltRoughFlip: "5.5", joltHump: "15.2", joltHumpFlip: "18.4", kerbMore: "28.4%", roughMore: "17.7%", airStock: "16 ms", airMore: "21 ms", eatRough: "72 J", eatRoughFlip: "73 J", eatHump: "85 J", eatHumpFlip: "68 J", sink: "0.8 mm",
     kerbSpeed: "1.2 m/s", kerbLeft: "52%", kerbStraight: "35.3%", rollF: "13.7", rollR: "10.6",
   },
-  given: ["GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "10%", "20%", "起伏 5 次", "35%", "140%", "1% 上下", "1/s", "29%", "0.3 个百分点"],
+  given: ["0 是没有阻尼，1 是刚好不来回", "位置是 1，", "GT7", "GT3", "500 N", "1 m/s", "±5%", "5%", "100%", "1 毫米", "300 mm/s", "走 1，", "下沉 1，", "10%", "20%", "起伏 5 次", "35%", "140%", "1% 上下", "1/s", "29%", "0.3 个百分点"],
   done: { damper: { percent: 69, valve: { bump: 30, rebound: 105 } } },
 });
 

@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
 import { wireOf } from "../../../parts/index.ts";
-import { At, ByStep } from "../../kit/Beside.tsx";
+import { ByStep } from "../../kit/Beside.tsx";
 import { Range, Read, Reads, useWidth } from "../../kit/controls.tsx";
-import { A, It, Letter, Sub } from "../../kit/draw.tsx";
+import { A, Letter } from "../../kit/draw.tsx";
 import { degree, pct } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { live } from "../../kit/Live.tsx";
+import { InTime, Play, useClock } from "../../kit/Play.tsx";
 import { Arrow, Plot } from "../../kit/plot.tsx";
 import type { Scrub } from "../../kit/scrub.ts";
 import { hands } from "../../state.ts";
@@ -13,7 +15,6 @@ import { STEPS } from "../arb/index.ts";
 import { benchStrokes, BENCH_VIEW, LAST, rest, SLOW } from "./bench.ts";
 import { ACTS, SPEC, strokes, viewOf } from "./coil.ts";
 import { bounce } from "./corner.tsx";
-import { Film } from "./Film.tsx";
 import { hertzOf, REACH, rollAngle, rollStiffness, shareOf, simple, STOCK, toSetup, wheelRateOf, type Pick } from "./model.ts";
 import { drift } from "./trials.ts";
 import "./style.css";
@@ -33,24 +34,25 @@ export const Coil = ({ at }: { at: Scrub }) => (
 
 /** hertz 的滑块 */
 export const HertzKnob = () => <Range name={<>前弹簧 {m`\vks`}</>} of={of("ks")} value={use((s) => s.front)} from={STOCK.f} min={REACH.f[0]} max={REACH.f[1]} step={REACH.step} show={(x) => `${x} N/mm`} onChange={(front) => put({ front })} />;
+const Rigs = (p: { rate: number; still: ReactNode }) => <BenchView className="bench3d" clock={useClock()} {...p} />;
 /** hertz：上面是零件，下面左边是一秒里怎么晃，右边是频率跟着刚度怎么走 */
 export function Hertz() {
   const front = use((s) => s.front), hz = hertzOf("f", { "spring.f": front }), was = hertzOf("f"), at = (k: number) => hertzOf("f", { "spring.f": k });
   return (
-    <Film length={LAST} still={0.56} slow={SLOW}>{(clock) => <>
-      <BenchView className="bench3d" rate={front} clock={clock} still={<Sketch view={BENCH_VIEW} label="两根前弹簧压着同样重的一角车身" strokes={benchStrokes(front)} />} />
+    <Play name="压一下再放开" length={LAST} rest={0.56} slow={SLOW} hold={0.7}>
+      <Rigs rate={front} still={<Sketch view={BENCH_VIEW} label="两根前弹簧压着同样重的一角车身" strokes={benchStrokes(front)} />} />
       <p className="key"><i className="a" />原始 {STOCK.f} N/mm<i className="b" />现在 {front} N/mm<span>压着同样重的一角车身，压缩量画大三倍</span></p>
       <div className="pair">
         <Plot label={`压一下再放开，一秒里原始晃 ${was.toFixed(2)} 次，现在 ${hz.toFixed(2)} 次`} height={200} x={{ min: 0, max: LAST, ticks: [0, 0.5, 1], name: "时间（s）" }} y={{ min: -1.15, max: 1.15, ticks: [-1, 0, 1], name: "压一下再放开，车身在哪里", show: (y) => (y ? (y > 0 ? "最高" : "最低") : "停着") }}>
           {({ X, Y, curve }) => <><path className="line b" d={curve(bounce(hz), 0, LAST, 160)} /><path className="line a" d={curve(bounce(was), 0, LAST, 160)} />
-            <At value={clock}><A className="span" d={(t: number) => `M${X(t)} ${Y(-1.15)}V${Y(1.15)}`} /><A as="circle" className="was" r={5} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(was)(t))} /><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(hz)(t))} /></At></>}
+            <InTime><A className="span" d={(t: number) => `M${X(t)} ${Y(-1.15)}V${Y(1.15)}`} /><A as="circle" className="was" r={5} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(was)(t))} /><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(bounce(hz)(t))} /></InTime></>}
         </Plot>
         <Plot label={`弹簧 ${front} 牛每毫米时，频率 ${hz.toFixed(2)} 赫兹；原始 ${STOCK.f} 时 ${was.toFixed(2)}`} height={200} x={{ min: 0, max: 400, ticks: [0, 200, 400], name: "前弹簧（N/mm）" }} y={{ min: 0, max: 5, ticks: [0, 2, 4], name: "每秒晃几次（Hz）" }}>
           {({ X, Y, curve }) => <><path className="line faint" d={`M${X(0)} ${Y(0)}L${X(400)} ${Y((was * 400) / STOCK.f)}`} /><path className="line soft" d={curve(at, 0.01)} /><path className="line a" d={`M${X(STOCK.f)} ${Y(0)}V${Y(was)}H${X(0)}`} /><path className="line b" d={`M${X(front)} ${Y(0)}V${Y(hz)}H${X(0)}`} /><circle className="was" cx={X(STOCK.f)} cy={Y(was)} r={5} /><circle className="now" cx={X(front)} cy={Y(hz)} r={6} /></>}
         </Plot>
       </div>
       <p className="key"><i />频率跟着刚度的平方根走<i className="faint" />如果按同样的比例走</p>
-    </>}</Film>
+    </Play>
   );
 }
 export function HertzReads() {
@@ -91,7 +93,7 @@ export function Pair() {
               <g className="def" data-s={of(f ? "Ksf" : "Ksr")}><rect className="spring" x={L} y={y} width={mid - L - 1} height={30} /><text x={L + 8} y={y + 20} className="in">{mid - L > 100 && "弹簧 "}<Letter s={of(f ? "Ksf" : "Ksr")} /> {kn(k.spring)}</text></g>
               <g className="def" data-s={of(f ? "Kbf" : "Kbr")}><rect className="rod" x={mid + 1} y={y} width={Math.max(0, to - mid - 1)} height={30} /><text x={mid + 7} y={y + 20} className="in">{to - mid > 44 ? `杆 ${kn(k.bar)}` : kn(k.bar)}</text></g>
               {to > blue + 0.5 && <rect className="more" x={blue} y={y + 26} width={to - blue} height={4} />}<path className="line a" d={`M${blue} ${y - 5}v44`} />{change(blue, to, y + 38)}
-              <g className="def" data-s={of(f ? "Kxf" : "Kxr")}><rect className="rear" x={L} y={y + 50} width={x(k.real) - L} height={12} /><path className="line a" d={`M${x(was.real)} ${y + 46}v20`} /><text x={Math.max(x(k.real), x(was.real)) + 9} y={y + 61} className="dim">串上轮胎剩 <It>K</It><tspan className="prime">'</tspan><Sub>{a}</Sub> {kn(k.real)}</text></g></g>); })}
+              <g className="def" data-s={of(f ? "Kxf" : "Kxr")}><rect className="rear" x={L} y={y + 50} width={x(k.real) - L} height={12} /><path className="line a" d={`M${x(was.real)} ${y + 46}v20`} /><text x={Math.max(x(k.real), x(was.real)) + 9} y={y + 61} className="dim">串上轮胎剩 <Letter s={of(f ? "Kxf" : "Kxr")} /> {kn(k.real)}</text></g></g>); })}
         </svg>
         <svg width={w} height={76} viewBox={`0 0 ${w} 76`} role="img" aria-label={`载荷转移前轴搬 ${lam.toFixed(3)}，原始 ${old.toFixed(3)}`}>
           <text x={0} y={12} className="dim">一共要搬的载荷，前后怎么分</text>

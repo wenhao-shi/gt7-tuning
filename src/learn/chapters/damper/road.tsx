@@ -3,17 +3,17 @@ import { useSeen } from "../../kit/controls.tsx";
 import { Art, It, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
 import { once, share } from "../../kit/format.ts";
 import { Plot } from "../../kit/plot.tsx";
+import { kit } from "../../kit/kit.tsx";
 import { during, since } from "../../kit/scrub.ts";
 import type { BumpId } from "../../../library/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
 import { dampingSweep } from "../../../engine/index.ts";
 import { Corner, mid, REST, to, type F, type Spot } from "./corner.tsx";
-import { Mark } from "./mark.tsx";
 import { caseOf, CASES, crossHz, endHz, FRONT, lab, lockHz, MEAN, setupOf, unbent, VALVE } from "./model.ts";
 import { twoLines } from "./oil.ts";
 import { alone, answer } from "./ride.ts";
 
-const it = (s: string) => <It>{s}</It>;
+const { Mark } = kit("damper"), it = (s: string) => <It>{s}</It>;
 export const ROADS: Record<BumpId, string> = { kerb: "压上路肩", teeth: "锯齿路肩", hump: "单个颠簸", rough: "粗糙路面" };
 
 /** band：路面每秒起伏几次，接地力变多少；车身动多少，从哪里开始加阻尼反而更颠，到哪里为止 */

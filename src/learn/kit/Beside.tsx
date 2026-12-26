@@ -4,6 +4,8 @@ import { hold, makeScrub, onScroll, progress, refresh, type Scrub } from "./scru
 
 /** 正在画的这张图读到了哪里 */
 export const At = createContext<Scrub>(makeScrub());
+/** 测试用：把每一屏的那句话都写出来，不只是现在这一屏的 */
+export const EveryNote = createContext(false);
 /** 并排放得下的宽度。和 learn.css 里的一样 */
 export const BESIDE = "(width >= 1080px)";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +23,7 @@ export function Block({ chapter, id, title, big, children }: { chapter: string; 
  * picture 只画一次，会动的地方由 kit/draw.tsx 的元素自己跟着 At 走。notes 是每一屏图下面的那句话：量的是什么、哪边是正、零在哪里、单位。
  */
 export function Beside({ id, notes, picture, children }: { id: string; notes: readonly ReactNode[]; picture: ReactNode | ((at: Scrub) => ReactNode); children: ReactNode }) {
-  const { chapter, id: own, no, name } = BOOK.fig(id), box = useRef<HTMLDivElement>(null), text = useRef<HTMLDivElement>(null), [at] = useState(() => makeScrub()), [now, setNow] = useState(0);
+  const { chapter, id: own, no, name } = BOOK.fig(id), box = useRef<HTMLDivElement>(null), text = useRef<HTMLDivElement>(null), [at] = useState(() => makeScrub()), [now, setNow] = useState(0), every = useContext(EveryNote);
   useEffect(() => onScroll({
     read: () => {
       const mids = [...text.current!.children].map((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; }), H = innerHeight;
@@ -34,7 +36,7 @@ export function Beside({ id, notes, picture, children }: { id: string; notes: re
   return (
     <div className="beside" ref={box} id={`${chapter.id}/fig-${own}`}>
       <figure className="pinned"><div className="canvas"><At value={at}>{typeof picture === "function" ? picture(at) : picture}</At></div>
-        <figcaption><b>图 {no}</b>{name}<p>{notes[Math.min(now, notes.length - 1)]}</p></figcaption></figure>
+        <figcaption><b>图 {no}</b>{name}{every ? notes.map((note, i) => <p key={i}>{note}</p>) : <p>{notes[Math.min(now, notes.length - 1)]}</p>}</figcaption></figure>
       <div className="passages" ref={text}>{children}</div>
     </div>
   );

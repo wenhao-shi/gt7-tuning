@@ -123,6 +123,8 @@ svg text.in { fill: var(--ink); stroke: none; font-size: 12px; }
 svg text.on { stroke: none; }
 svg .dim, .axis text { fill: var(--dim); }
 .axis text { font-size: 12px; }
+/* 定义图整个跟着缩放，字号得跟着 Art 补回来 */
+.art .axis text { font-size: 0.86em; }
 .axis path { stroke: #1b1f28; }
 .axis .base { stroke: var(--line); }
 .thin { stroke: var(--line); }
@@ -349,6 +351,7 @@ table.values { width: 100%; }
   .block, .beside, .explore { scroll-margin-top: -24px; }
   .pinned { margin: 0; display: flex; flex-direction: column; background: var(--ink); }
   .canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+  .tag3d { font-size: 16px; }
   .art { flex: 1; min-height: 0; position: relative; }
   .art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .pinned figcaption { flex: none; }
@@ -379,7 +382,7 @@ table.values { width: 100%; }
     .explore > .hand { grid-column: 2; grid-row: 1; }
     .explore > .after { grid-column: 2; grid-row: 2; }
     .explore .reads { gap: 8px 28px; }
-    .explore .play > * + * { margin-top: 12px; }
+    .explore .play > * + *, .explore .playing > * + * { margin-top: 12px; }
     .explore .sliders { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   }
 }
@@ -399,6 +402,7 @@ table.values { width: 100%; }
     .eq.numbered { padding-inline: 0; padding-bottom: 2em; }
     .eq.again { padding-inline: 0; flex-direction: column; }
     .eq.again .no { position: static; translate: none; }
+    .tag3d { font-size: 13px; }
     .pinned figcaption { font-size: 13px; }
     .pinned figcaption p { font-size: 12.5px; line-height: 1.6; min-height: 4.8em; }
   }
@@ -450,6 +454,8 @@ table.values { width: 100%; }
 .it { font-family: KaTeX_Math, serif; font-style: italic; font-size: 1.12em; }
 /* 0.8 × 下沉 0.25 = 后面抬回的 0.2 */
 .it.sub { font-size: 0.8em; }
+.it.over { text-decoration: overline; text-decoration-thickness: 0.06em; }
+.prime { font-family: Arial, sans-serif; }
 @media (hover: hover) { .tag3d[data-s]:hover, svg [data-s]:hover { background: none; box-shadow: none; } }
 
 /* 会放的画面（kit/Play.tsx）：图下面一行是播放键、可以拖的时间、放慢几倍 */

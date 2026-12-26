@@ -1,13 +1,13 @@
-import { Art, It, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
+import { Art, It, Letter, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
+import { kit } from "../../kit/kit.tsx";
 import { during, since } from "../../kit/scrub.ts";
 import { Strut, type F } from "./corner.tsx";
 import { CUT } from "./inside.ts";
-import { L, Mark } from "./mark.tsx";
 import { FRONT } from "./model.ts";
 import { AT_KNEE, HOLE, holeOnly, KNEE, PIPE, twoLines, withValve } from "./oil.ts";
 
 /* 油怎么过孔，力跟着速度怎么涨，减振器离车轮多远 */
-const it = (s: string) => <It>{s}</It>, step = (i: number): F => (t) => during(t, i), v = { p: <L s="dp" />, Q: <L s="Q" />, Ah: <L s="Ah" />, Fd: <L s="Fd" />, vd: <L s="vd" /> };
+const { Mark } = kit("damper"), it = (s: string) => <It>{s}</It>, step = (i: number): F => (t) => during(t, i), v = { p: <Letter s="damper/dp" />, Q: <Letter s="damper/Q" />, Ah: <Letter s="damper/Ah" />, Fd: <Letter s="damper/Fd" />, vd: <Letter s="damper/vd" /> };
 /** 打着转的油 */
 const Swirl = ({ x, y, s }: { x: number; y: number; s: 1 | -1 }) => <path className="line soft" d={`M${x} ${y}q38 ${s * 6} 36 ${s * 32}t-36 ${s * 12}t12 ${-s * 25}`} />;
 /** 一片只在上头夹住的薄钢片，尖端离开孔口 gap */

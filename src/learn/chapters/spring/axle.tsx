@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { arc, Art, It, Letter, line, Show, Span, Sub, Turn, Vec, type P2 } from "../../kit/draw.tsx";
+import { arc, Art, It, Letter, line, Show, Span, Turn, Vec, type P2 } from "../../kit/draw.tsx";
 import { kit } from "../../kit/kit.tsx";
 import { share } from "../../kit/format.ts";
 import { since, until } from "../../kit/scrub.ts";
@@ -10,12 +9,6 @@ import { extraOf, hertzOf, rollStiffness, shareOf, tyreRoll } from "./model.ts";
 
 /* 整根轴、整辆车：用频率写 λ，轮胎也让一份，重心跟着歪出去 */
 const { Mark, of, quote } = kit("spring"), PI = Math.PI;
-/** K'、K'_f、K'_r。带撇的字母 kit 里的 Letter 还写不了，这里自己写 */
-const Prime = ({ sub }: { sub?: string }) => <><It>K</It><tspan className="prime">'</tspan>{sub && <Sub>{sub}</Sub>}</>;
-const PrimeMark = ({ s, at, anchor, on, before, after, inside, children }: { s: "Kx" | "Kxf" | "Kxr"; at: P2; anchor?: "start" | "middle" | "end"; on?: (t: number) => number; before?: ReactNode; after?: ReactNode; inside?: boolean; children?: ReactNode }) => (
-  <Show on={on}><g className="def" data-s={of(s)}>{children}<text className={inside ? "in" : undefined} x={at[0]} y={at[1]} textAnchor={anchor}>{before}<Prime sub={s.slice(2)} />{after}</text></g></Show>
-);
-
 /** split：宽是压着的重量，高是频率的平方，面积就是这一头抵抗侧倾的份量。上面是参考车，下面是没见过的那辆 */
 export function Split() {
   const L = 118, W = 420, U = 9.6, w = REF.frontWeight, f = hertzOf("f"), r = hertzOf("r"), whole = REF.mass * G / 1000, part = (a: number, b: number, k: number) => (k * a * a) / (k * a * a + (1 - k) * b * b);
@@ -58,7 +51,7 @@ export function Tyre() {
       </Show>
       <Mark s="ph" on={one} at={[tilt(FLOOR, TOTAL, 0, 184)[0] + 16, FLOOR - 176]} say="整个歪这么多"><Turn at={[CX, FLOOR]} r={184} from={PI / 2} to={PI / 2 - TOTAL} /></Mark>
       <Mark s="Kt" on={one} anchor="end" at={[CX - 14, FLOOR - 146]} before="轮胎这一份：力矩 ÷ "><path className="span" d={arc([CX, FLOOR], 150, PI / 2, PI / 2 - SOFT)} /></Mark>
-      <PrimeMark s="Kx" on={one} anchor="end" at={[CX - 104, FLOOR - 196]} after={<> <It>φ</It> 往回扳</>}><Turn at={[CX, FLOOR]} r={218} from={66 * DEG} to={116 * DEG} /></PrimeMark>
+      <Mark s="Kx" on={one} anchor="end" at={[CX - 104, FLOOR - 196]} after={<> <It>φ</It> 往回扳</>}><Turn at={[CX, FLOOR]} r={218} from={66 * DEG} to={116 * DEG} /></Mark>
       <Mark s="kt" on={one} anchor="middle" before="压扁多少 × " at={[CX + HALF, GROUND + 72]}><Vec from={[CX + HALF, GROUND + 52]} to={[CX + HALF, GROUND + 6]} /><Span from={[CX + HALF + 62, AXLE]} to={[CX + HALF + 62, AXLE + dent]} /></Mark>
       <Show on={one}><text x={CX + HALF + 76} y={AXLE + dent / 2 + 5} className="dim">压扁多少</text><text x={CX - HALF} y={GROUND + 30} textAnchor="middle" className="dim">内侧松开同样多</text></Show>
       <Mark s="T" on={one} anchor="middle" at={[CX, GROUND + 118]}><Span from={[CX - HALF, GROUND + 94]} to={[CX + HALF, GROUND + 94]} /></Mark>
@@ -69,7 +62,7 @@ export function Tyre() {
         {([["轮胎压不扁", withoutTyre(BARS), 350], ["串上轮胎", shareOf(), 420]] as const).map(([name, x, y]) => <g key={name}><rect className="front" x={L} y={y} width={S(x) - L} height={30} /><rect className="rear" x={S(x)} y={y} width={S(1) - S(x)} height={30} /><text className="in" x={L + 10} y={y + 20}>{name}：前轴 {x.toFixed(3)}</text></g>)}
         <path className="even edge" d={line([S(0.5), 340], [S(0.5), 462])} /><path className="even" d={line([S(0.5), 340], [S(0.5), 462])} /><text x={S(0.5)} y={486} textAnchor="middle">一半</text>
       </Show>
-      <PrimeMark s="Kxf" on={two} inside at={[L + 12, 106]} after={` = ${(f.real / 1000).toFixed(0)}`} /><PrimeMark s="Kxr" on={two} inside at={[L + 12, 216]} after={` = ${(r.real / 1000).toFixed(0)}`} />
+      <Mark s="Kxf" on={two} inside at={[L + 12, 106]} after={` = ${(f.real / 1000).toFixed(0)}`} /><Mark s="Kxr" on={two} inside at={[L + 12, 216]} after={` = ${(r.real / 1000).toFixed(0)}`} />
       <Mark s="Kt" on={two} anchor="end" at={[X(Kt), 278]} before="轮胎自己 " after={` = ${(Kt / 1000).toFixed(0)}，再硬也越不过它`}>{null}</Mark>
       <Mark s="lam" on={two} anchor="middle" at={[S(shareOf() / 2), 528]} say="前轴分走几成"><Span from={[S(0), 504]} to={[S(shareOf()), 504]} /></Mark>
     </Art>
@@ -91,7 +84,7 @@ export function Lean() {
       <Mark s="n" on={first} at={[cg[0] + 100, cg[1] - 10]} after={<It> mg</It>}><Vec from={cg} to={[cg[0] + 122, cg[1]]} /></Mark>
       <Mark s="m" on={first} at={[cg[0] + 12, cg[1] + 96]} after={<It>g</It>}><Vec from={cg} to={[cg[0], cg[1] + 100]} /></Mark>
       <Show on={both}><circle className="here" cx={cg[0]} cy={cg[1]} r={7} /></Show>
-      <PrimeMark s="Kxf" on={first} anchor="end" before="(" after={<> + <Prime sub="r" />) <It>φ</It> 往回扳</>} at={[CX - 116, y - 262]}><Turn at={[CX, y]} r={318} from={72 * DEG} to={108 * DEG} /></PrimeMark>
+      <Mark s="Kxf" on={first} anchor="end" before="(" after={<> + <Letter s={of("Kxr")} />) <It>φ</It> 往回扳</>} at={[CX - 116, y - 262]}><Turn at={[CX, y]} r={318} from={72 * DEG} to={108 * DEG} /></Mark>
       <Mark s="Df" on={second} at={[CX + HALF + 14, y + 44]} before="多压 " after={<> + <Letter s={of("Dr")} /></>}><Vec from={[CX + HALF, y + 66]} to={[CX + HALF, y + 6]} /></Mark>
       <Mark s="Dr" on={second} anchor="end" at={[CX - HALF - 14, y + 44]} before={<>少压 <Letter s={of("Df")} /> + </>}><Vec from={[CX - HALF, y + 6]} to={[CX - HALF, y + 66]} /></Mark>
       <Mark s="T" on={second} anchor="middle" at={[CX, y + 114]}><Span from={[CX - HALF, y + 90]} to={[CX + HALF, y + 90]} /></Mark>

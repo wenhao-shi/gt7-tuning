@@ -1,15 +1,15 @@
 import { useContext } from "react";
 import { At } from "../../kit/Beside.tsx";
-import { A, Art, It, line, Show, Span, type P2 } from "../../kit/draw.tsx";
+import { A, Art, It, Letter, line, Show, Span, type P2 } from "../../kit/draw.tsx";
+import { kit } from "../../kit/kit.tsx";
 import { InTime, Play } from "../../kit/Play.tsx";
 import { during, ramp, since } from "../../kit/scrub.ts";
 
 import { Corner, mid, REST, SIDE, to, wave, type F, type Spot } from "./corner.tsx";
-import { L, Mark } from "./mark.tsx";
 import { critical, FRONT, lockHz, MEAN, modesOf, OWN, ratios, REAR, release, wheelDamping } from "./model.ts";
 import { shaken, swing } from "./ride.ts";
 
-const it = (s: string) => <It>{s}</It>, TAU = 2 * Math.PI;
+const { Mark } = kit("damper"), it = (s: string) => <It>{s}</It>, TAU = 2 * Math.PI;
 
 /** release：一个质量松手以后。先看两种走法，再看临界，再看冲过头多少 */
 export function Release() {
@@ -25,7 +25,7 @@ export function Release() {
       <Show on={b}><path className="line soft" d={draw(0.35) + draw(2)} /><path className="line" d={draw(1)} /><text className="dim" x={X(0.17)} y={y - 52}>小一些，冲过头</text><text x={X(0.2)} y={y + 74}>更大，爬得慢</text>
         <path className="span dash" d={line([X(0.09), y + H * -one(1)(0.09)], [X(0.12), y + 128])} /><text x={X(0.125)} y={y + 140}>临界：刚好不来回</text>
         <rect className="front" x={x0} y={462} width={bar * (cw / critical(FRONT))} height={18} /><rect className="rear" x={x0} y={524} width={bar} height={18} /></Show>
-      <Mark s="cw" on={b} at={[x0, 452]} say="这辆车前面，默认" /><Show on={b}><text x={x0} y={570}>临界阻尼 2√(<L s="kw" /> <L s="ms" />)</text></Show>
+      <Mark s="cw" on={b} at={[x0, 452]} say="这辆车前面，默认" /><Show on={b}><text x={x0} y={570}>临界阻尼 2√(<Letter s="damper/kw" /> <Letter s="damper/ms" />)</text></Show>
       <Mark s="ze" on={b} after=" = 上面 ÷ 下面" at={[x0 + bar + 22, 510]} />
       <Show on={c}><path className="span dash" d={wave((t) => -Math.cos(OWN * t), x0, x1, T, y, H)} /><path className="line" d={draw(0.4)} /><Span from={[X(half), y]} to={[X(half), y - H * over]} /><text x={X(half) + 12} y={y - (H * over) / 2 - 12}>冲过头几成</text><Span from={[x0 + 12, y]} to={[x0 + 12, y + H]} /><text x={x0} y={y + H + 28}>松手时是 1</text>
         <Span from={[x0, z2 - 60]} to={[X(half), z2 - 60]} /><path className="span dash" d={line([X(half), y], [X(half), z2 - 60])} /><text x={x0} y={z2 - 26}>半个来回</text></Show>
@@ -130,12 +130,12 @@ export function Contact() {
           <A className="ground" d={(t: number) => line(...Array.from({ length: 49 }, (_, i): P2 => { const X = -150 + i * 6.25; return [s.x + X, s.y - HIGH * Math.sin(TAU * HZ * t - X * 0.012)]; }))} />
           <Corner spot={s} z={z} y={y} r={r} />
           <rect className="around" x={s.x - 124} y={s.y - 356} width={248} height={370} rx={26} />
-          <Mark s="g" before={<>(<L s="ms" /> + <L s="mw" />) </>} at={[s.x + 12, 54]}><g className="arrow"><path d={line([s.x, 20], [s.x, 20 + long - 10])} /><path className="tip" d={`M${s.x} ${20 + long}l-6 -13h12Z`} /></g></Mark>
+          <Mark s="g" before={<>(<Letter s="damper/ms" /> + <Letter s="damper/mw" />) </>} at={[s.x + 12, 54]}><g className="arrow"><path d={line([s.x, 20], [s.x, 20 + long - 10])} /><path className="tip" d={`M${s.x} ${20 + long}l-6 -13h12Z`} /></g></Mark>
           <Mark s="N" at={(t) => [s.x + 14, s.y + 16 + long * push(t)]}><A className="line" d={(t: number) => line([s.x, s.y + 20 + long * push(t)], [s.x, s.y + 30])} /><path className="tipdot" d={`M${s.x} ${s.y + 18}l-6 13h12Z`} /></Mark>
           <Acc f={z} up={mid.body} x={136} name="z̈" /><Acc f={y} up={mid.wheel} x={136} name="ÿ" />
           <path className="thin" d={`M${x0} ${base}H${x1}M${x0} ${base}V150`} /><path className="span dash" d={line([x0, base - 100], [x1, base - 100])} /><path className="line" d={wave(push, x0, x1, T, base, 100)} />
           <A as="circle" className="here" r={6} cx={(t: number) => x0 + ((x1 - x0) * t) / T} cy={(t: number) => base - 100 * push(t)} />
-          <text x={x0 + 8} y={142}>接地力 <L s="N" /></text><text className="dim" x={x0 + 8} y={base + 30}>0，离地</text><text className="dim" x={x0 - 8} y={base - 106} textAnchor="end">停着时</text>
+          <text x={x0 + 8} y={142}>接地力 <Letter s="damper/N" /></text><text className="dim" x={x0 + 8} y={base + 30}>0，离地</text><text className="dim" x={x0 - 8} y={base - 106} textAnchor="end">停着时</text>
         </InTime>
       </Art>
     </Play>

@@ -1,12 +1,12 @@
 import { A, Art, It, line, Show, Span, usePx, Vec, type P2 } from "../../kit/draw.tsx";
+import { kit } from "../../kit/kit.tsx";
 import { InTime, Play } from "../../kit/Play.tsx";
 import { during, since } from "../../kit/scrub.ts";
 import { Corner, mid, REST, to, wave, type F } from "./corner.tsx";
-import { Mark } from "./mark.tsx";
 import { FRONT, OWN } from "./model.ts";
 
 /* 一个质量压在一根弹簧上；三种力随位置画出来 */
-const T1 = (2 * Math.PI) / OWN, it = (s: string) => <It>{s}</It>;
+const { Mark } = kit("damper"), T1 = (2 * Math.PI) / OWN, it = (s: string) => <It>{s}</It>;
 
 /** corner：没有减振器，永远晃下去 */
 export function OneMass() {
