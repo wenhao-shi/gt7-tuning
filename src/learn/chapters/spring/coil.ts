@@ -61,11 +61,18 @@ export function wire({ curl, load }: Motion, n = 48, times = TIMES): Wire {
 }
 
 const VIEW: Record<Act, View> = {
-  spring: { from: [0.35, 0.3, 1], at: [0, TALL / 2 + 0.045, 0], half: [0.3, 0.3] },
+  spring: { from: [0.35, 0.3, 1], at: [0, -0.01, 0], half: [0.29, 0.29] },
   ring: { from: [0.35, 0.62, 1], at: [0, 0, 0], half: [0.1, 0.098] },
   bar: { from: [0.3, 0.6, 1], at: [0, 0, 0.02], half: [0.16, 0.1] },
 };
 export const viewOf = (act: Act) => VIEW[act];
+const between = (t: number) => { const i = Math.min(ACTS.length - 1, Math.max(0, Math.floor(t))); return [ACTS[i]!.id, ACTS[Math.min(i + 1, ACTS.length - 1)]!.id, Math.min(1, Math.max(0, t - i))] as const; }, mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** 读到第 t 屏时：钢丝盘起来几成、压了几份，镜头在哪里。过了半路，整根弹簧换成取出来的那一圈 */
+export function motionAt(t: number): Motion { const [a, b, u] = between(t), x = GOAL[a], y = GOAL[b]; return { curl: mix(x.curl, y.curl, u), load: mix(x.load, y.load, u) }; }
+export function viewAt(t: number): View { const [a, b, u] = between(t), x = VIEW[a], y = VIEW[b], all = (p: number[], q: number[]) => p.map((v, i) => mix(v, q[i]!, u)); return { from: all(x.from, y.from) as P3, at: all(x.at, y.at) as P3, half: all(x.half, y.half) as [number, number] }; }
+export const WHOLE_UNTIL = 0.5;
+/** 整根弹簧往下放这么多，正中间的那一圈就在取出来的那一圈的位置 */
+export const LOW = -TALL / 2;
 /** 钢丝表面画线的地方：截面上从朝中线的方向转过去多少。取正对镜头的一条 */
 export const FACE = -Math.PI / 6;
 /** 拉直以后，没拧时的那条线，分成一段一段的虚线。中间不动，两头和拧了的线岔开 */
@@ -76,8 +83,8 @@ export const ARROW = 0.05;
 /** 同一样东西的线条版 */
 export function strokes(act: Act): Stroke[] {
   if (act === "spring") {
-    const N = SPEC.turns * 20, at = Array.from({ length: N + 1 }, (_, i): P3 => { const a = (i / 20) * 2 * Math.PI; return [RADIUS * Math.cos(a), (TALL * i) / N, RADIUS * Math.sin(a)]; });
-    return [{ at: [[0, -0.02, 0], [0, TALL + 0.03, 0]], size: 0.03 }, { at, as: "part", size: WIRE * 0.7 }];
+    const N = SPEC.turns * 20, at = Array.from({ length: N + 1 }, (_, i): P3 => { const a = (i / 20) * 2 * Math.PI; return [RADIUS * Math.cos(a), LOW + (TALL * i) / N, RADIUS * Math.sin(a)]; });
+    return [{ at: [[0, LOW - 0.02, 0], [0, LOW + TALL + 0.03, 0]], size: 0.03 }, { at, as: "part", size: WIRE * 0.7 }];
   }
   const { at, inward, side, tips } = wire(GOAL[act]), ends = [at[0]!, at.at(-1)!];
   return [

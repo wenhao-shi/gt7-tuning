@@ -1,11 +1,35 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="spring"] {
-  rect.coil { fill: var(--b); }
-  rect.rod { fill: #a9b1c1; }
-  rect.left { fill: #596172; }
-  .tyre { fill: #14171f; stroke: #6b7385; stroke-width: 1.5; }
-  .many path { stroke-width: 1.8; }
-  .many path.faint { stroke: #8b93a5; stroke-dasharray: 2 4; }
-  .key i.light { border-top: 2px dotted #8b93a5; }
-  .key i.heavy { border-top-color: #8b93a5; }
+  rect.coil, rect.front, rect.spring { fill: #a9b1c1; }
+  rect.rod, rect.rear { fill: #6b7385; }
+  rect.more { fill: var(--b); }
+  rect.lost { fill: #20242e; stroke: #596172; stroke-width: 1; }
+  rect.mass { fill: #6b7385; }
+  .even { stroke: var(--text); stroke-width: 2; }
+  .even.edge { stroke: var(--ink); stroke-width: 6; }
+  .art .base { stroke: #8791a5; stroke-width: 1.4; }
+  .art .body.clear { fill: #ffffff08; }
+  .art .both { stroke: var(--read); stroke-width: 3; }
+  .art .redcoil { stroke: var(--b); stroke-width: 3.5; stroke-linejoin: round; }
+  .art .arm { stroke: #a9b1c1; stroke-width: 4; stroke-linecap: round; }
+  /* 钢丝的粗细按画布的格子算，跟着图一起缩放 */
+  .helix path { vector-effect: none; stroke-linecap: round; }
+  .helix.part path { stroke: var(--b); } .helix.part .back { stroke: #6d1424; }
+  .helix.other path { stroke: #a9b1c1; } .helix.other .back { stroke: #414857; }
+  .helix.was path { vector-effect: non-scaling-stroke; stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; } .helix.was .back { stroke-opacity: 0.45; }
+  path.helix.edge { stroke: var(--b); stroke-width: 2; }
+  path.helix.rod { stroke: #6b7385; stroke-width: 13; stroke-linecap: round; }
+  .halo { stroke: #000; stroke-width: 6; paint-order: stroke; }
+  .tag3d { font-size: 16px; }
+  .prime { font-family: Arial, sans-serif; }
+  .film { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .film > * + * { margin-top: 12px; }
+  .reel { flex: none; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--dim); }
+  .reel button { border: 1px solid #4a5263; border-radius: 4px; background: none; padding: 2px 14px; color: var(--text); font-size: 14px; white-space: nowrap; }
+  .reel button:hover { border-color: var(--text); }
+  .reel input { flex: 1; min-width: 0; accent-color: #a9b1c1; height: 24px; touch-action: pan-y; cursor: pointer; }
+  .reel output { min-width: 3.6em; text-align: right; color: var(--read); }
+  .bench3d { height: clamp(220px, 40svh, 430px); }
+  .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }
+  @media (width < 720px) { .bench3d { height: 220px; } .tag3d { font-size: 13px; } .reel small { display: none; } }
 }
