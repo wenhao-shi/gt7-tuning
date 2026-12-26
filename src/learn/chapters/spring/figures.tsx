@@ -42,7 +42,7 @@ export function Hertz() {
   return (
     <Play name="压一下再放开" length={LAST} rest={0.56} slow={SLOW} hold={0.7}>
       <Rigs rate={front} still={<Sketch view={BENCH_VIEW} label="两根前弹簧压着同样重的一角车身" strokes={benchStrokes(front)} />} />
-      <p className="key"><i className="a" />原始 {STOCK.f} N/mm<i className="b" />现在 {front} N/mm<span>压着同样重的一角车身，压缩量画大三倍</span></p>
+      <p className="key"><i className="a" />原始 {STOCK.f} N/mm<i className="b" />现在 {front} N/mm<span>压着同样重的一角车身，再压下去同样多；压缩量画大三倍</span></p>
       <div className="pair">
         <Cell wide={0.48}>
         <Plot label={`压一下再放开，一秒里原始晃 ${was.toFixed(2)} 次，现在 ${hz.toFixed(2)} 次`} height={200} x={{ min: 0, max: LAST, ticks: [0, 0.5, 1], name: "时间（s）" }} y={{ min: -1.15, max: 1.15, ticks: [-1, 0, 1], name: "压一下再放开，车身在哪里", show: (y) => (y ? (y > 0 ? "最高" : "最低") : "停着") }}>

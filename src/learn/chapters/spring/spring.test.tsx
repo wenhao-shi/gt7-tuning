@@ -8,7 +8,7 @@ import { G, REF } from "../../model/reference.ts";
 import { degree, share } from "../../kit/format.ts";
 import { checkChapter, drawAt, integral, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
-import { STEPS } from "../arb/index.ts";
+import { barK, STEPS } from "../arb/index.ts";
 import { benchStrokes, BENCH_VIEW, plate, press, rest, TIMES } from "./bench.ts";
 import { ACTS, GOAL as POSE, LENGTH, motionAt, RADIUS, strokes, twistPerTurn, viewAt, viewOf, wire } from "./coil.ts";
 import { Play } from "../../kit/Play.tsx";
@@ -22,7 +22,7 @@ import { trials } from "./trials.ts";
 checkChapter("spring", {
   said: {
     B: "+4.1%", KF: "330", KR: "197", KbF: "93", KbHard: "176", KsF: "237", KsSoft: "153", Kt: "491", KxF: "197", KxR: "140", a130: "−6.8%", a20: "+2.8%", a55: "−2.5%", b130: "−11.2%", b20: "−0.9%", b55: "−5.7%",
-    barHigh: "+6.6%", barLow: "+2.2%", bothRoll: "0.95°", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
+    barHigh: "+6.6%", barLow: "+2.2%", bothRoll: "0.95°", swing: "6 mm", oneSide: "20%", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
     few: "764 MPa", fewKg: "1.4 kg", fixB: "+4.1%", goal: "3.0 Hz", goalK: "202 N/mm", hzF: "3.72 Hz", hzHigh: "4.11 Hz", hzLow: "2.67 Hz", hzR: "2.63 Hz", i: "1.375", i2: "1.89", inner: "60 mm", kHigh: "380 N/mm", kLow: "160 N/mm",
     ksF: "310 N/mm", ksR: "170 N/mm", kt: "340 N/mm", kwF: "164 N/mm", la130: "1.60", la20: "1.35", la55: "1.46", lamX: "0.584", lb130: "1.58", lb20: "1.38", lb55: "1.44", lc130: "1.60", lc20: "1.35", lc55: "1.46",
     brake: "0.39", brakeSag: "7 mm", brakeTyre: "3 mm", leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "332 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "451 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
@@ -147,7 +147,10 @@ describe("弹簧：跟着滑块走的那句话", () => {
       if (front === STOCK.f) { expect(s).toContain("3.7 次"); expect(s).toContain("13 mm"); continue; }
       const soft = front < STOCK.f; expect(s).toContain(`弹簧${soft ? "软" : "硬"}了 ${share(Math.abs(k - 1))}`); expect(s).toContain(`${soft ? "多" : "少"}压短 ${Math.abs(mm) < 9.95 ? Math.abs(mm).toFixed(1) : Math.round(Math.abs(mm))} mm`); expect(mm > 0).toBe(soft);
       expect(s).toContain(`只${soft ? "少" : "多"} ${share(Math.abs(f - 1))}`); expect(Math.abs(f - 1)).toBeLessThan(Math.abs(k - 1));
-      expect([s.includes("更慢、更大"), s.includes("沉得更多"), s.includes("更快、更小"), s.includes("沉得更少")]).toEqual([soft, soft, !soft, !soft]); expect(sag(front) > sag(STOCK.f)).toBe(soft); expect(dive(front) > dive(STOCK.f)).toBe(soft);
+      expect([s.includes("软的动得更多"), s.includes("硬的动得更少")]).toEqual([soft, !soft]);
+      // 这次松手，两根晃得一样大；同样大的力去压，软的才走得更多
+      const swing = (x: number) => press(x, 0) - rest(x), pushed = (x: number) => 500 / (x * 1000); expect(s).toContain("晃得一样大"); expect(s).not.toMatch(/更慢、更大|更快、更小/); expect(swing(front)).toBeCloseTo(swing(STOCK.f), 12); expect(pushed(front) > pushed(STOCK.f)).toBe(soft);
+      expect(sag(front) > sag(STOCK.f)).toBe(soft); expect(dive(front) > dive(STOCK.f)).toBe(soft);
     }
   });
   // 一万两千多种，按前弹簧分成几份
@@ -197,6 +200,11 @@ describe("弹簧：画面", () => {
   });
   test("试验台：压缩量绕着停着的位置晃，两根一样大；画的高度差就是放大三倍的压缩差；弹簧始终被压着", () => {
     for (const k of FRONT) { const f = hertzOf("f", { "spring.f": k }), swing = press(k, 0) - rest(k); expect(swing).toBeCloseTo(press(STOCK.f, 0) - rest(STOCK.f), 12); expect(press(k, 0.25 / f)).toBeCloseTo(rest(k), 9); expect(plate(STOCK.f) - plate(k)).toBeCloseTo((rest(k) - rest(STOCK.f)) * TIMES, 12); expect(rest(k) - swing).toBeGreaterThan(0); }
+  });
+  test("只抬一侧车轮，杆也出力：那个车轮硬两成，压路肩时轮子贴得差；左右一起动时杆不管", () => {
+    const { track } = REF, z = 0.01, force = (barK("f", STOCK.barF) * (z / track)) / track; expect(force / z / wheelRateOf("f")).toBeCloseTo(0.195, 2);
+    const inner = (step: number, id: string) => { const v = bump(carOf(at({ "arb.f": step })), BUMPS.find((b) => b.id === id)!).variation; return Math.max(v[0], v[1]); }; expect(inner(STEPS.f, "kerb")).toBeGreaterThan(inner(1, "kerb") + 0.005); expect(inner(STEPS.f, "hump")).toBeCloseTo(inner(1, "hump"), 3);
+    const dive = (step: number) => stanceOf(carOf(at({ "arb.f": step })))(1e-6, -G, 0).zf; expect(dive(STEPS.f)).toBeCloseTo(dive(1), 9);
   });
   test("两份歪的角度按真的比例画；车身歪出去的弧度就是多搬的那几成", () => {
     const { both, real } = rollStiffness("f"), Kt = tyreRoll(); expect(1 / both + 1 / Kt).toBeCloseTo(1 / real, 12); expect(extraOf() - 1).toBeCloseTo(rollAngle(1), 9); expect(degree(rollAngle(1))).toBeCloseTo(1.05, 2);

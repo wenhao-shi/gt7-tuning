@@ -99,7 +99,7 @@ export default function Arb() {
           <Checks>
           <li>单位：{m`\mathrm{(N/m^2)\cdot m^4/m = N\cdot m}`}。</li>
           <li>管子长一倍，软一半；内径等于外径，什么也不剩。</li>
-          <li>外径的四次方：外径加一成，硬 <V id="fourth" />。所以换防倾杆时，直径差几毫米就很明显。</li>
+          <li>外径的四次方减去内径的四次方：两个直径都加一成，硬 <V id="fourth" />；只加外径、壁厚不变，硬 <V id="sameWall" />。所以换防倾杆时，直径差几毫米就很明显。</li>
           </Checks>
         </Block>
       </Beside>
@@ -162,7 +162,7 @@ export default function Arb() {
 
       <Beside id="hollow" picture={<Sizes solid={quote("solid")} times={quote("heavier")} shear={quote("shear")} />} notes={[<>两个断面按同一个比例画。拧同样的角度，要的扭矩一样大。</>, <>箭头是剪应力，从轴线往外按比例变长。钢只有灰色那一圈。</>, <>每一根柱子是一个档位。深灰是管子让的，哪一档都一样；浅灰是胳膊让的，胳膊越立，让得越少。</>]}>
         <Block id="hollow" big title="为什么做成这个尺寸">
-          <p><strong>先看管子为什么是空心的。</strong>由上面的积分，离轴线越远的钢出的力越多，跟着 {m`\vrho^3`} 走，中间的钢几乎白带着。前杆换成一样硬的实心杆，直径要 <V id="solid" />，重 <V id="heavier" /> 倍。</p>
+          <p><strong>先看管子为什么是空心的。</strong>离轴线越远，钢被拉斜得越多，应力跟着 {m`\vrho`} 走。一圈钢的面积也跟着 {m`\vrho`} 走，所以这一圈出的力跟着 {m`\vrho^2`} 走。再乘力臂，它顶住的扭矩跟着 {m`\vrho^3`} 走，这就是上面积分里的那一项。中间的钢几乎白带着。前杆换成一样硬的实心杆，直径要 <V id="solid" />，重 <V id="heavier" /> 倍。</p>
         </Block>
         <Block id="shear" title="会不会拧断">
           <p>这辆车过弯到极限时，前杆的管子表面剪应力是 <V id="shear" />。做弹簧的钢要到几百兆帕才会永久变形，还差得远，所以尺寸由“要多硬”决定，不由“够不够结实”决定。</p>

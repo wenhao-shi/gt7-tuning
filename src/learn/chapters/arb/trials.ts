@@ -12,9 +12,9 @@ const bench: Trial<Hands> = {
   presets: [{ name: `原始 D${STOCK.f}`, set: { step: STOCK.f } }, { name: "最软 D1", set: { step: 1 } }, { name: `最硬 D${STEPS.f}`, set: { step: STEPS.f } }],
   tell: ({ step }) => {
     if (step === STOCK.f) return "原始档位，胳膊斜着：管子拧过去一份，胳膊又弯过去一份，两份差不多大。";
-    if (step < STOCK.f) return "胳膊更平，弯得更多；管子拧得和原来一样多。整根杆变软，软在胳膊上。";
+    if (step < STOCK.f) return "端头同样推 1 kN：胳膊更平，弯得更多；管子拧得和原来一样多。整根杆变软，软在胳膊上。";
     const { tube, blade } = give(step);
-    return blade < 0.2 * tube ? "胳膊立直，几乎不弯了；管子拧得和原来一样多。剩下的软几乎都在管子上，杆再硬也硬不过它。" : "胳膊立起来，弯得少了；管子拧得和原来一样多。整根杆变硬，硬在胳膊上。";
+    return blade < 0.2 * tube ? "端头同样推 1 kN：胳膊立直，几乎不弯了；管子拧得和原来一样多。剩下的软几乎都在管子上，杆再硬也硬不过它。" : "端头同样推 1 kN：胳膊立起来，弯得少了；管子拧得和原来一样多。整根杆变硬，硬在胳膊上。";
   },
 };
 

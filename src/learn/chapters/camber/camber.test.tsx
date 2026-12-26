@@ -86,7 +86,13 @@ describe("外倾角：装多少", () => {
     const now = phases(SET.f, SET.r), front = phases(5, SET.r), rear = phases(SET.f, 5);
     expect(front.entry - now.entry).toBeGreaterThan(0.02); expect(Math.abs(front.mid - now.mid)).toBeLessThan(0.01); for (const k of ["entry", "mid", "exit"] as const) expect(rear[k]).toBeLessThan(now[k]);
   });
-  test("放软以后，最好的外倾变大：小模型里前后都是", () => {
+  test("一起放软，最好的外倾前后都变大；只放软一头，软的那头变小、另一头变大", () => {
+    // 开到极限时，左右两轮按各自歪的角度加起来最多的那个外倾
+    const top = (a: "f" | "r", st: object) => { const F = most(a, EDGE, st); let best = 0, high = 0; for (let i = 100; i <= 500; i++) { const x = leanAt(a, EDGE, { ...st, [`camber.${a}`]: i / 100 }), v = F.out * times(STOCK, x.out) + F.in * times(STOCK, x.in); if (v > high) { high = v; best = i / 100; } } return best; };
+    const was = { f: top("f", {}), r: top("r", {}) }, move = (st: object) => AXLES.map((a) => Math.sign(+(top(a, st) - was[a]).toFixed(3)));
+    for (const st of [{ "spring.f": 240, "spring.r": 130 }, { "spring.f": 160, "spring.r": 90 }, { "arb.f": 1, "arb.r": 1 }]) expect(move(st)).toEqual([1, 1]);
+    for (const st of [{ "spring.f": 200 }, { "spring.f": 160 }, { "arb.f": 1 }]) expect(move(st)).toEqual([-1, 1]);
+    for (const st of [{ "spring.r": 130 }, { "arb.r": 1 }]) expect(move(st)).toEqual([1, -1]);
     const soft = { "spring.f": 160, "spring.r": 120, "arb.f": 1, "arb.r": 1 }; for (const a of AXLES) expect(rollOf(a, EDGE, soft).lost).toBeGreaterThan(rollOf(a, EDGE).lost);
   });
 });

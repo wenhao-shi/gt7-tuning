@@ -85,12 +85,12 @@ export function Ease() {
 
 /** turn 的上半：钢板离重心多远，和它多出来的惯量，用同一把横着的尺子 */
 export function Apart({ apart }: { apart: number }) {
-  const s: Spot = { x: 360 - CG * 130, k: 130, side: 0, top: 122 }, y0 = 392, one = (x: number) => (KG / 2) * x * x, Y = (v: number) => y0 - v * 0.74, X = (x: number) => 360 + x * s.k, more = split(apart) - YAW, B = (v: number) => 40 + (v / 2800) * 640, near = Math.max(apart, 0.13 + apart / 5);
+  const s: Spot = { x: 360 - CG * 130, k: 130, side: 0, top: 122 }, y0 = 392, one = (x: number) => (KG / 2) * x * x, Y = (v: number) => y0 - v * 0.74, X = (x: number) => 360 + x * s.k, more = split(apart) - YAW, B = (v: number) => 40 + (v / 2800) * 640;
   return (
     <Art h={492} label={`从上往下看，两块 50 公斤的钢板各离重心 ${apart.toFixed(2)} 米；下面是每块多出来的横摆惯量，跟着距离的平方走`}>
-      <Top s={s} /><circle className="dot" cx={360} cy={s.top} r={6} />
-      {[-1, 1].map((d) => <rect key={d} className="steel was" x={X(d * 0.13) - 13} y={s.top - 24} width={26} height={48} rx={2} />)}
-      {[-1, 1].map((d) => <g key={d}><Steel x={X(d * near)} y={s.top} w={26} h={48} />{apart > 0.2 && <path className="span dash" d={line([X(d * apart), s.top + 26], [X(d * apart), Y(one(apart))])} />}<rect className="more" x={X(d * near) - 9} y={Y(one(apart))} width={18} height={y0 - Y(one(apart))} /></g>)}
+      <Top s={s} />
+      {[-1, 1].map((d) => <g key={d}><Steel x={X(d * apart)} y={s.top} w={26} h={48} />{apart > 0.2 && <path className="span dash" d={line([X(d * apart), s.top + 26], [X(d * apart), Y(one(apart))])} />}<rect className="more" x={X(d * apart) - 9} y={Y(one(apart))} width={18} height={y0 - Y(one(apart))} /></g>)}
+      {/* 原来两块叠在一起，都在重心上 */}<rect className="steel was" x={X(0) - 13} y={s.top - 24} width={26} height={48} rx={2} /><circle className="dot" cx={360} cy={s.top} r={6} />
       <path className="line soft" d={line(...Array.from({ length: 73 }, (_, i): P2 => { const x = -1.8 + i * 0.05; return [X(x), Y(one(x))]; }))} /><path className="base thin" d={line([X(-1.9), y0], [X(1.9), y0])} />
       {apart > 0.35 && <Mark s="xb" anchor="middle" at={[X(-apart / 2), 280]}><Span from={[X(-apart), 290]} to={[360, 290]} /></Mark>}
       {apart > 0.35 ? <text x={X(apart / 2) - 6} y={282} textAnchor="middle" className="dim">一样远</text> : <text x={360} y={282} textAnchor="middle" className="dim">每一块多出来的惯量</text>}

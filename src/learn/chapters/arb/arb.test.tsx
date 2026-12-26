@@ -14,12 +14,13 @@ import { makeScrub } from "../../kit/scrub.ts";
 import { Arm, Balance, Ends, Lever, Roll, Sizes, Springs, Tube } from "./figures.tsx";
 import { ACTS, GOAL, motionAt, pose, strokes, viewAt, viewOf } from "./mechanism.ts";
 import { barK, barRate, drift, even, EVERY, lean, shareOf, simple, springK, STEPS, STOCK, SWING, term, withBars } from "./model.ts";
+import { thick } from "./numbers.ts";
 import { start } from "./start.ts";
 import { trials } from "./trials.ts";
 
 checkChapter("arb", {
   said: {
-    kwF: "164 N/mm", kwR: "90 N/mm", KsF: "237", KsR: "130", springOnly: "0.646", fourth: "46%", upright: "11.3", tubeOnly: "263 N/mm", bladeFlat: "152 N/mm",
+    kwF: "164 N/mm", kwR: "90 N/mm", KsF: "237", KsR: "130", springOnly: "0.646", fourth: "46%", sameWall: "37%", upright: "11.3", tubeOnly: "263 N/mm", bladeFlat: "152 N/mm",
     soft: "96 N/mm", hard: "228 N/mm", times: "2.37", solid: "30.7 mm", heavier: "2.1", shear: "43 MPa", e: "0.62 m", half: "0.85 m", endF: "120 N/mm", squared: "0.53",
     atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%", lamSoft: "0.63", lamHard: "0.64", stiffer: "31%",
   },
@@ -38,6 +39,16 @@ describe("防倾杆：说法", () => {
         expect(barRate(axle, step) * soft).toBeCloseTo(1, 5); expect(barRate(axle, step)).toBe(arbRate(s, step));
       }
     }
+  });
+  test("硬 46% 要两个直径一起加一成；壁厚不变只有 37%", () => {
+    const s = GT3.arb.f.value, J = (od: number, id: number) => integral((r) => 2 * Math.PI * r ** 3, id / 2, od / 2), id = s.od - 2 * s.wall, more = (od: number, by: number) => J(od, by) / J(s.od, id) - 1;
+    expect(more(1.1 * s.od, 1.1 * id)).toBeCloseTo(1.1 ** 4 - 1, 6); expect(thick(1.1 * s.od, 1.1 * id)).toBeCloseTo(1.1 ** 4 - 1, 9);
+    expect(more(1.1 * s.od, 1.1 * s.od - 2 * s.wall)).toBeCloseTo(0.369, 3); expect(thick(1.1 * s.od, 1.1 * s.od - 2 * s.wall)).toBeCloseTo(more(1.1 * s.od, 1.1 * s.od - 2 * s.wall), 6);
+  });
+  test("离轴线远一倍：应力两倍，一圈的力四倍，一圈的扭矩八倍；正文三个次数都写对", async () => {
+    const G = 79.3e9, twist = 0.05, stress = (r: number) => (G * r * twist) / 0.9, force = (r: number) => stress(r) * 2 * Math.PI * r, torque = (r: number) => force(r) * r;
+    expect([stress, force, torque].map((f) => f(0.016) / f(0.008))).toEqual([2, 4, 8].map((x) => expect.closeTo(x, 9)));
+    const page = await render("arb"); expect(page).toContain("所以这一圈出的力跟着"); expect(page).not.toContain("钢出的力越多，跟着"); expect(page).toContain("两个直径都加一成");
   });
   test("算出来的 λ，就是引擎里只有弹簧和防倾杆时载荷真正的分法", () => {
     for (const bars of [STOCK, SWING, { f: STEPS.f, r: 1 }, { f: 1, r: 1 }, STEPS]) expect(engine(withBars(bars), []).share).toBeCloseTo(shareOf(bars), 3);
@@ -68,6 +79,8 @@ describe("防倾杆：跟着滑块走的那句话", () => {
   const steps = Array.from({ length: STEPS.f }, (_, i) => i + 1), was = give(STOCK.f), says = (step: number) => trials.bench.tell({ ...start, step }), tells = (bars: typeof STOCK) => trials.share.tell({ ...start, bars });
   test("bench：力一样大时，管子在每一档都拧得一样多；变软变硬都来自胳膊", () => {
     for (const step of steps) {
+      // “拧得一样多”只在力一样大时成立：端头走得一样远，杆越硬，管子拧得越多
+      const turned = (n: number) => { const x = give(n); return x.tube / (x.tube + x.blade); }; if (step !== STOCK.f) { expect(says(step)).toContain("同样推 1 kN"); expect(turned(step) > turned(STOCK.f)).toBe(step > STOCK.f); }
       const { tube, blade } = give(step), s = says(step), harder = barRate("f", step) - barRate("f", STOCK.f);
       expect(tube).toBeCloseTo(was.tube, 9); expect(bent(step).root).toBeCloseTo(bent(STOCK.f).root, 9); expect(1e6 / (tube + blade)).toBeCloseTo(barRate("f", step), 3);
       expect([s.includes("弯得更多"), s.includes("变软")]).toEqual([blade > was.blade, harder < 0]); expect(/弯得少了|几乎不弯/.test(s)).toBe(blade < was.blade);

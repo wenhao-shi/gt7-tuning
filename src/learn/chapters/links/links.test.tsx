@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { buildCar, camberGainAt, solve, solveCorner } from "../../../assembly/index.ts";
 import { drive, rates, sampleAt, stanceOf, tyresOf } from "../../../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
+import { CORNERS, DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import { at, atLimit, carOf, engine, type CauseId } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { STEPS } from "../arb/index.ts";
-import { rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
+import { cornerMass, rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
 import { centreOf } from "./arms.ts";
 import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, jackOf, lowered, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
 import { at as spot, Centre, ETA, FAR, HC as DRAWN, HIGH as UPO, LOW, PILES, TILTED, UP, WHEELS, Work } from "./axle.tsx";
@@ -22,7 +22,7 @@ checkChapter("links", {
     B: "+2.6%", Qf: "0.033", Qr: "0.069", by: "487 N", drawn: "45 mm", e130: "−4.7%", e20: "+3.5%", e55: "−0.5%", eta: "0.053", even: "145 mm", force: "10 kN", goalO: "1.80 m", high: "200 mm", keptF: "60%", keptR: "71%",
     lam: "0.558", lamP: "0.584", leaning: "41 mm", low20: "18 mm", offBy: "0.01", out10: "0.5 mm", outF: "8283 N", outN: "6166 N", perMm: "1.4", pivot: "445 mm", rcF: "50 mm", rcR: "80 mm", rise0: "0 mm", riseHigh: "8 mm", riseNow: "3 mm", riseTop: "18 mm",
     roll: "0.94°", roll0: "1.05°", rollHigh: "0.72°", rollLow: "1.13°", rollTop: "0.35°", s130: "−6.8%", s20: "+2.8%", s55: "−2.5%", scrub0: "0 mm", scrubHigh: "7 mm", scrubNow: "3 mm", scrubTop: "15 mm", short: "0.1 mm",
-    swing0: "0.080", swingHigh: "0.043", swingNow: "0.068", swingTop: "0.000", tiltLow: "0.22°", tiltNow: "0.32°", tiltUp: "0.14°", tiltWas: "0.18°", top: "430 mm", travel: "14 mm", up20: "73 mm", upR: "512 N", weightF: "0.48", xO: "3.18 m", yO: "0.17 m",
+    swing0: "0.080", swingHigh: "0.043", swingNow: "0.068", swingTop: "0.000", tiltLow: "0.22°", tiltNow: "0.32°", tiltUp: "0.14°", tiltWas: "0.18°", top: "430 mm", travel: "14 mm", up20: "73 mm", upR: "512 N", weightF: "0.48", wheelKg: "45 kg", wheelN: "441 N", xO: "3.18 m", yO: "0.17 m",
     z130: "−4.8%", z20: "+3.4%", z55: "−0.7%",
   },
   given: ["GT7", "30 mm", "1 g", "10 mm", "20 mm", "50 mm", "1 米", "1°", "1 mm", "1 平方厘米", "1 N", "0.1 个点", "0 是前后", "横轴的 0", "地面是 0", "一整条是 1", "地面时是 0", "从 0 到 1"],
@@ -60,6 +60,17 @@ describe("摆臂：几何", () => {
     for (const up of [-0.03, -0.01, 0.01, 0.03]) expect((drawnHeight(up) - drawnHeight()) / up).toBeGreaterThan(1.2);
     expect(pushRolled(0, "out")).toBeCloseTo(centreAt().push, 6); expect(pushRolled(0.017, "out")).toBeLessThan(centreAt().push); expect(pushRolled(0.017, "in")).toBeGreaterThan(centreAt().push);
     expect(solveCorner(0, 0).ball[1]).toBeCloseTo(armsAt().lower.ball.up, 6);
+  });
+  test("压在地上的，等于弹簧和杆、摆臂、车轮自己的重量三份；最后一份左右一样，相减就没了", async () => {
+    const own = GT3.body.value.unsprung * G, n = simple().limit;
+    for (const a of AXLES) {
+      const { outer, inner, load, push } = jackOf(a, n), W = weight(a), rest = cornerMass(a) * G, springs = n * (splitOf().moved[a] - splitOf().arms[a]), U = push * (outer - inner);
+      // 摆臂把车身抬起来一点，弹簧少扛的一份左右平分（block jack）；引擎不算
+      const S = { out: rest + springs - U / 2, in: rest - springs - U / 2 }, N = { out: load, in: W - load };
+      expect(W / 2 - rest).toBeCloseTo(own, 6); expect(N.out - S.out - push * outer).toBeCloseTo(own, 6); expect(N.in - S.in + push * inner).toBeCloseTo(own, 6);
+      expect((N.out - N.in) / 2).toBeCloseTo((S.out - S.in) / 2 + (push * (outer + inner)) / 2, 6);
+    }
+    const page = (await render("links")).replace(/<[^>]+>/g, ""); expect(page).toContain("先把车轮当成没有质量"); expect(page).toContain("是车轮自己的重量");
   });
   test("对下摆臂的力另算一遍：两根摆臂和弹簧的力，加上地面的力，合起来是零", () => {
     const { force, short } = squeeze(), { outer: F, load: N } = jackOf("f", simple().limit), { lower, upper } = armsAt(), drop = (upper.ball.up - upper.pivot.up) / (upper.pivot.across - upper.ball.across), pull = force - F;
