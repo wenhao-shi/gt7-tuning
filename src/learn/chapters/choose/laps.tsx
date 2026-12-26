@@ -43,7 +43,7 @@ export const twice = once(() => {
 /** carry：同一条直道，出弯快了 δv。横轴是时间，曲线下面的面积是走过的路 */
 export function Carry() {
   const { a, b, skip, v0, topA, late } = twice(), stop = a.time, X = (t: number) => 84 + t * 37, Y = (v: number) => 480 - (v / KMH / 270) * 390, low = 480, v2 = v0 + MORE * KMH, tone = 14 * usePx();
-  const curve = (r: typeof a, from = 0) => line(...r.line.filter((_, i) => i % 5 === 0 || i === r.line.length - 1).map(([t, v]): P2 => [X(from + t), Y(v)])), start = a.line.filter(([t]) => t <= skip), rise = mainStraight().a;
+  const curve = (r: typeof a, from = 0, after = 0) => line(...r.line.filter(([t], i) => from + t >= after && (i % 5 === 0 || i === r.line.length - 1)).map(([t, v]): P2 => [X(from + t), Y(v)])), start = a.line.filter(([t]) => t <= skip), rise = mainStraight().a;
   const between: P2[] = [...a.line.filter(([t]) => t >= topA[0]).map(([t, v]): P2 => [X(t), Y(v)]), ...b.line.filter(([t]) => t + skip >= topA[0]).map(([t, v]): P2 => [X(skip + t), Y(v)]).reverse()];
   const last = HOME.parts[5]!;
   return (
@@ -52,7 +52,7 @@ export function Carry() {
       <Small lit={[last.from + last.long, last.to]} />
       <path className="area" d={`${line([X(0), low], ...start.map(([t, v]): P2 => [X(t), Y(v)]), [X(skip), low])}Z`} />
       <Show on={only(1)}><path className="area" d={`${line(...between)}Z`} /></Show>
-      <path className="line b" d={curve(b, skip)} /><path className="line a" d={curve(a)} />
+      {/* 加速的那一段两次走在同一条线上，只画蓝的；第一次踩刹车以后才分开 */}<path className="line b" d={curve(b, skip, topA[0])} /><path className="line a" d={curve(a)} />
       <circle className="was" cx={X(0)} cy={Y(v0)} r={7} /><circle className="now" cx={X(skip)} cy={Y(v2)} r={7} />
       <Mark s="vo" at={[X(0) + 10, Y(v0 / 2)]}><Span from={[X(0) + 2, low]} to={[X(0) + 2, Y(v0)]} /></Mark>
       <Show on={only(0)}>

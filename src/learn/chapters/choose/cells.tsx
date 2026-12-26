@@ -31,7 +31,7 @@ export function Cells() {
 }
 function NineCars({ b, B, w }: { b: number[]; B: string[]; w: string[] }) {
   const lift = Math.max(13, 9.5 * usePx());
-  return <Nine y={90} h={150}>{(i, x, y) => <g><Mini x={x - 62} y={y} long={96} warn={first(b[i]!)} turn={lean(b[i]!)} /><text x={x - 22} y={y - lift + 7}>{B[i]}</text><text className="dim" x={x - 22} y={y + lift + 9}>{w[i]} 毫秒</text></g>}</Nine>;
+  return <Nine y={90} h={150}>{(i, x, y) => <g><Mini x={x - 62} y={y} long={96} warn={first(b[i]!)} turn={lean(b[i]!)} /><text x={x - 12} y={y - lift + 7}>{B[i]}</text><text className="dim" x={x - 12} y={y + lift + 9}>{w[i]} 毫秒</text></g>}</Nine>;
 }
 
 /** 每个弯省下几毫秒：刹车算进后一个弯，和九格的分法一样 */

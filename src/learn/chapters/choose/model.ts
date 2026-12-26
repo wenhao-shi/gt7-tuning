@@ -115,7 +115,7 @@ export const GOAL = -2;
 export const wanted = () => GOAL - cellsOf(carOf())[FAST_MID]!;
 export const solution = () => pair([column("aero.r")[SLOW_IN]!, column("aero.r")[FAST_MID]!], [column("arb.r")[SLOW_IN]!, column("arb.r")[FAST_MID]!], [0, wanted()]);
 
-/** 参考车的答案。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
+/** 参考车的配方。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
 export const RECIPE: Set = { "brake.front": 68, "diff.accel": 5 };
 /** 照这一页的办法，小跑车该怎么调。加速灵敏度不动 */
 export const GOOD: Set = { "brake.front": 66, "arb.f": 2, "arb.r": 6, "diff.accel": 36 };
