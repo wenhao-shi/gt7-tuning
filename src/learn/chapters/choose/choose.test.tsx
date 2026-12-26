@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { balanceTable, buildPath, drive, PHASES, straight, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
 import { checkChapter, drawAt, mixed } from "../../testing.tsx";
@@ -19,6 +19,8 @@ import { axles, BETTER, carOf, carry, cellsOf, change, column, corner as only, e
 import { mainStraight } from "./numbers.ts";
 import { start, type Hands, type Place } from "./start.ts";
 
+// goodLeast 一个数要跑三十八圈。先一种假设一种假设地跑好，每个钩子都很短；跑过的圈会记住
+for (const by of Object.values(SHIFTS)) beforeAll(() => { lostIf(by, GOOD, "light", AWAY); });
 checkChapter("choose", {
   said: {
     lap: "66.0 秒", v0: "117 km/h", a: "6.6 m/s²", peak: "245 km/h", hand: "21.8 毫秒", full: "21.8 毫秒", gripAll: "206 毫秒", powerAll: "86 毫秒", dragAll: "22 毫秒", fast5: "49 毫秒", after6: "23 毫秒", exit6: "8 毫秒", only1: "21 毫秒", only2: "25 毫秒", only5: "41 毫秒", only6: "31 毫秒",

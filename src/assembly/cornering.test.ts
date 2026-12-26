@@ -161,7 +161,7 @@ describe("所有滑块", () => {
       const n = Math.round((max - min) / step), skip = Math.max(1, Math.floor(n / 25));
       let last: number[] | undefined;
       for (let i = 0; i <= n; i += skip) {
-        const now = PHASES.flatMap((p) => cells({ ...from(key), [key]: min + i * step }, p));
+        const { table } = make({ ...from(key), [key]: min + i * step }), now = PHASES.flatMap((p) => table.map((r) => r.cells[p].balance * 100));
         now.forEach((x, k) => { if (last) expect({ key, i, k, ok: Math.abs(x - last[k]) < (wide.has(key) ? 2 : 1) * (skip > 1 ? 1.5 : 1) }).toEqual({ key, i, k, ok: true }); });
         last = now;
       }
