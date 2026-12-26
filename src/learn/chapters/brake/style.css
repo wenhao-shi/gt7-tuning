@@ -1,13 +1,41 @@
 /* 只有这一章用的样式 */
 [data-chapter="brake"] {
-  .rigs { height: 330px; }
-  .fillbox { height: 100%; }
+  .rigs { height: clamp(230px, 38svh, 400px); }
   .rigs[data-tall] { height: 400px; }
-  .car { stroke: #6b7385; stroke-width: 1.5; }
-  .ghost { opacity: 0.45; }
-  .tyre { fill: #6b7385; }
-  .tyre.locked { fill: var(--ink); stroke: var(--warn); stroke-width: 1.5; }
-  .trace { stroke: #596172; stroke-dasharray: 2 4; }
-  .band { fill: #ffffff14; }
-  .moved { stroke: var(--b); stroke-width: 3; }
+  .fillbox { height: 100%; }
+  .sheet { display: flex; width: 100%; }
+  .ground { stroke: #8791a5; stroke-width: 1.5; }
+  .glass { stroke: #596172; }
+  /* 轮子：还在滚的是灰的，锁死的是琥珀色 */
+  .wheel { fill: #2a303c; stroke: #8791a5; stroke-width: 1.4; }
+  .wheel.locked { fill: #2b1f08; stroke: var(--warn); stroke-width: 2.4; }
+  .rim { stroke: #8791a5; }
+  .stop { stroke: var(--warn); stroke-width: 2.4; stroke-linecap: round; }
+  .rolls path { stroke: #a9b1c1; stroke-width: 2; } .rolls .tip { fill: #a9b1c1; stroke: none; }
+  .tread { stroke: #a9b1c1; stroke-width: 1.8; }
+  .smear { stroke: #7a5a1c; stroke-width: 5; } .smear.wide { stroke-width: 12; opacity: 0.6; }
+  .smoke { fill: #ffffff1f; }
+  .lane { stroke: #3c4352; stroke-width: 3; }
+  .warned { fill: var(--warn); }
+  .warnline { stroke: var(--warn); stroke-width: 4; }
+  .caught { fill: var(--ink); stroke: var(--warn); stroke-width: 2.6; }
+  .hollow { fill: var(--ink); stroke: var(--read); stroke-width: 2; }
+  circle.was.open { fill: none; }
+  .beyond { opacity: 0.55; }
+  /* 平衡杆和制动器 */
+  .beam { stroke: #a9b1c1; stroke-width: 8; stroke-linecap: round; }
+  .fork { fill: var(--b); }
+  .slab { fill: #3c4352; stroke: #8791a5; stroke-width: 1.4; } .slab.hot { stroke: var(--b); stroke-width: 2.4; }
+  .hole { fill: var(--ink); stroke: #596172; } .bell { fill: #14171f; stroke: #596172; }
+  .pad { fill: var(--b); } .fin { stroke: #8791a5; stroke-width: 5; }
+  .pipe { stroke: #a9b1c1; stroke-width: 4; } .pipe.r { stroke: #6b7385; }
+  .shaft { stroke: #8791a5; stroke-width: 5; }
+  .more { fill: var(--b); }
+  .ring { stroke: #a9b1c1; stroke-width: 2; }
+  .edge { stroke-width: 2.6; }
+  .gap { stroke-width: 6; } .gap.calm { stroke: #a9b1c1; }
+  .cap { stroke: var(--text); stroke-width: 2; }
+  .band { fill: #ffffff1c; } .neutral { fill: #ffffff14; }
+  .base { stroke: #596172; }
+  .tickmark { stroke: var(--text); stroke-width: 3; }
 }
