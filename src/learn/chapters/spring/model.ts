@@ -22,10 +22,10 @@ export const cornerMass = (a: Axle, car: SimpleCar = REF) => (car.mass * (a === 
 export const wheelRateOf = (a: Axle, setup: Partial<Setup> = {}) => toWheel(full(setup)[`spring.${a}`] * 1000, RATIO[a]);
 /** 自然频率 Hz，不含轮胎，和实验室显示的一样 */
 export const hertzOf = (a: Axle, setup: Partial<Setup> = {}, car: SimpleCar = REF) => hertz(wheelRateOf(a, setup), cornerMass(a, car));
-/** 一条轮胎当弹簧用，在一根轴上相当于多大的侧倾刚度 N·m/rad */
 /** 刹车 1 g，前轴一侧多压多少 N；它让前弹簧压下去的，是竖直 1 g 的几倍 */
 export const brakeLoad = (car: SimpleCar = REF) => (car.mass * G * car.cgHeight) / (2 * WHEELBASE);
 export const brakeOf = (car: SimpleCar = REF) => brakeLoad(car) / (cornerMass("f", car) * G);
+/** 一条轮胎当弹簧用，在一根轴上相当于多大的侧倾刚度 N·m/rad */
 export const tyreRoll = (track = REF.track) => (TYRE_RATE * track ** 2) / 2;
 /** 一根轴的侧倾刚度 N·m/rad，分成弹簧和防倾杆；both 是两样加起来，real 是再串上轮胎 */
 export function rollStiffness(a: Axle, setup: Partial<Setup> = {}, track = REF.track) {

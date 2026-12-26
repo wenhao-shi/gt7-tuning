@@ -19,7 +19,6 @@
   .helix.was path { vector-effect: non-scaling-stroke; stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; } .helix.was .back { stroke-opacity: 0.45; }
   path.helix.edge { stroke: var(--b); stroke-width: 2; }
   path.helix.rod { stroke: #6b7385; stroke-width: 13; stroke-linecap: round; }
-  .halo { stroke: #000; stroke-width: 6; paint-order: stroke; }
   .tag3d { font-size: 16px; }
   .prime { font-family: Arial, sans-serif; }
   .film { flex: 1; min-height: 0; display: flex; flex-direction: column; }

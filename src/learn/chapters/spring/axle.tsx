@@ -24,14 +24,14 @@ export function Split() {
       <path className="base" d={line([L - 10, base], [end + 10, base])} />
       {own ? <><Mark s="ff" anchor="end" at={[L - 18, base - h(a) / 2 + 5]} after="²"><Span from={[L - 10, base]} to={[L - 10, base - h(a)]} /></Mark><Mark s="fr" at={[end + 20, base - h(b) / 2 + 5]} after="²"><Span from={[end + 12, base]} to={[end + 12, base - h(b)]} /></Mark>
         <Mark s="Wf" anchor="middle" at={[(L + mid) / 2, base + 38]} after={` ${(whole * k).toFixed(1)} kN`}><Span from={[L, base + 16]} to={[mid - 2, base + 16]} /></Mark><Mark s="Wr" anchor="middle" at={[(mid + end) / 2, base + 38]} after={` ${(whole * (1 - k)).toFixed(1)} kN`}><Span from={[mid + 2, base + 16]} to={[end, base + 16]} /></Mark></>
-        : <><text x={(L + mid) / 2} y={base + 28} textAnchor="middle" className="dim"><tspan className="say-more">前轴压 </tspan>{share(k)}，{a} Hz</text><text x={(mid + end) / 2} y={base + 28} textAnchor="middle" className="dim"><tspan className="say-more">后轴压 </tspan>{share(1 - k)}，{was} → {b} Hz</text></>}
+        : <><text x={(L + mid) / 2} y={base + 28} textAnchor="middle" className="dim"><tspan className="say-more">前轴压 </tspan>{share(k)}<tspan x={(L + mid) / 2} dy="1.25em">{a} Hz</tspan></text><text x={(mid + end) / 2} y={base + 28} textAnchor="middle" className="dim"><tspan className="say-more">后轴压 </tspan>{share(1 - k)}<tspan x={(mid + end) / 2} dy="1.25em">{was} → {b} Hz</tspan></text></>}
       <text className="in" x={(L + mid) / 2} y={base - 14} textAnchor="middle">{was ? `占 ${share(part(a, was, k))} → ${share(lam)}` : ""}</text></g>); };
   return (
-    <Art h={590} label="每根轴画一块：宽是压着的重量，高是频率的平方。前轴那一块占总面积的几成，就是 λ">
+    <Art h={612} label="每根轴画一块：宽是压着的重量，高是频率的平方。前轴那一块占总面积的几成，就是 λ">
       <text x={20} y={26} className="dim">参考车：面积越大，这一头抵抗侧倾越硬</text><Two own base={206} k={w} a={f} b={r} />
       <g className="def" data-s={of("lam")}><text className="in" x={L + (W * w) / 2} y={192} textAnchor="middle"><Letter s={of("lam")} />：占两块的 {share(part(f, r, w))}</text></g>
       <text x={20} y={330} className="dim">没见过的一辆：车头重，后弹簧从 2.6 加到 2.9 Hz</text><Two base={478} k={0.6} a={2.2} b={2.9} was={2.6} />
-      <g className="legend"><path className="line a" d={line([L, 548], [L + 26, 548])} /><text x={L + 34} y={553} className="dim"><tspan className="say-more">后面 </tspan>2.6 Hz 时</text><rect className="more" x={L + 190} y={540} width={14} height={14} /><text x={L + 212} y={553} className="dim">加到 2.9 Hz<tspan className="say-more"> 多出来的</tspan></text></g>
+      <g className="legend"><path className="line a" d={line([L, 574], [L + 26, 574])} /><text x={L + 34} y={579} className="dim"><tspan className="say-more">后面 </tspan>2.6 Hz 时</text><rect className="more" x={L + 190} y={566} width={14} height={14} /><text x={L + 212} y={579} className="dim">加到 2.9 Hz<tspan className="say-more"> 多出来的</tspan></text></g>
     </Art>
   );
 }

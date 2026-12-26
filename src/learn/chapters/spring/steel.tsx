@@ -70,16 +70,16 @@ export function Turns() {
 
 /** wheel：摆臂绕车身上的一点转。弹簧走 1，车轮走 i */
 export function Wheel() {
-  const P: P2 = [120, 372], SEAT = 290, HUB = SEAT * RATIO.f, up = 0.2, at = (x: number, q = up): P2 => [P[0] + x * Math.cos(q), P[1] - x * Math.sin(q)], s = at(SEAT), w = at(HUB), top = 96, W = 46, H = 170, dy = SEAT * Math.sin(up), dw = HUB * Math.sin(up);
+  const P: P2 = [100, 372], SEAT = 290, HUB = SEAT * RATIO.f, up = 0.2, at = (x: number, q = up): P2 => [P[0] + x * Math.cos(q), P[1] - x * Math.sin(q)], s = at(SEAT), w = at(HUB), top = 96, W = 46, H = 170, dy = SEAT * Math.sin(up), dw = HUB * Math.sin(up);
   return (
     <Art h={580} label="从车头看左右一侧的摆臂。车轮往上走 i 份，弹簧下端只走 1 份；车轮处的力小，弹簧处的力大">
-      <g className="clamp">{[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={line([92, 130 + i * 44], [76, 146 + i * 44])} />)}<path d={line([92, 118], [92, 396])} /></g><path className="frame" d={line([92, top], [s[0] + 50, top])} /><path className="frame" d={line([92, top], [92, 396])} /><path className="frame" d={line([92, P[1]], P)} /><text x={104} y={top - 14} className="dim">车身，不动</text>
+      <g className="clamp">{[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={line([72, 130 + i * 44], [56, 146 + i * 44])} />)}<path d={line([72, 118], [72, 396])} /></g><path className="frame" d={line([72, top], [s[0] + 50, top])} /><path className="frame" d={line([72, top], [72, 396])} /><path className="frame" d={line([72, P[1]], P)} /><text x={84} y={top - 14} className="dim">车身，不动</text>
       <path className="span dash" d={line(P, [w[0] + 96, P[1]])} />
       <path className="helix rod" d={line(P, w)} /><circle className="here" cx={P[0]} cy={P[1]} r={7} />
       <rect className="patch" x={w[0] - 4} y={w[1] - H / 2} width={W} height={H} rx={8} /><text x={w[0] + W / 2 - 4} y={w[1] - H / 2 - 14} textAnchor="middle" className="dim">车轮</text>
       <path className="redcoil" d={coil([s[0], s[1] - 6], [s[0], top + 2], 22, 11)} /><circle className="here" cx={s[0]} cy={s[1]} r={6} />
       <Mark s="xs" on={() => 1} anchor="end" at={[s[0] - 26, P[1] - dy / 2 + 16]} before="弹簧走 "><Span from={[s[0] - 14, P[1]]} to={[s[0] - 14, P[1] - dy]} /></Mark>
-      <Mark s="i" anchor="start" at={[w[0] + W + 34, P[1] - dw / 2 + 5]} before="车轮走 " after={<> · <Letter s={of("xs")} /></>}><Span from={[w[0] + W + 20, P[1]]} to={[w[0] + W + 20, P[1] - dw]} /></Mark>
+      <Mark s="i" anchor="start" at={[w[0] + W + 22, P[1] - dw / 2 + 5]} before="车轮走 " after={<> · <Letter s={of("xs")} /></>}><Span from={[w[0] + W + 10, P[1]]} to={[w[0] + W + 10, P[1] - dw]} /></Mark>
       <Mark s="ks" anchor="end" after={<> · <Letter s={of("xs")} /></>} at={[s[0] - 40, top + 78]} before="弹簧往下推 "><Vec from={[s[0] - 32, top + 20]} to={[s[0] - 32, top + 20 + 66 * RATIO.f]} /></Mark>
       <Mark s="kw" anchor="middle" before="车轮往上顶 " after={<> · <Letter s={of("i")} /> <Letter s={of("xs")} /></>} at={[w[0] - 40, w[1] + H / 2 + 98]}><Vec from={[w[0] + W / 2 - 4, w[1] + H / 2 + 74]} to={[w[0] + W / 2 - 4, w[1] + H / 2 + 8]} /></Mark>
       <Show><text x={P[0]} y={P[1] + 40} textAnchor="middle" className="dim">摆臂绕这里转</text></Show>

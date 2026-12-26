@@ -60,7 +60,7 @@ export default function Spring() {
       </Beside>
 
       <Beside id="cars" picture={<Cars />} notes={[
-        <>三角车身都从压下去的地方放开。细虚线是弹簧没有压时的高度，压缩和晃动画大同样的倍数。每列下面是车轮处的刚度（N/mm）和频率（Hz）。</>,
+        <>三角车身都从压下去的地方放开。细虚线是弹簧没有压时的高度，压缩和晃动画大同样的倍数。方块上是质量（kg），下面是车轮处的刚度（N/mm）和频率（Hz）。</>,
         <>{m`\vff`} 数的是车头，{m`\vfr`} 数的是车尾，都是一秒里几个来回，单位 Hz。虚线是停着时的高度，前后当作互不影响。</>,
       ]}>
         <Block id="cars" title="同样的弹簧，同样的频率">
@@ -197,13 +197,13 @@ export default function Spring() {
       </Beside>
 
       <Explore id="pair" code={PAIR} controls={<PairKnobs />} reads={<PairReads />} notes={<>
-        <p>前弹簧换成 <V id="softK" />，前轴分走的从 <V id="lamX" /> 降到 <V id="softLam" />，平衡从 <V id="B" /> 变成 <V id="softB" />。后轴没有动，所以前轴的 {m`\vKs+\vKb`} 和原来一样，就回得去：弹簧从 <V id="KsF" /> 掉到 <V id="KsSoft" />，杆要从 <V id="KbF" /> 加到 <V id="need" />。最硬的 D6 是 <V id="KbHard" />，刚好够，平衡回到 <V id="fixB" />。</p>
         <p className="caveat">先滑的是哪一头，这里是小模型算的。完整计算在中速弯里是车尾先滑，后面那张图会放在一起比。</p>
       </>}><Pair /></Explore>
 
       <Beside id="agree" picture={<Agree />} notes={[<>横着是平衡：后轴用满时的横向加速度，比前轴用满时的多几成。正是前轴先用满，负是后轴先用满。蓝虚线是原始设定。</>]}>
         <Block id="agree" title="完整计算同意吗">
-          <p>慢弯和中速弯都补回来了。</p>
+          <p>先用小模型算。前弹簧换成 <V id="softK" />，前轴分走的从 <V id="lamX" /> 降到 <V id="softLam" />，平衡从 <V id="B" /> 变成 <V id="softB" />。后轴没有动，所以前轴的 {m`\vKs+\vKb`} 和原来一样，就回得去：弹簧从 <V id="KsF" /> 掉到 <V id="KsSoft" />，杆要从 <V id="KbF" /> 加到 <V id="need" />。最硬的 D6 是 <V id="KbHard" />，刚好够，平衡回到 <V id="fixB" />。</p>
+          <p>再让完整计算来核对：慢弯和中速弯都补回来了。</p>
           <p>快弯还差一点，而且弯越快差得越多：前弹簧软，车头被空气压得更低，前面的下压力就多分到一些。这一份是平着往下压出来的，防倾杆管不着。把下压力关掉再算，两行就几乎一样了。</p>
         </Block>
       </Beside>

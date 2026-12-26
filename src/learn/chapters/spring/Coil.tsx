@@ -45,7 +45,7 @@ function Names({ at }: { at: Scrub }) {
       <Label lit s="spring/Fs" at={[0.095, LOW + TALL + 0.055, 0]}>Fₛ</Label><Label lit s="spring/Fs" at={[0.035, LOW - 0.06, 0]}>Fₛ</Label></>); }
   const { at: p, tips } = wire(GOAL[i === 1 ? "ring" : "bar"]), root = [p[0]!, p.at(-1)!], mid = (k: 0 | 1, u: number): P3 => [0, 1, 2].map((j) => root[k]![j]! + (tips[k][j]! - root[k]![j]!) * u) as P3, by = (q: P3, x: number, y: number): P3 => [q[0] + x, q[1] + y, q[2]];
   return i === 1 ? <><Label lit s="spring/Dm" at={by(mid(1, 0.5), 0.014, 0.008)}>Dₛ/2</Label><Label lit s="spring/Fs" at={by(tips[1], -0.01, -0.03)}>Fₛ</Label><Label lit s="spring/Fs" at={by(tips[0], -0.01, 0.03)}>Fₛ</Label></>
-    : <><Label lit s="spring/Dm" at={by(mid(0, 0.5), -0.032, -0.006)}>Dₛ/2</Label><Label lit s="spring/Fs" at={by(tips[1], 0.014, -0.03)}>Fₛ</Label><Label lit s="spring/Fs" at={by(tips[0], -0.016, 0.03)}>Fₛ</Label></>;
+    : <><Label lit s="spring/Dm" at={by(mid(0, 0.5), -0.034, -0.012)}>Dₛ/2</Label><Label lit s="spring/Fs" at={by(tips[1], 0.014, -0.03)}>Fₛ</Label><Label lit s="spring/Fs" at={by(tips[0], -0.018, 0.048)}>Fₛ</Label></>;
 }
 
 /** 一段钢丝：形状每帧重算，截面始终是圆的。浅色的线原来沿着钢丝，拧了就绕过去。线要细，拧才看得清，所以一圈分得密 */

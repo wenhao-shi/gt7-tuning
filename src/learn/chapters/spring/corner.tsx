@@ -32,11 +32,11 @@ export function Corner() {
   return (
     <Art label="一角车身压在弹簧上，离开平衡位置 z，弹簧多出来的力是 k_w 乘 z，指回平衡位置；放开以后在平衡位置上下晃，一秒里的来回数就是频率">
       <Body x={x} y={y} />
-      <A className="span dash" d={(t: number) => line([x(t) - 160, REST], [path(t, [540, R]), REST])} /><Show on={first}><text x={462} y={REST + 24} className="dim">停着的位置</text></Show><Show on={then}><text x={24} y={REST + 24} className="dim say-more">停着的位置</text></Show>
+      <A className="span dash" d={(t: number) => line([x(t) - 160, REST], [path(t, [540, R]), REST])} /><Show on={first}><text x={462} y={REST + 34} className="dim">停着的位置</text></Show><Show on={then}><text x={24} y={REST + 24} className="dim say-more">停着的位置</text></Show>
       <Mark s="z" at={(t) => [path(t, [462, 318]), REST - up / 2 + 5]}><Span from={(t) => [path(t, [448, 304]), REST]} to={(t) => [path(t, [448, 304]), REST - up]} /></Mark>
       <Show on={first}><text x={482} y={REST - up / 2 + 5}>往上为正</text></Show>
       <Mark s="kw" on={first} anchor="end" after={<It> z</It>} at={[206, REST - up + 36]}><Vec from={[222, REST - up + 6]} to={[222, REST - up + 78]} /></Mark>
-      <Show on={first}><text x={206} y={REST + 26} textAnchor="end" className="dim">比停着时多出来的力</text></Show>
+      <Show on={first}><text x={206} y={REST + 34} textAnchor="end" className="dim">比停着时<tspan x={206} dy="1.25em">多出来的力</tspan></text></Show>
       <Mark s="ms" on={first} anchor="middle" at={[300, REST - up - 44]} after={` = ${cornerMass("f").toFixed(0)} kg`}><circle className="here" cx={300} cy={REST - up - 28} r={5} /></Mark>
       <Mark s="kw" on={first} at={[340, 372]} say="这根弹簧折算到车轮处">{null}</Mark>
       <Show on={then}><path className="line" d={wave} /><path className="span dash" d={line([288, REST - up], [L, REST - up])} /><text x={R} y={REST + up + 92} textAnchor="end" className="dim">放开以后过了多久</text></Show>
@@ -98,7 +98,7 @@ function Three({ x0, name, k }: { x0: number; name: ReactNode; k: (mass: number)
       <path className="faint" d={line([x0, free], [x0 + W, free])} /><path className="thin" d={line([x0, floor], [x0 + W, floor])} />
       {MASSES.map((mass, i) => { const hz = hertz(k(mass), mass), tall = mass * 0.21, at = (t: number) => y(mass) - bounce(hz)(t) * SWING * SCALE; return (
         <g key={mass}><A className="coil" d={(t: number) => coil([X(i), floor], [X(i), at(t)], 12, 8)} /><A as="rect" className="mass" x={X(i) - 36} width={72} height={tall} y={(t: number) => at(t) - tall} />
-          <A as="text" className="on" textAnchor="middle" x={X(i)} y={(t: number) => at(t) - tall / 2 + 6}>{mass} kg</A><text x={X(i)} y={floor + 24} textAnchor="middle" className="dim">{(k(mass) / 1000).toFixed(0)}<tspan className="say-more"> N/mm</tspan></text><text x={X(i)} y={floor + 48} textAnchor="middle">{hz.toFixed(2)}<tspan className="say-more"> Hz</tspan></text></g>); })}
+          <A as="text" className="on" textAnchor="middle" x={X(i)} y={(t: number) => at(t) - tall / 2 + 6}>{mass}<tspan className="say-more"> kg</tspan></A><text x={X(i)} y={floor + 24} textAnchor="middle" className="dim">{(k(mass) / 1000).toFixed(0)}<tspan className="say-more"> N/mm</tspan></text><text x={X(i)} y={floor + 48} textAnchor="middle">{hz.toFixed(2)}<tspan className="say-more"> Hz</tspan></text></g>); })}
       <path className="thin" d={line([T0, TY(0)], [TX(SPAN), TY(0)])} />
       {MASSES.map((mass, i) => { const z = bounce(hertz(k(mass), mass)); return same && i ? null : <path key={mass} className={same ? "line" : GRAY[i]} d={line(...Array.from({ length: 141 }, (_, j): P2 => [TX((j / 140) * SPAN), TY(z((j / 140) * SPAN))]))} />; })}
       {MASSES.map((mass, i) => { const z = bounce(hertz(k(mass), mass)); return same && i ? null : <A key={mass} as="circle" className="here" r={5} cx={TX} cy={(t: number) => TY(z(t))} />; })}

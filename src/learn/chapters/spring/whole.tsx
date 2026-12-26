@@ -32,18 +32,18 @@ export function Agree() {
 /** jobs：换前弹簧，车头沉多少、轮子压得多不稳；再比弹簧和杆各能把平衡拉多远 */
 export function Jobs() {
   const rows = [[quote("kLow"), quote("hzLow"), quote("sinkLow"), quote("diveLow"), quote("shakeLow")], [quote("ksF"), quote("hzF"), quote("sinkNow"), quote("diveNow"), quote("shakeNow")], [quote("kHigh"), quote("hzHigh"), quote("sinkHigh"), quote("diveHigh"), quote("shakeHigh")]] as const;
-  const X = (i: number) => 256 + i * 186, sink = (name: string, note: string, y: number, k: 2 | 3) => { const was = y + parseFloat(rows[1]![k]) * 5; return (
-    <g><text x={16} y={y + 22}>{name}</text><text x={16} y={y + 46} className="dim">{note}</text><path className="span dash" d={line([180, y], [700, y])} />
-      {rows.map((r, i) => { const h = parseFloat(r[k]) * 5; return <g key={i}><rect className="front" x={X(i) - 34} y={y} width={68} height={Math.min(h, was - y)} />{h > was - y && <rect className="more" x={X(i) - 34} y={was} width={68} height={h - (was - y)} />}<text x={X(i) + 44} y={y + 26}>{r[k]}</text></g>; })}<path className="line a" d={line([180, was], [700, was])} /></g>); };
-  const B = (b: number) => 380 + b * 34, reach = (name: string, a: string, b: string, y: number, as: string) => <g><text x={16} y={y + 24}>{name}</text><rect className={as} x={B(value(a))} y={y} width={B(value(b)) - B(value(a))} height={36} /><text x={B(value(a)) - 10} y={y + 24} textAnchor="end" className="halo">{a}</text><text x={B(value(b)) + 10} y={y + 24}>{b}</text></g>, was = value(quote("B"));
+  const X = (i: number) => 256 + i * 168, sink = (name: string, note: string, y: number, k: 2 | 3) => { const was = y + parseFloat(rows[1]![k]) * 5; return (
+    <g><text x={16} y={y + 20}>{name}<tspan className="dim" x={16} dy="1.3em">{note}</tspan></text><path className="span dash" d={line([222, y], [700, y])} />
+      {rows.map((r, i) => { const h = parseFloat(r[k]) * 5; return <g key={i}><rect className="front" x={X(i) - 34} y={y} width={68} height={Math.min(h, was - y)} />{h > was - y && <rect className="more" x={X(i) - 34} y={was} width={68} height={h - (was - y)} />}<text x={X(i) + 44} y={y + 26}>{r[k]}</text></g>; })}<path className="line a" d={line([222, was], [700, was])} /></g>); };
+  const B = (b: number) => 345 + b * 40, reach = (name: string, a: string, b: string, y: number, as: string) => <g><text x={16} y={y + 24}>{name}</text><rect className={as} x={B(value(a))} y={y} width={B(value(b)) - B(value(a))} height={36} />{value(a) < 0 ? <text x={B(value(a)) - 10} y={y + 24} textAnchor="end">{a}</text> : <text x={B(value(a))} y={y - 10} textAnchor="middle">{a}</text>}<text x={B(value(b)) + 10} y={y + 24}>{b}</text></g>, was = value(quote("B"));
   return (
     <Art h={560} label={`前弹簧 ${rows.map((r) => `${r[0]}：200 km/h 沉 ${r[2]}，刹车沉 ${r[3]}，接地力波动 ${r[4]}`).join("；")}。后一屏：两根弹簧能把平衡从 ${quote("springLow")} 拉到 ${quote("springHigh")}，两根杆从 ${quote("barLow")} 到 ${quote("barHigh")}`}>
       <Show on={one}>
         {rows.map((r, i) => <g key={i}><text x={X(i)} y={26} textAnchor="middle">{["软", "原始", "硬"][i]} {r[0].split(" ")[0]}<tspan className="say-more"> N/mm</tspan></text><text x={X(i)} y={50} textAnchor="middle" className="dim">{r[1]}</text></g>)}
         {sink("200 km/h", "空气把车头压低", 90, 2)}{sink("刹车 1 g", "车头沉下去", 242, 3)}
-        <text x={16} y={416}>粗糙路面</text><text x={16} y={440} className="dim">压地忽重忽轻</text><path className="span dash" d={line([180, 450], [700, 450])} />
+        <text x={16} y={410}>粗糙路面<tspan className="dim" x={16} dy="1.3em">压地忽重忽轻</tspan></text><path className="span dash" d={line([190, 450], [700, 450])} />
         {rows.map((r, i) => { const a = parseFloat(r[4]) * 2.6, w = (k: number) => line(...Array.from({ length: 61 }, (_, j): [number, number] => [X(i) - 60 + j * 2, 450 - k * Math.sin((j / 60) * 6 * Math.PI)])); return <g key={i}><path className={i === 1 ? "line" : "line b"} d={w(a)} /><text x={X(i)} y={528} textAnchor="middle">上下 {r[4]}</text></g>; })}
-        {[-1, 1].map((k) => <path key={k} className="line a" d={line([180, 450 + k * parseFloat(rows[1][4]) * 2.6], [700, 450 + k * parseFloat(rows[1][4]) * 2.6])} />)}
+        {[-1, 1].map((k) => <path key={k} className="line a" d={line([190, 450 + k * parseFloat(rows[1][4]) * 2.6], [700, 450 + k * parseFloat(rows[1][4]) * 2.6])} />)}
       </Show>
       <Show on={two}>
         <text x={B(0) - 12} y={96} textAnchor="end">← 后轴先滑</text><text x={B(0) + 12} y={96}>前轴先滑 →</text><path className="even" d={line([B(0), 80], [B(0), 400])} />
