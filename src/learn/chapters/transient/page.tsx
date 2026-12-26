@@ -228,7 +228,7 @@ export default function Transient() {
         </Block>
       </Beside>
 
-      <Beside id="longer" picture={<Longer />} notes={[<>中速弯，两辆车的平衡都是 <V id="BM" />。竖着是后轴有多硬，是前轴的几倍。下面空心的一段是不再自己回来的，数字是它占极限的几成。</>]}>
+      <Beside id="longer" picture={<Longer />} notes={[<>中速弯，两辆车的平衡都是 <V id="BM" />。竖着是后轴有多硬，是前轴的几倍；整车的这个数，轮胎以外还算进了差速器拧车身的那一份。下面空心的一段是不再自己回来的，数字是它占极限的几成。</>]}>
         <Block id="longer" title="整车的后轴，到最后才突然变软">
           <p>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就不再自己回来，整车要到 <V id="lostM" />。</p>
           <p>把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。</p>
