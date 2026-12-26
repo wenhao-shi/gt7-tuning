@@ -1,7 +1,7 @@
 import { sym } from "../../chapter.ts";
 import { REF } from "../../model/reference.ts";
 import spring, { rollStiffness } from "../spring/index.ts";
-import { centreAt, splitOf, STOCK } from "./model.ts";
+import { armsAt, centreAt, splitOf, STOCK } from "./model.ts";
 
 const O = centreAt(), mm = (x: number) => `${(x * 1000).toFixed(0)} × 10⁻³（假设）`, lift = REF.mass * 9.81 * REF.cgHeight, part = (a: "f" | "r") => { const { both, real } = rollStiffness(a); return (((real / both) * splitOf().arms[a] * REF.track) / lift).toFixed(3); };
 /** 前面几章的字母接着用 */
@@ -10,6 +10,7 @@ export const symbols = {
   /* 瞬心 */
   O: sym("O", "瞬心：两根摆臂的延长线的交点，车轮此刻正绕着它转"),
   xO: sym("x_O", "瞬心离接地点多远，往车内量", "m", (1 / O.tilt).toFixed(2)), yO: sym("y_O", "瞬心离地多高", "m", (O.push / O.tilt).toFixed(2)),
+  yp: sym("y_p", "上摆臂的车身端离地多高，前后两个销轴一样高", "m", armsAt().upper.pivot.up.toFixed(2)),
   eta: sym("\\eta", "车轮相对车身每抬 1 米，接地点往外挪多少米", "没有单位", O.push.toFixed(3)),
   /* 两个车轮。外、内按弯来分 */
   Nout: sym("N_{\\text{外}}", "外侧轮压地面的力", "N"), Nin: sym("N_{\\text{内}}", "内侧轮压地面的力", "N"),

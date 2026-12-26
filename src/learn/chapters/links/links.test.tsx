@@ -2,17 +2,20 @@ import { describe, expect, test } from "bun:test";
 import { buildCar, camberGainAt, solve, solveCorner } from "../../../assembly/index.ts";
 import { drive, rates, sampleAt, stanceOf, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../../../library/index.ts";
-import { mark } from "../../kit/Experiment.tsx";
 import { at, atLimit, carOf, engine, type CauseId } from "../../model/gap.ts";
 import { G, REF } from "../../model/reference.ts";
-import { checkChapter } from "../../testing.tsx";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
 import { STEPS } from "../arb/index.ts";
 import { rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
 import { centreOf } from "./arms.ts";
-import { checks } from "./checks.ts";
-import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, heightsOf, jackOf, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, simple, splitOf, squeeze, STOCK, term, tiltAt, weight, type Heights } from "./model.ts";
-import { ACTS, strokes, viewOf } from "./view3d.ts";
+import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, jackOf, lowered, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
+import { at as spot, Centre, ETA, FAR, HC as DRAWN, HIGH as UPO, LOW, PILES, TILTED, UP, WHEELS, Work } from "./axle.tsx";
+import { Point } from "./figures.tsx";
+import { start } from "./start.ts";
+import { CANCEL, LEVEL, RIGHT, STILL, trials } from "./trials.ts";
+import { ACTS, GOAL as LIFTED, liftAt, strokes, viewAt, viewOf } from "./view3d.ts";
+import { Carry, Design, Even, High, Lift, linkage, MEAN, PAIRS, Parts, Ride, Used } from "./whole.tsx";
 
 checkChapter("links", {
   said: {
@@ -22,7 +25,7 @@ checkChapter("links", {
     swing0: "0.080", swingHigh: "0.043", swingNow: "0.068", swingTop: "0.000", tiltLow: "0.22°", tiltNow: "0.32°", tiltUp: "0.14°", tiltWas: "0.18°", top: "430 mm", travel: "14 mm", up20: "73 mm", upR: "512 N", weightF: "0.48", xO: "3.18 m", yO: "0.17 m",
     z130: "−4.8%", z20: "+3.4%", z55: "−0.7%",
   },
-  given: ["GT7", "20 m", "55 m", "130 m", "30 mm", "1 g", "10 mm", "20 mm", "50 mm", "1 米", "1°", "1 mm", "1 平方厘米", "1 N", "0.1 个点"],
+  given: ["GT7", "30 mm", "1 g", "10 mm", "20 mm", "50 mm", "1 米", "1°", "1 mm", "1 平方厘米", "1 N", "0.1 个点", "0 是前后", "横轴的 0", "地面是 0", "一整条是 1", "地面时是 0", "从 0 到 1"],
   done: { links: { pivot: 445, hc: { f: 0.145, r: 0.08 } } },
 });
 
@@ -134,12 +137,102 @@ describe("摆臂：放回整车", () => {
     for (const f of [40, 50]) expect(shareOf({ "ride.f": f })).toBeLessThan(shareOf()); for (const r of [60, 70, 80]) expect(shareOf({ "ride.r": r })).toBeGreaterThan(shareOf());
     const lower = Math.abs(shareOf({ "ride.f": 50 }) - shareOf()); for (const b of [BAR - 1, BAR + 1]) expect(Math.abs(shareOf({ "arb.f": b }) - shareOf())).toBeGreaterThan(lower);
   });
-  test("检查：手算四舍五入也能过，滑块停在最近的一档也对得上", () => {
-    for (const v of [444, 445, 447]) expect(mark(checks.pivot, v).ok).toBe(true); for (const v of [143, 145, 147]) expect(mark(checks.height, v).ok).toBe(true);
-    expect(Math.abs(pivotHeight(445) - GOAL)).toBeLessThan(5e-4); expect(Math.abs(splitOf(EVEN).share - splitOf(both(0)).share)).toBeLessThan(1e-3);
+  test("设定：手算出来的高度，滑块停在最近的一档也对得上", () => {
+    expect(RIGHT).toBe(445); expect(Math.abs(pivotHeight(RIGHT) - GOAL)).toBeLessThan(5e-4); expect(Math.abs(pivotFor(GOAL) - RIGHT)).toBeLessThan(1); expect(Math.abs(splitOf(EVEN).share - splitOf(both(0)).share)).toBeLessThan(1e-3);
   });
 });
 
 test("摆臂：线条图里，零件和力的箭头都在画面以内", () => {
   for (const { id } of ACTS) { const view = viewOf(id), see = project(view), wide = view.half[0] / view.half[1]; for (const { at: line } of strokes(id).filter((s) => s.as)) for (const p of line) { const [x, y] = see(p); expect(Math.abs(y)).toBeLessThan(1); expect(Math.abs(x)).toBeLessThan(wide); } }
+});
+
+describe("摆臂：实验里的那句话", () => {
+  const two = (s: string) => expect([s, s.match(/。/g)?.length, s.endsWith("。")]).toEqual([s, 2, true]);
+  test("挪上摆臂：滑块的每一档，O 的远近、侧倾中心的高低、摆臂传多少、车身歪多少都说对", () => {
+    const { tell } = trials.pivot!, was = { far: 1 / pivotCentre(PIVOT).tilt, h: pivotHeight(PIVOT) }, roll = (h: number) => splitOf({ f: STOCK.f, r: h }).roll;
+    for (let pivot = 420; pivot <= 520; pivot += 5) {
+      const s = tell({ ...start, pivot }), O = pivotCentre(pivot), h = pivotHeight(pivot), says = (word: RegExp) => word.test(s); two(s);
+      if (pivot === PIVOT) { expect(1 / O.tilt).toBeGreaterThan(REF.track); expect(h).toBeLessThan(0.05); expect(says(/另一侧外面.*很低/)).toBe(true); continue; }
+      expect([pivot, says(/O 靠近/), says(/跑得更远/), says(/无穷远/), says(/车轮外侧/)]).toEqual([pivot, O.tilt > 0 && 1 / O.tilt < was.far, O.tilt > 1e-9 && 1 / O.tilt > was.far, Math.abs(O.tilt) < 1e-9, O.tilt < -1e-9]);
+      expect([pivot, says(/升高/), says(/降低/), says(/到地面上/), says(/地面以下/)]).toEqual([pivot, h > was.h, h < was.h && h > 1e-9, Math.abs(h) < 1e-9, h < -1e-9]);
+      expect([pivot, says(/多传走/), says(/少传走/), says(/都不传/), says(/帮着掀/)]).toEqual([pivot, h > was.h, h < was.h && h > 1e-9, Math.abs(h) < 1e-9, h < -1e-9]);
+      expect([pivot, says(/歪得更少/), says(/歪得更(多|厉害)/)]).toEqual([pivot, roll(h) < roll(was.h), roll(h) > roll(was.h)]);
+    }
+  });
+  test("两个侧倾中心：滑块的全部范围，摆臂、弹簧、前轴分走几成、平衡都说对，完整计算也同意方向", () => {
+    const { tell } = trials.height!, was = splitOf(), b0 = simple(STOCK).balance, full0 = RADII.map((R) => full(STOCK, {}, R).balance), held = (x: typeof was, a: "f" | "r") => x.moved[a] - x.arms[a];
+    const grid: Heights[] = Object.values(trials.height!.presets).map((p) => p.set.hc!); for (let f = -50; f <= 430; f += 20) for (let r = -50; r <= 430; r += 20) grid.push({ f: f / 1000, r: r / 1000 });
+    let still = 0, cancel = 0;
+    grid.forEach((hc, i) => {
+      const s = tell({ ...start, hc }), now = splitOf(hc), by = now.share - was.share, ctx = `${hc.f} ${hc.r} ${s}`; two(s); if (hc.f === STOCK.f && hc.r === STOCK.r) return;
+      const [did, end] = s.split("。") as [string, string], ok = (x: boolean) => expect([ctx, x]).toEqual([ctx, true]);
+      if (/掀车/.test(did)) for (const [a, name] of [["f", "前轴"], ["r", "后轴"]] as const) ok(did.includes(name) === now.arms[a] < 0);
+      else if (/一点都不传/.test(did)) ok(now.arms.f === 0 && now.arms.r === 0);
+      else if (/^两头/.test(did)) { const k = /都多传/.test(did) ? 1 : -1; for (const a of AXLES) { ok(Math.sign(now.arms[a] - was.arms[a]) === k); ok(Math.sign(held(now, a) - held(was, a)) === -k); } ok(did.includes(k > 0 ? "弹簧和杆少" : "弹簧和杆多")); }
+      else if (/^前轴的摆臂.传一份/.test(did)) { ok(did.includes(now.arms.f > was.arms.f ? "前轴的摆臂多" : "前轴的摆臂少")); ok(did.includes(now.arms.r > was.arms.r ? "后轴的多" : "后轴的少")); }
+      else { const a = did[0] === "前" ? "f" : "r", other = a === "f" ? "r" : "f"; ok(now.arms[other] === was.arms[other]); ok(did.includes(now.arms[a] > was.arms[a] ? "摆臂多" : "摆臂少")); ok(did.includes(held(now, a) < held(was, a) ? "弹簧和杆少" : "弹簧和杆多")); }
+      const real = i < 5 || i % 7 === 0 ? RADII.map((R, k) => full(hc, {}, R).balance - full0[k]!) : [], small = simple(hc).balance - b0;
+      if (/几乎不动/.test(end)) { still++; ok(Math.abs(by) < STILL); for (const x of [small, ...real]) ok(Math.abs(x) < 0.01); const lean = Math.round((now.roll / was.roll - 1) * 100), n = Number(end.match(/(\d+)%/)?.[1] ?? 0); ok(/几乎一样/.test(end) ? Math.abs(lean) <= 1 : n === Math.abs(lean) && end.includes(lean < 0 ? "少歪" : "多歪")); return; }
+      for (const x of [by, small, ...real]) ok(end.includes(x > 0 ? "推头" : "甩尾"));
+      if (/抵消/.test(end)) { cancel++; ok(Math.abs(now.share - withoutArms()) < CANCEL && now.arms.f > 0 && now.arms.r > 0); } else ok(end.includes(by > 0 ? "前轴比原来多" : "前轴比原来少"));
+    });
+    expect(still).toBeGreaterThan(1); expect(cancel).toBeGreaterThan(0);
+    const first = tell(start); expect(first).toContain("10%"); expect(first).toContain("22%"); expect(was.share).toBeLessThan(withoutArms());
+  });
+  test("设定名副其实：后轴的 80 mm、平行、一起抬而平衡不动", () => {
+    expect(pivotHeight(LEVEL)).toBeCloseTo(0, 9); expect(handed(RIGHT)).toBe(GOAL); expect(REAR.f).toBe(STOCK.f); expect(REAR.r).toBeGreaterThan(STOCK.r); expect(EVEN.r).toBe(STOCK.r); expect(EVEN.f).toBeGreaterThan(STOCK.f);
+    for (const a of AXLES) expect(TOGETHER[a]).toBeGreaterThan(STOCK[a] + 0.04); expect(Math.abs(splitOf(TOGETHER).share - splitOf().share)).toBeLessThan(5e-4);
+    for (const R of RADII) expect(Math.abs(full(TOGETHER, {}, R).balance - full(STOCK, {}, R).balance)).toBeLessThan(0.002);
+  });
+  test("第一个实验挪动以后，后轴的高度交给第二个；没挪过就用实验室假设的，图下面写明是哪一个", async () => {
+    expect(start.hc).toEqual(STOCK); expect(handed(PIVOT)).toBe(STOCK.r); for (let mm = 420; mm <= 520; mm += 5) if (mm !== PIVOT) expect(Math.abs(handed(mm) - pivotHeight(mm))).toBeLessThanOrEqual(5e-4);
+    for (const { set } of trials.pivot!.presets) expect(set.hc!.r).toBe(handed(set.pivot!));
+    const line = async (hands: object) => { const html = await render("links", reader({ links: hands })), from = html.slice(html.indexOf('id="links/fig-height"')); return from.match(/<p class="caveat">(后轴现在用.*?)<\/p>/)![1]!.replace(/<[^>]*>/g, ""); };
+    expect(await line({})).toMatch(/80 mm.*假设.*45 mm/); expect(await line({ pivot: 500, hc: { f: 0.05, r: handed(500) } })).toMatch(/用 0 mm，是.*画出来的高度/); expect(await line({ hc: REAR })).toMatch(/150 mm，是滑块上放的/);
+  });
+});
+
+describe("摆臂：定义图", () => {
+  const PICTURES = { point: [<Point />, 2], work: [<Work />, 2], centre: [<Centre />, 3], used: [<Used />, 2], carry: [<Carry />, 2], parts: [<Parts />, 2], even: [<Even />, 1], high: [<High />, 2], lift: [<Lift />, 2], design: [<Design />, 3], ride: [<Ride />, 1] } as const;
+  /** t 这一刻看得见的字和字母。宽度按手机上的字号估 */
+  const seen = (el: React.ReactNode, t: number) => {
+    const open: boolean[] = [], marks: string[] = [], words: { say: string; box: [number, number, number, number] }[] = [];
+    for (const [tag, close, name, attrs = "", body = ""] of drawAt(el, t).matchAll(/<(\/?)(g|text)((?:\s[^>]*)?)>(?:((?:(?!<\/?(?:g|text)[\s>]).)*))?/g)) {
+      if (close) { open.pop(); continue; } if (tag.includes("/>")) continue;
+      open.push((open.at(-1) ?? true) && !/visibility="hidden"/.test(attrs) && !/\sopacity="0(\.0\d*)?"/.test(attrs)); if (!open.at(-1)) continue;
+      const s = attrs.match(/data-s="links\/(\w+)"/)?.[1]; if (s) marks.push(s);
+      if (name === "text") { const say = body.replace(/<tspan[^>]*class="[^"]*say[^"]*"[^>]*>.*?<\/tspan>/g, "").replace(/<[^>]*>/g, ""), w = [...say].reduce((a, c) => a + (/[\u2e80-\uffef]/.test(c) ? 27 : 13), 0), x = +attrs.match(/\sx="([-\d.]+)"/)![1]!, y = +attrs.match(/\sy="([-\d.]+)"/)![1]!, left = /"end"/.test(attrs) ? x - w : /"middle"/.test(attrs) ? x - w / 2 : x; if (say.trim()) words.push({ say, box: [left, y - 21, left + w, y + 4] }); }
+    }
+    return { marks, words };
+  };
+  test("每一屏都画得出来，手机上字不出画面、不叠在一起", () => {
+    const bad: string[] = [];
+    for (const [name, [el, n]] of Object.entries(PICTURES)) for (let t = 0; t < n; t++) {
+      expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); const { words } = seen(el, t); expect(words.length).toBeGreaterThan(0);
+      words.forEach(({ say, box: a }, i) => { if (a[0] < -8 || a[2] > 728 || a[1] < 0 || a[3] > 604) bad.push(`${name} ${t}：${say} 出界`); for (const { say: other, box: b } of words.slice(i + 1)) if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2) bad.push(`${name} ${t}：${say} 碰到 ${other}`); });
+    }
+    expect(bad).toEqual([]);
+  });
+  test("换屏的时候，两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(PICTURES)) expect([name, mixed(el, n)]).toEqual([name, []]); });
+  test("要讲的量，在讲它的那一屏标出来", () => {
+    const want: [keyof typeof PICTURES, number, string[]][] = [["point", 0, ["O"]], ["point", 1, ["O", "xO", "yO", "eta"]], ["work", 0, ["Nout", "Fout", "Sout", "Nin", "Fin", "Sin", "z"]], ["work", 1, ["O", "xO", "yO", "Nout", "Fout"]], ["centre", 0, ["D"]], ["centre", 1, ["O", "hc", "T"]], ["centre", 2, ["F", "hc"]], ["used", 0, ["hcf", "hcr"]], ["used", 1, ["eta"]], ["carry", 0, ["K", "D", "n"]], ["carry", 1, ["Qf", "Qr", "Q"]], ["parts", 0, ["hb", "h", "ph"]], ["parts", 1, ["lamp", "lam", "Qf", "Qr"]], ["lift", 0, ["U", "eta", "Fout", "Fin"]], ["lift", 1, ["eta"]]];
+    for (const [name, t, ids] of want) { const { marks } = seen(PICTURES[name][0], t); expect([name, t, ids.filter((s) => !marks.includes(s))]).toEqual([name, t, []]); }
+  });
+  test("画出来的几何是对的：延长线交于 O，连线在中线上正好高 h_c，力的长短满足式子", () => {
+    const on = (arm: typeof LOW | typeof UP) => arm.ball[1] + ((arm.pivot[1] - arm.ball[1]) / (arm.pivot[0] - arm.ball[0])) * (FAR - arm.ball[0]); expect(on(LOW)).toBeCloseTo(UPO, 9); expect(on(UP)).toBeCloseTo(UPO, 9);
+    const foot = spot(1, 0, 0), O = spot(1, FAR, UPO), half = foot[0] - 360; expect(foot[1] + ((O[1] - foot[1]) / (O[0] - foot[0])) * -half).toBeCloseTo(foot[1] - DRAWN, 9);
+    for (const { s, n, f, p } of WHEELS) expect(Math.abs(n - (p + s * ETA * f))).toBeLessThan(1);
+    const { rest, S, arms } = PILES; expect(S.out + arms.out - rest).toBe(rest - (S.in - arms.in)); expect(Math.abs(arms.out / arms.in - WHEELS[0].f / WHEELS[1].f)).toBeLessThan(0.05);
+    expect(TILTED.out).toBeLessThan(ETA); expect(TILTED.in).toBeGreaterThan(ETA);
+  });
+  test("平行的车轮抬起来还是直的，我们的往车内倒；镜头和车轮在每一屏停在该停的地方", () => {
+    const lean = (k: keyof typeof PAIRS, up: number) => { const p = PAIRS[k], q = linkage(p.low, p.lowBall, p.high, p.highBall, up); return Math.atan2(q.b[0] - q.a[0], q.a[1] - q.b[1]); };
+    expect(lean("same", 46)).toBeCloseTo(lean("same", 0), 9); expect(lean("ours", 46)).toBeLessThan(lean("ours", 0) - 0.03); const p = PAIRS.ours, rest = linkage(p.low, p.lowBall, p.high, p.highBall, 0); expect(rest.b[0]).toBeCloseTo(p.highBall[0], 6);
+    ACTS.forEach(({ id }, i) => { expect(liftAt(i)).toBeCloseTo(LIFTED[id], 9); const a = viewAt(i), b = viewOf(id); for (const k of ["from", "at", "half"] as const) a[k].forEach((x, j) => expect(x).toBeCloseTo(b[k][j]!, 9)); });
+  });
+  test("“这辆车”的点落在一起抬的曲线上；降 10 mm，侧倾中心降得比重心多", () => {
+    const swing = (hc: Heights) => splitOf(hc, { "arb.f": STEPS.f, "arb.r": 1 }).share - splitOf(hc, { "arb.f": 1, "arb.r": STEPS.r }).share;
+    expect(Math.abs(splitOf(both(MEAN)).roll / splitOf().roll - 1)).toBeLessThan(0.01); expect(Math.abs(swing(both(MEAN)) - swing(STOCK))).toBeLessThan(5e-4);
+    const a = lowered(0), b = lowered(10); expect(a.h - b.h).toBeGreaterThan(0.005); expect(a.hc - b.hc).toBeGreaterThan(a.h - b.h); expect(Math.abs((b.h - b.hc) / (a.h - a.hc) - 1)).toBeLessThan(0.02);
+  });
 });
