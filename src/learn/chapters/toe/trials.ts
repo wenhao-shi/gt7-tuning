@@ -1,8 +1,8 @@
 import type { Trial } from "../../chapter.ts";
-import { once, share } from "../../kit/format.ts";
-import { righting } from "./back.ts";
+import { share } from "../../kit/format.ts";
+import { course } from "./back.ts";
 import { extra, rearLimit } from "./pair.ts";
-import { PEAK, start, STOCK, type Hands } from "./start.ts";
+import { PEAK, STOCK, type Hands } from "./start.ts";
 
 /** 不到这么多牛，就是几乎没有 */
 export const NONE = 10;
@@ -35,24 +35,19 @@ const pair: Trial<Hands> = {
   },
 };
 
-/** 原始设定时，搬完以后和刚歪过去时的回正力矩 */
-export const WAS = once(() => ({ late: righting(STOCK.r, STOCK.f, true), early: righting(STOCK.r, STOCK.f, false) }));
-/** 和原始比，差这么几成以内就是差不多；刚歪那一下剩这么几成以下，就是几乎没有；搬完以后剩这么几成以下，就是几乎没剩 */
-export const SAME = 0.05, WEAK = 0.4, GONE = 0.1;
+/** 车最后偏出去的和原始比，差这么几成以内就是几乎一样；和刚被推歪时的 1° 比，差这么多度以内，就是车头几乎没有转 */
+export const SAME = 0.05, STILL = 0.03;
 const back: Trial<Hands> = {
   presets: [
     { name: "原始", set: { toe: STOCK.r, front: STOCK.f } }, { name: "后轮平行", set: { toe: 0, front: STOCK.f } }, { name: "后内束 0.5°", set: { toe: 0.5, front: STOCK.f } },
     { name: "后外束 0.5°", set: { toe: -0.5, front: STOCK.f } }, { name: "前外束 0.2°", set: { toe: STOCK.r, front: -0.2 } }, { name: "前内束 0.2°", set: { toe: STOCK.r, front: 0.2 } },
   ],
   tell: ({ toe, front }) => {
-    const late = righting(toe, front, true), early = righting(toe, front, false), was = WAS(), by = late / was.late - 1;
-    if (toe === start.toe && front === start.front) return "后轴转回来的力矩，比前轴推歪的大一点。没有人动方向，车头也会自己转回来。";
-    if (late < 0) return `载荷搬完以后，前轴赢了，剩下的力矩反了过来。车头越歪越多，要靠车手救。`;
-    const size = Math.abs(by) <= SAME ? "回正的力矩和原来差不多" : by < 0 ? `回正的力矩比原来少 ${share(-by)}` : by < 1 ? `回正的力矩比原来多 ${share(by)}` : `回正的力矩是原来的 ${(by + 1).toFixed(1)} 倍`;
-    if (early < 0) return `${size}，可是刚歪过去的那一下是反的。车头会先再歪一点。`;
-    if (early < WEAK * was.early) return `${size}，可是刚歪过去的那一下几乎没有力拉它。车头要等载荷搬过去才回得来。`;
-    if (by < GONE - 1) return `${size}，几乎没剩。车头歪了，很久才回得来。`;
-    return `${size}。${Math.abs(by) <= SAME ? "车头照样自己转回来。" : by < 0 ? "车头还会自己转回来，只是更没劲，车更敏感。" : "车头被拉回来得更有劲，车更稳。"}`;
+    const { time, end } = course(toe, front), was = course(STOCK.r, STOCK.f), by = end / was.end - 1, took = `约 ${time.toFixed(1)} 秒`, off = `偏出去约 ${end.toFixed(1)}°`;
+    if (toe === STOCK.r && front === STOCK.f) return `${took}，车头就和车走的方向对齐了，没有人动方向。可是车回不到原来的方向，${off}。`;
+    if (Math.abs(by) <= SAME) return `和原来几乎一样，${took}对齐，${off}。车几乎没变。`;
+    const nose = end > 1 + STILL ? `车头没有往回转，反而又往外转了一些，${took}才对齐` : end > 1 - STILL ? `车头几乎没有往回转，${took}对齐` : `车头往回转得比原来${by < 0 ? "多" : "少"}，${took}对齐`;
+    return `${nose}。车${off}，${by < 0 ? `比原来少 ${share(-by)}，少修一点方向` : by < 0.495 ? `比原来多 ${share(by)}，要多修方向` : `是原来的 ${(by + 1).toFixed(1)} 倍，要多修方向`}。`;
   },
 };
 export const trials = { pair, back };
