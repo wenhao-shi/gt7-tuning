@@ -1,13 +1,13 @@
 import type { Trial } from "../../chapter.ts";
 import { RADIUS } from "../../model/reference.ts";
 import { target } from "../whole/index.ts";
-import { lag, left, smallEdge, topOf } from "./model.ts";
-import { ASK, FLOOR, REST, start, type Hands } from "./start.ts";
+import { lag, left, matrix, roots, smallEdge, speedAt, stiff, topOf } from "./model.ts";
+import { ASK, FLOOR, HELD, REST, start, type Hands } from "./start.ts";
 
 /** 车头转到九成：几秒，这段时间车走了几米。v 是 m/s */
 export const nineTenths = (v: number) => { const s = Math.LN10 * lag(v); return { s, way: s * v }; };
 /** 几倍。离 1 很近时多写一位，不然看不出变了 */
-const times = (k: number) => `${k.toFixed(Math.abs(k - 1) < 0.15 ? 2 : 1)} 倍`;
+const times = (k: number) => `${Number(k.toFixed(Math.abs(k - 1) < 0.15 ? 2 : 1))} 倍`;
 const turnin: Trial<Hands> = {
   presets: [100, 120, 150, 180, 200].map((speed, i) => ({ name: i ? `${speed} km/h` : "原始 100 km/h", set: { speed } })),
   tell: ({ speed }) => {
@@ -39,17 +39,18 @@ const edge: Trial<Hands> = {
 
 /** 三秒以后剩几成 */
 export const rest = (share: number, radius: number) => left(share, radius, 3);
-/** 差这么多以内，就是几乎没变 */
+/** 三秒以后超过一这么多，才说它变大了；没到的，是先小了一些再变大 */
 export const STILL = 0.05;
+/** 方向不动，偏差最后是不是越来越大。看的是特征值，不是三秒那一刻：有时它先小下去，再反过来变大 */
+export const grows = (share: number, radius: number) => roots(matrix(stiff(share, HELD), speedAt(HELD, radius)))[0].re > 0;
 const poke: Trial<Hands> = {
   presets: [
     { name: "原始 55 m", set: { share: ASK.lam, radius: RADIUS } }, { name: "同一辆车，130 m", set: { share: ASK.lam, radius: 130 } }, { name: "130 m，前轴多分一点", set: { share: 0.515, radius: 130 } }, { name: "130 m，前轴分太多", set: { share: 0.56, radius: 130 } },
   ],
   tell: ({ share, radius }) => {
-    const x = rest(share, radius), size = Math.abs(x), low = topOf(share) < FLOOR;
-    if (size > 1 + STILL) return `碰歪的那一点越来越大，三秒以后是原来的${x > 20 ? "二十倍以上" : ` ${x.toFixed(1)} 倍`}。方向不动，车回不来，要车手去修。`;
-    if (size > 1 - STILL) return "碰歪的那一点几乎不变，既不消失，也不变大。方向不动，车就一直歪着。";
-    if (size > REST) return `碰歪的那一点在慢慢消失，三秒以后还剩 ${Math.round(size * 100)}%。方向不动，车也会自己回来，只是慢。`;
+    const x = rest(share, radius), size = Math.abs(x), part = Math.round(size * 100), low = topOf(share) < FLOOR;
+    if (grows(share, radius)) return size > 1 + STILL ? `碰歪的那一点越来越大，三秒以后是原来的${x > 20 ? "二十倍以上" : ` ${x.toFixed(1)} 倍`}。方向不动，车回不来，要车手去修。` : `碰歪的那一点先小了一些，三秒时是 ${part}%，再往后会越来越大。方向不动，车回不来，要车手去修。`;
+    if (size > REST) return `碰歪的那一点在慢慢消失，三秒以后还剩 ${part}%。方向不动，车也会自己回来，只是慢。`;
     return `碰歪的那一点三秒以内就没有了，车自己回来。${!low ? "极限也几乎没有少。" : `可是${share < target() ? "后轴先用满" : "前轴先用满，车头会先推出去"}，极限只有 ${topOf(share).toFixed(2)} g。`}`;
   },
 };

@@ -19,7 +19,7 @@ const { m } = kit("transient"), { use, put } = hands("transient"), V = 100 / 3.6
 
 /** gain：刚打方向时，斜多少就出多少力。横着是侧偏角，竖着是那一头的横向加速度 */
 export function Gain() {
-  const c = chart([104, 680], [500, 80], [0, 2.4], [0, 13]), curve = (a: "f" | "r") => line(...Array.from({ length: 80 }, (_, i): P2 => { const n = 0.001 + i * 0.0125; return [c.X(degree(need(0.5, n)[a])), c.Y(n * G)]; })), rise = degree(0.02), straight: F = (x) => (CALM * x * Math.PI) / 180;
+  const c = chart([104, 680], [500, 80], [0, 2.4], [0, 13]), curve = (a: "f" | "r") => line(...Array.from({ length: 80 }, (_, i): P2 => { const n = 0.001 + i * 0.0117; return [c.X(degree(need(0.5, n)[a])), c.Y(n * G)]; })), rise = degree(0.02), straight: F = (x) => (CALM * x * Math.PI) / 180;
   return (
     <Art label="侧偏角很小时，车头和车尾的横向加速度几乎沿着同一条直线涨，斜率就是 c。斜得多了，曲线才弯到直线下面">
       <Grid c={c} xs={[[0, "0"], [1, "1°"], [2, "2°"]]} ys={[[5, "5"], [10, "10"]]} name="侧偏角" side="那一头的横向加速度（m/s²）" />
@@ -47,7 +47,7 @@ export function Relay() {
           <Mark s="de" on={both} at={(t) => go(e(t).f, turn(t) - 12, 92)}><Ray from={(t) => e(t).f} deg={turn} long={92} /><Ray from={(t) => e(t).f} deg={(t) => turn(t) + de} long={92} /><Bend at={(t) => e(t).f} r={78} from={turn} to={(t) => turn(t) + de} /></Mark>
           <Mark s="Ff" on={both} at={(t) => { const p = go(e(t).f, turn(t) + 90, 60); return [p[0], p[1] + 34]; }} anchor="middle"><Vec from={(t) => push(e(t).f, turn(t), s(t).front)[0]} to={(t) => push(e(t).f, turn(t), s(t).front)[1]} /></Mark>
           <Mark s="Fr" on={both} at={(t) => { const p = go(e(t).r, turn(t) + 90, 60); return [p[0], p[1] + 34]; }} anchor="middle"><Vec from={(t) => push(e(t).r, turn(t), s(t).rear)[0]} to={(t) => push(e(t).r, turn(t), s(t).rear)[1]} /></Mark>
-          <Mark s="om" on={both} at={[cg[0] + 78, cg[1] - 44]}><Turn at={cg} r={66} from={-0.5} to={(t) => -0.5 + 1.3 * s(t).turn} /></Mark>
+          <Mark s="om" on={both} at={[cg[0] + 92, cg[1] - 44]}><Turn at={cg} r={66} from={-0.5} to={(t) => -0.5 + 1.3 * s(t).turn} /></Mark>
         </InTime>
         {/* 第一屏：车头追着最后的快慢走 */}
         <Show on={one}>
@@ -60,7 +60,8 @@ export function Relay() {
         <Mark s="de" on={one} anchor="end" at={[c.x1, c.Y(1) - 14]} before={<>最后：<It>v</It></>} after={<>/<It>L</It></>} />
         {/* 第二屏：三样东西一个接一个 */}
         {rows.map(([name, , f], i) => { const q = r3[i]!; return <Show key={name} on={two}><path className="thin" d={line([q.x0, q.y1], [q.x0, q.y0], [q.x1, q.y0])} /><path className="span dash" d={line([q.x0, q.Y(1)], [q.x1, q.Y(1)])} /><path className="line" d={q.curve(f)} /><text x={q.x0} y={q.y1 - 12}>{name}</text></Show>; })}
-        <Show on={two}>{[Math.LN10, 3.89].map((x, i) => { const q = r3[i + 1]!; return <g key={x}><path className="span dash" d={line([q.X(x * TAU), q.Y(0.9)], [q.X(x * TAU), q.Y(0)])} /><circle className="here" cx={q.X(x * TAU)} cy={q.Y(0.9)} r={5} /><text x={q.X(x * TAU) - 8} y={q.y0 - 10} textAnchor="end">九成</text></g>; })}{[0, 0.2, 0.4].map((t) => <text key={t} className="dim" x={r3[2]!.X(t)} y={r3[2]!.y0 + 28} textAnchor={t ? "middle" : "start"}>{t ? `${t} 秒` : "0"}</text>)}<text className="dim" x={r3[0]!.x1} y={r3[0]!.Y(1) - 10} textAnchor="end">最后的大小</text></Show>
+        <Show on={two}>{[Math.LN10, 3.89].map((x, i) => { const q = r3[i + 1]!; return <g key={x}><path className="span dash" d={line([q.X(x * TAU), q.Y(0.9)], [q.X(x * TAU), q.Y(0)])} /><circle className="here" cx={q.X(x * TAU)} cy={q.Y(0.9)} r={5} /><text x={q.X(x * TAU) - 8} y={q.y0 - 10} textAnchor="end">九成</text></g>; })}{[0, 0.2, 0.4].map((t) => <text key={t} className="dim" x={r3[2]!.X(t)} y={r3[2]!.y0 + 28} textAnchor={t ? "middle" : "start"}>{t ? `${t} 秒` : "0"}</text>)}<text className="dim" x={r3[0]!.x1} y={r3[0]!.Y(1) - 10} textAnchor="end">最后</text></Show>
+        <Mark s="ard" on={two} at={[r3[2]!.X(TAU * 1.1) - 6, r3[2]!.Y(0.62)]} anchor="end" before="斜率 "><path className="span dash" d={line(...[0.35, 1.75].map((x): P2 => [r3[2]!.X(x * TAU), r3[2]!.Y(1 - 2 / Math.E + (x - 1) / Math.E)]))} /></Mark>
         <InTime>
           <Show on={one}><A as="circle" className="here" r={6} cx={(t: number) => c.X(t)} cy={(t: number) => c.Y(s(t).turn)} /></Show>
           <Show on={two}>{rows.map(([name, , f], i) => <A key={name} as="circle" className="here" r={6} cx={(t: number) => r3[i]!.X(t)} cy={(t: number) => r3[i]!.Y(f(t))} />)}</Show>
@@ -118,7 +119,7 @@ export function Turnin() {
       <Plot label={`方向一下打过去以后，车头转动到了最后快慢的几成。原始 ${num(was.s, 2)} 秒到九成，现在 ${num(now.s, 2)} 秒`} height={300} x={{ min: 0, max: T, ticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], name: "方向打下去以后（秒）" }} y={{ min: 0, max: 1.08, ticks: [0, 0.5, 0.9], name: "到了最后的几成", show: (y) => `${Math.round(y * 100)}%` }}>
         {({ X, Y, curve }) => <>
           <path className="mark" d={`M${X(0)} ${Y(0.9)}H${X(T)}`} /><path className="line soft" d={curve((t) => step(v, t).rear)} /><path className="line b" d={curve((t) => step(v, t).turn)} /><path className="line a" d={curve((t) => step(WAS, t).turn)} />
-          {([["b", now.s, 0.1], ["a", was.s, 0.24]] as const).map(([tone, t, y]) => <g key={tone}><path className={`line ${tone}`} d={`M${X(t)} ${Y(0.9)}V${Y(0)}`} /><text x={X(t) + 7} y={Y(y)}>{num(t, 2)} 秒</text></g>)}
+          {([["b", now.s, 0.1], ["a", was.s, 0.24]] as const).filter(([tone]) => tone === "a" || v !== WAS).map(([tone, t, y]) => <g key={tone}><path className={`line ${tone}`} d={`M${X(t)} ${Y(0.9)}V${Y(0)}`} /><text x={X(t) + 7} y={Y(y)}>{num(t, 2)} 秒</text></g>)}
           <InTime><A as="circle" className="now" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(step(v, t).turn)} /><A as="circle" className="was" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(step(WAS, t).turn)} /></InTime>
         </>}
       </Plot>

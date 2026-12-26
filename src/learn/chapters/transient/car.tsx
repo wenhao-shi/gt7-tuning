@@ -23,12 +23,12 @@ type Pin = "g" | "r";
 export const ends = (at: P2, head: number, k: number, pin: Pin = "g") => { const g = pin === "g" ? at : go(at, head, ARM.r * k); return { f: go(g, head, ARM.f * k), r: go(g, head, -ARM.r * k), g }; };
 
 /** 一辆车：很淡的车身，前后各一个轮子，中间一根杆，两头各一团质量。k 是一米几格 */
-export function Car({ at, k, head = 0, steer = 0, pin = "g", tone = "", masses = true, four }: { at: Live<P2>; k: Live<number>; head?: Live<number>; steer?: Live<number>; pin?: Pin; /** a 是原始，b 是现在，ghost 是稳稳过弯时的样子 */ tone?: "" | "a" | "b" | "ghost"; masses?: boolean; /** 真车的四个轮子有多看得见 */ four?: F }) {
+export function Car({ at, k, head = 0, steer = 0, pin = "g", tone = "", masses = true, shell = true, four }: { at: Live<P2>; k: Live<number>; head?: Live<number>; steer?: Live<number>; pin?: Pin; /** a 是原始，b 是现在，ghost 是稳稳过弯时的样子 */ tone?: "" | "a" | "b" | "ghost"; masses?: boolean; shell?: boolean; /** 真车的四个轮子有多看得见 */ four?: F }) {
   const y0 = pin === "g" ? 0 : -ARM.r, f = y0 - ARM.f, r = y0 + ARM.r, w = 0.92, half = REF.track / 2;
   const tyre = (x: number, y: number) => <rect className="wheel" x={x - 0.13} y={y - 0.33} width={0.26} height={0.66} rx={0.06} />;
   return (
     <A as="g" className={`car ${tone}`} transform={(t: number) => `translate(${val(at, t).map((x) => x.toFixed(1)).join(" ")}) rotate(${(-val(head, t)).toFixed(2)}) scale(${val(k, t).toFixed(2)})`}>
-      <path className="shell" d={`M${-w} ${f - 0.45}Q${-w} ${f - 0.95} 0 ${f - 1}Q${w} ${f - 0.95} ${w} ${f - 0.45}V${r + 0.55}Q${w} ${r + 0.8} ${w - 0.25} ${r + 0.8}H${0.25 - w}Q${-w} ${r + 0.8} ${-w} ${r + 0.55}Z`} />
+      {shell && <path className="shell" d={`M${-w} ${f - 0.45}Q${-w} ${f - 0.95} 0 ${f - 1}Q${w} ${f - 0.95} ${w} ${f - 0.45}V${r + 0.55}Q${w} ${r + 0.8} ${w - 0.25} ${r + 0.8}H${0.25 - w}Q${-w} ${r + 0.8} ${-w} ${r + 0.55}Z`} />}
       {four && <Show on={four}>{[f, r].map((y) => [-half, half].map((x) => <g key={`${x}${y}`} className="four">{tyre(x, y)}</g>))}</Show>}
       <path className="rodline" d={`M0 ${f}V${r}`} />
       <A as="g" transform={(t: number) => `translate(0 ${f}) rotate(${(-val(steer, t)).toFixed(2)})`}>{tyre(0, 0)}</A>{tyre(0, r)}

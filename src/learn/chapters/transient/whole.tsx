@@ -27,7 +27,7 @@ export function Three() {
   return (
     <Art label="三个弯各一条：实线是碰歪了会自己回来的一段，空心的是不再自己回来的一段，竖线是极限。弯越快，空心的一段越长">
       {gAxis(500)}<text x={40} y={34}>从左往右，越开越快</text>
-      {BENDS.map(([name, radius], i) => { const e = edgeWith({}, radius), y = 170 + i * 142; return <g key={name}><text x={40} y={y - 40}>{name}<tspan className="dim" dx="1em">平衡 {say[i]![0]}</tspan></text><Track y={y} edge={e.edge} limit={e.limit} /><text x={e.edge === null ? scale.X(1.27) : scale.X(e.edge)} y={y + 36} textAnchor="middle">{say[i]![2]}{e.edge === null ? "" : " 起"}</text><text x={scale.X(e.limit)} y={y - 22} textAnchor="middle">{i ? "" : "极限 "}{say[i]![1]}</text></g>; })}
+      {BENDS.map(([name, radius], i) => { const e = edgeWith({}, radius), y = 170 + i * 142; return <g key={name}><text x={40} y={y - 40}>{name}<tspan className="dim" dx="1em">平衡 {say[i]![0]}</tspan></text><Track y={y} edge={e.edge} limit={e.limit} /><text x={e.edge === null ? scale.X(1.27) : scale.X(e.edge)} y={y + 36} textAnchor="middle">{say[i]![2]}{e.edge === null ? "" : " 起"}</text><text x={scale.X(e.limit) + 12} y={y + 6}>{i ? "" : "极限 "}{say[i]![1]}</text></g>; })}
     </Art>
   );
 }
@@ -52,23 +52,23 @@ export function Swap() {
 export const ratio = once(() => {
   const car = buildCar(DEFAULT_SETUP), { limit } = assess(car, 1, RADIUS), tyres = tyresOf(car), lam = alike(), top = topOf(lam);
   const slope = (n: number) => { const v2 = n * G * RADIUS, s = (x: number) => tyres({ curvature: (x * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip; return grips(s, n, 2e-3); };
-  return Array.from({ length: 53 }, (_, i) => { const x = 0.89 + i * 0.002, a = slope(x * limit), b = grips((n) => need(lam, n), x * top); return { x, whole: a.r / a.f, small: b.r / b.f }; });
+  return Array.from({ length: 48 }, (_, i) => { const x = 0.9 + i * 0.002, a = slope(x * limit), b = grips((n) => need(lam, n), x * top); return { x, whole: a.r / a.f, small: b.r / b.f }; });
 });
 /** 平衡和整车一样时，小模型在极限前几成就回不来 */
 export const smallLost = () => 1 - smallEdge(alike(), RADIUS)! / topOf(alike());
 export function Longer() {
-  const c = chart([78, 690], [390, 80], [0.89, 1], [0, 1.2]), all = ratio(), path = (k: "whole" | "small") => line(...all.map((p): P2 => [c.X(p.x), c.Y(p[k])])), at = (k: "whole" | "small", x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a))[k];
+  const c = chart([78, 690], [390, 80], [0.9, 1], [0, 1.2]), all = ratio(), path = (k: "whole" | "small") => line(...all.map((p): P2 => [c.X(p.x), c.Y(p[k])])), at = (k: "whole" | "small", x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a))[k];
   const small = 1 - smallLost(), whole = 1 - edgeWith().lost;
   const rows = [["小模型", small, quote("lostSmall")], ["＋后轮推车", 1 - pushed().lost, quote("lostPush")], ["整车", whole, quote("lostM")]] as const;
   return (
     <Art label="越接近极限，后轴比前轴软得越多。小模型的后轴早早就软了，整车的后轴到最后才突然变软，所以不再自己回来的那一段更短">
       <Grid c={c} xs={[]} ys={[[0.5, "一半"], [1, "一样"]]} side="后轴有多硬，和前轴比" />
       <path className="line soft" d={path("small")} /><path className="line" d={path("whole")} />
-      <text x={c.X(0.93)} y={c.Y(at("whole", 0.93)) - 16}>整车</text><text x={c.X(0.905)} y={c.Y(at("small", 0.905)) + 32} className="dim">小模型</text>
-      {rows.map(([name, x, say], i) => { const y = 436 + i * 44; return <g key={name}><path className="line soft" d={line([c.x0, y], [c.X(x), y])} /><rect className="hollow" x={c.X(x)} y={y - 7} width={c.x1 - c.X(x)} height={14} /><text x={c.x0} y={y - 10} className={i === 1 ? "dim" : ""}>{name}</text><text x={c.X(x) - 10} y={y - 10} textAnchor="end">{say}</text></g>; })}
+      <text x={c.X(0.93)} y={c.Y(at("whole", 0.93)) - 16}>整车</text><text x={c.X(0.91)} y={c.Y(at("small", 0.91)) + 32} className="dim">小模型</text>
+      {rows.map(([name, x, say], i) => { const y = 436 + i * 44; return <g key={name}><path className="line soft" d={line([c.x0, y], [c.X(x), y])} /><rect className="hollow" x={c.X(x)} y={y - 7} width={c.x1 - c.X(x)} height={14} /><text x={c.x0} y={y - 10} className={i === 1 ? "dim" : ""}>{name}</text><text x={c.X(x) + 8} y={y - 11}>{say}</text></g>; })}
       <path className="line" d={line([c.x1, 424], [c.x1, 536])} /><path className="span dash" d={line([c.X(whole), c.Y(at("whole", whole))], [c.X(whole), 517]) + line([c.X(small), c.Y(at("small", small))], [c.X(small), 429])} />
       <circle className="here" cx={c.X(whole)} cy={c.Y(at("whole", whole))} r={6} /><circle className="here" cx={c.X(small)} cy={c.Y(at("small", small))} r={6} />
-      <text x={c.x1} y={568} textAnchor="end">极限</text><text x={c.x0} y={568} className="dim">开到极限的 89%</text>
+      <text x={c.x1} y={568} textAnchor="end">极限</text><text x={c.x0} y={568} className="dim">开到极限的 90%</text>
     </Art>
   );
 }
@@ -84,7 +84,7 @@ export function Cloud() {
       <text x={c.X(-7.6)} y={c.Y(16.2)}>两倍</text><text x={c.X(-9.5)} y={c.Y(11.2)}>一倍半</text>
       {cloud().map((e) => <circle key={`${e.b.f}${e.b.r}${e.radius}`} className="grain" cx={spot(e)[0]} cy={spot(e)[1]} r={3.4} />)}
       {was.map((e, i) => <g key={i}><path className="faint" d={line(spot(e), spot(now[i]!))} /><circle className="was" cx={spot(e)[0]} cy={spot(e)[1]} r={7} /><circle className="now" cx={spot(now[i]!)[0]} cy={spot(now[i]!)[1]} r={6} /></g>)}
-      <text x={spot(was[1]!)[0] + 14} y={spot(was[1]!)[1] - 6}>快弯</text><text x={spot(was[0]!)[0] + 14} y={spot(was[0]!)[1] - 6}>中速弯</text><text x={c.X(3.4)} y={c.Y(1)} textAnchor="middle">一直回得来</text>
+      <text x={spot(was[1]!)[0] + 50} y={spot(was[1]!)[1] + 4}>快弯</text><text x={spot(was[0]!)[0] + 34} y={spot(was[0]!)[1] - 2}>中速弯</text><text x={c.X(3.4)} y={c.Y(1)} textAnchor="middle">一直回得来</text>
     </Art>
   );
 }
@@ -102,9 +102,9 @@ export function Knobs() {
   return (
     <Art label="五样东西各从一头推到另一头。左边一栏是车头转到九成要几毫秒，右边一栏是从几个 g 起不再自己回来。束角和惯量主要挪左边，防倾杆主要挪右边，减振器两边都几乎不动">
       <text x={t.x0 - 30} y={30}>车头转到九成</text><text x={g.x0 - 40} y={30}>从几个 g 起回不来</text>
-      <path className="line a" d={line([t.X(ms(q.was[0])), 76], [t.X(ms(q.was[0])), 582])} /><path className="line a" d={line([g.X(ms(q.was[1])), 76], [g.X(ms(q.was[1])), 582])} />
+      {q.rows.flatMap((_, i) => [t.X(ms(q.was[0])), g.X(ms(q.was[1]))].map((x) => <path key={`${i}${x}`} className="line a" d={line([x, top + i * 100 + 8], [x, top + i * 100 + 46])} />))}
       <text x={t.X(ms(q.was[0]))} y={62} textAnchor="middle">{q.was[0]}</text><text x={g.X(ms(q.was[1]))} y={62} textAnchor="middle">{q.was[1]}</text>
-      {q.rows.map(([name, a, b, e, f], i) => { const y = top + 26 + i * 100; return <g key={name}><path className="thin" d={line([20, y - 58], [700, y - 58])} opacity={i ? 1 : 0} /><text x={20} y={y - 26} className="dim">{name}</text><Move c={t} y={y} a={a} b={b} bare={(s) => s.replace(" ms", "")} />{e ? <Move c={g} y={y} a={e} b={f} bare={(s) => s.replace(" g", "")} /> : <><circle className="now" cx={g.X(ms(q.was[1]))} cy={y} r={6} /><text x={g.X(ms(q.was[1])) + 14} y={y + 6}>不变</text></>}</g>; })}
+      {q.rows.map(([name, a, b, e, f], i) => { const y = top + 26 + i * 100; return <g key={name}><path className="thin" d={line([20, y - 58], [700, y - 58])} opacity={i ? 1 : 0} /><text x={20} y={y - 26} className="dim">{name}</text><Move c={t} y={y} a={a} b={b} bare={(s) => s.replace(" ms", "")} />{e ? <Move c={g} y={y} a={e} b={f} bare={(s) => s.replace(" g", "")} /> : <><circle className="was" cx={g.X(ms(q.was[1]))} cy={y} r={6} /><text x={g.X(ms(q.was[1])) + 14} y={y + 6}>不变</text></>}</g>; })}
     </Art>
   );
 }

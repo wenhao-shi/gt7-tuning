@@ -51,18 +51,18 @@ export function Edge() {
       <Plot label={`半径 55 米的弯里慢慢加快。${now.at === null ? "临界车速一直比车快，到极限都回得来" : `从 ${num(now.at, 2)} g 起临界车速比车慢，极限在 ${num(now.top, 2)} g`}`} height={390} x={x} y={{ min: 0, max: V1, ticks: [0, 50, 100, 150, 200], name: "车速（km/h），在 55 m 的弯里慢慢加快" }}>
         {({ X, Y, curve }) => <>
           <path className="line" d={curve(own, N0, now.top)} /><text x={X(0.92)} y={Y(own(0.92)) - 14}>车自己</text>
-          <path className="line b" d={run(now.list, (p) => p.vc, X, Y, V1)} />
+          {now.at !== null && <path className="line b" d={run(now.list, (p) => p.vc, X, Y, V1)} />}
           {now.at !== null && <><rect className="noreturn" x={X(now.at)} width={X(now.top) - X(now.at)} y={Y(16)} height={Y(0) - Y(16)} /><path className="line b" d={line([X(now.at), Y(own(now.at))], [X(now.at), Y(0)])} /><circle className="now" cx={X(now.at)} cy={Y(own(now.at))} r={6} />
             <text x={X(now.at) - 8} y={Y(5)} textAnchor="end">从 {num(now.at, 2)} g 起，不再自己回来</text><text x={X(now.at) - 9} y={Y(own(now.at)) + 26} textAnchor="end" className="dim">碰上了</text></>}
-          {(() => { const p = now.list.find((q) => q.vc <= V1 - 14); return p ? <text x={X(p.n) - 10} y={Y(p.vc) + 4} textAnchor="end">临界车速</text> : <text x={X(1.0)} y={Y(172)} className="dim">没有碰得到的临界车速</text>; })()}
+          {(() => { const p = now.at !== null && now.list.find((q) => q.vc <= V1 - 14); return p ? <text x={X(p.n) - 10} y={Y(p.vc) + 4} textAnchor="end">临界车速</text> : <text x={X(1.0)} y={Y(172)} className="dim">没有碰得到的临界车速</text>; })()}
           <path className="line b" d={line([X(now.top), Y(150)], [X(now.top), Y(0)])} /><path className="line a" d={line([X(was.top), Y(150)], [X(was.top), Y(0)])} /><text x={X(N1)} y={Y(158)} textAnchor="end">极限{same ? "" : ` ${num(now.top, 2)}`}</text>
-          <circle className="here" cx={X(n)} cy={Y(own(n))} r={5} />{vc <= V1 && <><path className="span dash" d={line([X(n), Y(own(n))], [X(n), Y(vc)])} /><circle className="here" cx={X(n)} cy={Y(vc)} r={5} /></>}
+          <circle className="here" cx={X(n)} cy={Y(own(n))} r={5} />{now.at !== null && vc <= V1 && <><path className="span dash" d={line([X(n), Y(own(n))], [X(n), Y(vc)])} /><circle className="here" cx={X(n)} cy={Y(vc)} r={5} /></>}
         </>}
       </Plot>
       <Plot label={`前后轴各还有多硬：前轴 ${num(here.f, 0)}，后轴 ${num(here.r, 0)}`} height={210} x={{ ...x, name: "" }} y={{ min: 0, max: 160, ticks: [0, 50, 100, 150], name: "每根轴还有多硬" }}>
         {({ X, Y }) => { const end = now.list.at(-1)!, both = Math.abs(end.f - end.r) < 12, first = now.list[0]!; return <>
           {(["r", "f"] as const).map((k) => <g key={k}><path className={`line b ${k}`} d={run(now.list, (p) => p[k], X, Y, 999)} /><path className="line a" d={run(was.list, (p) => p[k], X, Y, 999)} /></g>)}
-          {both ? <text x={X(now.top) - 14} y={Y(12)} textAnchor="end">前后轴一起软</text> : <><text x={X(now.top) + 6} y={Y(Math.max(end.f, end.r)) + 4}>{end.f > end.r ? "前" : "后"}</text><text x={X(now.top) + 6} y={Y(0) - 4}>{end.f > end.r ? "后" : "前"}</text></>}
+          {both ? <text x={X(1.22)} y={Y(100)}>前后轴一起软</text> : <><text x={X(now.top) + 6} y={Y(Math.max(end.f, end.r)) + 4}>{end.f > end.r ? "前" : "后"}</text><text x={X(now.top) + 6} y={Y(0) - 4}>{end.f > end.r ? "后" : "前"}</text></>}
           {[here.f, here.r].map((v, i) => <circle key={i} className="here" cx={X(n)} cy={Y(v)} r={5} />)}<path className="mark" d={line([X(n), Y(Math.max(first.f, first.r))], [X(n), Y(0)])} />
         </>; }}
       </Plot>
@@ -95,7 +95,7 @@ function Pose({ x, tone, share, radius, name }: { x: number; tone: "a" | "b"; sh
     <g>
       <Car at={p} k={k} head={s.r * BIG} steer={steer} pin="r" tone="ghost" /><Ray from={p} deg={s.r * BIG} long={218} /><Way from={p} deg={0} long={104} className="soft" />
       <InTime><Car at={p} k={k} head={head} steer={steer} pin="r" tone={tone} masses={false} /><Bend at={p} r={206} from={s.r * BIG} to={head} /></InTime>
-      <text x={x + 14} y={p[1] - 92} className="dim">车尾往这边走</text><text x={x + 60} y={p[1] + 24}>{name}</text><text x={go(p, s.r * BIG, 226)[0] + 12} y={go(p, s.r * BIG, 226)[1] + 2} className="dim">稳稳过弯时</text>
+      <text x={x + 14} y={p[1] - 88} className="dim">走的方向</text><text x={x + 60} y={p[1] + 24}>{name}</text>
     </g>
   );
 }
@@ -104,16 +104,16 @@ export function Poke() {
   const { share, radius } = use((s) => s), now = off(share, radius), was = WAS(), a = was(T).r, b = now(T).r, same = share === ASK.lam && radius === RADIUS, out = (() => { for (let t = 0; t < T; t += 0.02) if (now(t).r > HIGH) return t; return T; })();
   return (
     <Play name="碰歪 1° 以后" length={T} rest={2.4} slow={2}>
-      <div className="poses"><Cell wide={1} tall={280}><Art h={300} label="两辆车各碰歪 1°。左边是原始，右边是现在；淡的是稳稳过弯时的样子"><Pose x={236} tone="a" share={ASK.lam} radius={RADIUS} name="原始" /><Pose x={606} tone="b" share={share} radius={radius} name="现在" /></Art></Cell></div>
+      <div className="poses"><Cell wide={1} tall={280}><Art h={300} label="两辆车各碰歪 1°。左边是原始，右边是现在；淡的是稳稳过弯时的样子"><Pose x={226} tone="a" share={ASK.lam} radius={RADIUS} name="原始" /><Pose x={596} tone="b" share={share} radius={radius} name="现在" /></Art></Cell></div>
       <Plot label={`三秒以后，原始还多斜 ${num(a, 2)}°，现在 ${num(b, 1)}°`} height={310} x={{ min: 0, max: T, ticks: [0, 1, 2, 3], name: "碰歪以后（秒）" }} y={{ min: -0.6, max: HIGH, ticks: [0, 1, 2, 3], name: "后轴比稳态多斜几度", show: (y) => `${y}°` }}>
         {({ X, Y, curve }) => <>
           <path className="mark" d={`M${X(0)} ${Y(0)}H${X(T)}`} /><text x={X(T)} y={Y(0) + 18} textAnchor="end" className="dim">0：回到原来的样子</text>
-          <path className="line b" d={curve((t) => now(t).r, 0, out, 160)} /><path className="line a" d={curve((t) => was(t).r, 0, T, 120)} />
+          <path className="line b" d={curve((t) => now(t).r, 0, out, 120)} /><path className="line a" d={curve((t) => was(t).r, 0, T, 120)} />
           {!same && b > 1.05 && <text x={X(Math.min(out, 2.5)) - 14} y={Y(Math.min(HIGH, now(2.5).r)) + 4} textAnchor="end">越来越大</text>}<text x={X(0) + 8} y={Y(1) - 14}>碰歪 1°</text>
           <InTime><A as="circle" className="now" r={6} cx={(t: number) => X(Math.min(t, out))} cy={(t: number) => Y(Math.min(HIGH, now(t).r))} /><A as="circle" className="was" r={6} cx={(t: number) => X(t)} cy={(t: number) => Y(was(t).r)} /></InTime>
         </>}
       </Plot>
-      <p className="key"><i className="a" />原始，{RADIUS} m，λ {num(ASK.lam, 2)}<i className="b" />现在，{radius} m，λ {num(share, 3)}<span>都稳在 {HELD} g；上面的角度画大 {BIG} 倍</span></p>
+      <p className="key"><i className="a" />原始，{RADIUS} m，λ {num(ASK.lam, 2)}<i className="b" />现在，{radius} m，λ {num(share, 3)}<span>都稳在 {HELD} g；灰虚线是稳稳过弯时的样子，角度画大 {BIG} 倍</span></p>
     </Play>
   );
 }

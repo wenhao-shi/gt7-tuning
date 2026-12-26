@@ -30,12 +30,12 @@ export function Lean() {
           <Ray from={mid} deg={0} long={196} /><Ray from={mid} deg={(t) => -tilt(t)} long={196} className="line soft" />
           <Mark s="ph" at={(t) => [top(t)[0] + 12, top(t)[1] + 8]}><Bend at={mid} r={178} from={0} to={(t) => -tilt(t)} /></Mark>
           <Mark s="Df" at={[x0 + half + 34, foot - 30]} before="多压 "><Vec from={(t) => [x0 + half + 26, foot + 2]} to={(t) => [x0 + half + 26, foot - press(t) + 44 - 6]} /></Mark><Mark s="Df" anchor="end" at={[x0 - half - 34, foot - 30]} before="少压 "><Vec from={(t) => [x0 - half - 26, foot - light(t) - 14]} to={[x0 - half - 26, foot - 6]} className="soft" /></Mark>
-          <Mark s="Ix" at={[x0, foot - 104]} anchor="middle" say="歪过去有多难" />
+          <Mark s="Ix" at={[x0 + 12, foot - 58]} say="歪过去有多难" />
         </InTime>
         <Mark s="T" anchor="middle" at={[x0, foot + 42]}><Span from={[x0 - half, foot + 18]} to={[x0 + half, foot + 18]} /></Mark>
         <Grid c={c} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6 秒"]]} ys={[[2, "2"], [4, "4"], [6, "6"]]} side="前轴顶住侧倾的力矩（kN·m）" />
         <path className="area spring" d={area(() => 0, (t) => holding(t).still)} /><path className="area oil" d={area((t) => holding(t).still, (t) => holding(t).sum)} /><path className="line" d={c.curve((t) => holding(t).sum)} />
-        <Mark s="Kf" at={[c.X(0.36), c.Y(1.6)]} after={<It>φ</It>} say="弹簧和防倾杆" /><Mark s="Hf" at={[c.X(0.13), c.Y(holding(0.13).sum) - 24]} anchor="middle" after={<It>φ̇</It>} say="减振器" />
+        <Mark s="Kf" at={[c.X(0.36), c.Y(1.6)]} after={<It>φ</It>} say="弹簧和防倾杆" /><Mark s="Hf" at={[c.X(0.13), c.Y(holding(0.13).sum) - 24]} anchor="middle" after={<It>φ̇</It>} say="减振器" /><Mark s="Hr" at={[c.x1, c.Y(5.4)]} anchor="end" before={<>后轴也一样：<It>K</It><Sub>r</Sub><It>φ</It> + </>} after={<It>φ̇</It>} />
         <InTime><A className="span" d={(t: number) => line([c.X(t), c.y0], [c.X(t), c.y1])} /></InTime>
       </Art>
     </Play>
@@ -49,7 +49,7 @@ export const FEEL = 0.1;
 export function Late() {
   const all = runs(), T = 0.6, a: F = (t) => until(t, 0), b: F = (t) => since(t, 1), A1 = chart([84, 690], [214, 44], [0, T], [0.2, 1]), B1 = chart([84, 690], [440, 272], [0, T], [0, 30]);
   const trace = (list: Moment[], pick: (m: Moment) => number, c: typeof A1, from: number) => line(...list.filter((m) => m.t >= from && m.t <= T + 1e-9).map((m): P2 => [c.X(m.t), c.Y(pick(m))])), at = (k: "a" | "b" | "was", t: number) => when(all[k], t);
-  const X = (cm: number) => 84 + (cm / 450) * 606, end = (k: "a" | "b") => at(k, 1).aside * 100;
+  const X = (cm: number) => 84 + (cm / 450) * 570, end = (k: "a" | "b") => at(k, 1).aside * 100;
   const max = loss(all.was.at(-1)!), W = (x: number) => (x / max) * 500, bars: [string, number, number, string][] = [["前硬后软", 150, loss(at("a", FEEL)), "b"], ["前软后硬", 220, loss(at("b", FEEL)), "b"], ["原始", 290, loss(at("was", FEEL)), "a"]];
   return (
     <Art label="同样一下方向，前后减振器调到相反的两头。上面：前轴分走的载荷差得很远。中间：车头转动的三条线几乎叠在一起。下面：一秒以后往弯里走了多远，几乎一样">
@@ -79,7 +79,7 @@ export function Late() {
 export const turnings = once(() => [TOE, 0, -TOE].map((x) => reachIn(0.8, { v: 100 / 3.6, toe: { f: radian(x), r: 0 } })));
 /** toe：第一屏，内束时左右前轮各斜多少；第二屏，拐同一个弯，要斜多少、多久到位 */
 export function Toe() {
-  const a: F = (t) => until(t, 0), b: F = (t) => since(t, 1), al = 16, be = 9, one: P2 = [520, 340], two: P2 = [190, 340 + 330 * Math.tan(radian(al))], c = chart([84, 690], [500, 250], [0, 0.6], [0, 1.1]), all = turnings(), ends_ = all.map((x) => x.at(-1)!.turn), slip = [quote("slipIn"), quote("slipOut")], wide = (s: string) => parseFloat(s) * 150;
+  const a: F = (t) => until(t, 0), b: F = (t) => since(t, 1), al = 16, be = 9, one: P2 = [520, 340], two: P2 = [190, 340 + 330 * Math.tan(radian(al))], c = chart([84, 690], [500, 250], [0, 0.6], [0, 1.25]), all = turnings(), ends_ = all.map((x) => x.at(-1)!.turn), slip = [quote("slipIn"), quote("slipOut")], wide = (s: string) => parseFloat(s) * 150;
   const Tyre = ({ at, turn }: { at: P2; turn: number }) => <g transform={`translate(${at.join(" ")}) rotate(${-turn})`}><rect className="wheel" x={-24} y={-66} width={48} height={132} rx={10} /></g>;
   const one_ = (at: P2, s: 1 | -1, say: ReactNode) => <><Ray from={at} deg={al} long={200} /><Ray from={at} deg={al + s * be} long={206} className="line soft" /><Way from={at} deg={0} long={170} className="soft" />{say}</>;
   return (
@@ -93,7 +93,7 @@ export function Toe() {
         {slip.map((s, i) => <g key={i}><rect className={i ? "lost b" : "front"} x={84} y={62 + i * 48} width={wide(s)} height={20} /><text x={84 + wide(s) + 12} y={79 + i * 48}>{s}　{i ? "外束" : "内束"} {TOE}°</text></g>)}
         <Grid c={c} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6 秒"]]} ys={[[0.5, "50%"], [0.9, "90%"]]} side="车头转到了最后的几成" />
         {all.map((run, i) => <path key={i} className={["line soft", "line a", "line b"][i]} d={line(...run.filter((m) => m.t <= 0.6).map((m): P2 => [c.X(m.t), c.Y(m.turn / ends_[i]!)]))} />)}
-        <text x={c.X(0.12)} y={c.Y(0.93)} textAnchor="end">外束，{quote("tFo")}</text><text x={c.X(0.33)} y={c.Y(0.72)}>内束，{quote("tFi")}</text>
+        <text x={c.X(0.2)} y={c.Y(1.1)}>外束，{quote("tFo")}</text><text x={c.X(0.33)} y={c.Y(0.72)}>内束，{quote("tFi")}</text>
       </Show>
     </Art>
   );

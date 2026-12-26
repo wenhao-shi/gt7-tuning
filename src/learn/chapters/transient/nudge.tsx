@@ -23,7 +23,7 @@ const J_ = ({ children }: { children: string }) => <><It>J</It><Sub>{children}</
 /* nudge ———— 同一辆车，同样的 g，在两个弯里各碰歪 1° */
 export const BENDS = [55, 130] as const;
 export function Nudge() {
-  const k = 78, T = 3, rear = (i: number): P2 => [i ? 632 : 272, 356], head0 = degree(STILL.r) * BIG;
+  const k = 78, T = 3, rear = (i: number): P2 => [i ? 598 : 240, 356], head0 = degree(STILL.r) * BIG;
   const One = ({ i }: { i: 0 | 1 }) => {
     const radius = BENDS[i], v = speedAt(HELD, radius), M = matrix(J, v), x = (t: number): Pair => after(M, { f: 1, r: 1 }, t), p = rear(i), steer = degree((WHEELBASE * G * HELD) / v ** 2 + STILL.f - STILL.r) * BIG;
     const head: F = (t) => head0 + x(t).r * BIG, f = (t: number) => ends(p, head(t), k, "r").f, wheel: F = (t) => head(t) + steer, path: F = (t) => wheel(t) - (degree(STILL.f) + x(t).f) * BIG, long = 262, c = chart([p[0] - 196, p[0] + 60], [560, 440], [0, T], [0, 3.2]);
@@ -36,7 +36,7 @@ export function Nudge() {
           <Mark s="xr" at={(t) => { const q = go(p, (head(t) + head0) / 2 - 3, long + 6); return [q[0] + 8, q[1] - 2]; }}><Bend at={p} r={long - 12} from={head0} to={head} /></Mark>
           <Mark s="xf" anchor="end" at={(t) => go(f(t), wheel(t) + 12, 96)}><Bend at={f} r={92} from={(t) => wheel(t) - x(t).f * BIG} to={wheel} /></Mark>
         </InTime>
-        <text x={p[0] + 14} y={p[1] - 88} className="dim">车尾往这边走</text>
+        <text x={p[0] + 14} y={p[1] - 88} className="dim">走的方向</text>
         <path className="thin" d={line([c.x0, c.y1], [c.x0, c.y0], [c.x1, c.y0])} /><path className="line" d={c.curve((t) => x(t).r)} /><InTime><A as="circle" className="here" r={6} cx={(t: number) => c.X(t)} cy={(t: number) => c.Y(x(t).r)} /></InTime>
         <Mark s="xr" at={[c.x0 + 6, c.y1 - 8]} say="随时间变" /><text x={c.x0 - 8} y={c.Y(1) + 6} textAnchor="end" className="dim">1°</text><text x={c.x1 + 6} y={c.Y(x(T).r) + 6}>{num(x(T).r, 1)}°</text><text x={c.x1} y={c.y0 + 26} textAnchor="end" className="dim">3 秒</text>
       </>
@@ -63,7 +63,7 @@ export function Soft() {
       <Mark s="Uf" on={a} at={[c.X(0.2), c.Y(U.f) - 12]}><Vec from={[c.X(0), c.Y(U.f)]} to={[c.X(al.f), c.Y(U.f)]} className="soft" /></Mark>
       <Mark s="alf" on={a} anchor="end" at={[c.X(al.f) - 12, c.y0 - 20]}><Vec from={[c.X(al.f), c.Y(U.f)]} to={[c.X(al.f), c.y0]} className="soft" /><circle className="here" cx={c.X(al.f)} cy={c.Y(U.f)} r={6} /></Mark>
       <Show on={b}><Grid c={d} xs={[[0, "0"], [2, "2°"], [4, "4°"], [6, "6°"], [8, "8°"]]} ys={[[0.5, "0.5"], [1, "1"]]} side="能稳稳到几个 g" name="侧偏角" /><path className="line soft" d={bend("r")} /><path className="line" d={bend("f")} /><path className="span dash" d={tangent("f", 0.4, 0.62) + tangent("r", HELD, 1.7)} />
-        <text x={d.X(1.55)} y={d.Y(0.5)}>开头陡：硬</text><text x={d.X(6.9)} y={d.Y(top) - 14} textAnchor="middle">快用满：几乎平了</text><text x={d.X(6.3)} y={d.Y(1.29)} className="dim">后轴，更平</text>
+        <text x={d.X(1.7)} y={d.Y(0.4)}>开头陡：硬</text><text x={d.X(6.9)} y={d.Y(top) - 14} textAnchor="middle">快用满：几乎平了</text><text x={d.X(6.3)} y={d.Y(1.29)} className="dim">后轴，更平</text>
         <path className="span dash" d={line([d.X(0), d.Y(HELD)], [d.X(al.f), d.Y(HELD)])} /><text x={d.X(0) - 8} y={d.Y(HELD) + 5} textAnchor="end">{HELD}</text><circle className="here" cx={d.X(al.f)} cy={d.Y(HELD)} r={6} /></Show>
       <Mark s="cf" on={b} at={[d.X(al.f - w) - 14, d.Y(HELD - w * slope / 2) + 6]} anchor="end" before="斜率 "><path className="span" d={line([d.X(al.f - w), d.Y(HELD - w * slope)], [d.X(al.f), d.Y(HELD)])} /><Span from={[d.X(al.f - w), d.Y(HELD - w * slope)]} to={[d.X(al.f - w), d.Y(HELD)]} /><Span from={[d.X(al.f - w), d.Y(HELD - w * slope)]} to={[d.X(al.f), d.Y(HELD - w * slope)]} /></Mark>
       <Show on={b}><text x={d.X(al.f - w / 2)} y={d.Y(HELD - w * slope) + 26} textAnchor="middle">多斜</text></Show>
@@ -73,8 +73,8 @@ export function Soft() {
 
 /* joint ———— 只斜一头，另一头也跟着变 */
 export function Joint() {
-  const k = 104, y = 250, xs = [210, 570], one = 1.75, names = ["11", "12", "21", "22"];
-  const Push = ({ x, y, by, name, say }: { x: number; y: number; by: number; name: string; say: ReactNode }) => { const from = x - 24; return <><Vec from={[by > 0 ? from : x + 24, y]} to={[by > 0 ? from - by * one : x + 24 - by * one, y]} /><text x={by > 0 ? from - (by * one) / 2 : x + 44 - by * one} y={by > 0 ? y - 16 : y + 6} textAnchor={by > 0 ? "middle" : "start"}>{say} </text><text x={by > 0 ? from - (by * one) / 2 : x + 44 - by * one} y={by > 0 ? y + 32 : y + 34} textAnchor={by > 0 ? "middle" : "start"} className="dim"><J_>{name}</J_></text></>; };
+  const k = 88, y = 250, xs = [206, 556], one = 1.75, names = ["11", "12", "21", "22"];
+  const Push = ({ x, y, by, name, say }: { x: number; y: number; by: number; name: string; say: ReactNode }) => { const from = x - 24; return <><Vec from={[by > 0 ? from : x + 24, y]} to={[by > 0 ? from - by * one : x + 24 - by * one, y]} /><text x={by > 0 ? from - by * one * 0.62 : x + 86} y={by > 0 ? y - 16 : y + 6} textAnchor={by > 0 ? "middle" : "start"}>{say}</text><text x={by > 0 ? from - by * one * 0.62 : x + 86} y={by > 0 ? y + 32 : y + 34} textAnchor={by > 0 ? "middle" : "start"} className="dim"><J_>{name}</J_></text></>; };
   return (
     <Art label={`左边只有前轴多斜 1 弧度：车头多 ${num(J[0]![0]!, 1)}，车尾反而少 ${num(-J[1]![0]!, 1)}。右边只有后轴多斜：车尾多 ${num(J[1]![1]!, 1)}，车头少 ${num(-J[0]![1]!, 1)}`}>
       {xs.map((x, i) => { const e = ends([x, y], 0, k), [f, r] = [J[0]![i]!, J[1]![i]!], hit = i ? e.r : e.f, say = (v: number) => `${v > 0 ? "多" : "少"} ${num(Math.abs(v), 1)}`; return (
@@ -100,7 +100,7 @@ export function Tug() {
       {BENDS.map((radius, i) => { const p: P2 = [i ? 622 : 262, 460], v = speedAt(HELD, radius), { open, shut } = pulls(v), by = open - shut; return (
         <g key={radius}>
           <text x={p[0] - 90} y={34} textAnchor="middle">{num(v * 3.6, 0)} km/h</text>
-          <Car at={p} k={k} head={head} steer={8} pin="r" /><Ray from={p} deg={head} long={330} className="line soft" /><Way from={p} deg={0} long={196} className="soft" />
+          <Car at={p} k={k} head={head} steer={8} pin="r" shell={false} /><Ray from={p} deg={head} long={330} className="line soft" /><Way from={p} deg={0} long={196} className="soft" />
           <Bend at={p} r={316} from={head} to={head + open * size} /><Bend at={p} r={180} from={0} to={shut * size} />
           <text x={go(p, head, 340)[0] + 14} y={go(p, head, 340)[1] - 4} textAnchor="middle">车头多转 {num(open, 1)}°</text><text x={p[0] + 78} y={p[1] - 214} textAnchor="end">路线多弯 {num(shut, 1)}°</text>
           <Mark s="xr" anchor="middle" at={[p[0] - 90, 540]} before={by > 0 ? "角在张开：" : "角在合上："} after={` 每秒${by > 0 ? "大" : "小"} ${num(Math.abs(by), 1)}°`} />
@@ -131,7 +131,7 @@ export function Modes() {
 const STIFF = 0.56, WALL = once(() => critical(C));
 export function Bracket() {
   const c = chart([84, 690], [420, 60], [60, 180], [-0.0014, 0.0032]), kmh = (v: number) => v * 3.6, one: F = (v) => 1 / (v / 3.6) ** 2, soft = (1 / C.r - 1 / C.f) / WHEELBASE, D = grips((n) => need(STIFF, n), HELD), hard = (1 / D.r - 1 / D.f) / WHEELBASE, vc = kmh(WALL()), a: F = (t) => until(t, 0), b: F = (t) => since(t, 1), zero = c.Y(0);
-  const Two = ({ v, good }: { v: number; good: boolean }) => { const y = c.Y(one(v)), z = c.Y(soft); return <><Span from={[c.X(v) - 8, zero]} to={[c.X(v) - 8, y]} /><Span from={[c.X(v) + 8, zero]} to={[c.X(v) + 8, z]} /><path className="stem" d={line([c.X(v) - 8, z], [c.X(v) - 8, y])} /><text x={c.X(v) + 22} y={good ? (y + z) / 2 + 2 : (y + z) / 2 + 6}>{good ? "多出来：正" : "不够：负"}</text></>; };
+  const Two = ({ v, good }: { v: number; good: boolean }) => { const y = c.Y(one(v)), z = c.Y(soft); return <><Span from={[c.X(v) - 8, zero]} to={[c.X(v) - 8, y]} /><Span from={[c.X(v) + 8, zero]} to={[c.X(v) + 8, z]} /><path className="stem" d={line([c.X(v) - 8, z], [c.X(v) - 8, y])} /><text x={c.X(v) + (good ? -20 : 22)} y={(y + z) / 2 + 6} textAnchor={good ? "end" : "start"}>{good ? "多出来：正" : "不够：负"}</text></>; };
   /** 三种车速下，碰歪以后车尾那个角怎么走 */
   const tries = [0.8, 1, 1.25].map((x) => ({ v: vc * x, M: matrix(J, (vc * x) / 3.6) })), say = ["消失", "停在那里", "越来越大"];
   return (
@@ -155,17 +155,17 @@ export const steerAt = (n: number, lam = LAM, v = STEADY / 3.6) => { const s = n
 /** 车速不动，方向不用再多打的那个 g */
 export const turning = once(() => { let lo = 1, hi = topOf(LAM) - 0.002; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (critical(grips((n) => need(LAM, n), m)) * 3.6 > STEADY) lo = m; else hi = m; } return lo; });
 export function Wheel() {
-  const c = chart([84, 690], [490, 70], [0.6, 1.42], [0.8, 2.8]), top = topOf(LAM) - 0.001, own: F = (n) => degree((WHEELBASE * G * n) / (STEADY / 3.6) ** 2), n0 = turning(), at = 1.35;
+  const c = chart([84, 690], [490, 70], [0.6, 1.42], [0.8, 2.8]), top = topOf(LAM) - 0.001, own: F = (n) => degree((WHEELBASE * G * n) / (STEADY / 3.6) ** 2), n0 = turning(), at = 1.31;
   return (
     <Art label={`车速 ${STEADY} km/h 不变。要的 g 越多，方向打得越多；过了 ${num(n0, 2)} g，方向反而要往回收，那一刻临界车速正好是 ${STEADY} km/h`}>
       <Grid c={c} xs={[[0.6, "0.6"], [0.8, "0.8"], [1, "1"], [1.2, "1.2"], [1.4, "1.4"]]} ys={[[1, "1°"], [2, "2°"]]} name="横向加速度（g）" side={`方向打多少，车速一直是 ${STEADY} km/h`} />
       <path className="span dash" d={c.curve(own, 0.6, 1.4)} /><text className="dim" x={c.X(1.19)} y={c.Y(own(1.19)) - 14} textAnchor="end">弯自己要的，<It>Lgn</It>/<It>v</It>²</text>
       <path className="line" d={c.curve((n) => steerAt(n), 0.6, top, 200)} />
       <Mark s="de" at={[c.X(0.8) + 14, c.Y(1.02)]}><Span from={[c.X(0.8), c.y0]} to={[c.X(0.8), c.Y(steerAt(0.8))]} /></Mark>
-      <Mark s="alr" at={[c.X(at) + 14, c.Y((own(at) + steerAt(at)) / 2) + 6]} anchor="start" after={<> − <It>α</It><Sub>f</Sub></>}><Span from={[c.X(at), c.Y(own(at))]} to={[c.X(at), c.Y(steerAt(at))]} /></Mark>
+      <Mark s="alr" at={[c.X(at) + 10, c.Y((own(at) + steerAt(at)) / 2) + 4]} anchor="start" after={<> − <It>α</It><Sub>f</Sub></>}><Span from={[c.X(at), c.Y(own(at))]} to={[c.X(at), c.Y(steerAt(at))]} /></Mark>
       <Mark s="vc" at={[c.X(n0) - 8, c.y0 - 52]} anchor="end" before="从这里起 " after={<> ≤ <It>v</It></>}><path className="span dash" d={line([c.X(n0), c.y0], [c.X(n0), c.Y(steerAt(n0))])} /><circle className="here" cx={c.X(n0)} cy={c.Y(steerAt(n0))} r={6} /></Mark>
       <Vec from={[c.X(0.94), c.Y(steerAt(0.94)) + 46]} to={[c.X(1.1), c.Y(steerAt(1.1)) + 46]} /><text x={c.X(1.03)} y={c.Y(steerAt(1.03)) + 84}>还要多打</text><text x={c.X(1.345)} y={c.Y(1.3)} textAnchor="end">往回收</text>
-      <text className="dim" x={c.X(top)} y={c.y0 - 14} textAnchor="start">极限</text>
+      <text className="dim" x={c.X(top) + 8} y={c.y0 - 14}>极限</text>
     </Art>
   );
 }
@@ -202,7 +202,7 @@ export function Delay() {
       <Grid c={c} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6"]]} ys={[[1, "1 倍"], [2, "2 倍"], [3, "3 倍"]]} name="开始歪以后（秒）" />
       <path className="line soft" d={c.curve((t) => Math.exp(slow * t))} /><path className="line" d={c.curve((t) => Math.exp(fast * t), 0, Math.log(3.6) / fast)} />
       {[fast, slow].map((s, i) => <g key={i}><circle className="here" cx={c.X(Math.LN2 / s)} cy={c.Y(2)} r={6} /><path className="span dash" d={line([c.X(Math.LN2 / s), c.Y(2)], [c.X(Math.LN2 / s), c.y0])} /><text x={c.X(Math.LN2 / s) + 8} y={c.y0 - (i ? 14 : 44)}>{num(Math.LN2 / s, 2)} 秒</text></g>)}
-      <text x={c.X(Math.log(3.3) / fast) - 10} y={c.Y(3.3)} textAnchor="end">开到极限的 98%</text><text x={c.X(0.6)} y={c.Y(Math.exp(slow * 0.6)) - 16} textAnchor="end" className="dim">95%</text>
+      <text x={c.X(Math.log(3.3) / fast) + 14} y={c.Y(3.3) + 6}>开到极限的 98%</text><text x={c.X(0.6)} y={c.Y(Math.exp(slow * 0.56)) + 44} textAnchor="end" className="dim">95%</text>
     </Art>
   );
 }
