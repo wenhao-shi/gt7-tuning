@@ -48,7 +48,7 @@ export function Paths() {
               <Mark s="om" on={on(1)} at={[cx + 60, y - 56]}><Turn at={[cx, y]} r={RW * 160 + 14} from={(145 * Math.PI) / 180} to={(40 * Math.PI) / 180} /></Mark>
               <Mark s="rw" on={on(1)} at={[cx + 10, y + 34]}><Span from={[cx, y]} to={[cx, y + RW * 160]} /></Mark>
               <Mark s="om" inside on={on(1)} before="送出 " after={<Letter s={of("rw")} />} at={[x0 + 10, y - 23]} />
-              <Mark s="v" on={on(1)} before="走 " after={<> (1 {i ? "+" : "−"} <It>T</It>/2<It>R</It>)</>} at={[x0 + 10, y + 31]} />
+              <g className="plain"><Mark s="v" on={on(1)} before="走 " after={<> (1 {i ? "+" : "−"} <It>T</It>/2<It>R</It>)</>} at={[x0 + 10, y + 31]} /></g>
               <Mark s={i ? "sxo" : "sxi"} on={on(1)} anchor="end" at={[Math.min(go, end) - 14, y + 80]} after={` = ${i ? "−" : "+"}${PART.toFixed(2)}`}><Vec from={[go, y + 72]} to={[end, y + 72]} /></Mark>
             </g>); })}
 

@@ -8,7 +8,7 @@ import { state, weldedAt } from "./model.ts";
 import { STOCK } from "./numbers.ts";
 import { MOMENT } from "./start.ts";
 import { outward } from "./sweep.ts";
-import { LIMIT } from "./trials.ts";
+import { REACH } from "./trials.ts";
 
 /* 从上面看的力：焊死的两个后轮，和整辆车 */
 const { Mark } = kit("diff");
@@ -16,7 +16,7 @@ type Num = (t: number) => number;
 const N = (x: number) => num(x, 0, "N"), rad = (d: number) => (d * Math.PI) / 180;
 
 /** 图里的两刻：快到极限时外侧的推力才看得清；正文和后面实验里的数是 1.2 g 的 */
-export const FAST = once(() => weldedAt({ n: LIMIT, R: RADIUS })), THEN = once(() => weldedAt({ n: MOMENT, R: RADIUS }));
+export const FAST = once(() => weldedAt({ n: REACH, R: RADIUS })), THEN = once(() => weldedAt({ n: MOMENT, R: RADIUS }));
 const pushOf = ({ P, Pd }: { P: number; Pd: number }) => ({ in: (P + Pd) / 2, out: (P - Pd) / 2 });
 
 /** welded：k_x 怎么量；两个后轮的力各朝哪里；推力差是两段长度相减 */
@@ -54,7 +54,7 @@ export function Welded() {
 
       <Show on={second}><rect className="front" x={X} y={468} width={fa.in * S} height={38} /><rect className="rear" x={X + fa.in * S} y={468} width={fa.out * S} height={38} /><rect className="rear" x={X} y={540} width={fa.out * S} height={38} /></Show>
       <Mark s="P" on={second} anchor="middle" at={[X + (a.P * S) / 2, 440]} say="两个后轮一共推的"><Span from={[X, 454]} to={[X + a.P * S, 454]} /></Mark>
-      <Mark s="Fxi" inside on={second} at={[X + 12, 494]} /><Mark s="Fxo" on={second} at={[X + fa.in * S + 12, 494]} /><Mark s="Fxo" on={second} at={[X + 12, 566]} />
+      <Mark s="Fxi" inside on={second} at={[X + 12, 494]} /><g className="plain"><Mark s="Fxo" on={second} at={[X + fa.in * S + 12, 494]} /><Mark s="Fxo" on={second} at={[X + 12, 566]} /></g>
       <Mark s="Pd" on={second} at={[X + fa.in * S + 14, 566]} say="内侧减外侧"><Span from={[X + fa.out * S, 559]} to={[X + fa.in * S, 559]} /></Mark>
 
       <Show on={third}>

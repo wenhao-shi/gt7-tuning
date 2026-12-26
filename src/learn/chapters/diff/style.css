@@ -16,6 +16,12 @@
   .now0.deep { fill: #a81a32; }
   .old0 { stroke: var(--a); stroke-width: 1.8; stroke-dasharray: 6 5; }
   .zone { fill: #ffffff12; }
+  /* 深一点的条上的字：白字，不带黑边 */
+  .plain text { fill: var(--text); stroke: none; }
+  /* 到不了的那一刻：形状变淡，不写数 */
+  svg[data-beyond] :is(.bar, .bar2, .now0, .b) { opacity: 0.3; }
+  .past { stroke: #8791a5; stroke-width: 1.2; }
+  circle.past { fill: var(--ink); stroke-width: 2; }
   text.clear { stroke-width: 12px; }
   .hollow { fill: var(--ink); stroke: var(--text); stroke-width: 2; }
   .canvas > .stage3d { flex: 1; min-height: 0; height: auto; }

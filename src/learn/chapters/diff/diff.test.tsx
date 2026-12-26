@@ -8,7 +8,7 @@ import { at, CAUSES, carOf, carWith, engine, type At } from "../../model/gap.ts"
 import { grow } from "../../model/grow.ts";
 import { RADIUS, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
-import { checkChapter, drawAt, mixed } from "../../testing.tsx";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import arb, { EVERY } from "../arb/index.ts";
 import tyre, { sideLeft } from "../tyre/index.ts";
 import { gap, SPIN, STIFFER } from "./axle.ts";
@@ -21,7 +21,7 @@ import { edge, halves, holdOf, OPEN, standing, state, term, termFor, WELDED, typ
 import { need, PER_STEP, STOCK, weld } from "./numbers.ts";
 import { start } from "./start.ts";
 import { cells, effect, lab, outward, room, turnsOver } from "./sweep.ts";
-import { about, clutchOf, EVEN, kept, LEVELS as RANGE, LIMIT, trials } from "./trials.ts";
+import { about, beyond, clutchOf, endOf, EVEN, kept, LEVELS as RANGE, LIMIT, REACH, trials } from "./trials.ts";
 import { gone, PASS } from "./turn.tsx";
 import { PACE, QUARTER, rolls, RW, TIGHT } from "./turn.ts";
 
@@ -171,16 +171,17 @@ describe("差速器：实验里的那句话", () => {
   test("apart：谁推得多、往哪边拧、比原来狠还是轻，弯和快慢的全部范围都对", () => {
     const was = extra({ n: start.n, R: start.R }, WELDED), seen = new Set<string>();
     for (const n of steps(0.4, LIMIT, 0.05)) for (const R of steps(20, 150, 5)) {
-      const s = trials.apart.tell({ ...start, n, R }), { P, Pd } = state({ n, R }, WELDED), more = extra({ n, R }, WELDED); short(s);
+      const s = trials.apart.tell({ ...start, n, R }), { P, Pd, use } = state({ n, R }, WELDED), more = extra({ n, R }, WELDED); short(s);
+      const full = use.f >= 1 ? "前轴" : use.r >= 1 ? "后轴" : ""; expect([n, R, /已经用满/.test(s)]).toEqual([n, R, full !== ""]); if (full) { seen.add(full); expect(s).toBe(`${full}已经用满，车开不到这么快。`); continue; }
       if (/几乎一样多/.test(s)) { seen.add("even"); expect(Math.abs(Pd)).toBeLessThanOrEqual(EVEN); expect(Math.abs(Pd)).toBeLessThan(0.1 * P); continue; }
       expect(s).toContain(about(Pd)); const inward = /往弯里拧/.test(s); expect(/^外侧反而多推/.test(s)).toBe(inward); expect(more < 0).toBe(inward); seen.add(inward ? "in" : "out");
       if (/更狠/.test(s)) { seen.add("more"); expect(more).toBeGreaterThan(was + 25); } else if (/轻一些/.test(s)) { seen.add("less"); expect(more).toBeLessThan(was - 25); } else if (!inward) expect(Math.abs(more - was)).toBeLessThan(40);
     }
-    expect([...seen].sort()).toEqual(["even", "in", "less", "more", "out"]);
+    expect([...seen].sort()).toEqual(["even", "in", "less", "more", "out", "前轴", "后轴"]);
   });
   test("hold：锁没锁住、车头更推还是更肯转、几乎没变，三个滑块的全部范围都对", () => {
     const seen = new Set<string>(), stock = clutchOf(start);
-    for (const n of steps(0.4, LIMIT, 0.15)) { const c = { n, R: RADIUS }, was = state(c, stock), weldF = state(c, WELDED).F.f; for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) {
+    for (const n of steps(0.4, REACH, 0.15)) { const c = { n, R: RADIUS }, was = state(c, stock), weldF = state(c, WELDED).F.f; for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) {
       const s = trials.hold.tell({ ...start, accel, initial, at: n }), hold = clutchOf({ accel, initial }), real = state(c, hold), { want, can } = standing(c, hold), by = real.F.f - was.F.f; short(s);
       // 差几十牛就锁住的地方，两种算法可能差一点
       if (Math.abs(can - want) > 40) expect(/锁在一起/.test(s)).toBe(Math.abs(real.Pd - real.weld) < 1);
@@ -188,9 +189,24 @@ describe("差速器：实验里的那句话", () => {
       if (/锁在一起/.test(s)) expect(Math.abs(real.F.f - weldF)).toBeLessThan(15);
     } }
     expect([...seen].sort()).toEqual(["less", "more", "same"]);
-    for (const n of steps(0.4, LIMIT, 0.03)) { const s = trials.hold.tell({ ...start, at: n }), c = { n, R: RADIUS }, f = state(c, stock).F.f, w = state(c, WELDED).F.f; short(s); if (/没有焊死那么推/.test(s)) expect(f).toBeLessThan(w); else { expect(s).toContain("和焊死一样推"); expect(Math.abs(f - w)).toBeLessThan(1); } }
+    for (const n of steps(0.4, REACH, 0.03)) { const s = trials.hold.tell({ ...start, at: n }), c = { n, R: RADIUS }, f = state(c, stock).F.f, w = state(c, WELDED).F.f; short(s); if (/没有焊死那么推/.test(s)) expect(f).toBeLessThan(w); else { expect(s).toContain("和焊死一样推"); expect(Math.abs(f - w)).toBeLessThan(1); } }
   });
-  test("读数用的是焊死时的推力去算离合片：和真的解出来的左右差，全部范围差不到 35 N", () => { for (const n of steps(0.4, LIMIT, 0.15)) for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) { const c = { n, R: RADIUS }, hold = clutchOf({ accel, initial }); expect(Math.abs(kept(standing(c, hold)) - state(c, hold).Pd)).toBeLessThan(35); } });
+  test("读数用的是焊死时的推力去算离合片：和真的解出来的左右差，全部范围差不到 35 N", () => { for (const n of steps(0.4, REACH, 0.15)) for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) { const c = { n, R: RADIUS }, hold = clutchOf({ accel, initial }); expect(Math.abs(kept(standing(c, hold)) - state(c, hold).Pd)).toBeLessThan(35); } });
+  test("开不到的那一段：句子、线的尽头、现在的点，在滑块的同一格上变", async () => {
+    for (const R of [20, 30, 40, 55, 140, 150]) { const end = endOf(R)!, near = Math.floor(end.n * 100) / 100; for (const n of [near, near + 0.01]) {
+      const { use } = state({ n, R }, WELDED), over = n > near, page = await render("diff", reader({ diff: { n, R } })), fig = page.slice(page.indexOf('id="diff/fig-apart"'), page.indexOf('id="diff/fig-yaw"'));
+      expect([R, n, use.f >= 1 || use.r >= 1]).toEqual([R, n, over]); expect([R, n, /已经用满/.test(trials.apart.tell({ ...start, n, R }))]).toEqual([R, n, over]);
+      expect([R, n, /data-beyond/.test(fig), /<circle class="past"/.test(fig), /<circle class="now"/.test(fig)]).toEqual([R, n, over, over, !over]);
+      const red = [...fig.matchAll(/<path class="line b" d="(M[^"A]*)"/g)].at(-1)![1]!, stop = +red.slice(red.lastIndexOf("L") + 1).split(" ")[0]!, at = +/<circle class="(?:past|now)" cx="([\d.]+)"/.exec(fig)![1]!; expect([R, n, at > stop + 0.06]).toEqual([R, n, over]); expect(fig).toContain(`${end.axle === "f" ? "前轴" : "后轴"}先用满`);
+    } }
+    for (const R of [70, 100, 130]) expect(endOf(R)).toBeUndefined();
+    for (const R of [130, 140, 150]) expect(state({ n: (endOf(R)?.n ?? LIMIT) - 0.005, R }, WELDED).Pd).toBeLessThan(0);
+  });
+  test("每个预设都开得到；hold 的滑块到头，离合片怎么调两根轴都还没用满，再快一格焊死的就不行", () => {
+    for (const { set } of trials.apart.presets) expect(beyond({ ...start, ...set })).toBeUndefined();
+    for (const accel of steps(5, 60, 11)) for (const initial of steps(5, 60, 11)) { const { use } = state({ n: REACH, R: RADIUS }, clutchOf({ accel, initial })); expect(Math.max(use.f, use.r)).toBeLessThan(1); }
+    expect(beyond({ n: REACH, R: RADIUS })).toBeUndefined(); expect(beyond({ n: REACH + 0.01, R: RADIUS })).toBe("f");
+  });
   test("预设：原始就是开头的数；刚好锁住的那一级，少一级就锁不住；预紧加满锁得更早；都最松一直打滑", () => {
     const [stock, just, full, loose, fast] = trials.hold.presets.map((p) => ({ ...start, ...p.set })), locked = (h: typeof start) => standing({ n: h.at, R: RADIUS }, clutchOf(h)).locked;
     for (const t of [trials.apart, trials.hold]) expect({ ...start, ...t.presets[0]!.set }).toEqual(start);
