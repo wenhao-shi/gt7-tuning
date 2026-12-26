@@ -18,6 +18,9 @@ const { rollInertia } = GT3.body.value, sprung = 2 * (CORNER.f.ms + CORNER.r.ms)
 export const ROLL = rollInertia + sprung * high ** 2;
 export const springRoll = (a: Axle) => (CORNER[a].kw * REF.track ** 2) / 2;
 
+/** 每根轴的弹簧和防倾杆加起来，抵抗侧倾有多硬 N·m/rad */
+export const rollK = (bars: Bars = STOCK): Pair => ({ f: springRoll("f") + barK("f", bars.f), r: springRoll("r") + barK("r", bars.r) });
+
 export interface Way {
   /** 车速 m/s；方向打到多少 rad */
   v: number; steer: number;
@@ -31,12 +34,12 @@ export interface Way {
   instant?: boolean;
   time?: number;
 }
-export interface Moment { t: number; /** 车头转多快 rad/s */ turn: number; /** 前后轴各到几个 g */ front: number; rear: number; /** 车身歪了多少 rad */ roll: number; /** 搬走的载荷，前轴占几成 */ share: number; /** 往弯里挪了多少 m */ aside: number; slip: Pair }
+export interface Moment { t: number; /** 车头转多快 rad/s */ turn: number; /** 前后轴各到几个 g */ front: number; rear: number; /** 车身歪了多少 rad */ roll: number; /** 搬走的载荷，前轴占几成 */ share: number; /** 往弯里挪了多少 m */ aside: number; slip: Pair; /** 前后轴各搬了多少载荷 N */ moved: Pair }
 
 /** 方向打过去以后，车一步一步怎么走 */
 export function drive({ v, steer, within = 0.05, bars = STOCK, valve, toe = { f: 0, r: 0 }, kappa = LUMP, instant = false, time = 1.5 }: Way): Moment[] {
   const setup: Setup = valve ? { ...DEFAULT_SETUP, "bump.f": valve.f.bump, "rebound.f": valve.f.rebound, "bump.r": valve.r.bump, "rebound.r": valve.r.rebound } : DEFAULT_SETUP, car = buildCar(setup);
-  const K = { f: springRoll("f") + barK("f", bars.f), r: springRoll("r") + barK("r", bars.r) };
+  const K = rollK(bars);
   // 车身每秒歪 w 弧度：外侧压缩，内侧回弹，两边一起抵住它 N·m
   const hold = (a: Axle, w: number) => { const { damper, motionRatio: i } = car.axle[a], u = (half * w) / i; return ((damper(u) - damper(-u)) / i) * half; };
   const force = (a: Axle, slip: number, moved: number) => { const D = Math.max(-W[a] / 2, Math.min(W[a] / 2, moved)); return (grip(TYRE, W[a] / 2 + D) * usedAt(slip + toe[a]) + grip(TYRE, W[a] / 2 - D) * usedAt(slip - toe[a])) / W[a]; };
@@ -52,7 +55,7 @@ export function drive({ v, steer, within = 0.05, bars = STOCK, valve, toe = { f:
       const M = { f: K.f * roll + hold("f", rate), r: K.r * roll + hold("r", rate) };
       rate += ((lift - M.f - M.r) / ROLL) * dt; roll += rate * dt; D = { f: M.f / REF.track, r: M.r / REF.track };
     }
-    if (i % 10 === 0) out.push({ t, turn, front, rear, roll, share: D.f + D.r > 1 ? D.f / (D.f + D.r) : NaN, aside, slip: { f, r } });
+    if (i % 10 === 0) out.push({ t, turn, front, rear, roll, share: D.f + D.r > 1 ? D.f / (D.f + D.r) : NaN, aside, slip: { f, r }, moved: D });
     const push = more * (front - rear);
     f += (turn - (G * (front + push * ARM.f)) / v) * dt; r += (turn - (G * (rear - push * ARM.r)) / v) * dt;
     sideways += G * n * dt; aside += sideways * dt;

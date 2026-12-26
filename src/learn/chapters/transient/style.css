@@ -1,6 +1,31 @@
 /* 只有这一章用的样式，都写在这一层里面，不会影响别的章 */
 [data-chapter="transient"] {
-  .rodline { stroke: #6b7385; stroke-width: 7; stroke-linecap: round; }
+  /* 从上面看的车：车身很淡，正在讲的是两个轮子、一根杆、两团质量 */
+  .car .shell { fill: #0c0e13; stroke: #39404e; stroke-width: 1.2; }
+  .rodline { stroke: #6b7385; stroke-width: 6; stroke-linecap: round; }
+  .wheel { fill: #596172; stroke: #a9b1c1; stroke-width: 1.2; }
+  .car .four .wheel { fill: none; stroke: #596172; }
+  .lump { fill: var(--text); stroke: var(--ink); stroke-width: 2; }
+  .car.ghost :is(.shell, .wheel) { fill: none; stroke: #7c879c; stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .car.ghost .rodline { stroke: none; }
+  .car.a .shell { stroke: var(--a); stroke-width: 2; stroke-dasharray: 6 5; }
+  .car.b .shell { stroke: var(--b); stroke-width: 2; }
+  .road, .poses { display: flex; }
+  .road { height: clamp(220px, 30svh, 290px); }
+  .poses { height: clamp(220px, 32svh, 330px); }
+  .gapline { stroke-width: 2.4; } .gapline.a { stroke: var(--a); stroke-dasharray: 6 5; } .gapline.b { stroke: var(--b); }
   .key i.soft { border-top-color: #8791a5; }
-  .wheel { fill: #3c4352; stroke: #6b7385; }
+  /* 不再自己回来的那一段 */
+  .noreturn { fill: var(--b); opacity: 0.4; }
+  .track3 .line { stroke-width: 5; } .track3 .line.end { stroke-width: 3; stroke-dasharray: none; }
+  .track3 rect, .hollow { fill: var(--ink); stroke: var(--text); stroke-width: 1.6; }
+  .track3.a rect { stroke: var(--a); stroke-dasharray: 4 3; } .track3.b rect { stroke: var(--b); }
+  .band { fill: #ffffff1a; }
+  .grain { fill: #8791a5; }
+  circle.open { fill: var(--ink); stroke: var(--text); stroke-width: 1.6; }
+  .tipb { fill: var(--b); }
+  .area.spring { fill: #596172; } .area.oil { fill: #c3c9d6; }
+  .lost.b { fill: var(--b); } .lost.a { fill: none; stroke: var(--a); stroke-width: 2; stroke-dasharray: 5 4; }
+  .line.b.r { stroke-width: 3.4; }
+  @media (width < 720px) { .road { height: 170px; } .poses { height: 180px; } }
 }
