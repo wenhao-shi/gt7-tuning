@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·弹簧：从一角车身的牛顿第二定律说到频率，再从钢丝算到侧倾刚度，串上轮胎，让重心歪出去 */
 export default chapter({
   id: "spring", section: "零件", short: "弹簧与自然频率", title: "弹簧：为什么调的是每秒晃几次",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     corner: fig("一角车身怎么晃", "一块车身压在一根弹簧上：离开平衡位置多远，弹簧往回拉多少，一秒里几个来回。"),
     sag: fig("每 1 g，车身移动多远", "先看上下方向，再看刹车：弹簧多压多少，车身低多少。"),

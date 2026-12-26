@@ -165,7 +165,7 @@ export const trials = {
 
 **正文里不手写算出来的数。** 写进 `numbers.ts`，正文用 `<V id>` 取，它是现算的。
 
-写出来的样子再抄一份到测试的 `said` 里。车、零件或算法一变，测试就失败，提醒你去重读用到它的那一段：数变了，围着它写的话可能也不对了。题目里给定的数（“从 1000 N 加到 2000 N”）写进 `given`。
+写出来的样子再抄一份到测试的 `said` 里。车、零件或算法一变，测试就失败，提醒你去重读用到它的那一段：数变了，围着它写的话可能也不对了。正文里给定的数（“从 1000 N 加到 2000 N”）写进 `given`。
 
 几屏共用一张图时，测试会看到 `notes` 的每一条，不只是第一条。“0 是全归后轴”这种说明刻度的数不是算出来的，把那半句话写进 `given`；算出来的一律用 `V`。会动的画面放慢几倍由 `Play` 自己写，不用进 `given`。
 
@@ -279,7 +279,7 @@ import { trials } from "./trials.ts";
 /* 零件·下压力：空气把车往下压 */
 export default chapter({
   id: "air", section: "零件", short: "下压力", title: "下压力：不加重量，多压一点",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     press: fig("空气往下压", "从车侧面看：前轴的下压力作用在哪里、往哪边。"),
     speed: fig("实验：车速加倍，压得多重", "前轴的下压力随车速怎么变。"),

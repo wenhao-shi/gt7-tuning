@@ -12,7 +12,7 @@ const same = (a: unknown, b: unknown): boolean => a === b || (!!a && !!b && type
 export const isAt = (now: object, set: object) => Object.entries(set).every(([k, v]) => same(v, (now as Record<string, unknown>)[k]));
 
 /**
- * 一个小实验，自己占一屏：一进来就能动，不出题。
+ * 一个小实验，自己占一屏：一进来就能动。
  * 宽屏上左边是模型和图，右边是设定、滑块、一句话、读数和说明，拖的时候都看得见。窄屏上滑块和那句话在前，图紧跟着。
  */
 export function Explore({ id, controls, reads, children, notes, code }: {

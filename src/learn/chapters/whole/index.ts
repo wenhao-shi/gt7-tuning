@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 原理·整体：从牛顿定律出发，搭一个能算的小模型，剩下一个未知数 λ */
 export default chapter({
   id: "whole", section: "原理", short: "整体（简版）", title: "开快了，哪一头先滑",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     question: fig("车头先滑，还是车尾先滑", "从上面看同一个左转弯：一辆车头往外推，一辆车尾往外甩。"),
     circle: fig("拐弯要多大的力", "从上面看一辆正在左转的车：车速 v、半径 R、横向加速度 a_y 和侧向力 F，再把力和车重放在一起比。"),

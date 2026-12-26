@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·下压力：从一小团空气的牛顿定律，算到快弯里哪一头先滑 */
 export default chapter({
   id: "air", section: "零件", short: "下压力", title: "下压力：不加重量，多压一点",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     load: fig("空气压的，和自己的重量", "从车侧面看：每根轴自己压着多少，空气多压多少。再比一比多压同样多时，加铁块和加空气各要多出多少、能多出多少。"),
     flow: fig("一小团空气，两个方向", "压强怎么推一块板。再对一小团空气用同一条牛顿第二定律：沿着流线一次，横着流线一次。"),

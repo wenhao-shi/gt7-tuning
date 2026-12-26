@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·外倾角：车轮此刻朝哪边倒，倒着的轮胎为什么能多出力，一个设定怎么照顾里外两个轮子 */
 export default chapter({
   id: "camber", section: "零件", short: "外倾角", title: "外倾角：好好的轮子，为什么要装歪",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     three: fig("让车轮倒的三件事", "右前轮，从车后面看。灰线竖直，白线跟着车轮，两条线的夹角就是车轮倒了多少。"),
     angles: fig("三个角，各从哪条线量起", "从车后面看前轴，内侧轮和外侧轮：停着时、相对车身、相对路面，各倒多少。"),

@@ -12,7 +12,7 @@ import { boxStrokes, viewOf } from "./bench.ts";
 import { ceiling, curveOf, drag, EVENS, LATES, late, push, spreadCost, STEP, STRAIGHT, tipOf, toothOf } from "./lines.ts";
 import { boxOf, lostBy, pick, RATIOS, rpmIn, run, spread, STEEL, STOCK_BOX, TOP, TOPS, type Box } from "./model.ts";
 import { start } from "./start.ts";
-import { solid } from "./teeth.tsx";
+import { depth, solid } from "./teeth.tsx";
 import { jump } from "./trials.ts";
 import "./style.css";
 
@@ -183,13 +183,15 @@ export function ToothReads() {
 /** tooth：两个齿轮多大，一个齿多粗多宽，力多大，齿根受不受得住 */
 export function Tooth() {
   const t = useTooth(), k = 1.65, cx = 140, foot = 452, pair = (x: typeof WAS) => ({ a: x.r * 1e3 * k, b: (x.gap - x.r * 1e3) * k }), p = pair(t as typeof WAS), q = pair(WAS), y1 = 66, z = 9, tx = 454, by = 370, F = (x: number) => 40 + (x / 36e3) * 70, back = (w: number): P2 => [w * z * 0.42, -w * z * 0.27], tip = (mo: number) => by - 2.25 * mo * 1e3 * z, B = (s: number) => 20 + (s / 2.9e9) * 670;
+  // 只改齿宽时，正面和原来一样：红的只画挪了的边，不压在蓝线上
+  const moved = t.module === WAS.module ? depth(tx, by, t.module * 1e3 * z, back(Math.min(t.wide, WAS.wide)), back(t.wide)) : solid(tx, by, t.module * 1e3 * z, back(t.wide));
   const force = (x: typeof WAS, cls: string, dy = 0) => { const m0 = x.module * 1e3 * z, y = tip(x.module) + 5 + dy; return <Vec className={cls} from={[tx - 0.42 * m0 - 6 - F(x.force), y]} to={[tx - 0.42 * m0 - 6, y]} />; };
   return (
     <>
       <div className="sheet"><Cell wide={1} tall={520}><Art h={580} label={`${t.gear} 挡，两轴相距 ${t.gap}、齿宽 ${t.wide} 毫米：咬合处的力 ${kn(t.force)}，齿根应力 ${(t.stress / 1e6).toFixed(0)} 兆帕，好钢的上限是 ${STEEL / 1e6}`}>
         {([["b", p], ["a", q]] as const).map(([c, r]) => <g key={c}><circle className={`line ${c}`} cx={cx} cy={y1} r={r.a} /><circle className={`line ${c}`} cx={cx} cy={y1 + r.a + r.b} r={r.b} /></g>)}
         <Mark s="da" at={[cx + 10, y1 + p.a + p.b * 0.55]}><Span from={[cx, y1]} to={[cx, y1 + p.a + p.b]} /></Mark>
-        <path className="toothb" d={solid(tx, by, t.module * 1e3 * z, back(t.wide))} /><path className="tootha" d={solid(tx, by, WAS.module * 1e3 * z, back(WAS.wide))} />
+        {(t.module !== WAS.module || t.wide !== WAS.wide) && <><path className="toothfill" d={solid(tx, by, t.module * 1e3 * z, back(t.wide))} /><path className="toothb" d={moved} /></>}<path className="tootha" d={solid(tx, by, WAS.module * 1e3 * z, back(WAS.wide))} />
         {force(t as typeof WAS, "b")}{force(WAS, "a")}
         <Mark s="Ft" at={[tx - 0.42 * t.module * 1e3 * z - 6 - F(t.force), tip(t.module) - 12]} anchor="middle" />
         <Mark s="wt" at={[tx + t.module * 1e3 * z + back(t.wide)[0] / 2 + 20, by + back(t.wide)[1] / 2 + 22]}><Span from={[tx + t.module * 1e3 * z + 8, by + 6]} to={[tx + t.module * 1e3 * z + 8 + back(t.wide)[0], by + 6 + back(t.wide)[1]]} /></Mark>

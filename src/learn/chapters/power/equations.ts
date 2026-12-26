@@ -5,7 +5,7 @@ export const equations = {
   cycle: eq("fit", "扭矩看每一口吸进多少空气", String.raw`\vM = \frac{\vw\,\vma}{4\pi}`),
   work: eq("derive", "功率看每一秒吸进多少空气", String.raw`\vP = \vM\,\vom = \vw\,\vmd`),
   peak: eq("derive", "功率最高的地方", String.raw`\frac{\mathrm d\vM}{\vM} = -\frac{\mathrm d\vom}{\vom}`),
-  ground: eq("derive", "地面的推力只看功率和车速", String.raw`\vX = \frac{\vPw}{\vv},\qquad \vPw = \vet\,\vP`),
+  ground: eq("approx", "地面的推力只看功率和车速", String.raw`\vX = \frac{\vPw}{\vv},\qquad \vPw = \vet\,\vP`),
   drag: eq("fit", "空气往后拖多少", String.raw`\vFd = \tfrac12\,\vrh\,\vAd\,\vv^2`),
   top: eq("derive", "最高车速", String.raw`\vvt = \left(\frac{2\,\vPw}{\vrh\,\vAd}\right)^{1/3}`),
   accel: eq("derive", "剩下的功率拿来加速", String.raw`\vm\,\frac{\mathrm d\vv}{\mathrm d\vt} = \frac{\vPw}{\vv}\left[1-\left(\frac{\vv}{\vvt}\right)^3\right]`),

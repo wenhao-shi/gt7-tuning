@@ -71,11 +71,11 @@ function gain(was: Lap, now: Lap) {
 }
 /** [choose/lap] 某一样东西好 1%，这一圈省在哪里。front、rear 是只有那根轴的抓地好 1% */
 export function worth(car: CarModel, what: keyof typeof ALL, track: Track = TRACK) {
-  let known = better.get(car); if (!known) better.set(car, (known = {}));
-  return saved(car, (known[what] ??= ALL[what](car)), track);
+  return saved(car, improved(car, what), track);
 }
+function improved(car: CarModel, what: keyof typeof ALL) { let known = better.get(car); if (!known) better.set(car, (known = {})); return (known[what] ??= ALL[what](car)); }
 /** 只有第 at 个弯的抓地多 1%，别的弯、刹车和直道都不变 */
-export const corner = (at: number, car: CarModel = carOf(), track: Track = TRACK) => gain(lapOf(car, track), lap(car, track, "share", { only: { at, car: BETTER.grip(car) } }));
+export const corner = (at: number, car: CarModel = carOf(), track: Track = TRACK) => gain(lapOf(car, track), lap(car, track, "share", { only: { at, car: improved(car, "grip") } }));
 
 /** [choose/carry] 出弯快了 dv，后面的直道省几秒：v0 是出弯的车速，a 是那一刻的加速度，peak 是直道上最快的车速 */
 export const carry = (dv: number, v0: number, a: number, peak: number) => (dv / a) * (1 - v0 / peak);
@@ -115,8 +115,10 @@ export const GOAL = -2;
 export const wanted = () => GOAL - cellsOf(carOf())[FAST_MID]!;
 export const solution = () => pair([column("aero.r")[SLOW_IN]!, column("aero.r")[FAST_MID]!], [column("arb.r")[SLOW_IN]!, column("arb.r")[FAST_MID]!], [0, wanted()]);
 
-/** 参考车的答案。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
+/** 参考车的配方。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
 export const RECIPE: Set = { "brake.front": 68, "diff.accel": 5 };
+/** 照这一页的办法，小跑车该怎么调。加速灵敏度不动 */
+export const GOOD: Set = { "brake.front": 66, "arb.f": 2, "arb.r": 6, "diff.accel": 36 };
 /** 三种办法治同一个毛病：高速弯弯中后轴先用满 */
 export const WAYS = {
   help: { name: "帮后轴", set: { "aero.r": 120 }, path: [100, 110, 120, 126, 130, 135, 140].map((r): Set => ({ "aero.r": r })) },

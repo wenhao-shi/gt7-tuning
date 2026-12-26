@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·摆臂：从两根臂的几何找到车轮绕着转的点，由虚功算出侧向力有多少绕过弹簧，再放回整车 */
 export default chapter({
   id: "links", section: "零件", short: "摆臂与侧倾中心", title: "摆臂：有一份力，弹簧从来没见过",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     arms: fig("两根摆臂", "右前轮的悬挂。车轮抬起时，两个球头各沿一段圆弧走；从上面看，每根摆臂是一个 A 字。"),
     point: fig("车轮绕着哪一点转", "从车后面看：两根摆臂的延长线交于 O；从接地点量 O 有多远、多高；接地点往外挪多少。"),

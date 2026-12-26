@@ -8,27 +8,26 @@ import { chapterNames } from "./kit/code.ts" with { type: "macro" };
  */
 type All = typeof ALL;
 export type ChapterId = keyof All;
-type Part = "equations" | "figures" | "numbers" | "checks" | "symbols";
+type Part = "equations" | "figures" | "numbers" | "symbols";
 /** 一章自己的名字，不带章名 */
 export type Own<C extends ChapterId, P extends Part> = keyof All[C][P] & string;
 type Full<P extends Part> = { [C in ChapterId]: `${C}/${Own<C, P>}` }[ChapterId];
 export type EqId = Full<"equations">;
 export type FigId = Full<"figures">;
 export type NumId = Full<"numbers">;
-export type TryId = Full<"checks">;
-/** 一章里不出题的小实验 */
-export type OwnTrial<C extends ChapterId> = All[C] extends { trials: infer T } ? keyof T & string : never;
+/** 一章里的小实验 */
+export type OwnTrial<C extends ChapterId> = keyof All[C]["trials"] & string;
 export type Hands<C extends ChapterId> = All[C]["start"];
 
 const DIGITS = "零一二三四五六七八九";
 /** 第二页、第十一页 */
 const ordinal = (n: number) => `第${n < 10 ? DIGITS[n] : `${n < 20 ? "" : DIGITS[Math.floor(n / 10)]}十${n % 10 ? DIGITS[n % 10] : ""}`}页`;
 
-export interface Page extends Chapter { no: number; /** 第二页 */ ordinal: string; /** 这一页的实验 */ tries: string[] }
+export interface Page extends Chapter { no: number; /** 第二页 */ ordinal: string }
 interface Numbered { chapter: Page; /** 不带章名的名字 */ id: string; /** 带章名的 */ key: string; no: string }
 
 export function makeBook(list: readonly Chapter[]) {
-  const pages: Page[] = list.map((c, i) => ({ ...c, no: i + 1, ordinal: ordinal(i + 1), tries: Object.keys(c.figures).filter((f) => f in c.checks).map((f) => `${c.id}/${f}`) }));
+  const pages: Page[] = list.map((c, i) => ({ ...c, no: i + 1, ordinal: ordinal(i + 1) }));
   const page = (id: string) => pages.find((p) => p.id === id);
   const find = <T,>(key: string, part: (c: Chapter) => Record<string, T>): (Numbered & { is: T }) | undefined => {
     const [home, id] = key.split("/") as [string, string], chapter = page(home), all = chapter && part(chapter), is = all?.[id];
@@ -42,10 +41,9 @@ export function makeBook(list: readonly Chapter[]) {
     fig: (key: string) => { const { is, ...at } = must(find<Fig>(key, (c) => c.figures), key); return { ...at, ...is }; },
     hasEq: (key: string) => !!find(key, (c) => c.equations), hasFig: (key: string) => !!find(key, (c) => c.figures),
     sym: (key: string): Sym => must(find<Sym>(key, (c) => c.symbols), key).is,
-    /** 这个字母的定义画在哪张图里；没有画、或者这一章还没有登记，就是空 */
-    drawn: (key: string) => { const [home, id] = key.split("/") as [string, string], to = page(home)?.drawn?.[id]; if (typeof to !== "string") return undefined; const at = to.includes("/") ? to : `${home}/${to}`, { is, ...rest } = must(find<Fig>(at, (c) => c.figures), at); return { ...rest, ...is }; },
-    check: (key: string) => must(find(key, (c) => c.checks), key).is,
-    trial: (key: string) => must(find(key, (c) => c.trials ?? {}), key).is,
+    /** 这个字母的定义画在哪张图里；没有画就是空 */
+    drawn: (key: string) => { const [home, id] = key.split("/") as [string, string], to = page(home)?.drawn[id]; if (typeof to !== "string") return undefined; const at = to.includes("/") ? to : `${home}/${to}`, { is, ...rest } = must(find<Fig>(at, (c) => c.figures), at); return { ...rest, ...is }; },
+    trial: (key: string) => must(find(key, (c) => c.trials), key).is,
     /** 正文里写出来的样子，算过就记住 */
     quote: (key: string) => { let x = said.get(key); if (x === undefined) said.set(key, (x = must(find(key, (c) => c.numbers), key).is())); return x; },
     /** 各章对小模型的改动，按阅读的先后 */

@@ -7,7 +7,8 @@ import { critical, grips, joint, matrix, roots, speedAt, type Pair } from "./mod
 
 /* 同样的方程，换上完整计算的侧偏角 */
 
-/** 整车的车头、车尾各要几个 g，前后轴各斜多少。两头不一样，差的那一份就是车头越转越快。求斜率时车速不能动，所以 v 单独给 */
+/** 整车的车头、车尾各要几个 g，前后轴各斜多少。两头不一样，差的那一份就是车头越转越快。求斜率时车速不能动，所以 v 单独给。
+ *  由它得到的“硬度”不只是轮胎的：差速器拧车身的那一份也在里面，所以离合片从打滑变成锁住的地方，前后两个数会跳一下（默认车、中速弯，在极限的 89%） */
 export const slipsAt = (car: CarModel, v: number) => {
   const tyres = tyresOf(car), { mass } = rates(car), wf = mass.f / (mass.f + mass.r);
   return (front: number, rear: number): Pair => tyres({ curvature: ((wf * front + (1 - wf) * rear) * G) / v ** 2, curvatureRate: ((front - rear) * G) / WHEELBASE / v ** 2, v2: v ** 2, ax: 0 }).now.slip;

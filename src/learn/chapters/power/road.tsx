@@ -157,8 +157,8 @@ export function Triangle() {
 /* ---------- map：每个横向加速度一个分界 ---------- */
 /** 分界车速 km/h。滑块和图都只到 240，超出就没有 */
 export function seam(n: number, cut = 100, max = 240): number | undefined {
-  const over = (k: number) => { const { [0]: a } = [pushAt((WHEEL * cut) / 100, k / 3.6) - hookAt(n, k / 3.6)]; return a! > 0; };
-  if (over(max)) return undefined; let lo = 10, hi = max; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (over(m)) lo = m; else hi = m; } return hi;
+  const k = edgeAt(n, (WHEEL * cut) / 100) * 3.6;
+  return k <= max ? k : undefined;
 }
 const NS = Array.from({ length: 65 }, (_, i) => i * 0.02), mine = once(() => NS.flatMap((n): P2[] => { const k = seam(n); return k ? [[k, n]] : []; })), inLab = once(() => NS.filter((_, i) => i % 5 === 0).map((n): P2 => [labEdge(n), n]).filter(([k]) => k <= 240));
 export function Map2({ noAir }: { noAir: string }) {

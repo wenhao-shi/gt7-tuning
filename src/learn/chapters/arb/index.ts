@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 零件·防倾杆：从钢的变形一步步算到 λ */
 export default chapter({
   id: "arb", section: "零件", short: "防倾杆", title: "防倾杆：一根拧得动的钢管，决定谁多分",
-  symbols, equations, numbers, checks: {}, trials, start, model: term,
+  symbols, equations, numbers, trials, start, model: term,
   figures: {
     roll: fig("一根轴怎么抵抗侧倾", "从车后面看：侧倾角 φ、侧倾刚度 K、载荷转移 Δ、轮距 T 各是怎么量的，前后两根轴怎么分。"),
     spring: fig("弹簧在车轮处有多硬", "先只抬一个车轮，再让车身歪过去：弹簧各压了多少，怎么把车身扳回来。"),

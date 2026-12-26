@@ -170,7 +170,7 @@ export default function Transient() {
           <Step kind="derive">二阶矩阵的逆写得出来，由<R eq="joint" />，{m`J_{22}-J_{12} = \det\vJ/\vcf`}，{m`J_{11}-J_{21} = \det\vJ/\vcr`}。所以</Step>
           <Eq id="roots" />
           <p>{m`\det\vJ`} 总是正的，它改得了多快，改不了正负。正负只看方括号：{m`1/\vv^2`} 随车速缩短，另一段只看前后轴差多少。</p>
-          <Aside title="旁证：为什么只剩下 c_f 和 c_r"><p>这不是凑巧。积是零的时候，有一种偏差停在那里不动；不动就是稳稳地过弯，两头要的 g 一样，只认稳态的曲线。</p></Aside>
+          <Aside title={<>旁证：为什么只剩下 {m`\vcf`} 和 {m`\vcr`}</>}><p>这不是凑巧。积是零的时候，有一种偏差停在那里不动；不动就是稳稳地过弯，两头要的 g 一样，只认稳态的曲线。</p></Aside>
         </Block>
         <Block id="critical" title="临界车速：比它快，就不再自己回来">
           <p><strong>后轴更硬，{m`\vcr>\vcf`}</strong>：方括号永远是正的，多快都回得来。快到一定程度，车尾会左右摆几下再停。越快，停得越慢。</p>
@@ -228,7 +228,7 @@ export default function Transient() {
         </Block>
       </Beside>
 
-      <Beside id="longer" picture={<Longer />} notes={[<>中速弯，两辆车的平衡都是 <V id="BM" />。竖着是后轴有多硬，是前轴的几倍。下面空心的一段是不再自己回来的，数字是它占极限的几成。</>]}>
+      <Beside id="longer" picture={<Longer />} notes={[<>中速弯，两辆车的平衡都是 <V id="BM" />。竖着是后轴有多硬，是前轴的几倍；整车的这个数，轮胎以外还算进了差速器拧车身的那一份。下面空心的一段是不再自己回来的，数字是它占极限的几成。</>]}>
         <Block id="longer" title="整车的后轴，到最后才突然变软">
           <p>平衡同样是 <V id="BM" />，小模型在极限前 <V id="lostSmall" /> 就不再自己回来，整车要到 <V id="lostM" />。</p>
           <p>把整车多算的事一件一件关掉再比，原因几乎只有一件：<strong>后轮还要推车</strong>。只加上它，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来几乎不动。</p>

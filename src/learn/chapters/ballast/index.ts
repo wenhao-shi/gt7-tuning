@@ -9,7 +9,7 @@ import { trials } from "./trials.ts";
 /* 零件·配重：同样的公斤数，放在哪里差很多 */
 export default chapter({
   id: "ballast", section: "零件", short: "配重", title: "配重：加了一定亏，放在哪里可以挑",
-  symbols, equations, numbers, checks: {}, trials, drawn, start,
+  symbols, equations, numbers, trials, drawn, start,
   figures: {
     four: fig("一块钢板，改了四个数", "同一辆车，上面从侧面看，下面从上往下看。配重的 m_b、x_b、h_b 各从哪里量，重心往哪边挪，两根轴各多压多少。"),
     loss: fig("抓地扣在哪两份上", "从车后面看前轴：内侧轮被搬走几成；从 a 里扣掉自己太重和左右不匀两份，剩下的就是极限。"),

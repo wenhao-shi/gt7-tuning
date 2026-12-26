@@ -10,7 +10,7 @@ import { trials } from "./trials.ts";
 /* 原理·轮胎：一块接地面同时推车和拐弯。补上“后轮还要推车” */
 export default chapter({
   id: "tyre", section: "原理", short: "轮胎：推车和拐弯", title: "匀速过弯，为什么也要踩着油门",
-  symbols, equations, numbers, checks: {}, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: term,
   figures: {
     jobs: fig("后轮有两份活", "从上面看一辆左转的车：前轮只把车往弯心拉，后轮还要往前推。"),
     bristles: fig("刷毛可以往任何方向歪", "从上面看接地面：推着车的时候，刷毛往弯心歪，也往前歪；两个方向各错开多少，合起来朝哪边出力。"),

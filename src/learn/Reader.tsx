@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType
 import { BOOK, symbolsIn, type Page } from "./book.ts";
 import { Steps } from "./kit/Beside.tsx";
 import { Card, Symbols } from "./kit/Card.tsx";
-import { useLearn } from "./state.ts";
 
 const FIRST = BOOK.pages[0]!.id;
 /** #arb/eq-share → arb */
@@ -20,15 +19,8 @@ const Top = ({ section }: { section: string }) => (
   </div></header>
 );
 
-/** 一页的名字，和它的实验做完了几个 */
-function Stop({ page: { id, no, short, tries }, section, at }: { page: Page; section?: string; at: string }) {
-  const passed = useLearn((s) => s.passed);
-  return (
-    <a href={`#${id}`} aria-current={id === at ? "page" : undefined}><small>{no}{section && `　${section}`}</small><span>{short}</span>
-      {tries.length > 0 && <span className="marks" role="img" aria-label={`实验做完 ${tries.filter((t) => passed[t]).length} / ${tries.length}`}>{tries.map((t) => <i key={t} data-done={passed[t] || undefined} title={BOOK.hasFig(t) ? BOOK.fig(t).name : undefined} />)}</span>}
-    </a>
-  );
-}
+/** 一页的名字 */
+const Stop = ({ page: { id, no, short }, section, at }: { page: Page; section?: string; at: string }) => <a href={`#${id}`} aria-current={id === at ? "page" : undefined}><small>{no}{section && `　${section}`}</small><span>{short}</span></a>;
 /** 前一页、这一页、后一页。页数多了以后，别的都在“目录”里，按原理和零件分开 */
 export function Trail({ pages = BOOK.pages, at }: { pages?: readonly Page[]; at: string }) {
   const [open, setOpen] = useState(false), panel = useId(), button = useRef<HTMLButtonElement>(null);
@@ -92,12 +84,12 @@ export function Reader({ start }: { start?: string }) {
       <Top section={chapter?.section ?? ""} />
       <main>
         {lost && <p className="lost" role="alert">这一页没有下载下来。<button type="button" onClick={() => location.reload()}>再试一次</button></p>}
-        {chapter && Body && <article key={page} data-chapter={page} data-layout={chapter.drawn && "beside"}>
+        {chapter && Body && <article key={page} data-chapter={page} data-layout="beside">
           <Trail at={chapter.id} />
           <header className="title"><p>{chapter.section} · {chapter.short}</p><h1>{chapter.title}</h1></header>
           <Body />
           <details className="aside"><summary>这一页的式子里用到的字母</summary><Symbols ids={[...new Set(Object.values(chapter.equations).flatMap((e) => symbolsIn(e.tex, chapter)))]} /></details>
-          {chapter.drawn && <Steps />}
+          <Steps />
           <footer>{next ? <a className="next" href={`#${next.id}`}><small>下一页　{next.section} · {next.short}</small>{next.title}</a> : <a className="next" href="./"><small>回到</small>调校实验室</a>}</footer>
         </article>}
       </main>
