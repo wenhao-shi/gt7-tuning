@@ -70,13 +70,14 @@ describe("载荷", () => {
     // 漏了第四个参数会差这么多：上面那几行因此查得出来
     expect(most).toBeGreaterThan(20);
   });
-  test("每个滑块推到两头，和几组一起推到头：每一帧都解得出来，载荷还是真正的侧向力对应的那一组", () => {
+  test("每个滑块推到两头，和几组一起推到头：每一帧都解得出来，四个轮子的载荷加起来等于车重加下压力，而且是真正的侧向力对应的那一组", () => {
     const keys = Object.values(ITEMS).flatMap((i) => i.controls).filter((c) => !/^(bump|rebound|gear|power)/.test(c.key)), all = (pick: (i: number) => boolean): B => Object.fromEntries(keys.map((c, i) => [c.key, pick(i) ? c.min : c.max]));
     let worst = 0, frames = 0;
     for (const b of [...keys.flatMap((c) => [{ [c.key]: c.min }, { [c.key]: c.max }]), all(() => true), all(() => false), all((i) => i % 2 > 0), all((i) => i % 2 < 1), all((i) => i % 3 > 0)] as B[]) {
       const car = make(b), at = stanceOf(car);
       for (const c of CORNERS) for (const f of drive(car, c).frames.filter((_, i) => i % 4 === 0)) {
         const real = at(f.speed ** 2, f.ax, f.ay, extraOf(f, car)); frames++;
+        worst = Math.max(worst, Math.abs(real.load.reduce((x, y) => x + y, 0) - car.body.mass * G - real.downF - real.downR + real.floorF + real.floorR));
         f.wheels.forEach((w, i) => { worst = Math.max(worst, Math.abs(w.load - real.load[i]!)); if (!Number.isFinite(w.load + w.fx + w.fy + f.drag)) worst = Infinity; });
       }
     }
@@ -89,6 +90,19 @@ describe("载荷", () => {
         const v2 = n * G * c.radius, t = tyresOf(open)({ curvature: 1 / c.radius, curvatureRate: 0, v2, ax: 0 }), plain = stanceOf(open)(v2, 0, v2 / c.radius);
         t.load.forEach((x, i) => expect(x).toBeCloseTo(plain.load[i]!, 6)); expect(t.roll).toBeCloseTo(plain.roll, 12);
       }
+    }
+  });
+  test("270 km/h 重刹、前面的底板碰到地：照样停得住，载荷和车重、下压力对得上", () => {
+    for (const b of [{ "spring.f": 160, "aero.f": 140 }, { "ride.f": 90, "ride.r": 120, "spring.f": 160, "spring.r": 160, "aero.f": 140, "aero.r": 60 }] as B[]) {
+      const car = make(b), at = stanceOf(car);
+      let touched = 0;
+      for (let ax = 0; ax >= -25; ax -= 0.5) {
+        const o = at(75 ** 2, ax, 0), [fl, fr, rl, rr] = o.load, floor = o.floorF + o.floorR;
+        if (o.floorF > 0) touched++;
+        expect(Math.abs(fl + fr + rl + rr + floor - car.body.mass * G - o.downF - o.downR)).toBeLessThan(0.01);
+        expect(Math.abs(fl - fr) + Math.abs(rl - rr)).toBeLessThan(0.01); expect(Math.min(...o.load)).toBeGreaterThan(0);
+      }
+      expect(touched).toBeGreaterThan(5);
     }
   });
   test("直着重刹、车身压到缓冲块时，左右换一换结果也换一换，不会因为横向加速度是 0 就算不出来", () => {

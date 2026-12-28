@@ -111,7 +111,9 @@ function build(car: CarModel) {
     const uf = pf / (2 * F.kw), ur = pr / (2 * R.kw), df = ef / F.ke, dr = er / R.ke, nf = F.static + pf / 2, nr = R.static + pr / 2, tf = ef + gf, tr = er + gr;
     if (close && Math.abs(tf + tr) < SHORT * (nf + nr) && inside(F, uf, df, nf, tf, zf) && inside(R, ur, dr, nr, tr, zr))
       return { roll, zf, zr, load: [nf - tf, nf + tf, nr - tr, nr + tr], travel: [uf - df, uf + df, ur - dr, ur + dr], downF: q * air.f, downR: q * air.r, floorF: 0, floorR: 0 };
-    return search(v2, ax, ay, [gf, gr], side * ay - swap * extra, zf, zr, roll);
+    // 上面没算稳时，高度可能飞到几米高。从那里开始找，弹簧全伸开、没有力，会越找越高；所以最高从静止时的高度开始
+    const from = close ? Infinity : 0;
+    return search(v2, ax, ay, [gf, gr], side * ay - swap * extra, Math.min(zf, from), Math.min(zr, from), roll);
   };
 
   /**
