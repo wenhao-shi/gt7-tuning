@@ -82,6 +82,8 @@ const ENDS = [0.98, 0.8] as const;
 const BRIEF = 0.008, LOOSE = 1.7, HIGH = 0.9;
 /** 两个角度几乎一样好时会来回挑，挑了这么多遍就定下来 */
 const STAY = 10;
+/** 一连这么多遍车身都停不住，就不再往下算 */
+const LOST = 5;
 /** 猜的数差太多时，先按这个大小看待：角度 rad、力 N */
 const UNIT = [0.01, 0.01, 1000, 1000] as const;
 
@@ -251,11 +253,13 @@ export function solverOf(car: CarModel) {
   /** 反复算，直到四个数都不变 */
   function settle(seed: Seed, wayF: Way, wayR: Way, capR: number, eps: typeof ROUGH, gently = false): boolean {
     z[0] = seed.af; z[1] = seed.ar; z[2] = seed.push; z[3] = seed.yf;
-    let worst = Infinity, moved = false;
+    let worst = Infinity, moved = false, lost = 0;
     // 直着开时没有侧偏角可言
     const whole = !(wayF === "still" && wayR === "still" && z[0] === 0 && z[1] === 0);
     for (let i = 0; i < (gently ? 120 : 40); i++) {
       pass(z[0], z[1], z[2], z[3], seed.near, eps.height, whole && wayF !== "true", whole && wayR !== "true"); seed.near = stance.lost ? undefined : stance;
+      // 问的是根本做不到的一刻（例如 3 g 的刹车），车身停不住：再算也没有答案
+      lost = stance.lost ? lost + 1 : 0; if (lost >= LOST) break;
       let toF = z[0], toR = z[1]; push0 = z[2] + missing;
       // 最好的角度只在开头找；挪开了，下一遍再看一次
       const look = i < 1 || (moved && i < STAY); moved = false;
@@ -371,11 +375,12 @@ export function solverOf(car: CarModel) {
     }
     if (idle) { seed.af = 0; seed.ar = 0; if (!flat) seed.yf = 0; }
     // 要给画面看的力必须算准：没解出来，就从刚才停下的地方小步再走一遍
-    const solved = () => { if (!settle(seed, wayF, wayR, capR, eps) && fine) { seed.plain(); settle(seed, wayF, wayR, capR, eps, true); } };
+    const solved = () => { if (!settle(seed, wayF, wayR, capR, eps) && fine && !stance.lost) { seed.plain(); settle(seed, wayF, wayR, capR, eps, true); } };
     solved();
     if (ask === "now" && !fine) { if (chain.f.ready) seed.climbF = chain.f.climbF; if (chain.r.ready) seed.climbR = chain.r.climbR; }
-    else if (!idle) {
-      const steady = () => { for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved(); }, used = () => (ask === "f" ? needF / haveF : needR / haveR);
+    // 车身停不住的一刻离极限很远，最好的角度也不用再修
+    else if (!idle && !stance.lost) {
+      const steady = () => { for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) { solved(); if (stance.lost) break; } }, used = () => (ask === "f" ? needF / haveF : needR / haveR);
       steady();
       // 差速器正好锁住或松开时，好角度可能有两个，隔着一两度。接着上一刻找，会一直停在其中一个。快用满时从另一头再找一次，挑用得少的
       if (Math.abs(used() - 1) < BRIEF && (Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full || turningLoose()) && !(seed.fineTop >= +fine && Math.abs(ay - seed.ayTop) < (fine ? 0.003 : 0.03) * ay && Math.abs(ax - seed.axTop) < (fine ? 0.15 : 1.5))) {
