@@ -1,4 +1,4 @@
-import { AIR_DENSITY, type Axle, type CarModel, type Four } from "./model.ts";
+import { AIR_DENSITY, G, type Axle, type CarModel, type Four } from "./model.ts";
 import { lockedShift } from "./diff.ts";
 import { bodyOf, type Settled, type Stance } from "./stance.ts";
 
@@ -58,6 +58,14 @@ export interface Solved extends Used {
  * 前轴能不能撑住，不该指望后轴快滑走，所以不算这一份。弯中用不到它；出弯时前轴的倍数靠它，改成 0.6 或 1，出弯那一格会差两三个百分点
  */
 const CALM = 0.7;
+/**
+ * 反过来，刹车时问后轴还剩多少，前轴的侧偏角也只算到完全滑动时的这几成。同样是约定，不是测出来的，理由也一样：
+ * 前轴刚过自己的极限，侧偏角就猛增，拖拽替后轮刹掉一部分，后轴反而松一口气，入弯的平衡跟着滑块突然跳一截。
+ * 不要这一条（写成 1），慢、中、快三个弯入弯的平衡是 +23.1 / +13.7 / +4.5，有它是 +22.2 / +13.0 / +3.2；弯中和出弯不刹车，不受影响
+ */
+const CALM_F = 0.7;
+/** 上一条随刹车慢慢加上：轮胎要出的减速力到了车重的这么多，才算全用上。一刹车就全用上的话，平衡会在那里跳一下 */
+const HEAVY = 0.3;
 /** 求最好的侧偏角时，往回挪多少 rad 再算一遍 */
 const NUDGE = 0.01;
 /** 侧偏角每多 1 rad，要出的力多几成。还没算过时先用这个数 */
@@ -109,7 +117,7 @@ export function solverOf(car: CarModel) {
   const preload = diff.preload / wheelRadius, engine = engineBrake / wheelRadius, spreadPer = body.track / tyre.slipRatio;
 
   // 这一刻的已知量
-  let k = 0, v2 = 0, ax = 0, ay = 0, wind = 0, spin = 0, signF = 1, signR = 1;
+  let k = 0, v2 = 0, ax = 0, ay = 0, wind = 0, spin = 0, signF = 1, signR = 1, capF = full;
   // 试算的中间量。放在这里而不是每次新建：求极限时要跑上万遍
   let stance!: Settled, l0 = 0, l1 = 0, l2 = 0, l3 = 0, x0 = 0, x1 = 0, x2 = 0, x3 = 0, y0 = 0, y1 = 0, y2 = 0, y3 = 0, g0 = 0, g1 = 0, g2 = 0, g3 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
   let n0 = 0, n1 = 0, n2 = 0, n3 = 0, front = 0, rl = 0, rr = 0, nose = 0, steer = 0;
@@ -212,8 +220,8 @@ export function solverOf(car: CarModel) {
         if (y <= 0 && !seen) {
           seen = true;
           if (miss(hi) < 0) {
-            if (cap < full) return sign * cap;
-            hi = Math.abs(best(f, sign, climb, from, bend));
+            if (cap <= CALM * full) return sign * cap;
+            hi = Math.min(Math.abs(best(f, sign, climb, from, bend)), cap);
             if (miss(hi) <= 0) return sign * hi;
           }
           next = slope > 0 ? x - y / slope : hi;
@@ -241,7 +249,7 @@ export function solverOf(car: CarModel) {
       if (!flat) {
         pullF = needF * Math.cos(z[0]); pullR = needR * Math.cos(z[1]);
         if (wayF === "best" && look) { toF = best(true, signF, seed.climbF, z[0]); if (Math.abs(toF - z[0]) < eps.flat) toF = z[0]; else moved = true; }
-        else if (wayF === "true") toF = exact(true, needF, seed.climbF, z[0], full, eps.force / 4, seed.bendF);
+        else if (wayF === "true") toF = exact(true, needF, seed.climbF, z[0], capF, eps.force / 4, seed.bendF);
         push0 += pullF * (toF - z[0]);
         if (wayR === "best" && look) { toR = best(false, signR, seed.climbR, z[1]); if (Math.abs(toR - z[1]) < eps.flat) toR = z[1]; else moved = true; }
         else if (wayR === "true") toR = exact(false, needR, seed.climbR, z[1], capR, eps.force / 4, seed.bendR);
@@ -270,7 +278,7 @@ export function solverOf(car: CarModel) {
       for (let n = 0; n < 4; n++) {
         let d = slow * go(n);
         const far = n < 2 ? (0.4 * full) / UNIT[n] : 8; d = Math.min(Math.max(d, -far), far);
-        if (n < 2 && !flat) { const most = (n && wayR === "true" ? capR : full) / UNIT[n], at = z[n] / UNIT[n]; d = Math.min(Math.max(at + d, -most), most) - at; }
+        if (n < 2 && !flat) { const most = (n ? (wayR === "true" ? capR : full) : wayF === "true" ? capF : full) / UNIT[n], at = z[n] / UNIT[n]; d = Math.min(Math.max(at + d, -most), most) - at; }
         was[n] = r[n]; step[n] = d; z[n] += d * UNIT[n];
       }
     }
@@ -316,7 +324,7 @@ export function solverOf(car: CarModel) {
       const loose = fine ? 0.1 : Math.abs(use - 1) > 0.03 ? 1 : 0.5;
       return Math.abs(ay - y) < loose * SAME.ay * Math.abs(ay) && Math.abs(ax - x) < loose * SAME.ax && (fine && parked || Math.abs(at - from) < loose * SAME.angle) && !(fine && Math.abs(by - other) > loose * SAME.angle);
     };
-    const topF = ask === "f" ? !far(needF, haveF) : over(needF, haveF), topR = ask === "r" ? !far(needR, haveR) : (capR === full && over(needR, haveR));
+    const topF = ask === "f" ? !far(needF, haveF) : capF > CALM * full && over(needF, haveF), topR = ask === "r" ? !far(needR, haveR) : (capR === full && over(needR, haveR));
     const doF = topF && !near(seed.ayF, seed.axF, seed.atF, seed.af, seed.byF, seed.ar, share(needF, haveF), ask !== "f"), doR = topR && !near(seed.ayR, seed.axR, seed.atR, seed.ar, seed.byR, seed.af, share(needR, haveR), ask !== "r");
     /** 另一根轴照实跟着动，量得最准；它快撑不住时挪得太猛，解不出来，就让它不动再量一次 */
     const measure = (f: boolean, other: Way) => { const y = climb(seed, f, other, capR, eps); return y === y || other === "still" ? y : climb(seed, f, "still", capR, eps); };
@@ -336,6 +344,8 @@ export function solverOf(car: CarModel) {
     k = m.curvature; v2 = m.v2; ax = m.ax; ay = v2 * k; wind = air * v2; spin = body.yawInertia * (ax * k + v2 * m.curvatureRate);
     // 这根轴要往哪边出力。车头的朝向改变不了它，所以先按路线定好
     signF = b * mass * ay + spin < 0 ? -1 : 1; signR = a * mass * ay - spin < 0 ? -1 : 1;
+    // 刹得越重，前轴的上限越低，从完全滑动一直收到 CALM
+    capF = ask === "r" && !flat ? full * (1 - (1 - CALM_F) * Math.min(Math.max(-(mass * ax + wind) / (HEAVY * mass * G), 0), 1)) : full;
     const seed = chain[ask], idle = flat || (k === 0 && spin === 0), wayF: Way = idle ? "still" : ask === "f" ? "best" : "true", wayR: Way = idle ? "still" : ask === "r" ? "best" : "true", capR = ask === "f" && !flat ? CALM * full : full, eps = fine ? FINE : ROUGH;
     // 上一刻的答案，先按该推的力、该拐的力变了多少挪一挪
     const pushAt = mass * ax + wind, yfAt = (b * mass * ay + spin) / (a + b);
