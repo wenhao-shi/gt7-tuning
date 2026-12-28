@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildPath, drive, G, PHASES, rates, sampleAt, stanceOf, straightDrag, tyresOf, type Axle, type CarModel, type Frame } from "../engine/index.ts";
-import { CORNERS, DEFAULT_SETUP, type Setup } from "../library/index.ts";
+import { CORNERS, DEFAULT_SETUP, ITEMS, type Setup } from "../library/index.ts";
 import { buildCar } from "./index.ts";
 
 /*
@@ -69,6 +69,18 @@ describe("载荷", () => {
     });
     // 漏了第四个参数会差这么多：上面那几行因此查得出来
     expect(most).toBeGreaterThan(20);
+  });
+  test("每个滑块推到两头，和几组一起推到头：每一帧都解得出来，载荷还是真正的侧向力对应的那一组", () => {
+    const keys = Object.values(ITEMS).flatMap((i) => i.controls).filter((c) => !/^(bump|rebound|gear|power)/.test(c.key)), all = (pick: (i: number) => boolean): B => Object.fromEntries(keys.map((c, i) => [c.key, pick(i) ? c.min : c.max]));
+    let worst = 0, frames = 0;
+    for (const b of [...keys.flatMap((c) => [{ [c.key]: c.min }, { [c.key]: c.max }]), all(() => true), all(() => false), all((i) => i % 2 > 0), all((i) => i % 2 < 1), all((i) => i % 3 > 0)] as B[]) {
+      const car = make(b), at = stanceOf(car);
+      for (const c of CORNERS) for (const f of drive(car, c).frames.filter((_, i) => i % 4 === 0)) {
+        const real = at(f.speed ** 2, f.ax, f.ay, extraOf(f, car)); frames++;
+        f.wheels.forEach((w, i) => { worst = Math.max(worst, Math.abs(w.load - real.load[i]!)); if (!Number.isFinite(w.load + w.fx + w.fy + f.drag)) worst = Infinity; });
+      }
+    }
+    expect(frames).toBeGreaterThan(2000); expect(worst).toBeLessThan(0.005);
   });
   test("车头转得不快不慢，左右后轮又推得一样：和按重量分侧向力完全相同", () => {
     for (const b of [{}, { "ride.f": 40, "ride.r": 60 }, { "arb.f": 7 }] as B[]) {

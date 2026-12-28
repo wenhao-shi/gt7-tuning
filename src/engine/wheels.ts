@@ -68,7 +68,7 @@ function toes({ axle, body, tyre }: CarModel) {
   return { slipPeak, toe, sin, cos, end: { f: both("f"), r: both("r") }, sinFull: { f: Math.sin(slipPeak + Math.abs(toe.f)), r: Math.sin(slipPeak + Math.abs(toe.r)) }, armF, armR, arms: armF + armR };
 }
 
-/** extra 一次挪了超过这么多 N，才马上再算一遍差速器。挪得比这少，差速器差不到 0.2 N，而且后面每试一次就再小几百倍 */
+/** extra 一次挪了超过这么多 N，才马上再算一遍差速器。挪得比这少，差速器最多差 3 N，载荷差 0.05 N，而且后面每试一次就再小几百倍 */
 const EXTRA_EPS = 50;
 /** 还不知道前轮斜多少时，先当它的拖拽是完全滑动时的这么多。猜得准不准只影响快慢 */
 const FRONT_GUESS = 0.7;
