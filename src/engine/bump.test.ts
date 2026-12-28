@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assess, drive, G, roadHeight, type AxleModel, type BumpCase, type BumpRun, type CarModel, type Law } from "./index.ts";
+import { assess, drive, G, roadHeight, tyresOf, type AxleModel, type BumpCase, type BumpRun, type CarModel, type Law } from "./index.ts";
 import { simulate, type Push } from "./bump.ts";
 import { rates } from "./rates.ts";
 
@@ -86,9 +86,9 @@ describe("停稳时和过弯的计算一致", () => {
   const settled = (c: CarModel, speed: number, push: Push, dt?: number) => simulate(c, flat(speed, 5), { push, dt }).frames.at(-1)!;
   const A = make(), loads = (f: { wheels: readonly { load: number }[] }) => f.wheels.map((w) => w.load);
   test("停着：四轮接地力就是静载，悬挂在静止位置", () => {
-    // 贴着弯慢慢爬时，差速器的预紧会让前后轴互相较劲，载荷差两三牛。这里看的是停着，所以换成开放式
-    const f = simulate(A, flat(1e-6, 1)).frames.at(-1)!, { f: a, r: b } = assess({ ...A, drive: { ...A.drive, diff: { preload: 0, power: 0, coast: 0 } } }, 0, 55).load;
-    [a.inner, a.outer, b.inner, b.outer].forEach((n, i) => { expect(f.wheels[i].load).toBeCloseTo(n, 6); expect(f.wheels[i].travel).toBeCloseTo(0, 9); });
+    // 贴着弯慢慢爬时，差速器和走不同方向的左右轮会互相较劲，载荷差一点。这里看的是停着，所以按直线算
+    const f = simulate(A, flat(1e-6, 1)).frames.at(-1)!, { load } = tyresOf(A)({ curvature: 0, curvatureRate: 0, v2: 0, ax: 0 });
+    load.forEach((n, i) => { expect(f.wheels[i].load).toBeCloseTo(n, 6); expect(f.wheels[i].travel).toBeCloseTo(0, 9); });
     expect(f.ride.f).toBeCloseTo(0.06, 9);
   });
   test("只刹车、只加速、只有下压力：和 drive 的每一帧分毫不差", () => {
@@ -97,26 +97,27 @@ describe("停稳时和过弯的计算一致", () => {
     }
   });
   /*
-   * 过弯时有差别，因为过弯的计算没有算轮胎压缩：外侧轮胎压扁、内侧鼓起，整根轴也跟着歪，
+   * 过颠簸时车头正对着路，不算车头和车轮的角度，也不算差速器，所以两边比的都是没有角度、开放式差速器的车。
+   * 过弯时有差别，因为换算刚度的公式没有算轮胎压缩：外侧轮胎压扁、内侧鼓起，整根轴也跟着歪，
    * 相当于弹簧和防倾杆后面再串一根弹簧。越硬的那根轴被它分走越多，所以左右转移少一些。
    * 把轮胎换成硬一百倍的，两边就一样；按串联算，也和停稳的结果一样。这说明差别全部来自这里
    */
   test("稳定转弯：轮胎硬一百倍时和 assess 一样；真实轮胎时，差别正好等于轮胎压缩造成的", () => {
-    const g = 1.2, near = make({ tyre: 340e5 }), a = assess(near, g, 55);
+    const level = (car: CarModel): CarModel => ({ ...car, tyre: { ...car.tyre, slip: () => 0, grab: () => 1 }, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } }), g = 1.2, near = make({ tyre: 340e5 }), a = assess(level(near), g, 55);
     const hard = settled(near, a.speed, { ay: g * G, ax: 0 }, 1 / 16000);
-    [a.load.f.inner, a.load.f.outer, a.load.r.inner, a.load.r.outer].forEach((n, i) => expect(Math.abs(hard.wheels[i].load - n)).toBeLessThan(5));
+    [a.load.f.inner, a.load.f.outer, a.load.r.inner, a.load.r.outer].forEach((n, i) => expect(Math.abs(hard.wheels[i].load - n)).toBeLessThan(0.1));
     expect(hard.roll / a.roll).toBeCloseTo(1, 1);
 
     const { roll: k, mass, arm } = rates(A), tyre = 0.5 * 340e3 * 1.7 ** 2, ay = g * G, soft = settled(A, a.speed, { ay, ax: 0 }), axles = ["f", "r"] as const;
-    const low = (x: "f" | "r") => mass[x] * A.axle[x].rollCenter * ay, sum = (f: (x: "f" | "r") => number) => f("f") + f("r");
-    // 悬挂出的侧倾力矩之和 = 重心以上甩出去的力矩
-    const lean = 1440 * arm, roll = (lean * ay + sum((x) => (k[x] * low(x)) / (tyre + k[x]))) / (sum((x) => (tyre * k[x]) / (tyre + k[x])) - lean * G);
+    const low = (x: "f" | "r") => (mass[x] * A.axle[x].rollCenter + 2 * 45 * (0.35 - A.axle[x].rollCenter)) * ay, sum = (f: (x: "f" | "r") => number) => f("f") + f("r");
+    // 不经过弹簧的有两份：侧倾中心以下的，和车轮、轮毂自己的离心力（离地 0.35 m）。剩下的侧倾力矩由悬挂出
+    const lean = 1440 * arm, roll = (1440 * 0.43 * ay - sum(low) + sum((x) => (k[x] * low(x)) / (tyre + k[x]))) / (sum((x) => (tyre * k[x]) / (tyre + k[x])) - lean * G);
     expect(soft.roll).toBeCloseTo(roll, 5);
     axles.forEach((x, n) => {
       const moved = (tyre * (k[x] * roll + low(x))) / (tyre + k[x]) / 1.7, [inner, outer] = soft.wheels.slice(2 * n);
       expect(Math.abs((outer.load - inner.load) / 2 - moved)).toBeLessThan(2);
       // 差别不大：不超过这根轴左右转移的一成
-      const was = assess(A, g, 55).transfer[x]; expect(Math.abs(moved / was - 1)).toBeLessThan(0.1);
+      const was = assess(level(A), g, 55).transfer[x]; expect(Math.abs(moved / was - 1)).toBeLessThan(0.1);
     });
   });
 });
