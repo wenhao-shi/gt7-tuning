@@ -52,7 +52,9 @@ export function lockedShift({ each, inner, outer, gap, hold }: RearAxle): number
   if (lean((each - most) / a) - lean((each + most) / b) >= gap) return -hold;
   // 锁死：找外侧轮的 lean，使两轮合力等于 2 × each。函数单调，牛顿法加区间保护
   const total = Math.min(Math.max((2 * each) / (a + b), -EDGE), EDGE);
-  let hi = lean(total), lo = hi - gap, y = hi - (gap * a) / (a + b);
+  // 向右弯时 gap 是负的，区间的两头要换过来
+  const even = lean(total);
+  let hi = Math.max(even, even - gap), lo = Math.min(even, even - gap), y = even - (gap * a) / (a + b);
   let far = 0;
   for (let i = 0; i < 50; i++) {
     // lean 是 y 时，纵向力占圆的比例 = y ÷ √(1 + y²)，它对 y 的变化率 = (1 + y²) 的 −3/2 次方

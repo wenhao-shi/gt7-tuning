@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildPath, drive, G, PHASES, rates, sampleAt, stanceOf, tyresOf, type Axle, type CarModel, type Frame } from "../engine/index.ts";
+import { buildPath, drive, G, PHASES, rates, sampleAt, stanceOf, straightDrag, tyresOf, type Axle, type CarModel, type Frame } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../library/index.ts";
 import { buildCar } from "./index.ts";
 
@@ -87,5 +87,35 @@ describe("载荷", () => {
         [1, 0, 3, 2].forEach((k, i) => expect(l.load[i]).toBeCloseTo(r.load[k]!, 3)); expect(l.roll).toBeCloseTo(-r.roll, 8);
       }
     }
+  });
+});
+
+/** 直着匀速开，车速 v m/s */
+const straight = (car: CarModel, v = 200 / 3.6) => tyresOf(car)({ curvature: 0, curvatureRate: 0, v2: v * v, ax: 0 });
+describe("车轮往哪边推，倾斜就按哪边算", () => {
+  test("向左弯和向右弯完全对称：载荷、推力、侧向力、用量左右换一换", () => {
+    for (const { car } of CARS) for (const { curvature, curvatureRate, ax } of [{ curvature: 1 / 55, curvatureRate: 0, ax: 0 }, { curvature: 1 / 20, curvatureRate: 5e-4, ax: -5 }, { curvature: 1 / 130, curvatureRate: -1e-4, ax: 3 }]) {
+      const at = (way: 1 | -1) => tyresOf(car)({ curvature: way * curvature, curvatureRate: way * curvatureRate, v2: (1.2 * G) / curvature, ax }), l = at(1), r = at(-1), swap = [1, 0, 3, 2];
+      swap.forEach((k, i) => {
+        expect(r.load[k]).toBeCloseTo(l.load[i]!, 2); expect(r.now.fx[k]).toBeCloseTo(l.now.fx[i]!, 2); expect(-r.now.side[k]!).toBeCloseTo(l.now.side[i]!, 1);
+        expect(r.gripY[k]).toBeCloseTo(l.gripY[i]!, 1);
+      });
+      for (const a of AXLES) { expect(r.slide(a)).toBeCloseTo(l.slide(a), 5); expect(-r.now.slip[a]).toBeCloseTo(l.now.slip[a], 6); }
+    }
+  });
+  test("左右对称的车直着开，内束外束都不用打方向：两边一样用力，正好抵消", () => {
+    for (const f of [-0.5, 0, 0.5]) for (const r of [-0.5, 0, 0.5]) for (const camber of [0, 3, 6]) {
+      const { slip, side: [fl, fr, rl, rr] } = straight(make({ "toe.f": f, "toe.r": r, "camber.f": camber, "camber.r": camber })).now;
+      for (const a of AXLES) expect(Math.abs(slip[a])).toBeLessThan(1e-7);
+      expect(fl + fr).toBeCloseTo(0, 3); expect(rl + rr).toBeCloseTo(0, 3);
+      // 内束往中间推，外束往外推
+      if (f) expect(Math.sign(fr)).toBe(Math.sign(f)); if (r) expect(Math.sign(rr)).toBe(Math.sign(r));
+    }
+  });
+  test("内束外束拖住车多少：外束的车轮顶部朝反了，咬得轻一些，拖得也少一些", () => {
+    const v2 = (200 / 3.6) ** 2, none = straightDrag(make({ "toe.f": 0, "toe.r": 0 }), v2), of = (toe: number) => straightDrag(make({ "toe.f": 0, "toe.r": toe }), v2) - none;
+    expect(of(0.5)).toBeCloseTo(24.0, 1); expect(of(-0.5)).toBeCloseTo(21.5, 1);
+    // 和过弯用的那一套算出来的差不多。后轮还要推车，占去一点抓地，所以略小
+    for (const toe of [0.5, -0.5]) { const more = straight(make({ "toe.f": 0, "toe.r": toe })).now.drag - straight(make({ "toe.f": 0, "toe.r": 0 })).now.drag; expect(more).toBeLessThan(of(toe)); expect(more).toBeGreaterThan(of(toe) * 0.98); }
   });
 });

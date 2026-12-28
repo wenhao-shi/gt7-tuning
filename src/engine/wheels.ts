@@ -17,15 +17,16 @@ const areasOf = ({ aero, axle }: CarModel) => aero.areas(axle.f.rideHeight, axle
 export function straightDrag(car: CarModel, v2: number): number {
   const { axle, tyre } = car, { load, travel } = stanceOf(car)(v2, 0, 0), sliding = tyre.slip(1) > 0;
   const scrub = (a: Axle, i: number) => {
-    const { toe, camber, camberGain } = axle[a], angle = Math.abs(toe);
-    return sliding && angle > 0 ? 2 * tyre.gripY(load[i], camber + camberGain * travel[i]) * tyre.grab(angle) * Math.sin(angle) : 0;
+    // 内束时车轮往车身中间推，外束时往外推。倾斜要按推的方向算：顶部朝中间倒，对外束的车轮就是倒反了
+    const { toe, camber, camberGain } = axle[a], angle = Math.abs(toe), lean = Math.sign(toe) * (camber + camberGain * travel[i]);
+    return sliding && angle > 0 ? 2 * tyre.gripY(load[i], lean) * tyre.grab(angle) * Math.sin(angle) : 0;
   };
   return 0.5 * AIR_DENSITY * areasOf(car).drag * v2 + scrub("f", 0) + scrub("r", 2);
 }
 
 /** 车在路线上的一刻。四个量定了，每个车轮要出多少力就定了 */
 export interface Moment {
-  /** 路线曲率 1/m，向左弯为正，不为负 */
+  /** 路线曲率 1/m，向左弯为正。路线里只有左弯；向右弯是负的，结果左右对称，只是没有算到快要侧翻 */
   curvature: number;
   /** 曲率每米变化多少 1/m²：入弯为正，出弯为负 */
   curvatureRate: number;
@@ -88,8 +89,11 @@ function constants(car: CarModel) {
 }
 
 /** 前轴的侧向力比按重量分的多 extra 牛时，车身停在哪、车轮怎么倒、椭圆多大 */
-interface Body extends Ellipses { extra: number; stance: Stance; lean: Four }
-/** 四个椭圆的纵向半轴 x、侧向半轴 y N */
+interface Body extends Ellipses { extra: number; stance: Stance; lean: Four; /** 往弯外推时的侧向半轴，用到才算 */ out?: Four }
+/**
+ * 四个椭圆的纵向半轴 x、往弯内推时的侧向半轴 y N。
+ * 车轮朝它推的那一边倒，抓地才变大，所以往弯外推的车轮要把倾斜反过来，侧向半轴另算（outward）
+ */
 interface Ellipses { x0: number; x1: number; x2: number; x3: number; y0: number; y1: number; y2: number; y3: number }
 
 /** 用量的上限，和两个前轮里最小的纵向半轴 */
@@ -151,7 +155,7 @@ export class Tyres {
   // 试算时的中间量。用普通数字而不用数组：求极限时这一段要跑上万次
   private front = 0; private rl = 0; private rr = 0;
   private fyF = 0; private fyR = 0; private roomF = 0; private roomR = 0;
-  // 纵向力占用之后，四个车轮各还能出多少侧向力
+  // 纵向力占用之后，四个车轮朝整根轴出力的方向，各还能出多少侧向力
   private l0 = 0; private l1 = 0; private l2 = 0; private l3 = 0;
   private slideF = -1; private slideR = -1;
   /** 上一次试算里，前轴因为束角多斜了多少 rad */
@@ -166,6 +170,7 @@ export class Tyres {
   private u = 0;
   /** 假设的拖拽每多 1 N，算出来的减去假设的变多少。大约是 −1，记下上次的，下次少试一次 */
   private slope = -1;
+  private tried?: { extra: number; stance: Stance };
   private settled?: Forces; private body?: Body; private bounds?: Bounds;
   private wheels?: Record<Axle, number> & { push: number };
 
@@ -185,9 +190,14 @@ export class Tyres {
     this.expand(even, guess); this.extra = guess;
   }
 
+  /** 前轴多出 extra 牛时真正的车身。核对时刚解过的那一次，接着就要用，所以记住 */
+  private solid(extra: number): Stance {
+    if (this.tried?.extra !== extra) this.tried = { extra, stance: this.c.stance(this.m.v2, this.m.ax, this.ay, extra) };
+    return this.tried.stance;
+  }
   /** 前轴多出 extra 牛时的车身和四个椭圆 */
   private see(extra: number): Body {
-    const { stance: at, tyre, camber, gain } = this.c, stance = at(this.m.v2, this.m.ax, this.ay, extra), { roll, load: n, travel: t } = stance;
+    const { tyre, camber, gain } = this.c, stance = this.solid(extra), { roll, load: n, travel: t } = stance;
     // 车身往外倾，车轮跟着往外倒；车轮收进去，外倾角变大：外侧轮因此扳回来一些，刹车和高速时整根轴都多倒一点
     const l: Four = [-camber.f - gain.f * t[0] - roll, camber.f + gain.f * t[1] - roll, -camber.r - gain.r * t[2] - roll, camber.r + gain.r * t[3] - roll];
     return {
@@ -200,7 +210,17 @@ export class Tyres {
   private expand(a: Body, to = a.extra) {
     const b = this.see(Math.abs(to - a.extra) < STEP ? a.extra + STEP : to), k = 1 / (b.extra - a.extra);
     this.from = a; this.to = b; this.extra = a.extra;
-    this.by = { x0: (b.x0 - a.x0) * k, x1: (b.x1 - a.x1) * k, x2: (b.x2 - a.x2) * k, x3: (b.x3 - a.x3) * k, y0: (b.y0 - a.y0) * k, y1: (b.y1 - a.y1) * k, y2: (b.y2 - a.y2) * k, y3: (b.y3 - a.y3) * k };
+    this.by = {
+      x0: (b.x0 - a.x0) * k, x1: (b.x1 - a.x1) * k, x2: (b.x2 - a.x2) * k, x3: (b.x3 - a.x3) * k,
+      y0: (b.y0 - a.y0) * k, y1: (b.y1 - a.y1) * k, y2: (b.y2 - a.y2) * k, y3: (b.y3 - a.y3) * k,
+    };
+  }
+  /** 四个车轮往弯外推时的侧向半轴 */
+  private outer(b: Body): Four { const { load: n } = b.stance, l = b.lean, { tyre } = this.c; return (b.out ??= [tyre.gripY(n[0], -l[0]), tyre.gripY(n[1], -l[1]), tyre.gripY(n[2], -l[2]), tyre.gripY(n[3], -l[3])]); }
+  /** 第 i 个车轮往弯外推时的侧向半轴，在现在的 extra 处 */
+  private outward(i: number): number {
+    const { from: a, to: b } = this, y = this.outer(a)[i];
+    return Math.max(y + ((this.extra - a.extra) / (b.extra - a.extra)) * (this.outer(b)[i] - y), 0);
   }
   /** 椭圆的一个半轴，在现在的 extra 处 */
   private axis(i: keyof Ellipses) { return Math.max(this.from[i] + (this.extra - this.from.extra) * this.by[i], 0); }
@@ -209,7 +229,7 @@ export class Tyres {
     const { extra, from: a, to: b } = this, off = extra - a.extra, k = off / (b.extra - a.extra);
     // 椭圆不是真的直线，差多少和离两处的距离之积成正比
     if (Math.abs(off * (extra - b.extra)) >= far ** 2) return false;
-    const real = this.c.stance(this.m.v2, this.m.ax, this.ay, extra).load, [n, to] = [a.stance.load, b.stance.load];
+    const real = this.solid(extra).load, [n, to] = [a.stance.load, b.stance.load];
     for (let i = 0; i < 4; i++) if (Math.abs(n[i] + k * (to[i] - n[i]) - real[i]) >= load) return false;
     return true;
   }
@@ -257,19 +277,29 @@ export class Tyres {
     // 让车头向弯内转，左右驱动力不等已经出了一部分力矩，剩下的靠前后轴的侧向力
     const side = body.mass * this.ay;
     this.fyF = body.frontWeight * side + this.extra; this.fyR = side - this.fyF;
-    this.l0 = left(from.x0 + off * by.x0, from.y0 + off * by.y0, this.front); this.l1 = left(from.x1 + off * by.x1, from.y1 + off * by.y1, this.front);
-    this.l2 = left(from.x2 + off * by.x2, from.y2 + off * by.y2, this.rl); this.l3 = left(from.x3 + off * by.x3, from.y3 + off * by.y3, this.rr);
+    const outF = this.fyF < 0, outR = this.fyR < 0;
+    this.l0 = left(from.x0 + off * by.x0, outF ? this.outward(0) : from.y0 + off * by.y0, this.front); this.l1 = left(from.x1 + off * by.x1, outF ? this.outward(1) : from.y1 + off * by.y1, this.front);
+    this.l2 = left(from.x2 + off * by.x2, outR ? this.outward(2) : from.y2 + off * by.y2, this.rl); this.l3 = left(from.x3 + off * by.x3, outR ? this.outward(3) : from.y3 + off * by.y3, this.rr);
     this.roomF = this.fyF < 0 ? this.l0 * end.f.more + this.l1 * end.f.less : this.l0 * end.f.less + this.l1 * end.f.more;
     this.roomR = this.fyR < 0 ? this.l2 * end.r.more + this.l3 * end.r.less : this.l2 * end.r.less + this.l3 * end.r.more;
   }
-  /** 一个车轮斜着滚 angle 时，用掉侧向能力的多少，和角度同号 */
-  private bite(angle: number) { const { tyre } = this.c; return angle < 0 ? -tyre.grab(-angle) : tyre.grab(angle); }
+  /** 整根轴几乎不出力时，有束角的两个车轮互相较劲，其中一个往反方向推。这时第 i 个车轮最多能出多少 */
+  private back(i: number): number {
+    const x = this.axis(`x${i as 0 | 1 | 2 | 3}`), y = (i < 2 ? this.fyF : this.fyR) < 0 ? this.axis(`y${i as 0 | 1 | 2 | 3}`) : this.outward(i);
+    return left(x, y, i < 2 ? this.front : i === 2 ? this.rl : this.rr);
+  }
+  /** 第 i 个车轮斜着滚 angle 时出多少侧向力。角度和力都朝整根轴出力的方向为正 */
+  private bite(i: number, angle: number): number {
+    const { tyre } = this.c;
+    return angle < 0 ? -this.back(i) * tyre.grab(-angle) : (i < 2 ? (i ? this.l1 : this.l0) : i === 2 ? this.l2 : this.l3) * tyre.grab(angle);
+  }
+  /** 整根轴斜着滚 angle 时，内束让它多斜的那个车轮、少斜的那个车轮各出多少侧向力。外束时多和少反过来 */
+  private more(a: Axle, angle: number) { return a === "f" ? this.bite(this.fyF < 0 ? 0 : 1, angle + this.c.toe.f) : this.bite(this.fyR < 0 ? 2 : 3, angle + this.c.toe.r); }
+  private less(a: Axle, angle: number) { return a === "f" ? this.bite(this.fyF < 0 ? 1 : 0, angle - this.c.toe.f) : this.bite(this.fyR < 0 ? 3 : 2, angle - this.c.toe.r); }
   /** 整根轴斜着滚 angle（朝出力的方向为正）时，用掉侧向能力的多少。有束角时，两个车轮斜得不一样 */
   private grab(a: Axle, angle: number): number {
-    const toe = this.c.toe[a];
-    if (toe === 0) return this.bite(angle);
-    const flip = (a === "f" ? this.fyF : this.fyR) < 0, l = a === "f" ? this.l0 : this.l2, r = a === "f" ? this.l1 : this.l3, more = flip ? l : r, less = flip ? r : l, room = a === "f" ? this.roomF : this.roomR;
-    return room > 0 ? (more * this.bite(angle + toe) + less * this.bite(angle - toe)) / room : this.bite(angle);
+    const { toe, tyre } = this.c, room = a === "f" ? this.roomF : this.roomR;
+    return toe[a] === 0 || !(room > 0) ? (angle < 0 ? -tyre.grab(-angle) : tyre.grab(angle)) : (this.more(a, angle) + this.less(a, angle)) / room;
   }
   /** grab 的反函数，只有前轴要用：用掉侧向能力的 use 成，整根轴要斜多少 */
   private angleF(use: number): number {
@@ -290,10 +320,8 @@ export class Tyres {
   }
   /** 整根轴斜着滚 angle 时的侧偏拖拽 N：每个车轮的侧向力 × 它自己侧偏角的正弦 */
   private scrub(a: Axle, angle: number, sin = Math.sin(angle)): number {
-    const toe = this.c.toe[a], fy = a === "f" ? this.fyF : this.fyR, main = Math.abs(fy) * sin;
-    if (toe === 0) return main;
-    const l = a === "f" ? this.l0 : this.l2, r = a === "f" ? this.l1 : this.l3, more = fy < 0 ? l : r, less = fy < 0 ? r : l;
-    return main * this.c.cos[a] + this.c.sin[a] * Math.cos(angle) * (more * this.bite(angle + toe) - less * this.bite(angle - toe));
+    const main = Math.abs(a === "f" ? this.fyF : this.fyR) * sin;
+    return this.c.toe[a] === 0 ? main : main * this.c.cos[a] + this.c.sin[a] * Math.cos(angle) * (this.more(a, angle) - this.less(a, angle));
   }
   /**
    * 后轴侧偏角定为完全滑动时的 u 倍，反复代入，直到假设的拖拽和算出来的一致。返回拖拽 N。
@@ -421,20 +449,27 @@ export class Tyres {
     if (this.bounds) return this.bounds;
     const { body, armF, armR, arms, sin, sinFull, perShift, preload, power, coast, engineBrake } = this.c;
     const side = body.mass * this.ay, turn = body.yawInertia * this.yawAccel, brake = Math.max(-this.need, 0);
-    let fyF = Math.abs(armR * side + turn) / arms, fyR = Math.abs(armF * side - turn) / arms;
+    const wantF = (armR * side + turn) / arms, wantR = (armF * side - turn) / arms;
+    let fyF = Math.abs(wantF), fyR = Math.abs(wantR);
     // 束角让两个车轮互相较劲，不出侧向力时也有拖拽
-    const { y0, y1, y2, y3 } = this.from, fight = 1.05 * (Math.abs(sin.f) * (y0 + y1) + Math.abs(sin.r) * (y2 + y3));
+    const { from: a, by } = this, hard = (i: 0 | 1 | 2 | 3) => Math.max(a[`y${i}`], this.outer(a)[i]);
+    const fight = (sin.f ? 1.05 * Math.abs(sin.f) * (hard(0) + hard(1)) : 0) + (sin.r ? 1.05 * Math.abs(sin.r) * (hard(2) + hard(3)) : 0);
     // 差速器扛住的力差 hold 会让两根轴各多出 hold × 轮距 ÷ 2 ÷ 轴距 的侧向力，拖拽和油门也跟着变大
     const more = perShift * (sinFull.f + sinFull.r), open = this.need + fyF * sinFull.f + fyR * sinFull.r + fight;
     const hold = Math.max(preload + coast * Math.min(brake * (1 - body.brakeFront), engineBrake), (preload + power * open) / (1 - power * more));
     fyF += hold * perShift; fyR += hold * perShift;
     // extra 最多偏到哪里，椭圆就取那里面最小的
-    const { from: a, by } = this, off = this.turning - a.extra, reach = hold * perShift, low = (axis: number, per: number) => Math.max(axis + off * per - reach * Math.abs(per), 0);
+    const off = this.turning - a.extra, reach = hold * perShift, low = (axis: number, per: number) => Math.max(axis + off * per - reach * Math.abs(per), 0);
     const x0 = low(a.x0, by.x0), x1 = low(a.x1, by.x1), x2 = low(a.x2, by.x2), x3 = low(a.x3, by.x3);
+    // 这根轴往哪边出力，侧向半轴就取哪边的；差速器一搬可能换边时，取小的
+    const room = (i: 0 | 1 | 2 | 3, want: number) => {
+      const y = low(a[`y${i}`], by[`y${i}`]); if (want > reach) return y;
+      const out = this.outer(a)[i], z = low(out, (this.outer(this.to)[i] - out) / (this.to.extra - a.extra)); return want < -reach ? z : Math.min(y, z);
+    };
     const push = Math.max(open + hold * more, 0);
     const front = (brake * body.brakeFront) / 2, rear = Math.max(brake * (1 - body.brakeFront), push) / 2, most = rear + hold / 2;
     return (this.bounds = {
-      slide: { f: ratio(fyF, left(x0, low(a.y0, by.y0), front) + left(x1, low(a.y1, by.y1), front)), r: ratio(fyR, left(x2, low(a.y2, by.y2), most) + left(x3, low(a.y3, by.y3), most)) },
+      slide: { f: ratio(fyF, left(x0, room(0, wantF), front) + left(x1, room(1, wantF), front)), r: ratio(fyR, left(x2, room(2, wantR), most) + left(x3, room(3, wantR), most)) },
       wheel: { f: ratio(front, Math.min(x0, x1)), r: ratio(rear, Math.min(x2, x3)) }, push, front: Math.min(x0, x1),
     });
   }
@@ -444,22 +479,25 @@ export class Tyres {
   get roll(): number { return this.real.stance.roll; }
   /** 车轮相对路面的倾斜 rad，顶部朝弯内倒为正 */
   get lean(): Four { return this.real.lean; }
-  /** 摩擦椭圆的纵向、侧向半轴 N */
+  /** 摩擦椭圆的纵向、侧向半轴 N。侧向取这个车轮此刻真正在推的那一边 */
   get gripX(): Four { const { x0, x1, x2, x3 } = this.real; return [x0, x1, x2, x3]; }
-  get gripY(): Four { const { y0, y1, y2, y3 } = this.real; return [y0, y1, y2, y3]; }
+  get gripY(): Four {
+    const { side } = this.now, { y0, y1, y2, y3 } = this.real, out = this.outer(this.real), of = (i: number, y: number) => (side[i]! < 0 ? out[i]! : y);
+    return [of(0, y0), of(1, y1), of(2, y2), of(3, y3)];
+  }
   /** 此刻各轮真正出的力 */
   get now(): Forces {
     if (this.settled) return this.settled;
-    const d = this.close((last) => this.settle(false, DRAG_EPS_NOW, 1e-7, last), true), { l0, l1, l2, l3, fyF, fyR, roomF, roomR } = this, { toe, slipPeak } = this.c, F = this.angleF(ratio(fyF, roomF)), R = this.u * slipPeak;
+    const d = this.close((last) => this.settle(false, DRAG_EPS_NOW, 1e-7, last), true), { l0, l1, l2, l3, fyF, fyR, roomF, roomR } = this, { slipPeak } = this.c, F = this.angleF(ratio(fyF, roomF)), R = this.u * slipPeak;
     // 车轮各按自己的侧偏角出力；超出极限时，差的那些按剩下的能力分
-    const share = (l: number, fy: number, room: number, angle: number, t: number, a: Axle, side: number) => {
-      const way = fy < 0 ? -side : side, end = way > 0 ? this.c.end[a].more : this.c.end[a].less;
-      return room > 0 ? (fy < 0 ? -1 : 1) * l * (this.bite(angle + way * t) + end * (ratio(fy, room) - this.grab(a, angle))) : 0;
+    const share = (l: number, a: Axle, side: number) => {
+      const fy = a === "f" ? fyF : fyR, room = a === "f" ? roomF : roomR, angle = a === "f" ? F : R, more = side > 0 === fy >= 0, end = this.c.end[a];
+      return room > 0 ? (fy < 0 ? -1 : 1) * ((more ? this.more(a, angle) : this.less(a, angle)) + l * (more ? end.more : end.less) * (ratio(fy, room) - this.grab(a, angle))) : 0;
     };
     this.body = this.see(this.extra);
     return (this.settled = {
       fx: [this.front, this.front, this.rl, this.rr], fy: { f: fyF, r: fyR }, room: { f: roomF, r: roomR },
-      side: [share(l0, fyF, roomF, F, toe.f, "f", -1), share(l1, fyF, roomF, F, toe.f, "f", 1), share(l2, fyR, roomR, R, toe.r, "r", -1), share(l3, fyR, roomR, R, toe.r, "r", 1)],
+      side: [share(l0, "f", -1), share(l1, "f", 1), share(l2, "r", -1), share(l3, "r", 1)],
       slip: { f: fyF < 0 ? -F : F, r: fyR < 0 ? -R : R }, drag: this.air + d,
     });
   }
