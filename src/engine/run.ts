@@ -2,8 +2,7 @@ import type { Axle, CarModel, Four } from "./model.ts";
 import { buildPath, type CornerShape, type TrackPath } from "./path.ts";
 import type { Pose, Replay, WheelPose } from "./pose.ts";
 import { along, limitProfile } from "./profile.ts";
-import { rates } from "./rates.ts";
-import { axleMargin, balanceOf, tyresOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
+import { asker, axleMargin, balanceOf, type AxleMargin, type Moment, type Tyres } from "./wheels.ts";
 
 /** 过弯时一个车轮的状态 */
 interface WheelState extends WheelPose {
@@ -66,16 +65,16 @@ function wheelsOf({ axle, body }: CarModel, { stance: { load, travel, roll, zf, 
 }
 
 function build(car: CarModel, path: TrackPath, pace: number): Run {
-  const p = limitProfile(car, path), n = p.s.length, tyres = tyresOf(car), { cgTo } = rates(car);
+  const p = limitProfile(car, path), n = p.s.length, tyres = asker(car);
   const moment = (s: number, v2: number, ax: number): Moment => ({ curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2, ax });
   /** 车在里程 s、以这个车速和加速度经过时的整车状态。计算时和查询时都用它，所以查到的每一刻自己都对得上 */
   const at = (t: number, s: number, v2: number, ax: number, piston: Four, m = moment(s, v2, ax), state = tyres(m)): Frame => {
-    const { slip, drag } = state.now, speed = Math.sqrt(v2), { zf, zr, downF, downR, floorF, floorR } = state.stance;
+    const { drag } = state.now, speed = Math.sqrt(v2), { zf, zr, downF, downR, floorF, floorR } = state.stance;
     let margin: Frame["margin"] | undefined;
     return {
       t, s, x: along(path, path.x, s), y: along(path, path.y, s),
-      heading: along(path, path.heading, s) + slip.r - cgTo.r * m.curvature,
-      roll: state.roll, steer: Math.atan(car.body.wheelbase * m.curvature) + slip.f - slip.r,
+      heading: along(path, path.heading, s) + state.nose,
+      roll: state.roll, steer: state.steer,
       speed, ax, ay: state.ay, yawAccel: state.yawAccel, drag, downforce: { f: downF, r: downR }, floor: { f: floorF, r: floorR }, ...car.drive.gearAt(speed),
       ride: { f: car.axle.f.rideHeight + zf, r: car.axle.r.rideHeight + zr }, wheels: wheelsOf(car, state, piston),
       // 倍数要反复试算，比其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住

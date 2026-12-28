@@ -3,7 +3,7 @@ import { buildPath, type CornerShape, type Phase } from "./path.ts";
 import { sampleAt } from "./pose.ts";
 import { along } from "./profile.ts";
 import { drive } from "./run.ts";
-import { axleMargin, balanceOf, tyresOf, type Moment } from "./wheels.ts";
+import { axleMargin, balanceOf, asker, type Moment } from "./wheels.ts";
 
 /**
  * 影响平衡的几件事：克服侧偏拖拽要多给的油、车头转动的加减速、差速器、踩油门或刹车、空气阻力、下压力
@@ -27,7 +27,7 @@ const OFF: Record<Exclude<Cause, "pedal">, (car: CarModel) => CarModel> = {
 export function causes(car: CarModel, corner: CornerShape, phase: Phase): Record<Cause, number> {
   const path = buildPath(corner), s = path.read[phase], f = sampleAt(drive(car, corner, 1), s);
   const m: Moment = { curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2: f.speed ** 2, ax: f.ax };
-  const at = (c: CarModel, moment = m) => { const tyres = tyresOf(c), now = tyres(moment); return balanceOf({ f: axleMargin(tyres, moment, now, "f"), r: axleMargin(tyres, moment, now, "r") }); };
+  const at = (c: CarModel, moment = m) => { const tyres = asker(c), now = tyres(moment); return balanceOf({ f: axleMargin(tyres, moment, now, "f"), r: axleMargin(tyres, moment, now, "r") }); };
   const all = at(car), without = (k: keyof typeof OFF) => all - at(OFF[k](car));
   return {
     slipDrag: without("slipDrag"), yaw: without("yaw"), diff: without("diff"), pedal: all - at(car, { ...m, ax: 0 }),
