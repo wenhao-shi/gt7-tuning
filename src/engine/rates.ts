@@ -4,6 +4,8 @@ import { G, type Axle, type CarModel, type Law } from "./model.ts";
  * 把零件的受力规律换算成车轮和整车的刚度，都是停着不动时的数，不含轮胎。
  * 过弯和过颠簸用整条受力曲线（stance.ts、bump.ts），这里只用来报数字、找静止位置。
  */
+/** 簧下部分（车轮、轮毂、刹车）的重心离地多高 m。假设：比车轮半径 0.35 m 不会差多少，没有查到 GT3 的数 */
+export const UNSPRUNG_HEIGHT = 0.35;
 /** 受力规律在 x 处的斜率 */
 const slope = (law: Law, x = 0) => (law(x + 1e-3) - law(x)) / 1e-3;
 /** 压到多少 m，力正好是 force */

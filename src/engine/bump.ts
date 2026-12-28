@@ -1,6 +1,6 @@
 import { AIR_DENSITY, DEG, G, type Axle, type CarModel, type Four } from "./model.ts";
 import type { Pose, Replay, WheelPose } from "./pose.ts";
-import { rates } from "./rates.ts";
+import { rates, UNSPRUNG_HEIGHT } from "./rates.ts";
 
 /** 压到的是哪一侧的车轮 */
 type Side = "left" | "right" | "both";
@@ -154,8 +154,9 @@ function vertical(car: CarModel, speed: number, dt: number, push?: Push) {
   const press = (f: number, b: number) => { const s = car.aero.areas(Math.max(f, 0), Math.max(b, 0)); return [q * s.f, q * s.r] as const; };
   // 外力的分法和 wheels.ts 相同：减速时重量移到前轴；侧倾中心以上的部分由悬挂承担，以下的部分经悬挂的杆直接压在外侧车轮上
   const dive = push ? -(body.mass * body.cgHeight * push.ax) / body.wheelbase : 0;
-  const lean = push ? body.mass * r.arm * push.ay : 0, leanMore = push ? body.mass * r.arm * G : 0;
-  const link = per((a) => (push ? (r.mass[a] * push.ay * axle[a].rollCenter) / body.track : 0));
+  // 簧下部分自己的离心力也不经过弹簧
+  const direct = per((a) => (push ? (r.mass[a] * axle[a].rollCenter + 2 * mu * (UNSPRUNG_HEIGHT - axle[a].rollCenter)) * push.ay : 0)), link = [direct[0] / body.track, direct[1] / body.track];
+  const lean = push ? body.mass * body.cgHeight * push.ay - direct[0] - direct[1] : 0, leanMore = push ? body.mass * r.arm * G : 0;
 
   /** 按这个车速被压低、停稳时的位置。速度和加速度都是 0 */
   function rest(): Float64Array {
