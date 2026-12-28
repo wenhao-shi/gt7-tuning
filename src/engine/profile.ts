@@ -11,6 +11,8 @@ const V2_CAP = 100 ** 2;
 const NEAR = 0.9;
 /** 求极限时，推力只算准到零点几 N。留出这么多 N，算准以后也不会超过发动机给得出的 */
 const SPARE = 0.3;
+/** 同样，边走边刹、边加油时，用量只算准到万分之一左右，留出这么多，回放里算准以后不会超过抓地 */
+const ROOM = 2e-5;
 /** 超出极限多少：四个摩擦椭圆和发动机，取最紧张的一个。不大于 0 就是做得到。不可能最紧张的就不细算 */
 function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
   let use = t.strain("f");
@@ -160,7 +162,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
 
   /** 第 i 段两端车速平方是 a 和 b，超出极限多少 */
   const moment = (i: number, a: number, b: number): Moment => ({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2: (a + b) / 2, ax: (b - a) / (2 * (at[i + 1] - at[i])) });
-  const over = (i: number, a: number, b: number) => overLimit(car, tyres(moment(i, a, b), chain), (a + b) / 2);
+  const over = (i: number, a: number, b: number) => overLimit(car, tyres(moment(i, a, b), chain), (a + b) / 2) + ROOM;
 
   most[n] = steady[n];
   for (let i = n - 1; i >= 0; i--) {

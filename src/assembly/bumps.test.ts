@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assess, bump, dampingSweep, downforce, G, PHASES, rates, type BumpCase, type BumpRun, type CarModel } from "../engine/index.ts";
+import { assess, bump, dampingSweep, downforce, G, PHASES, rates, tyresOf, type BumpCase, type BumpRun, type CarModel } from "../engine/index.ts";
 import { BUMPS, DEFAULT_SETUP, GT3, type BumpId, type Setup } from "../library/index.ts";
 import { buildCar, settingOf, solve } from "./index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
@@ -23,11 +23,10 @@ test("缓冲块的间隙：车身降低 20 mm，减振器处就少 20 ÷ 运动�
   const gap = (c: CarModel) => { let x = 0; while (c.axle.f.bumpStop(x) === 0) x += 1e-5; return x; };
   expect(gap(CAR)).toBeCloseTo(0.025, 4); expect(gap(CAR) - gap(build({ "ride.f": 40 }))).toBeCloseTo(0.02 / MOTION_RATIO.f, 4);
 });
-test("停着时四轮接地力和 assess 一样", () => {
-  // assess 贴着弯慢慢爬，差速器的预紧会让前后轴互相较劲，载荷差几牛。这里看的是停着，所以换成开放式
-  const open: CarModel = { ...CAR, drive: { ...CAR.drive, diff: { preload: 0, power: 0, coast: 0 } } };
-  const still: BumpCase = { road: { kind: "hump", side: "both", start: 0, height: 0, length: 1 }, speed: 1e-6, length: 1e-6 }, { f, r } = assess(open, 0, 55).load;
-  bump(CAR, still).frames.at(-1)!.wheels.forEach((w, i) => expect(w.load).toBeCloseTo([f.inner, f.outer, r.inner, r.outer][i], 5));
+test("停着时四轮接地力和过弯的那套计算一样", () => {
+  // 贴着弯慢慢爬时，差速器和走不同方向的左右轮会互相较劲，载荷差一点。这里看的是停着，所以按直线算
+  const still: BumpCase = { road: { kind: "hump", side: "both", start: 0, height: 0, length: 1 }, speed: 1e-6, length: 1e-6 }, { load } = tyresOf(CAR)({ curvature: 0, curvatureRate: 0, v2: 0, ax: 0 });
+  bump(CAR, still).frames.at(-1)!.wheels.forEach((w, i) => expect(w.load).toBeCloseTo(load[i], 5));
 });
 
 /*

@@ -88,49 +88,44 @@ describe("平衡表", () => {
       });
     }
   });
-  /*
-   * 弯中和出弯不许反向动。以前出弯放宽了 0.5 个百分点：那时车手尽量加油，前面加硬后油门给得更狠，几乎把变化抵消。
-   * 现在油门跟着方向走，两套设定给的一样多，不用放宽。
-   * 入弯放宽 0.4 个百分点，这是切段本身的误差：同一辆车切 80 段和切 2000 段，入弯最多差 0.42，弯中和出弯不到 0.02。
-   * 抽查反向动的那些入弯格，切细十倍后大多变回正确方向，剩下的不到 0.08。
-   * 慢弯弯中放宽 0.02 个百分点（实际最多反着动 0.009）：前轴用满时后轮的差速器正好锁住，前面加硬、侧倾变小，
-   * 外侧前轮立得更正，多出来的抓地和载荷转移损失的几乎一样多。这一点点是模型里真有的，不是误差
-   */
-  test("前面加硬，每一格都往推头走；后面加硬，每一格都往甩尾走；每动一小格都不会突然跳", () => {
-    const others: Partial<Setup>[] = [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }, { "spring.f": 160, "spring.r": 280 }, { "spring.f": 380, "spring.r": 160 }];
-    for (const [control, sign] of [[arbF, 1], [springF, 1], [arbR, -1], [springR, -1]] as const) for (const other of others) {
+  /* 每一小格都不许反着动，入弯、弯中、出弯都不许 */
+  const others: Partial<Setup>[] = [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }, { "spring.f": 160, "spring.r": 280 }, { "spring.f": 380, "spring.r": 160 }];
+  test.each(others)("前面加硬，每一格都往推头走；后面加硬，每一格都往甩尾走；每动一小格都不会突然跳：%j", (other) => {
+    for (const [control, sign] of [[arbF, 1], [springF, 1], [arbR, -1], [springR, -1]] as const) {
       const n = (control.max - control.min) / control.step + 1;
       const rows = list(control, n).map((v) => cellsOf(build({ ...other, [control.key]: v })));
-      for (let i = 1; i < rows.length; i++) rows[i].forEach((cell, k) => {
-        const moved = (cell.balance - rows[i - 1][k].balance) * sign, phase = PHASES[k % 3];
-        expect(moved).toBeGreaterThan(phase === "entry" ? -0.004 : phase === "mid" ? -2e-4 : 0); expect(moved).toBeLessThan(0.06);
-      });
+      for (let i = 1; i < rows.length; i++) rows[i].forEach((cell, k) => { const moved = (cell.balance - rows[i - 1][k].balance) * sign; expect(moved).toBeGreaterThan(0); expect(moved).toBeLessThan(0.06); });
     }
   });
   /*
-   * 界面说“按这辆车的数据，不管弹簧和防倾杆怎么调，出弯总是后轮先用完抓地”。这里是依据。
+   * 不管弹簧和防倾杆怎么调，出弯总是后轮先用完抓地。这里是依据，也是它的边界。
    * 上一个测试说明前面越硬、后面越软，出弯越往推头走，所以最靠近推头的一端就是前面全硬、后面全软
    */
-  describe("出弯总是后轮先用完", () => {
-    const all = list(arbF, 6).flatMap((f) => list(arbR, 7).flatMap((r) => list(springF, 3).flatMap((sf) => list(springR, 3).map((sr): Partial<Setup> => ({ "arb.f": f, "arb.r": r, "spring.f": sf, "spring.r": sr })))));
+  describe("只调弹簧和防倾杆，出弯总是后轮先用完", () => {
+    const at = (f: number) => list(arbR, 7).flatMap((r) => list(springF, 3).flatMap((sf) => list(springR, 3).map((sr): Partial<Setup> => ({ "arb.f": f, "arb.r": r, "spring.f": sf, "spring.r": sr }))));
     const most: Partial<Setup> = { "arb.f": 6, "arb.r": 1, "spring.f": 380, "spring.r": 160 };
     const exits = (c: typeof car) => balanceTable(c, CORNERS).map((r) => r.cells.exit.balance);
-    test("弹簧和防倾杆的所有组合，每个弯的出弯都是甩尾，最接近 0 的是前面全硬、后面全软", () => {
+    test.each(list(arbF, 6))("所有组合，每个弯的出弯都是后轴先用满，最接近 0 的是前面全硬、后面全软。前防倾杆 %d 档", (f) => {
       const best = exits(build(most));
-      for (const s of all) exits(build(s)).forEach((x, i) => { expect(x).toBeLessThan(-NEUTRAL); expect(x).toBeLessThanOrEqual(best[i] + 1e-9); });
+      for (const s of at(f)) exits(build(s)).forEach((x, i) => { expect(x).toBeLessThan(0); expect(x).toBeLessThanOrEqual(best[i] + 1e-9); });
     });
-    test("同一刻完全不加速，也没有一格是推头", () => {
-      for (const s of all.concat(most)) { const c = build(s), x = exits(c); CORNERS.forEach((corner, i) => expect(x[i] - causes(c, corner, "exit").pedal).toBeLessThan(0)); }
+    test("慢弯和中速弯一定是甩尾；前面全硬、后面全软时，高速弯出弯只差半个百分点，算中性", () => {
+      const [slow, medium, fast] = exits(build(most)); expect(slow).toBeLessThan(-0.1); expect(medium).toBeLessThan(-0.06); expect(fast).toBeCloseTo(-0.0056, 3);
+      expect(exits(build({}))[2]).toBeLessThan(-0.05);
     });
-    test("五个假设一起取最有利的一端，默认设定仍然全是甩尾；前面全硬、后面全软时高速弯差一点就是中性，所以界面要写“按这辆车的数据”", () => {
+    test("同一刻完全不加速：默认设定仍然是后轴先用满；前面硬、后面软到头，高速弯就变成前轴先用满，所以这话离不开“给着油”", () => {
+      const calm = (s: Partial<Setup>) => { const c = build(s), x = exits(c); return CORNERS.map((corner, i) => x[i] - causes(c, corner, "exit").pedal); };
+      for (const x of calm({})) expect(x).toBeLessThan(0);
+      const [slow, , fast] = calm(most); expect(slow).toBeLessThan(0); expect(fast).toBeGreaterThan(0.01);
+    });
+    test("五个假设一起取最有利的一端：慢弯和中速弯仍然甩尾，默认设定的高速弯变成中性，前面全硬、后面全软时变成推头，所以界面要写“按这辆车的数据”", () => {
       const kind = (s: Partial<Setup>) => {
         const c = build(s), k = 5 / 8;
         return exits({ ...c, body: { ...c.body, yawInertia: 2100, frontWeight: 0.5 }, drive: { ...c.drive, diff: { preload: 100, power: 0.33, coast: 0.6 } },
           tyre: { ...c.tyre, slip: (u) => c.tyre.slip(u) * k, grab: (a) => c.tyre.grab(a / k) } });
       };
-      for (const x of kind({})) expect(x).toBeLessThan(-NEUTRAL);
-      const [slow, medium, fast] = kind(most);
-      expect(slow).toBeLessThan(-NEUTRAL); expect(medium).toBeLessThan(-NEUTRAL); expect(fast).toBeLessThan(0); expect(fast).toBeGreaterThan(-0.03);
+      const [slow, medium, fast] = kind({}); expect(slow).toBeLessThan(-NEUTRAL); expect(medium).toBeLessThan(-NEUTRAL); expect(fast).toBeLessThan(0); expect(fast).toBeGreaterThan(-NEUTRAL);
+      const [s, m, f] = kind(most); expect(s).toBeLessThan(-NEUTRAL); expect(m).toBeLessThan(-NEUTRAL); expect(f).toBeGreaterThan(NEUTRAL);
     });
   });
   test("制动越靠前，入弯越推头；越靠后，入弯越甩尾。弯中和出弯不受影响", () => {

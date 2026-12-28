@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEG, downforce, drive, G, rates } from "../engine/index.ts";
+import { buildPath, DEG, downforce, drive, G, rates } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, type Setup } from "../library/index.ts";
 import { actual, benchOf, buildCar, follow, measure, solve } from "./index.ts";
 import { wheelParts } from "./wheel-geometry.ts";
@@ -66,15 +66,19 @@ test("跟随回放：过弯时外侧车轮的倾斜和制动力有数，过颠�
   expect(follow("brake", car, bumpFrame, "f")).toBeUndefined();
 });
 
-test("跟随回放：防倾杆的力加上弹簧和连杆的，正好是这根轴左右载荷之差", () => {
+test("跟随回放：防倾杆的力加上弹簧、连杆和车轮自己离心力的，正好是这根轴左右载荷之差", () => {
   for (const p of [{}, { "arb.f": 6, "arb.r": 1 }] as Partial<Setup>[]) {
     const x = solve(at(p)), { car } = x, { staticCompression } = rates(car), w = car.body.track;
-    for (const corner of [0, 1, 2]) for (const frame of x.run(corner).frames) for (const [a, i] of [["f", 0], ["r", 2]] as const) {
+    for (const corner of [0, 1, 2]) for (const { path, frame } of x.run(corner).frames.map((frame) => ({ path: buildPath(CORNERS[corner]!), frame }))) for (const [a, i] of [["f", 0], ["r", 2]] as const) {
       const { spring, bumpStop, motionRatio, barTravel, rollCenter } = car.axle[a], [l, r] = [frame.wheels[i], frame.wheels[i + 1]];
       if (l.load <= 0) continue;
       const push = (t: number) => (spring(Math.max(staticCompression[a] + t / motionRatio, 0)) + bumpStop(t / motionRatio)) / motionRatio;
       const bar = (2 * benchOf("arb", x.setup, a).curves[0].law(follow("arb", car, frame, a)!) * barTravel) / w;
-      expect(Math.abs((r.load - l.load) / 2 - ((push(r.travel) - push(l.travel)) / 2 + bar + ((l.fy + r.fy) * rollCenter) / w))).toBeLessThan(1);
+      // 车轮斜着，往弯内的力按各自的朝向分；车身自己的横向加速度也扣掉车头偏的那几度
+      const k = Math.min(Math.floor(frame.s / path.step), path.heading.length - 2), nose = frame.heading - path.heading[k]! - (path.heading[k + 1]! - path.heading[k]!) * (frame.s / path.step - k);
+      const inward = [l, r].reduce((n, o, j) => { const at = (a === "f" ? frame.steer : 0) + (j ? 1 : -1) * car.axle[a].toe; return n + o.fy * Math.cos(at) + o.fx * Math.sin(at); }, 0);
+      const own = 2 * car.body.unsprung * (frame.ay * Math.cos(nose) - frame.ax * Math.sin(nose)) * (0.35 - rollCenter);
+      expect(Math.abs((r.load - l.load) / 2 - ((push(r.travel) - push(l.travel)) / 2 + bar + (inward * rollCenter + own) / w))).toBeLessThan(0.01);
     }
   }
 });

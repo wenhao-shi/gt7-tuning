@@ -103,13 +103,14 @@ describe("外倾角", () => {
 });
 
 /*
- * 束角的作用本来就小：稳定过弯时，两个车轮一个多斜一点、一个少斜一点，合起来几乎抵消。剩下的是阻力，和前后轴的力臂差一点点。
+ * 稳定过弯时，两个车轮一个多斜一点、一个少斜一点，合起来几乎抵消，所以前束的作用很小。
+ * 后束不完全抵消：外侧后轮出力大，内束让它斜得正好，外束让它先滑过头，从外束 0.5° 推到内束 0.5°，中、高速弯能差三四个百分点。
  * 流行的说法“前轮外束，入弯更灵”只对一半：打一样多的方向，车头反而略钝；要过同一个弯，得多打一点方向，车头才早一点点到位。
  * 后一半发生在刚打方向的那一下，这个模型每一刻都当作已经停稳，算不出来
  */
 describe("束角", () => {
-  test("后轮内束让每一格都更偏转向不足，也就是车尾更稳；幅度不到 1 个百分点", () => {
-    for (const p of PHASES) cells({ "toe.r": 0.5 }, p).forEach((x, i) => { const d = x - cells({ "toe.r": -0.5 }, p)[i]; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(1.5); });
+  test("后轮内束让每一格都更偏转向不足，也就是车尾更稳；从外 0.5° 到内 0.5°，最多差不到 4 个百分点", () => {
+    for (const p of PHASES) cells({ "toe.r": 0.5 }, p).forEach((x, i) => { const d = x - cells({ "toe.r": -0.5 }, p)[i]; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(4); });
   });
   test("前轮外束：弯中和出弯更偏转向过度；入弯几乎不变，差不到 0.3 个百分点", () => {
     const out: B = { "toe.f": -0.5 };
@@ -131,9 +132,10 @@ describe("空力", () => {
     expect(fast).toBeGreaterThan(0.05); expect(slow).toBeLessThan(fast / 5);
     expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") * 1.1); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5);
   });
-  test("后面加三成：阻力变大，最高车速变低，高速弯更快", () => {
+  test("后面加三成：阻力变大，最高车速变低；高速弯本来就推头，后面压得再重也快不了，反而慢一点。前面加三成才更快", () => {
     const b: B = { "aero.r": 130 };
-    expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") + 20); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5); expect(m(b, "limit.fast")).toBeGreaterThan(m({}, "limit.fast") * 1.03);
+    expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") + 20); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5); expect(m(b, "limit.fast")).toBeLessThan(m({}, "limit.fast") * 0.99);
+    expect(m({ "aero.f": 130 }, "limit.fast")).toBeGreaterThan(m({}, "limit.fast") * 1.03);
   });
   test("回放里每一刻的下压力，取的是那一刻的高度", () => {
     const { frames } = base.run(2), q = (f: Frame) => 0.5 * 1.225 * f.speed ** 2;
@@ -153,18 +155,19 @@ describe("所有滑块", () => {
       for (const corner of CORNERS) for (const f of drive(c, corner, 1).frames) for (const w of f.wheels) expect(w.use).toBeLessThan(1 + 1e-4);
     }
   });
-  /* 平衡表里最快的一格每一步动多少：空力一格 5%，制动一格 1%，防倾杆一格就是一档，都不到 2 个百分点；其他滑块不到 1 */
-  test("动一小格，平衡表没有一格会突然跳", () => {
-    const wide = new Set(["aero.f", "aero.r", "brake.front", "arb.f", "arb.r"]);
-    for (const { key, min, max, step } of controls.filter((c) => !/^(bump|rebound|gear|power)/.test(c.key))) {
-      // 格子很细的滑块隔着看，一次跨几格也不许超过一格的限度
-      const n = Math.round((max - min) / step), skip = Math.max(1, Math.floor(n / 25));
-      let last: number[] | undefined;
-      for (let i = 0; i <= n; i += skip) {
-        const { table } = make({ ...from(key), [key]: min + i * step }), now = PHASES.flatMap((p) => table.map((r) => r.cells[p].balance * 100));
-        now.forEach((x, k) => { if (last) expect({ key, i, k, ok: Math.abs(x - last[k]) < (wide.has(key) ? 2 : 1) * (skip > 1 ? 1.5 : 1) }).toEqual({ key, i, k, ok: true }); });
-        last = now;
-      }
+  /*
+   * 平衡表里最快的一格每一步动多少：空力一格 5%，制动一格 1%，防倾杆一格就是一档，都不到 2 个百分点；其他滑块不到 1。
+   * 只有一步略微多过 2：前下压力从 115% 到 120%，高速弯入弯动了 2.05（改角度以前最多的一步是 1.88）。
+   * 那不是突然跳，前后每一格都差不多是 2：高速入弯先用满的是前轴还是后轴，正好在那附近换过来，后轴的倍数不动，前轴每多 5% 下压力就能多撑 2.6%
+   */
+  const wide = new Set(["aero.f", "aero.r", "brake.front", "arb.f", "arb.r"]), known = (key: string, v: number, k: number) => (key === "aero.f" && v === 120 && k === 2 ? 2.1 : 0);
+  test.each(controls.filter((c) => !/^(bump|rebound|gear|power)/.test(c.key)))("动一小格，平衡表没有一格会突然跳：$key", ({ key, min, max, step }) => {
+    // 格子很细的滑块隔着看，一次跨几格也不许超过一格的限度
+    const n = Math.round((max - min) / step), skip = Math.max(1, Math.floor(n / 25)); let last: number[] | undefined;
+    for (let i = 0; i <= n; i += skip) {
+      const { table } = make({ ...from(key), [key]: min + i * step }), now = PHASES.flatMap((p) => table.map((r) => r.cells[p].balance * 100));
+      now.forEach((x, k) => { if (last) { const v = min + i * step, most = known(key, v, k) || (wide.has(key) ? 2 : 1) * (skip > 1 ? 1.5 : 1); expect({ v, k, ok: Math.abs(x - last[k]!) < most }).toEqual({ v, k, ok: true }); } });
+      last = now;
     }
   });
   test("减振器不改变平衡表和极限", () => {
