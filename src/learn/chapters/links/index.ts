@@ -30,5 +30,5 @@ export default chapter({
   page: () => import("./page.tsx"),
 });
 export { centreOf, rollCentre, type Arm, type Centre } from "./arms.ts";
-export { armsAt, centreAt, drawnHeight, full, heightsOf, jackOf, pushRolled, raisedBy, rollAngle, shareOf, sidesOf, simple, splitOf, STOCK, tiltAt, type Heights } from "./model.ts";
+export { armsAt, centreAt, drawnHeight, full, heightsOf, jackOf, pushRolled, raisedBy, rollAngle, shareOf, sidesOf, simple, splitOf, STOCK, tiltAt, weight, type Heights } from "./model.ts";
 export { moment, rollPerG, shareWithArms } from "./split.ts";

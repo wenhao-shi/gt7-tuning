@@ -64,11 +64,15 @@ export function pivotFor(h: number, track = REF.track) {
 
 /* ---------- 整车 ---------- */
 export const weight = (a: Axle, car: SimpleCar = REF) => car.mass * G * (a === "f" ? car.frontWeight : 1 - car.frontWeight);
+/** 车轮那一头（车轮、轮毂、刹车）的重心离地多高 m。假设，和引擎用的是同一个数 */
+export const HUB = 0.35;
+/** 每 1 g，一根轴两个车轮自己的离心力另外搬过去多少 N·m：它们的重心在 HUB，不在侧倾中心 */
+export const ownOf = (hc: number) => 2 * GT3.body.value.unsprung * G * (HUB - hc);
 export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF): Record<Axle, Side> {
-  const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a] }; };
+  const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a], own: ownOf(hc[a]) }; };
   return { f: of("f"), r: of("r") };
 }
-/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
+/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N（不含车轮自己搬走的）。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
 export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
   const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
   return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, all: D.f + D.r };

@@ -11,8 +11,8 @@ import { project } from "../../three/camera.ts";
 import arb, { STEPS } from "../arb/index.ts";
 import spring, { cornerMass, rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
 import { centreOf } from "./arms.ts";
-import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, jackOf, lowered, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, sidesOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
-import { movedPerNewton } from "./split.ts";
+import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, HUB, jackOf, lowered, ownOf, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, sidesOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
+import { moment, movedPerNewton, rollPerG } from "./split.ts";
 import { at as spot, Centre, ETA, FAR, HC as DRAWN, HIGH as UPO, LOW, PILES, TILTED, UP, WHEELS, Work } from "./axle.tsx";
 import { Point } from "./figures.tsx";
 import { start } from "./start.ts";
@@ -98,6 +98,17 @@ describe("摆臂：放回整车", () => {
       const c = carOf(at(setup)), s = stanceOf({ ...c, aero: { ...c.aero, areas: () => ({ ...c.aero.areas(0.06, 0.09), f: 0, r: 0 }) } })(1, 0, G), car = { ...REF, cgHeight: c.body.cgHeight }, m = splitOf(heightsOf(setup), setup, car);
       expect(s.roll / m.roll).toBeCloseTo(1, 3); expect((s.load[1] - s.load[0]) / 2 / m.moved.f).toBeCloseTo(1, 3); expect((s.load[3] - s.load[2]) / 2 / m.moved.r).toBeCloseTo(1, 3);
     }
+  });
+  test("车轮自己的离心力：重心高 HUB 和引擎用的是同一个数，和侧倾中心一样高时就不另外搬", () => {
+    // 弹簧、杆、轮胎的软硬都不变，只让车轮有质量或者没有：直接搬过去的那一份，弹簧和杆就少扳一份
+    const free = (hc: number, unsprung: number) => { const c = carOf(at()), s = stanceOf({ ...c, body: { ...c.body, unsprung }, axle: { f: { ...c.axle.f, rollCenter: hc }, r: { ...c.axle.r, rollCenter: hc } } })(0, 0, G); return (s.load[1] - s.load[0]) / 2; };
+    const { unsprung } = GT3.body.value;
+    for (const hc of [0, 0.08, HUB]) {
+      const small = (own: boolean) => { const { f, r } = sidesOf({ f: hc, r: hc }), a = own ? f : { ...f, own: 0 }, b = own ? r : { ...r, own: 0 }; return moment(a, rollPerG(a, b, REF.cgHeight)) / REF.track; };
+      expect(Math.abs(free(hc, unsprung) - free(hc, 0) - (small(true) - small(false)))).toBeLessThan(0.3); expect(Math.abs(ownOf(HUB))).toBeLessThan(1e-9);
+    }
+    // 前轴比后轴硬：每根轴的弹簧和杆少扳的不一样，前轴一共反而少搬一点
+    expect(free(0, unsprung) - free(0, 0)).toBeLessThan(-5);
   });
   test("前面抬高一定往推头走，后面抬高一定往甩尾走：小模型和三个弯的完整计算", () => {
     for (const balance of [(hc: Heights) => simple(hc).balance, (hc: Heights) => splitOf(hc).share, ...RADII.map((R) => (hc: Heights) => full(hc, {}, R).balance)]) {

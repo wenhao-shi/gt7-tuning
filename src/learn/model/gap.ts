@@ -19,8 +19,8 @@ const upright = (load: number) => (load > 0 ? grip(TYRE, load) : 0);
 export type CauseId = "links" | "squash" | "lean" | "camber" | "push" | "diff" | "air" | "toe";
 /** 每件事叫什么、怎么关掉。写的先后就是打开的先后：先是载荷怎么分，再是每个轮子能出多少力，最后是后轮还要做的事和空气 */
 const ALL: Record<CauseId, { name: string; off: Change }> = {
-  // 侧倾中心放到地面：没有哪一份载荷由叉臂直接传过去
-  links: { name: "摆臂直接传走一份", off: (c) => eachAxle(c, (a) => ({ ...a, rollCenter: 0 })) },
+  // 侧倾中心放到地面，车轮也没有质量：没有哪一份载荷不经过弹簧和杆就传过去
+  links: { name: "摆臂直接传走一份", off: (c) => eachAxle({ ...c, body: { ...c.body, unsprung: 0 } }, (a) => ({ ...a, rollCenter: 0 })) },
   squash: { name: "轮胎也会被压扁", off: (c) => ({ ...c, tyre: { ...c.tyre, verticalRate: 1e13 } }) },
   // 弹簧、防倾杆、轮胎一起硬一万倍：互相的比例不变，车身不再倾斜
   lean: { name: "重心跟着歪出去", off: (c) => { const k = eachAxle(c, (a) => ({ ...a, spring: (x) => RIGID * a.spring(x), bar: (x) => RIGID * a.bar(x), bumpStop: () => 0 })); return { ...k, tyre: { ...k.tyre, verticalRate: RIGID * k.tyre.verticalRate } }; } },
