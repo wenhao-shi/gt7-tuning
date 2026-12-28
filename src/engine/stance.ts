@@ -100,7 +100,7 @@ function build(car: CarModel) {
 
   /**
    * v2 车速的平方，ax 纵向、ay 横向加速度 m/s²。
-   * extra：前轴的侧向力比按重量分的多多少 N，后轴就少多少。直线行驶、车头转得不快不慢而且左右后轮推得一样时是 0；
+   * extra：前轴的侧向力比按重量分的多多少 N，后轴就少多少。直线行驶是 0；过弯时，车头转得不快不慢、左右后轮推得一样、又没有束角，才是 0；
    * 别的时候漏了它，摆臂传走的载荷就不对。过弯时不要自己填，用 tyresOf 解好的 stance
    */
   return (v2: number, ax: number, ay: number, extra = 0): Stance => {
