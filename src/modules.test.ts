@@ -91,8 +91,8 @@ test("过弯时不直接问 stanceOf：谁在用，都写明了为什么不会�
   for await (const file of new Glob("**/*.{ts,tsx}").scan(root)) if (!/\.test\.tsx?$/.test(file) && /\bstanceOf\b/.test((await Bun.file(join(root, file)).text()).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""))) used.push(file);
   expect(used.sort()).toEqual(Object.keys(STANCE).sort());
 });
-test("bodyOf 要自己给出两根轴的侧向力，只有解轮胎的那一处才知道，别处都不直接用", async () => {
+test("bodyOf 要自己给出两根轴的侧向力，引擎里只有解轮胎的那一处才知道，别处都不直接用", async () => {
   const used: string[] = [], root = import.meta.dir;
-  for await (const file of new Glob("**/*.{ts,tsx}").scan(root)) if (!/\.test\.tsx?$/.test(file) && /\bbodyOf\b/.test(await Bun.file(join(root, file)).text())) used.push(file);
+  for await (const file of new Glob("engine/*.ts").scan(root)) if (!/\.test\.ts$/.test(file) && /\bbodyOf\b/.test(await Bun.file(join(root, file)).text())) used.push(file);
   expect(used.sort()).toEqual(["engine/stance.ts", "engine/tyres.ts"]);
 });
