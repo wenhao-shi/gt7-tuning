@@ -1,6 +1,6 @@
 import { G, type Axle } from "../../../engine/index.ts";
 import type { Term } from "../../chapter.ts";
-import { loads, type Terms } from "../../model/car.ts";
+import { loadsWith, type Terms } from "../../model/car.ts";
 import { at, carOf, type At } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { REF, TYRE, WHEELBASE } from "../../model/reference.ts";
@@ -35,15 +35,17 @@ export interface Rear {
 }
 /** 压着 N 的一个后轮，朝一个方向最多能出多少力。circle 是往侧面，along 是往前；轮子立直时两样一样 */
 type Most = (N: number, side: "in" | "out", n: number) => number;
-/** 后轮斜多少、一共推多少、左右差多少，三样互相牵着，反复代入，直到不再变 */
+/** 后轮斜多少、一共推多少、左右差多少，三样互相牵着，反复代入，直到不再变。左右差多少又改变两根轴的侧向力，摆臂传走的载荷跟着变，所以四个轮子压着多少也在里面 */
 export function rearAxle(m: Terms, where: At, { hold = holdOf(where), stiffer = STIFFER, speedUp = 0, circle = (N) => grip(TYRE, N), along = circle }: { hold?: Hold; stiffer?: number; speedUp?: number; circle?: Most; along?: Most } = {}) {
   const { radius: R, car: { track: T } } = where, area = dragArea(where);
   return (n: number, ask: Ask = "now"): Rear => {
-    const N = loads(m, n), most = { in: circle(N.ri, "in", n), out: circle(N.ro, "out", n) }, ahead = { in: along(N.ri, "in", n), out: along(N.ro, "out", n) }, front = m.grip("f", "in", N.fi, n) + m.grip("f", "out", N.fo, n), air = airDrag(area, n * G * R);
+    const air = airDrag(area, n * G * R);
     let P = air, Pd = 0, al = ask === "r" ? TYRE.full : 0.02, last!: Rear;
     for (let i = 0; i < 400; i++) {
       // [diff/yaw] 左右推得不一样，两根轴的侧向力就要重新分
-      const F = { f: m.demand("f", n) + (Pd * T) / (2 * WHEELBASE), r: m.demand("r", n) - (Pd * T) / (2 * WHEELBASE) }, alf = ask === "f" ? TYRE.full : slipFor(F.f / front);
+      const swap = (Pd * T) / (2 * WHEELBASE), F = { f: m.demand("f", n) + swap, r: m.demand("r", n) - swap }, N = loadsWith(m, n, swap);
+      const most = { in: circle(N.ri, "in", n), out: circle(N.ro, "out", n) }, ahead = { in: along(N.ri, "in", n), out: along(N.ro, "out", n) }, front = m.grip("f", "in", N.fi, n) + m.grip("f", "out", N.fo, n);
+      const alf = ask === "f" ? TYRE.full : slipFor(F.f / front);
       const push = F.f * Math.sin(alf) + F.r * Math.sin(al) + air + speedUp, bent = slipUse(TYRE, al); // [tyre/push]
       const weld = welded(push, ahead, gap(T, R, al, stiffer), bent), apart = clutch(weld, hold(push));
       const room = { in: sideLeft(most.in, ((push + apart) / 2) * wider(most.in, ahead.in)), out: sideLeft(most.out, ((push - apart) / 2) * wider(most.out, ahead.out)) }, use = { f: F.f / front, r: F.r / (room.in + room.out) };

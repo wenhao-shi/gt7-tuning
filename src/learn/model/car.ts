@@ -42,9 +42,20 @@ export function plain(car: SimpleCar, share: number): Terms {
   };
 }
 
+/**
+ * 前轴的侧向力比按重量分的多 extra 牛（后轴就少这么多）时，一共搬多少载荷 N，前轴搬多少 N。
+ * 只有换进了“摆臂”的 moved 和 share 多认这个数，别的不理它：没有摆臂，侧向力怎么分都不改变载荷
+ */
+export function carried(m: Pick<Terms, "moved" | "share">) {
+  const moved: (n: number, extra?: number) => number = m.moved, share: typeof moved = m.share;
+  return { moved, front: (n: number, extra = 0) => share(n, extra) * moved(n, extra) };
+}
+
 /** 横向加速度是 n 个 g 时，四个轮子各压着多少 N。分法和 used 里的一样 */
-export function loads(m: Terms, n: number) {
-  const all = m.moved(n), Wf = m.weight("f", n), Wr = m.weight("r", n), Df = Math.min(Math.max(m.share(n) * all, all - Wr / 2), Wf / 2), Dr = all - Df;
+export const loads = (m: Terms, n: number) => loadsWith(m, n);
+/** 同上，前轴的侧向力再比按重量分的多 extra 牛 */
+export function loadsWith(m: Terms, n: number, extra?: number) {
+  const at = carried(m), all = at.moved(n, extra), Wf = m.weight("f", n), Wr = m.weight("r", n), Df = Math.min(Math.max(at.front(n, extra), all - Wr / 2), Wf / 2), Dr = all - Df;
   return { fi: Wf / 2 - Df, fo: Wf / 2 + Df, ri: Wr / 2 - Dr, ro: Wr / 2 + Dr };
 }
 

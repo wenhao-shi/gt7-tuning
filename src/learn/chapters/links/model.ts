@@ -10,7 +10,7 @@ import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
 import spring, { rollStiffness, wheelRateOf } from "../spring/index.ts";
 import { centreOf, rollCentre, type Arm, type Centre, type Point } from "./arms.ts";
-import { moment, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
+import { moment, movedPerNewton, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
 
 const half = GT3.body.value.track / 2, AXLES = ["f", "r"] as const;
 /** 两根轴的侧倾中心各多高 m */
@@ -68,7 +68,7 @@ export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar 
   const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a] }; };
   return { f: of("f"), r: of("r") };
 }
-/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N。每根轴的侧向力按它压着的重量算，和引擎一样 */
+/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
 export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
   const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
   return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, all: D.f + D.r };
@@ -77,10 +77,17 @@ export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: Si
 export const rollAngle = (n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF) => n * splitOf(heightsOf(setup), setup, car).roll;
 export const shareOf = (setup: Partial<Setup> = {}, car: SimpleCar = REF) => splitOf(heightsOf(setup), setup, car).share;
 
-/** 这一章讲细了哪一项：前轴分走几成。歪得少了，重心歪出去多搬的那一点也跟着变 */
+/**
+ * 这一章讲细了哪一项：前轴分走几成。歪得少了，重心歪出去多搬的那一点也跟着变。
+ * 后面的章会让两根轴要出的侧向力不再按重量分，摆臂传走的就跟着变。所以两项都多认一个数 extra：前轴比按重量分的多多少 N。由 grow 填，见那里
+ */
 const termWith = (heights: (setup: Partial<Setup>) => Heights): Term => ({
   covers: ["links"], needs: ["squash", "lean"], within: 0.0015,
-  replace: (_before, { setup, car }) => { const { share, all } = splitOf(heights(setup), setup, car); return { share: () => share, moved: (n) => all * n }; },
+  replace: (_before, { setup, car }) => { 
+    const hc = heights(setup), { moved: D } = splitOf(hc, setup, car), { f, r } = sidesOf(hc, setup, car), per = movedPerNewton(f, r, car.cgHeight, car.track);
+    const front = (n: number, extra: number) => D.f * n + per.f * extra, moved = (n: number, extra = 0) => front(n, extra) + D.r * n + per.r * extra;
+    return { moved, share: (n: number, extra = 0) => (n || extra ? front(n, extra) / moved(n, extra) : D.f / (D.f + D.r)) };
+  },
 });
 export const term = termWith(heightsOf);
 /** 读到这一页为止的小模型。侧倾中心可以自己给 */

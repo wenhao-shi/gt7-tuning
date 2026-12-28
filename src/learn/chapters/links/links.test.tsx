@@ -2,14 +2,17 @@ import { describe, expect, test } from "bun:test";
 import { buildCar, camberGainAt, solve, solveCorner } from "../../../assembly/index.ts";
 import { drive, rates, sampleAt, stanceOf, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
+import { loads, loadsWith } from "../../model/car.ts";
 import { at, atLimit, carOf, engine, type CauseId } from "../../model/gap.ts";
+import { grow } from "../../model/grow.ts";
 import { G, REF } from "../../model/reference.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { project } from "../../three/camera.ts";
-import { STEPS } from "../arb/index.ts";
-import { cornerMass, rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
+import arb, { STEPS } from "../arb/index.ts";
+import spring, { cornerMass, rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
 import { centreOf } from "./arms.ts";
-import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, jackOf, lowered, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
+import { armsAt, AXLES, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, handed, heightsOf, jackOf, lowered, PIVOT, pivotCentre, pivotFor, pivotHeight, pushRolled, rollAngle, shareOf, sidesOf, simple, splitOf, squeeze, STOCK, term, tiltAt, TOGETHER, REAR, weight, type Heights } from "./model.ts";
+import { movedPerNewton } from "./split.ts";
 import { at as spot, Centre, ETA, FAR, HC as DRAWN, HIGH as UPO, LOW, PILES, TILTED, UP, WHEELS, Work } from "./axle.tsx";
 import { Point } from "./figures.tsx";
 import { start } from "./start.ts";
@@ -120,6 +123,17 @@ describe("摆臂：放回整车", () => {
     expect((1 - l) * Q("f", evenFront())).toBeCloseTo(l * Q("r", GOAL), 9); expect(evenFront() / GOAL).toBeGreaterThan(1.7); const e = rates(carOf(at())); expect((e.roll.f / weight("f")) / (e.roll.r / weight("r"))).toBeCloseTo(evenFront() / GOAL, 6);
     for (const R of RADII) { const none = full(both(0), {}, R).balance; expect(Math.abs(full(EVEN, {}, R).balance - none)).toBeLessThan(0.003); expect(full(STOCK, {}, R).balance).toBeLessThan(none - 0.004); }
     for (const R of RADII) expect(full(STOCK, {}, R).balance).toBeCloseTo(engine(at({}, REF, R)).balance, 9);
+  });
+  test("前轴比按重量分的多出几百牛时，小模型多搬多少载荷，和引擎一样；没有换进摆臂，就什么也不变", () => {
+    for (const [bars, hc] of [[{}, STOCK], [{ "arb.f": 7, "arb.r": 1 }, STOCK], [{}, { f: 0.145, r: 0.08 }], [{}, { f: 0.05, r: 0.15 }]] as const) {
+      // 车身不歪出去、没有空气时，小模型和引擎算的是同一件事
+      const where = at(bars), car = carOf(where), still = stanceOf({ ...car, axle: { f: { ...car.axle.f, rollCenter: hc.f }, r: { ...car.axle.r, rollCenter: hc.r } } }), { f, r } = sidesOf(hc, bars), per = movedPerNewton(f, r, REF.cgHeight, REF.track);
+      const by = (extra: number) => { const a = still(0, 0, G, extra).load, b = still(0, 0, G).load; return { f: (a[1] - a[0] - b[1] + b[0]) / 2, r: (a[3] - a[2] - b[3] + b[2]) / 2 }; };
+      for (const extra of [-600, 300]) for (const a of AXLES) expect(Math.abs(by(extra)[a] - per[a] * extra)).toBeLessThan(0.2);
+      if (hc === STOCK) for (const [terms, moves] of [[[arb.model!, spring.model!, term], true], [[arb.model!, spring.model!], false]] as const) {
+        const m = grow(terms, where), a = loadsWith(m, 1, 300), b = loads(m, 1); expect(a.fo - b.fo).toBeCloseTo(moves ? per.f * 300 : 0, 6); expect(a.ro - b.ro).toBeCloseTo(moves ? per.r * 300 : 0, 6);
+      }
+    }
   });
   test("摆臂那一份用的是这根轴真正出的侧向力：引擎里改回按重量分，弯中几乎不变，入弯和出弯差零点几个点，没有一格变号", () => {
     const car = carOf(at()), { mass, frontWeight, track } = car.body, part = { f: mass * frontWeight, r: mass * (1 - frontWeight) }, tyres = tyresOf(car);

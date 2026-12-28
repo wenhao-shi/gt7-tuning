@@ -18,3 +18,9 @@ export function shareWithArms(f: Axle, r: Axle, h: number) {
   const roll = rollPerG(f, r, h), front = moment(f, roll);
   return front / (front + moment(r, roll));
 }
+
+/** 前轴的侧向力比按重量分的每多 1 N、后轴少 1 N，两根轴各多搬多少载荷 N。T 是轮距；多传走的那一份，弹簧和杆就少扳一点，车身也少歪一点 */
+export function movedPerNewton(f: Axle, r: Axle, h: number, T: number) {
+  const arm = (x: Axle) => (x.Kx / x.K) * x.hc, roll = (arm(r) - arm(f)) / (f.Kx + r.Kx - ((f.W + r.W) * h - f.W * f.hc - r.W * r.hc));
+  return { f: (f.Kx * roll + arm(f)) / T, r: (r.Kx * roll - arm(r)) / T };
+}
