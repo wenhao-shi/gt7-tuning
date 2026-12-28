@@ -325,15 +325,15 @@ export function solverOf(car: CarModel) {
       return Math.abs(ay - y) < loose * SAME.ay * Math.abs(ay) && Math.abs(ax - x) < loose * SAME.ax && (fine && parked || Math.abs(at - from) < loose * SAME.angle) && !(fine && Math.abs(by - other) > loose * SAME.angle);
     };
     const topF = ask === "f" ? !far(needF, haveF) : capF > CALM * full && over(needF, haveF), topR = ask === "r" ? !far(needR, haveR) : (capR === full && over(needR, haveR));
-    const doF = topF && !near(seed.ayF, seed.axF, seed.atF, seed.af, seed.byF, seed.ar, share(needF, haveF), ask !== "f"), doR = topR && !near(seed.ayR, seed.axR, seed.atR, seed.ar, seed.byR, seed.af, share(needR, haveR), ask !== "r");
+    const doF = topF && !near(seed.ayF, seed.axF, seed.atF, seed.af, seed.byF, seed.ar, share(needF, haveF), ask === "r"), doR = topR && !near(seed.ayR, seed.axR, seed.atR, seed.ar, seed.byR, seed.af, share(needR, haveR), ask === "f");
     /** 另一根轴照实跟着动，量得最准；它快撑不住时挪得太猛，解不出来，就让它不动再量一次 */
     const measure = (f: boolean, other: Way) => { const y = climb(seed, f, other, capR, eps); return y === y || other === "still" ? y : climb(seed, f, "still", capR, eps); };
     if (doF) {
-      const y = fine && ask !== "f" ? line(seed, true, capR, eps) : measure(true, ask === "r" || topR ? "still" : "true");
+      const y = fine && ask === "r" ? line(seed, true, capR, eps) : measure(true, ask === "r" || topR ? "still" : "true");
       if (y === y) { seed.climbF = y; seed.ayF = ay; seed.axF = ax; seed.atF = seed.af; seed.byF = seed.ar; return true; }
     }
     if (doR) {
-      const y = fine && ask !== "r" ? line(seed, false, capR, eps) : measure(false, topF && ask !== "r" ? "still" : "true");
+      const y = fine && ask === "f" ? line(seed, false, capR, eps) : measure(false, topF && ask !== "r" ? "still" : "true");
       if (y === y) { seed.climbR = y; seed.ayR = ay; seed.axR = ax; seed.atR = seed.ar; seed.byR = seed.af; return true; }
     }
     return false;
