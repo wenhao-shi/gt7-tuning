@@ -14,7 +14,7 @@ import { lines, LOOSE, pairNow, quick, trials } from "./trials.ts";
 import { COUPE as AGAIN } from "../again/model.ts";
 import { LEAN, lostIf, shifted, SHIFTS, TIGHT } from "./doubt.ts";
 import { abrupt, habit, throttle } from "./driver.ts";
-import { AWAY, cornerOf, hook, lap, road, sprint, strain, TRACK, type Foot } from "./lap.ts";
+import { AWAY, ceilingOf, cornerOf, hook, lap, road, sprint, strain, TRACK, type Foot } from "./lap.ts";
 import { axles, BETTER, carOf, carry, cellsOf, change, column, corner as only, ends, FAST_IN, FAST_MID, GOOD, LIGHT, lapOf, lost, MOVES, pair, predict, RECIPE, saved, SLOW_IN, solution, trial, WAYS, worth, type Set } from "./model.ts";
 import { mainStraight } from "./numbers.ts";
 import { start, type Hands, type Place } from "./start.ts";
@@ -66,17 +66,33 @@ describe("先动哪一个：一圈", () => {
       expect(worst).toBeLessThan(1.001); expect(worst).toBeGreaterThan(0.99);
     }
   });
-  // 一步四分之一米很费时间，所以一位车手、一组设定算一个测试
-  test.each([
+  // 一步四分之一米很费时间：一辆车、一种弯一个钩子，算过的会记住。从 drive 的车速的 1.03 倍开始往下压
+  const FINE = { ds: 0.25, from: 1.03 }, FINER = [
     ["四行的次序不变", ref, FOUR.map((s) => carOf(s)), TRACK, "share"],
     ["只让一根轴变好，挪载荷，后下压力加两成", ref, [axles(ref, { f: 1.01, r: 1 }), axles(ref, { f: 1, r: 1.01 }), carOf(WAYS.shift.set), carOf({ "aero.r": 120 })], TRACK, "share"],
     ["换成尽力给油的车手，四行的次序也不变", ref, FOUR.map((s) => carOf(s)), TRACK, "limit"],
     ["小跑车", light, [carOf(RECIPE, "light"), carOf(GOOD, "light"), axles(light, { f: 1, r: 1.01 })], AWAY, "share"],
-  ] as [string, typeof ref, (typeof ref)[], typeof TRACK, Foot][])("一步四分之一米，而且不靠 drive 的切法重算，%s：总时间差不到 0.1 秒，正文里比较的差动不到 10 毫秒", (name, car, cars, track, foot) => {
-    const fine = { ds: 0.25, from: 1.1 }, a = lap(car, track, foot, fine).time, page = lapOf(car, track, foot).time; expect(Math.abs(a - page)).toBeLessThan(0.1);
-    const all = cars.map((c) => ({ fine: (lap(c, track, foot, fine).time - a) * 1e3, page: (lapOf(c, track, foot).time - page) * 1e3 }));
-    for (const x of all) { expect(Math.abs(x.fine - x.page)).toBeLessThan(10); expect(Math.sign(x.fine)).toBe(Math.sign(x.page)); }
-    if (name.includes("四行的次序")) { const order = all.map((x) => x.fine); expect(order).toHaveLength(4); expect(order).toEqual(order.toSorted((x, y) => x - y)); }
+  ] as [string, typeof ref, (typeof ref)[], typeof TRACK, Foot][];
+  describe.each(FINER)("一步四分之一米，而且不靠 drive 的切法重算，%s", (name, car, cars, track, foot) => {
+    for (const c of [car, ...cars]) for (const { id } of CORNERS) beforeAll(() => { ceilingOf(c, id, foot, FINE); });
+    test("总时间差不到 0.1 秒，正文里比较的差动不到 10 毫秒", () => {
+      const a = lap(car, track, foot, FINE).time, page = lapOf(car, track, foot).time; expect(Math.abs(a - page)).toBeLessThan(0.1);
+      const all = cars.map((c) => ({ fine: (lap(c, track, foot, FINE).time - a) * 1e3, page: (lapOf(c, track, foot).time - page) * 1e3 }));
+      for (const x of all) { expect(Math.abs(x.fine - x.page)).toBeLessThan(10); expect(Math.sign(x.fine)).toBe(Math.sign(x.page)); }
+      if (name.includes("四行的次序")) { const order = all.map((x) => x.fine); expect(order).toHaveLength(4); expect(order).toEqual(order.toSorted((x, y) => x - y)); }
+    });
+    // 尽力给油的车手，出弯的车速是一步步加出来的，不从那里往下压，所以只看到出弯以前
+    test("走完的一圈，弯里没有一处贴着开始往下压的车速，所以结果和它无关", () => {
+      for (const c of [car, ...cars]) {
+        const { v } = lap(c, track, foot, FINE); let i = 0, near = 0;
+        for (const { corner, after } of track) {
+          const shape = cornerOf(corner), { marks } = buildPath(shape), run = drive(c, shape, 1), n = Math.round((marks.end - marks.turnIn) / FINE.ds), ds = (marks.end - marks.turnIn) / n;
+          for (let j = 0; j < n && (foot === "share" || marks.turnIn + j * ds < marks.exit); j++) near = Math.max(near, v[i + j]! / run.find("s", marks.turnIn + j * ds).speed / FINE.from);
+          i += n + Math.max(1, Math.round(after / FINE.ds));
+        }
+        expect(near).toBeLessThan(0.999);
+      }
+    });
   });
   test("图上最多的是第二个高速弯；抓地比功率、阻力都值钱", () => {
     const { parts, all } = worth(ref, "grip"), sum = parts.map((p) => p.corner + p.straight);

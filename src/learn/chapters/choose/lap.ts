@@ -95,16 +95,16 @@ function ceiling(car: CarModel, shape: Corner, foot: Foot, { ds: want = DS, from
   for (let i = out; i < n; i++) { a[i] = hook(car, { ...road(i), v2: w[i]! }, ds, tyres); w[i + 1] = w[i]! + 2 * ds * a[i]!; }
   return w.map((x, i) => ({ v: Math.sqrt(x), bend: curvature[Math.round((marks.turnIn + i * ds) / step)]! * shape.radius, ds, a: a[i] }));
 }
-/** 照平常走时，一辆车在一种弯里的极限车速。算过的记住：一圈里同一种弯有两个，换赛道也还是它 */
-const ceilings = { share: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>(), limit: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>() };
-export function ceilingOf(car: CarModel, id: CornerId, foot: Foot = "share") {
-  let known = ceilings[foot].get(car); if (!known) ceilings[foot].set(car, (known = new Map()));
-  let c = known.get(id); if (!c) known.set(id, (c = ceiling(car, cornerOf(id), foot, {})));
+/** 一辆车在一种弯里的极限车速。算过的记住：一圈里同一种弯有两个，换赛道也还是它 */
+const ceilings = new WeakMap<CarModel, Map<string, ReturnType<typeof ceiling>>>();
+export function ceilingOf(car: CarModel, id: CornerId, foot: Foot = "share", { ds, from }: Pick<How, "ds" | "from"> = {}) {
+  let known = ceilings.get(car); if (!known) ceilings.set(car, (known = new Map()));
+  const key = [id, foot, ds, from].join(); let c = known.get(key); if (!c) known.set(key, (c = ceiling(car, cornerOf(id), foot, { ds, from })));
   return c;
 }
 /** 一圈：从每个弯的极限车速出发，往前按能加多快算，往后按能刹多快算，每个点取最慢的 */
 export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share", how: How = {}): Lap {
-  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, usual = how.ds === undefined && how.from === undefined, top = (car: CarModel, id: CornerId) => (usual ? ceilingOf(car, id, foot) : ceiling(car, cornerOf(id), foot, how)), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, top(car, c.id)]));
+  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, top = (car: CarModel, id: CornerId) => ceilingOf(car, id, foot, how), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, top(car, c.id)]));
   // 一个点：最快能有多快，方向打了几成，到下一个点多远，是不是直道
   const at: { v: number; bend: number; ds: number; a: number | undefined; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
   track.forEach(({ corner, after }, k) => {
