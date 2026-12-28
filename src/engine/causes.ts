@@ -27,7 +27,7 @@ const OFF: Record<Exclude<Cause, "pedal">, (car: CarModel) => CarModel> = {
 export function causes(car: CarModel, corner: CornerShape, phase: Phase): Record<Cause, number> {
   const path = buildPath(corner), s = path.read[phase], f = sampleAt(drive(car, corner, 1), s);
   const m: Moment = { curvature: along(path, path.curvature, s), curvatureRate: along(path, path.curvatureRate, s), v2: f.speed ** 2, ax: f.ax };
-  const at = (c: CarModel, moment = m) => { const tyres = asker(c), now = tyres(moment); return balanceOf({ f: axleMargin(tyres, moment, now, "f"), r: axleMargin(tyres, moment, now, "r") }); };
+  const at = (c: CarModel, moment = m) => { const tyres = asker(c); return balanceOf({ f: axleMargin(tyres, moment, "f"), r: axleMargin(tyres, moment, "r") }); };
   const all = at(car), without = (k: keyof typeof OFF) => all - at(OFF[k](car));
   return {
     slipDrag: without("slipDrag"), yaw: without("yaw"), diff: without("diff"), pedal: all - at(car, { ...m, ax: 0 }),

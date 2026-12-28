@@ -32,13 +32,13 @@ export function assess(car: CarModel, lateralG: number, radius: number): Assessm
   const tyres = asker(car), r = rates(car);
   const steady = (v2: number): Moment => ({ curvature: 1 / radius, curvatureRate: 0, v2, ax: 0 });
   const v2 = lateralG * G * radius, { roll, load: [fi, fo, ri, ro], gripY: grip } = tyres(steady(v2));
-  const most = steady(steadyLimit2(car, tyres, 1 / radius)), at = tyres(most);
-  const balance = balanceOf({ f: axleMargin(tyres, most, at, "f"), r: axleMargin(tyres, most, at, "r") });
+  const most = steady(steadyLimit2(car, tyres, 1 / radius));
+  const balance = balanceOf({ f: axleMargin(tyres, most, "f"), r: axleMargin(tyres, most, "r") });
   return {
     speed: Math.sqrt(v2), roll, frontRollShare: r.frontRollShare, rideFrequency: r.rideFrequency,
     load: { f: { inner: fi, outer: fo }, r: { inner: ri, outer: ro } },
     transfer: { f: (fo - fi) / 2, r: (ro - ri) / 2 },
     capacity: { f: grip[0] + grip[1], r: grip[2] + grip[3] },
-    limit: at.ay / G, balance, verdict: verdictOf(balance),
+    limit: (most.v2 * most.curvature) / G, balance, verdict: verdictOf(balance),
   };
 }

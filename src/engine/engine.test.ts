@@ -403,7 +403,7 @@ describe("平衡", () => {
       for (const p of PHASES) {
         const f = sampleAt(drive(make({ diff }), c, 1), read[p]), i = Math.round(read[p] / step);
         const m = { curvature: curvature[i], curvatureRate: curvatureRate[i], v2: f.speed ** 2, ax: f.ax };
-        const at = (spec: Spec) => { const tyres = tyresOf(make({ diff, ...spec })), t = tyres(m); return balanceOf({ f: axleMargin(tyres, m, t, "f"), r: axleMargin(tyres, m, t, "r") }); };
+        const at = (spec: Spec) => { const tyres = tyresOf(make({ diff, ...spec })); return balanceOf({ f: axleMargin(tyres, m, "f"), r: axleMargin(tyres, m, "r") }); };
         expect(at({ barF: 150e3 })).toBeGreaterThan(at({})); expect(at({ barR: 105e3 })).toBeLessThan(at({}));
       }
     }

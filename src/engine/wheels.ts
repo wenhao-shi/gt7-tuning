@@ -53,8 +53,8 @@ export interface Forces {
 
 /** 问侧滑时侧偏角偏大，拖拽也偏大，顺便看到的“车轮离圈边多近”和真的最多差这么多倍。所有测试设定里最多差 9% */
 const LOCK_NEAR = 1.1;
-/** 照实解时，要出的力和拿得出的力本来就相等，只差计算误差。差得比这多，才是撑不住 */
-export const SLACK = 1e-3;
+/** 照实解时，要出的力和拿得出的力本来就相等，只差计算误差。差得比这个比例再加 1 N 还多，才是撑不住 */
+const SLACK = 1e-4;
 
 /**
  * 某一刻四个轮胎的状态。怎么解见 tyres.ts，这里只管问什么：
@@ -71,19 +71,25 @@ export class Tyres {
   readonly yawAccel: number;
   private f?: Used; private r?: Used; private real?: Solved; private rough?: Used;
 
-  constructor(private readonly car: CarModel, private readonly solver: ReturnType<typeof solverOf>, private readonly m: Moment, readonly chain: Chain) {
+  constructor(private readonly car: CarModel, private readonly solver: ReturnType<typeof solverOf>, private readonly m: Moment, readonly chain: Chain, private readonly fine = false) {
     const { curvature, curvatureRate, v2, ax } = m;
     this.ay = v2 * curvature;
     // 转动快慢 = 车速 × 曲率，对时间求导
     this.yawAccel = ax * curvature + v2 * curvatureRate;
   }
-  private asked(a: Axle): Used { return a === "f" ? (this.f ??= this.solver.ask(this.m, "f", this.chain)) : (this.r ??= this.solver.ask(this.m, "r", this.chain)); }
+  private asked(a: Axle): Used { return a === "f" ? (this.f ??= this.solver.ask(this.m, "f", this.chain, this.fine)) : (this.r ??= this.solver.ask(this.m, "r", this.chain, this.fine)); }
   private get settled(): Solved { return (this.real ??= this.solver.now(this.m, this.chain)); }
   /** 同一件事，只问车轮抱死没有、发动机够不够时，不用那么准 */
-  private get nearly(): Used { return this.real ?? (this.rough ??= this.solver.ask(this.m, "now", this.chain)); }
+  private get nearly(): Used { return this.real ?? (this.rough ??= this.solver.ask(this.m, "now", this.chain, this.fine)); }
 
   /** 一根轴侧滑用掉了多少，1 就是用满。侧滑看整根轴：两个车轮一起用满 */
   slide(a: Axle): number { const { need, have } = this.asked(a); return Math.min(ratio(need[a], have[a]), 1e3); }
+  /** 同两个数，算准。找到倍数以后再用它们修最后一点 */
+  exactly(a: Axle, wheel: boolean): number {
+    if (wheel) return this.solver.ask(this.m, "now", this.chain, true).lock[a];
+    const { need, have } = this.solver.ask(this.m, a, this.chain, true);
+    return ratio(need[a], have[a]);
+  }
   /** 问一根轴的时候，另一根轴大约用掉了多少。只用来判断另一根要不要细算 */
   other(asked: Axle): number { const { need, room } = this.asked(asked), a = asked === "f" ? "r" : "f"; return ratio(need[a], room[a]); }
   /** 两个车轮里纵向力更接近圈边的那个，用掉了多少。1 就是抱死或空转 */
@@ -102,8 +108,8 @@ export class Tyres {
     return Math.max(slide, this.together(this.nearly, a));
   }
   private together({ need, have, lock }: Used, a: Axle): number {
-    const held = Math.max(ratio(need.f, have.f), ratio(need.r, have.r));
-    return Math.max(lock[a], held > 1 + SLACK ? held : 0);
+    const held = (b: Axle) => (Math.abs(need[b]) > Math.abs(have[b]) * (1 + SLACK) + 1 ? ratio(need[b], have[b]) : 0);
+    return Math.max(lock[a], held("f"), held("r"));
   }
   /**
    * 两根轴都照实时，车轮抱死得最厉害的用掉多少；撑不住就是撑不住的那根轴差多少。1 就是到头。
@@ -141,8 +147,8 @@ export function asker(car: CarModel): Ask {
   const solver = solverOf(car);
   return (m, chain = new Chain()) => new Tyres(car, solver, m, chain);
 }
-/** 给一辆车，返回“某一刻四个轮胎的状态” */
-export const tyresOf = (car: CarModel): ((m: Moment) => Tyres) => { const at = asker(car); return (m) => at(m); };
+/** 给一辆车，返回“某一刻四个轮胎的状态”。只问这一刻，每一项都算准 */
+export const tyresOf = (car: CarModel): ((m: Moment) => Tyres) => { const solver = solverOf(car); return (m) => new Tyres(car, solver, m, new Chain(), true); };
 
 /**
  * 找倍数时，用到 99.9% 就算用满。抬起的内侧前轮会在一大段车速里几乎刚好抱死，前轮也可能刚碰到圈边又松开，
@@ -157,10 +163,10 @@ const TOLERANCE = 1e-5;
  * 每次连一条直线，瞄准变号处稍低一点的地方；总是同一头在动时，把另一头的分量减半，几次还缩不小就对半。
  * 落点不大于 0，而且按这一段的斜率离变号处够近，就停。用量偶尔会跳一下，那里的斜率没有意义，所以还要求落点本身几乎是 0
  */
-export function lastBelow(f: (x: number) => number, lo: number, hi: number, fLo: number, fHi: number): number {
+export function lastBelow(f: (x: number) => number, lo: number, hi: number, fLo: number, fHi: number, tolerance = TOLERANCE, close = 3e-4): number {
   let low = fLo, high = fHi, side = 0, wide = hi - lo;
-  for (let i = 0; i < 80 && hi - lo > TOLERANCE * Math.abs(hi); i++) {
-    const gap = 0.4 * TOLERANCE * Math.abs(hi), halve = i % 4 === 3 && hi - lo > wide / 4;
+  for (let i = 0; i < 80 && hi - lo > tolerance * Math.abs(hi); i++) {
+    const gap = 0.4 * tolerance * Math.abs(hi), halve = i % 4 === 3 && hi - lo > wide / 4;
     if (i % 4 === 3) wide = hi - lo;
     let x = hi - (high * (hi - lo)) / (high - low) - gap;
     if (halve || !(x < hi)) x = (lo + hi) / 2; else if (x <= lo) x = lo + Math.min(gap, (hi - lo) / 2);
@@ -168,7 +174,7 @@ export function lastBelow(f: (x: number) => number, lo: number, hi: number, fLo:
     if (y <= 0) {
       const slope = (fHi - y) / (hi - x);
       lo = x; low = fLo = y;
-      if (-y < Math.min(2.5 * gap * slope, 3e-4)) break;
+      if (-y < Math.min(2.5 * gap * slope, close)) break;
       if (side < 0) high /= 2; side = -1;
     } else { hi = x; high = fHi = y; if (side > 0) low /= 2; side = 1; }
   }
@@ -211,27 +217,58 @@ export function earlier(f: (x: number) => number, top: number): { lo: number; hi
   return hi ? { lo, hi, fLo, fHi } : undefined;
 }
 
-/** 从静止开始往上加，这根轴第一次用满的地方：先找侧滑，再看有没有车轮更早抱死或空转 */
-export function axleMargin(tyres: Ask, m: Moment, now: Tyres, a: Axle): AxleMargin {
-  const at = (k: number) => tyres({ ...m, v2: m.v2 * k, ax: m.ax * k }, now.chain);
+/** 倍数已经差不多了，用算准的用量再修几步。用量在附近不是一路平滑地变，修歪了，就用原来的 */
+function polish(f: (k: number) => number, from: number): number {
+  let x = from, y = f(x), slope = 1 / from, best = x, off = Math.abs(y);
+  for (let i = 0; i < 4 && off > 1e-7; i++) {
+    const next = x - y / slope;
+    if (!(Math.abs(next / from - 1) < NEARLY)) break;
+    const z = f(next);
+    if (z !== y) slope = (z - y) / (next - x);
+    x = next; y = z;
+    if (Math.abs(y) < off) { best = x; off = Math.abs(y); }
+  }
+  return best;
+}
+/** 找倍数时先找到差千分之一以内，剩下的交给 polish */
+const AIM = [1e-3, 2e-3] as const;
+/** 修的时候最多挪这么多 */
+const NEARLY = 0.003;
+
+/** 从合加速度是多少 m/s² 的时候开始找 */
+const START = 12;
+/**
+ * 从静止开始往上加，这根轴第一次用满的地方：先找侧滑，再看有没有车轮更早抱死或空转。
+ * 同一处、同样的节奏，不管回放开到极限的几成，都从同样的合加速度找起，所以找到的是同一个地方
+ */
+export function axleMargin(tyres: Ask, m: Moment, a: Axle): AxleMargin {
+  const size = Math.hypot(m.ax, m.v2 * m.curvature), scale = size > 1e-6 ? START / size : 1, chain = new Chain();
+  const found = search(tyres, { ...m, v2: m.v2 * scale, ax: m.ax * scale }, chain, a, FACTOR_MAX / scale);
+  return { ...found, factor: Math.min(found.factor * scale, FACTOR_MAX) };
+}
+function search(tyres: Ask, m: Moment, chain: Chain, a: Axle, most: number): AxleMargin {
+  const at = (k: number) => tyres({ ...m, v2: m.v2 * k, ax: m.ax * k }, chain);
   const slide = (k: number) => at(k).slide(a) - FULL, wheel = (k: number) => at(k).wheel(a) - FULL;
-  let lo = 0, fLo = -1, hi = 1, fHi = now.slide(a) - FULL;
+  let lo = 0, fLo = -1, hi = 1, fHi = slide(1);
   // 用量大致和倍数成正比，由此猜下一个倍数，直到超过极限
-  while (fHi <= 0 && hi < FACTOR_MAX) {
+  while (fHi <= 0 && hi < most) {
     lo = hi; fLo = fHi;
-    hi = Math.min(FACTOR_MAX, Math.max(hi * 1.02, (hi / Math.max(fHi + 1, 1e-6)) * 1.02));
+    hi = Math.min(most, Math.max(hi * 1.02, (hi / Math.max(fHi + 1, 1e-6)) * 1.02));
     fHi = slide(hi);
   }
-  let factor = fHi <= 0 ? FACTOR_MAX : lastBelow(slide, lo, hi, fLo, fHi), reason: LimitReason = "slide";
+  let factor = fHi <= 0 ? most : lastBelow(slide, lo, hi, fLo, fHi, ...AIM), reason: LimitReason = "slide";
   const sooner = a === "f" && fHi > 0 ? earlier(slide, factor) : undefined;
-  if (sooner) factor = lastBelow(slide, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi);
+  if (sooner) factor = lastBelow(slide, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi, ...AIM);
   const over = wheel(factor), first = (LOCK_NEAR * (over + FULL) > FULL ? earlier(wheel, factor) : undefined) ?? (over > 0 ? { lo: 0, hi: factor, fLo: -1, fHi: over } : undefined);
-  if (first) { factor = lastBelow(wheel, first.lo, first.hi, first.fLo, first.fHi); }
-  const end = at(factor), { fx } = end.now, i = a === "f" ? 0 : 2, use = (j: number) => ratio(fx[j], end.gripX[j]);
-  if (first) reason = fx[i] + fx[i + 1] < 0 ? "lock" : "spin";
+  if (first) { factor = lastBelow(wheel, first.lo, first.hi, first.fLo, first.fHi, ...AIM); }
+  if (fHi > 0) factor = polish((k) => at(k).exactly(a, !!first) - FULL, factor);
   // 侧滑时两个轮子同时用满，指出出力更多的外侧轮；抱死或空转指出那一个轮子
-  const inner = reason !== "slide" && use(i) >= use(i + 1);
-  return { factor, reason, wheel: (inner ? i : i + 1) as AxleMargin["wheel"] };
+  let inner = false;
+  if (first) {
+    const end = at(factor), { fx } = end.now, { gripX } = end, i = a === "f" ? 0 : 2;
+    reason = fx[i] + fx[i + 1] < 0 ? "lock" : "spin"; inner = ratio(fx[i], gripX[i]) >= ratio(fx[i + 1], gripX[i + 1]);
+  }
+  return { factor, reason, wheel: ((a === "f" ? 0 : 2) + (inner ? 0 : 1)) as AxleMargin["wheel"] };
 }
 
 export type Verdict = "understeer" | "neutral" | "oversteer";

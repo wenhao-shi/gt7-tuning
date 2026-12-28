@@ -62,14 +62,14 @@ const CALM = 0.7;
 const NUDGE = 0.01;
 /** 侧偏角每多 1 rad，要出的力多几成。还没算过时先用这个数 */
 const CLIMB = 0.4;
-/** 算到多准：角度 rad、力 N。此刻的力要给画面和测试用，算得准一些 */
-const ROUGH = { angle: 1e-5, force: 0.2, height: 1e-7 }, FINE = { angle: 1e-9, force: 1e-4, height: 1e-9 };
-/** 最好的侧偏角离得这么近就不再挪：用量在那里是平的，差这么多，用量只差百万分之几 */
-const FLAT = 5e-4;
+/** 算到多准：角度 rad、力 N；flat：最好的侧偏角离得这么近就不再挪，这根轴的用量在那里是平的，另一根轴的却会跟着变。此刻的力要给画面和测试用，算得准一些 */
+const ROUGH = { angle: 1e-5, force: 0.2, height: 1e-7, flat: 5e-4 }, FINE = { angle: 1e-9, force: 1e-4, height: 1e-9, flat: 2e-5 };
 /** 用量不到这么多，离极限还远，最好的侧偏角差一点也不要紧，不量斜率 */
 const ASK = 0.8;
 /** 斜率在差不多的一刻量过就接着用：横向加速度差这个比例、纵向差多少 m/s²、侧偏角差多少 rad 以内 */
 const SAME = { ay: 0.15, ax: 3, angle: 0.015 };
+/** 量撑不住的轴时，用这两个角度，相对完全滑动 */
+const ENDS = [0.98, 0.8] as const;
 /** 两个角度几乎一样好时会来回挑，挑了这么多遍就定下来 */
 const STAY = 10;
 /** 猜的数差太多时，先按这个大小看待：角度 rad、力 N */
@@ -78,8 +78,8 @@ const UNIT = [0.01, 0.01, 1000, 1000] as const;
 /** 从哪里猜起。求极限时一刻接一刻，每次都从上一刻的答案接着找 */
 class Seed {
   af = 0; ar = 0; push = 0; yf = 0; near?: Settled; ready = false;
-  /** 每根轴的侧偏角每多 1 rad，要出的力多几成；在哪一刻算的 */
-  climbF = CLIMB; climbR = CLIMB; ayF = NaN; axF = NaN; atF = 0; ayR = NaN; axR = NaN; atR = 0; pushAt = 0; yfAt = 0;
+  /** 每根轴的侧偏角每多 1 rad，要出的力多几成；在哪一刻算的（at 是它自己的侧偏角，by 是另一根轴的） */
+  climbF = CLIMB; climbR = CLIMB; bendF = 0; bendR = 0; ayF = NaN; axF = NaN; atF = 0; byF = 0; ayR = NaN; axR = NaN; atR = 0; byR = 0; pushAt = 0; yfAt = 0;
   /** 猜的数差多少 → 该挪多少。从“差多少挪多少”开始，边算边学 */
   readonly turn = new Float64Array(16);
   constructor() { this.plain(); }
@@ -181,9 +181,9 @@ export function solverOf(car: CarModel) {
    * 这根轴最好的侧偏角：再斜一点，拿得出的力多出来的，刚好被要出的力多出来的抵掉。最多到完全滑动。
    * sign：朝哪边出力；climb：朝那边多斜 1 rad，haveAt 没算到的那些（方向、载荷）让要出的力多几成
    */
-  function best(f: boolean, sign: number, climb: number, from: number): number {
+  function best(f: boolean, sign: number, climb: number, from: number, bend = 0): number {
     let lo = 0.2 * full, hi = full;
-    const gain = (x: number) => { const up = sign * haveAt(f, sign * (x + H), from), down = sign * haveAt(f, sign * (x - H), from); return (up - down) / (2 * H) - (climb * (up + down)) / 2; };
+    const gain = (x: number) => { const up = sign * haveAt(f, sign * (x + H), from), down = sign * haveAt(f, sign * (x - H), from); return (up - down) / (2 * H) - ((climb + bend * (x - full)) * (up + down)) / 2; };
     // 抓地曲线在顶上是抛物线，斜率随 x 差不多是直线，割线法三四步就到
     let was = Math.min(Math.max(Math.abs(from), lo), hi - H), wasY = gain(was), x = was + (wasY > 0 ? 0.05 : -0.05) * full;
     if (wasY > 0) lo = was; else hi = was;
@@ -201,7 +201,7 @@ export function solverOf(car: CarModel) {
     return sign * x;
   }
   /** 照实的侧偏角：拿得出的刚好等于要出的。撑不住就停在最好的角度，cap 是最多斜到哪 */
-  function exact(f: boolean, need: number, climb: number, from: number, cap: number, near: number): number {
+  function exact(f: boolean, need: number, climb: number, from: number, cap: number, near: number, bend: number): number {
     const sign = need < 0 ? -1 : 1, size = Math.abs(need), start = sign * from, miss = (x: number) => sign * haveAt(f, sign * x, from) - size * (1 + climb * (x - start));
     let lo = -0.2 * full, hi = cap, x = Math.min(Math.max(start, lo), hi), y = miss(x), seen = false;
     for (let i = 0; i < 40 && Math.abs(y) > near && hi - lo > 1e-12; i++) {
@@ -213,7 +213,7 @@ export function solverOf(car: CarModel) {
           seen = true;
           if (miss(hi) < 0) {
             if (cap < full) return sign * cap;
-            hi = Math.abs(best(f, sign, climb, from));
+            hi = Math.abs(best(f, sign, climb, from, bend));
             if (miss(hi) <= 0) return sign * hi;
           }
           next = slope > 0 ? x - y / slope : hi;
@@ -240,11 +240,11 @@ export function solverOf(car: CarModel) {
       const look = i < 1 || (moved && i < STAY); moved = false;
       if (!flat) {
         pullF = needF * Math.cos(z[0]); pullR = needR * Math.cos(z[1]);
-        if (wayF === "best" && look) { toF = best(true, signF, seed.climbF, z[0]); if (Math.abs(toF - z[0]) < FLAT) toF = z[0]; else moved = true; }
-        else if (wayF === "true") toF = exact(true, needF, seed.climbF, z[0], full, eps.force / 4);
+        if (wayF === "best" && look) { toF = best(true, signF, seed.climbF, z[0]); if (Math.abs(toF - z[0]) < eps.flat) toF = z[0]; else moved = true; }
+        else if (wayF === "true") toF = exact(true, needF, seed.climbF, z[0], full, eps.force / 4, seed.bendF);
         push0 += pullF * (toF - z[0]);
-        if (wayR === "best" && look) { toR = best(false, signR, seed.climbR, z[1]); if (Math.abs(toR - z[1]) < FLAT) toR = z[1]; else moved = true; }
-        else if (wayR === "true") toR = exact(false, needR, seed.climbR, z[1], capR, eps.force / 4);
+        if (wayR === "best" && look) { toR = best(false, signR, seed.climbR, z[1]); if (Math.abs(toR - z[1]) < eps.flat) toR = z[1]; else moved = true; }
+        else if (wayR === "true") toR = exact(false, needR, seed.climbR, z[1], capR, eps.force / 4, seed.bendR);
         push0 += pullR * (toR - z[1]);
       }
       r[0] = (toF - z[0]) / UNIT[0]; r[1] = (toR - z[1]) / UNIT[1]; r[2] = (push0 - z[2]) / UNIT[2]; r[3] = (sideF - z[3]) / UNIT[3];
@@ -279,7 +279,7 @@ export function solverOf(car: CarModel) {
   }
   const kept = new Float64Array(4);
   /** 这根轴的侧偏角往回挪一点，别的重新解好，看用量和 haveAt 估的差几成。没解好就是 NaN */
-  function climb(seed: Seed, f: boolean, other: Way, capR: number): number {
+  function climb(seed: Seed, f: boolean, other: Way, capR: number, eps: typeof ROUGH): number {
     const near = seed.near, from = f ? seed.af : seed.ar, to = from - (f ? signF : signR) * NUDGE;
     push0 = seed.push; pullF = needF * Math.cos(seed.af); pullR = needR * Math.cos(seed.ar);
     const guess = (f ? needF : needR) / haveAt(f, to, from);
@@ -287,29 +287,46 @@ export function solverOf(car: CarModel) {
     if (f) seed.af = to; else seed.ar = to;
     // 撑不住、停在最好角度的另一根轴，要是突然换了个停法（重刹车时它有两个好角度），量到的就不是这根轴自己的
     const parked = Math.abs(f ? needR / haveR : needF / haveF) > 1 + 1e-5;
-    const ok = settle(seed, f ? "still" : other, f ? other : "still", capR, ROUGH) && !(parked && Math.abs(f ? seed.ar - kept[1] : seed.af - kept[0]) > NUDGE), real = f ? needF / haveF : needR / haveR;
+    const ok = settle(seed, f ? "still" : other, f ? other : "still", capR, eps) && !(parked && Math.abs(f ? seed.ar - kept[1] : seed.af - kept[0]) > NUDGE), real = f ? needF / haveF : needR / haveR;
     seed.af = kept[0]; seed.ar = kept[1]; seed.push = kept[2]; seed.yf = kept[3]; seed.near = near;
     return ok && guess / real > 0 && guess / real < 10 ? Math.log(guess / real) / NUDGE : NaN;
   }
+  /**
+   * 撑不住、停在最好角度的轴：别的不动，在两个固定的角度上各量一次，中间连成直线，返回斜到头时的值，直线的斜率记在 bend 里。
+   * 用量在那附近很平，差一点点斜率，角度就差不少，另一根轴的拖拽也跟着变；量的地方固定，结果才不随从哪里算起而变
+   */
+  function line(seed: Seed, f: boolean, capR: number, eps: typeof ROUGH): number {
+    const { af, ar, push, yf, near } = seed, sign = f ? signF : signR;
+    const at = (x: number) => {
+      if (f) seed.af = sign * x; else seed.ar = sign * x;
+      return settle(seed, "still", "still", capR, eps) ? climb(seed, f, "still", capR, eps) : NaN;
+    };
+    const high = at(ENDS[0] * full), low = at(ENDS[1] * full), slope = (high - low) / ((ENDS[0] - ENDS[1]) * full);
+    seed.af = af; seed.ar = ar; seed.push = push; seed.yf = yf; seed.near = near;
+    if (slope !== slope) return NaN;
+    if (f) seed.bendF = slope; else seed.bendR = slope;
+    return high + slope * ((1 - ENDS[0]) * full + NUDGE / 2);
+  }
   /** 停在最好角度的轴，那个角度是不是按差不多的一刻算的；不是就重算一根，返回有没有重算。重算完要重新解，再看另一根 */
-  function refresh(seed: Seed, ask: Ask, capR: number, fine: boolean): boolean {
+  function refresh(seed: Seed, ask: Ask, capR: number, eps: typeof ROUGH): boolean {
+    const fine = eps === FINE;
     const share = (need: number, have: number) => Math.abs(need) / Math.abs(have), over = (need: number, have: number) => share(need, have) > 1 + 1e-5, far = (need: number, have: number) => share(need, have) < ASK;
     // 离用满越近，要得越准
-    const near = (y: number, x: number, from: number, at: number, use: number) => {
-      const loose = Math.abs(use - 1) > 0.03 ? 1 : 0.5;
-      return Math.abs(ay - y) < loose * SAME.ay * Math.abs(ay) && Math.abs(ax - x) < loose * SAME.ax && Math.abs(at - from) < (fine ? 0.2 : loose) * SAME.angle;
+    const near = (y: number, x: number, from: number, at: number, by: number, other: number, use: number, parked: boolean) => {
+      const loose = fine ? 0.1 : Math.abs(use - 1) > 0.03 ? 1 : 0.5;
+      return Math.abs(ay - y) < loose * SAME.ay * Math.abs(ay) && Math.abs(ax - x) < loose * SAME.ax && (fine && parked || Math.abs(at - from) < loose * SAME.angle) && !(fine && Math.abs(by - other) > loose * SAME.angle);
     };
     const topF = ask === "f" ? !far(needF, haveF) : over(needF, haveF), topR = ask === "r" ? !far(needR, haveR) : (capR === full && over(needR, haveR));
-    const doF = topF && !near(seed.ayF, seed.axF, seed.atF, seed.af, share(needF, haveF)), doR = topR && !near(seed.ayR, seed.axR, seed.atR, seed.ar, share(needR, haveR));
+    const doF = topF && !near(seed.ayF, seed.axF, seed.atF, seed.af, seed.byF, seed.ar, share(needF, haveF), ask !== "f"), doR = topR && !near(seed.ayR, seed.axR, seed.atR, seed.ar, seed.byR, seed.af, share(needR, haveR), ask !== "r");
     /** 另一根轴照实跟着动，量得最准；它快撑不住时挪得太猛，解不出来，就让它不动再量一次 */
-    const measure = (f: boolean, other: Way) => { const y = climb(seed, f, other, capR); return y === y || other === "still" ? y : climb(seed, f, "still", capR); };
+    const measure = (f: boolean, other: Way) => { const y = climb(seed, f, other, capR, eps); return y === y || other === "still" ? y : climb(seed, f, "still", capR, eps); };
     if (doF) {
-      const y = measure(true, ask === "r" || topR ? "still" : "true");
-      if (y === y) { seed.climbF = y; seed.ayF = ay; seed.axF = ax; seed.atF = seed.af; return true; }
+      const y = fine && ask !== "f" ? line(seed, true, capR, eps) : measure(true, ask === "r" || topR ? "still" : "true");
+      if (y === y) { seed.climbF = y; seed.ayF = ay; seed.axF = ax; seed.atF = seed.af; seed.byF = seed.ar; return true; }
     }
     if (doR) {
-      const y = measure(false, topF && ask !== "r" ? "still" : "true");
-      if (y === y) { seed.climbR = y; seed.ayR = ay; seed.axR = ax; seed.atR = seed.ar; return true; }
+      const y = fine && ask !== "r" ? line(seed, false, capR, eps) : measure(false, topF && ask !== "r" ? "still" : "true");
+      if (y === y) { seed.climbR = y; seed.ayR = ay; seed.axR = ax; seed.atR = seed.ar; seed.byR = seed.af; return true; }
     }
     return false;
   }
@@ -333,15 +350,15 @@ export function solverOf(car: CarModel) {
     const solved = () => { if (!settle(seed, wayF, wayR, capR, eps) && fine) { seed.plain(); settle(seed, wayF, wayR, capR, eps, true); } };
     solved();
     if (ask === "now" && !fine) { if (chain.f.ready) seed.climbF = chain.f.climbF; if (chain.r.ready) seed.climbR = chain.r.climbR; }
-    else if (!idle) for (let i = 0; i < 6 && refresh(seed, ask, capR, fine); i++) solved();
+    else if (!idle) for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved();
   }
   const usedUp = (): Used => ({
     need: { f: needF, r: needR }, have: { f: haveF, r: haveR }, room: { f: l0 + l1, r: l2 + l3 }, push: 2 * front + rl + rr,
     lock: { f: Math.max(ratio(front, x0), ratio(front, x1)), r: Math.max(ratio(rl, x2), ratio(rr, x3)) },
   });
   return {
-    /** 把一根轴放在它最好的侧偏角上，看用掉多少；now 是两根轴都照实，只为了看车轮和发动机，不用很准 */
-    ask(m: Instant, ask: Ask, chain: Chain): Used { solve(m, ask, chain, false); return usedUp(); },
+    /** 把一根轴放在它最好的侧偏角上，看用掉多少；now 是两根轴都照实，只为了看车轮和发动机，不用很准。fine：定最后的倍数时算准 */
+    ask(m: Instant, ask: Ask, chain: Chain, fine = false): Used { solve(m, ask, chain, fine); return usedUp(); },
     /** 此刻真正的力，算准 */
     now(m: Instant, chain: Chain): Solved {
       solve(m, "now", chain, true);

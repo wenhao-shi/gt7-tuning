@@ -78,7 +78,7 @@ function build(car: CarModel, path: TrackPath, pace: number): Run {
       speed, ax, ay: state.ay, yawAccel: state.yawAccel, drag, downforce: { f: downF, r: downR }, floor: { f: floorF, r: floorR }, ...car.drive.gearAt(speed),
       ride: { f: car.axle.f.rideHeight + zf, r: car.axle.r.rideHeight + zr }, wheels: wheelsOf(car, state, piston),
       // 倍数要反复试算，比其余部分贵十几倍。平衡表只读其中三帧，所以读到哪帧才算哪帧，算完记住
-      get margin() { return (margin ??= { f: axleMargin(tyres, m, state, "f"), r: axleMargin(tyres, m, state, "r") }); },
+      get margin() { return (margin ??= { f: axleMargin(tyres, m, "f"), r: axleMargin(tyres, m, "r") }); },
       get balance() { return balanceOf(this.margin); },
     };
   };

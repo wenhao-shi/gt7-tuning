@@ -9,12 +9,14 @@ const V2_CAP = 100 ** 2;
 
 /** 问一根轴时，另一根的用量不到 90%，它自己就不可能用满：换一根轴来问，用量只差几个百分点 */
 const NEAR = 0.9;
+/** 求极限时，推力只算准到零点几 N。留出这么多 N，算准以后也不会超过发动机给得出的 */
+const SPARE = 0.3;
 /** 超出极限多少：四个摩擦椭圆和发动机，取最紧张的一个。不大于 0 就是做得到。不可能最紧张的就不细算 */
 function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
   let use = t.strain("f");
   if (use < 1 && (t.other("f") > NEAR || t.mayLock("r", use))) use = Math.max(use, t.strain("r"));
   const limit = drive.push(Math.sqrt(v2));
-  if (use < 1) use = Math.max(use, (t.mostPush > limit ? t.push : t.mostPush) / Math.max(limit, 1e-9));
+  if (use < 1) use = Math.max(use, ((t.mostPush + SPARE > limit ? t.push : t.mostPush) + SPARE) / Math.max(limit, 1e-9));
   return use - 1;
 }
 
@@ -172,8 +174,8 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
     if (curvatureRate[i] > 0 && v > next) {
       const both = (x: number) => tyres(moment(i, x, next), chain).locked - 1, y = both(v);
       if (y > 1e-5) v = lastBelow(both, next, v, -1, y);
-      // 车轮几乎都抱死时，车速差千分之几就会换一种停法，接着上一刻找和从头找可能不是同一种。回放是从头解的，按它的来，不行就再慢一点
-      if (y > -BRINK) for (let less = 1e-3; less < 0.05 && v > next && tyres(moment(i, v, next)).lockedAfresh > 1 + 1e-5; less *= 2) v = Math.max(v * (1 - less), next);
+      // 车轮几乎都抱死时，车速差千分之几就会换一种停法，接着上一刻找和从头找可能不是同一种。回放是从头解的，按它的来，不行就少刹一点
+      if (y > -BRINK) for (let less = 2e-3; less < 0.3 && tyres(moment(i, v, next)).lockedAfresh > 1 + 1e-5; less *= 2) v = next + (v - next) * (1 - less);
     }
     most[i] = v;
   }
