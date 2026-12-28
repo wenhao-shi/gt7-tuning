@@ -7,8 +7,10 @@ import { rates } from "./rates.ts";
  *
  * 每一刻都当作已经停稳（准稳态），所以减振器不出力，也不会影响平衡表。力是这样平衡的：
  * - 上下：两侧弹簧和缓冲块多出的力 = 下压力 + 刹车或加速压过来的重量 − 底板碰地撑住的力
- * - 侧倾：弹簧、缓冲块、防倾杆扳回来的力矩 = 离心力 ×（重心到侧倾轴的高度）+ 车身倒向一侧后重力的力矩
- * - 每个车轮：地面顶它的力 = 弹簧、缓冲块、防倾杆压它的力 + 沿摆臂直接传过来的那一份（由侧倾中心高决定）
+ * - 侧倾：弹簧、缓冲块、防倾杆扳回来的力矩 = 离心力 × 重心高 − 摆臂直接传走的力矩 + 车身倒向一侧后重力的力矩
+ * - 每个车轮：地面顶它的力 = 弹簧、缓冲块、防倾杆压它的力 + 沿摆臂直接传过来的那一份
+ * - 摆臂传走多少，看这根轴真正的侧向力：侧向力 × 侧倾中心高。车头转得越来越快或越来越慢、左右后轮推得不一样，都会在前后轴之间搬走一点侧向力，
+ *   摆臂传走的跟着变，剩给弹簧和防倾杆的也跟着变。搬走多少由 wheels.ts 解出来，再交给这里
  * 轮胎本身也会被压扁，所以车身比只算弹簧时多沉一点、多倾一点。下压力取车身此刻的高度，高度又取决于下压力，两者一起解。
  *
  * 过颠簸的模型（bump.ts）停稳以后是同一组平衡，由 assembly/cornering.test.ts 逐个核对。
@@ -52,7 +54,8 @@ function build(car: CarModel) {
       return x;
     };
     return {
-      wheel, twist, ride: rideHeight, static: (mass[a] * G) / 2, geo: (mass[a] * rollCenter) / w, slack: f0 / mr, kw, ke,
+      // geo：侧向力按重量分时，每 1 m/s² 沿摆臂搬走多少载荷 N；perN：这根轴每多 1 N 侧向力，再多搬多少
+      wheel, twist, ride: rideHeight, static: (mass[a] * G) / 2, geo: (mass[a] * rollCenter) / w, perN: rollCenter / w, slack: f0 / mr, kw, ke,
       lo: -straight(wheel, kw, -1), hi: straight(wheel, kw, 1), bar: Math.min(straight(twist, kb, 1), straight(twist, kb, -1)),
       /** 整根轴每多压 1 N，底板沉多少；左右两侧每多差 1 N 弹力，对应的行程加轮胎压缩 */
       sink: 1 / (2 * kw) + 1 / (2 * kt), K: 1 / (1 / ke + 1 / kt),
@@ -60,7 +63,9 @@ function build(car: CarModel) {
   };
   const F = of("f"), R = of("r"), pitch = (body.mass * body.cgHeight) / body.wheelbase, side = body.mass * arm, tall = body.mass * body.cgHeight;
   /** 每 1 m/s² 横向加速度侧倾多少，弹簧和防倾杆还在直线范围里时 */
-  const rollPer = (side + ((F.geo * F.K + R.geo * R.K) * w) / kt) / (((F.K + R.K) * w * w) / 2 - side * G);
+  const stiff = ((F.K + R.K) * w * w) / 2 - side * G, rollPer = (side + ((F.geo * F.K + R.geo * R.K) * w) / kt) / stiff;
+  /** 前轴每多出 1 N、后轴少出 1 N，摆臂多传走多少力矩 N·m；侧倾因此变多少 */
+  const swap = (F.perN - R.perN) * w, rollSwap = (((F.perN * F.K - R.perN * R.K) * w) / kt - swap) / stiff;
   const at = (zf: number, zr: number) => aero.areas(Math.max(F.ride + zf, 0), Math.max(R.ride + zr, 0));
   // 下压力对高度的变化率，在默认车速附近的高度取一次，只用来加快收敛
   const mid = at(-0.01, -0.015), mf = at(-0.009, -0.015), mr = at(-0.01, -0.014);
@@ -68,8 +73,12 @@ function build(car: CarModel) {
   /** 加速、刹车让前轴轻多少 N。车轮自己的重量总是压着地，所以一根轴最多轻到弹簧几乎完全伸开 */
   const moved = (ax: number, df: number, dr: number) => Math.min(Math.max(pitch * ax, -SHORT * (2 * R.slack + dr)), SHORT * (2 * F.slack + df));
 
-  /** v2 车速的平方，ax 纵向、ay 横向加速度 m/s² */
-  return (v2: number, ax: number, ay: number): Stance => {
+  /**
+   * v2 车速的平方，ax 纵向、ay 横向加速度 m/s²。
+   * extra：前轴的侧向力比按重量分的多多少 N，后轴就少多少。直线行驶、车头转得不快不慢而且左右后轮推得一样时是 0；
+   * 别的时候漏了它，摆臂传走的载荷就不对。过弯时不要自己填，用 tyresOf 解好的 stance
+   */
+  return (v2: number, ax: number, ay: number, extra = 0): Stance => {
     const q = 0.5 * AIR_DENSITY * v2, a = 1 + q * ff, b = q * fr, c = q * rf, d = 1 + q * rr, det = a * d - b * c;
     let zf = 0, zr = 0, air = at(0, 0), shift = 0, close = false;
     for (let i = 0; i < 40 && !close; i++) {
@@ -80,19 +89,22 @@ function build(car: CarModel) {
       zf += (d * ef - b * er) / det; zr += (a * er - c * ef) / det;
       air = at(zf, zr);
     }
-    const pf = q * air.f - shift, pr = q * air.r + shift, roll = rollPer * ay, lean = roll * half;
+    const pf = q * air.f - shift, pr = q * air.r + shift, roll = rollPer * ay + rollSwap * extra, lean = roll * half;
     // 每根轴分成两份：左右一起压的，和左右相反的
-    const gf = F.geo * ay, gr = R.geo * ay, ef = (lean - gf / kt) * F.K, er = (lean - gr / kt) * R.K;
+    const gf = F.geo * ay + F.perN * extra, gr = R.geo * ay - R.perN * extra, ef = (lean - gf / kt) * F.K, er = (lean - gr / kt) * R.K;
     const uf = pf / (2 * F.kw), ur = pr / (2 * R.kw), df = ef / F.ke, dr = er / R.ke, nf = F.static + pf / 2, nr = R.static + pr / 2, tf = ef + gf, tr = er + gr;
     const inside = (x: typeof F, u: number, s: number, n: number, t: number, z: number) =>
       u - Math.abs(s) > x.lo && u + Math.abs(s) < x.hi && Math.abs(2 * s) < x.bar && n > Math.abs(t) && x.ride + z > 0;
     if (close && Math.abs(tf + tr) < SHORT * (nf + nr) && inside(F, uf, df, nf, tf, zf) && inside(R, ur, dr, nr, tr, zr))
       return { roll, zf, zr, load: [nf - tf, nf + tf, nr - tr, nr + tr], travel: [uf - df, uf + df, ur - dr, ur + dr], downF: q * air.f, downR: q * air.r, floorF: 0, floorR: 0 };
-    return search(q, ax, ay, zf, zr, roll);
+    return search(q, ax, ay, [gf, gr], side * ay - swap * extra, zf, zr, roll);
   };
 
-  /** 有车轮碰到缓冲块、离地、弹簧完全伸开，或者底板碰地：用整条受力曲线，拿牛顿法找平衡 */
-  function search(q: number, ax: number, ay: number, zf: number, zr: number, roll: number): Stance {
+  /**
+   * 有车轮碰到缓冲块、离地、弹簧完全伸开，或者底板碰地：用整条受力曲线，拿牛顿法找平衡。
+   * arms：前后轴各有多少载荷沿摆臂搬走 N；lever：离心力的力矩减去摆臂传走的 N·m
+   */
+  function search(q: number, ax: number, ay: number, arms: readonly [number, number], lever: number, zf: number, zr: number, roll: number): Stance {
     const X = [F, R], z = [Math.max(zf, -F.ride), Math.max(zr, -R.ride)], t = [0, 0, 0, 0], n = [0, 0, 0, 0], down = [0, 0], held = [0, 0], tilt = [0, 0];
     roll = Math.min(Math.max(roll, -0.05), 0.05);
     for (let k = 0; k < 4; k++) t[k] = ((k % 2 ? 1 : -1) * roll * w) / 4 - z[k >> 1] / 2;
@@ -102,12 +114,12 @@ function build(car: CarModel) {
       down[0] = q * air.f; down[1] = q * air.r;
       const move = moved(ax, down[0], down[1]);
       // 再快就要整车侧翻时，横向力停在翻之前
-      const tip = (SHORT * (2 * F.static + 2 * R.static + down[0] + down[1] - held[0] - held[1]) * half - side * G * roll) / tall, tipping = ay > tip, turn = tipping ? tip : ay;
+      const tip = (SHORT * (2 * F.static + 2 * R.static + down[0] + down[1] - held[0] - held[1]) * half - side * G * roll) / tall, tipping = ay > tip, part = tipping ? tip / ay : 1, partBy = tipping ? (-side * G) / tall / ay : 0;
       // 三个方程：前轴上下、后轴上下、侧倾。每行是对 前高度、后高度、侧倾 的变化率，最后一列是还差多少
       const m = [
         [(-q * (airF.f - air.f)) / 1e-5, (-q * (airR.f - air.f)) / 1e-5, 0, down[0] - move],
         [(-q * (airF.r - air.r)) / 1e-5, (-q * (airR.r - air.r)) / 1e-5, 0, down[1] + move],
-        [0, 0, tipping ? side * G * (side / tall - 1) : -side * G, side * turn + side * G * roll],
+        [0, 0, -lever * partBy - side * G, lever * part + side * G * roll],
       ], own = [0, 0, 0, 0], byZ = [0, 0, 0, 0], byRoll = [0, 0, 0, 0];
       let off = 0;
       // 每个车轮的接地力，离地时先留着负数
@@ -116,7 +128,7 @@ function build(car: CarModel) {
       const stuck = [n[0] <= 0 && n[2] <= 0 && n[0] >= n[2], n[0] <= 0 && n[1] <= 0, n[0] <= 0 && n[2] <= 0 && n[0] < n[2], n[2] <= 0 && n[3] <= 0];
       for (let a = 0; a < 2; a++) {
         const x = X[a], l = 2 * a, r = l + 1, sl = x.wheel(t[l]), sr = x.wheel(t[r]), kl = Math.max((x.wheel(t[l] + H) - sl) / H, 1), kr = Math.max((x.wheel(t[r] + H) - sr) / H, 1);
-        const bar = x.twist(t[r] - t[l]), kb = (x.twist(t[r] - t[l] + H) - bar) / H, geo = x.geo * turn, geoBy = tipping ? (-x.geo * side * G) / tall : 0;
+        const bar = x.twist(t[r] - t[l]), kb = (x.twist(t[r] - t[l] + H) - bar) / H, geo = arms[a] * part, geoBy = arms[a] * partBy;
         // 每个车轮：接地力和悬挂压下来的力差多少。先按车身不动，求出车轮自己该挪多少，以及车身每动一点它跟着挪多少
         const cl = n[l] > 0 || stuck[l] ? kt : 0, cr = n[r] > 0 || stuck[r] ? kt : 0;
         if (!cl) n[l] = 0; if (!cr) n[r] = 0;
@@ -131,7 +143,7 @@ function build(car: CarModel) {
         off = Math.max(off, Math.abs(ol), Math.abs(or), Math.abs(want - up));
         tilt[a] = torque;
       }
-      off = Math.max(off, Math.abs(side * turn + side * G * roll - tilt[0] - tilt[1]) / w);
+      off = Math.max(off, Math.abs(lever * part + side * G * roll - tilt[0] - tilt[1]) / w);
       if (off < EPS_N && Math.min(n[0], n[1], n[2], n[3]) >= 0) break;
       const [x, y, p] = solve3(m);
       // 一步最多挪 2 cm。转不出来的时候步子减半，免得在两种状态之间来回跳
@@ -155,7 +167,7 @@ function solve3(m: number[][]): [number, number, number] {
 }
 
 const cache = new WeakMap<CarModel, ReturnType<typeof build>>();
-/** 给一辆车，返回“以这样的车速和加速度行驶时，车身停在哪”。同一辆车只准备一次 */
+/** 给一辆车，返回“以这样的车速和加速度行驶时，车身停在哪”。同一辆车只准备一次。过弯时第四个参数不能省，见 build */
 export function stanceOf(car: CarModel) {
   let s = cache.get(car);
   if (!s) cache.set(car, (s = build(car)));
