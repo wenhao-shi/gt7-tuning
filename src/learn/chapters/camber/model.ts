@@ -10,8 +10,8 @@ import { grow } from "../../model/grow.ts";
 import { G, REF } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
-import links, { heightsOf, raisedBy, splitOf, tiltAt } from "../links/index.ts";
-import spring, { tyreRoll } from "../spring/index.ts";
+import links, { heightsOf, raisedBy, splitOf, tiltAt, weight } from "../links/index.ts";
+import spring, { tyreRoll, wheelRateOf } from "../spring/index.ts";
 import { bestSet, leans, lost, times, timesLong, type Lean } from "./lean.ts";
 
 export const DEG = Math.PI / 180;
@@ -38,8 +38,10 @@ export const termWith = (law: Lean): Term => ({
   covers: ["camber"], needs: ["squash", "lean", "links"], within: 0.0015,
   replace: (before, { setup, car }) => {
     const unit = { f: rollOf("f", 1, setup, car).lost, r: rollOf("r", 1, setup, car).lost };
-    const lean = (a: Axle, side: "in" | "out", n: number) => leans(settingOf(a, setup), n * unit[a])[side], along = before.along ?? before.grip;
-    return { grip: (a, side, N, n) => before.grip(a, side, N, n) * times(law, lean(a, side, n)), along: (a, side, N, n) => along(a, side, N, n) * timesLong(law, lean(a, side, n)) };
+    // 整根轴比停着时多压着多少（下压力，和过弯时从前轴搬到后轴的），两边弹簧一起多缩一点，两个车轮都往里多倒一点
+    const sunk = { f: tiltAt(raisedBy("f", setup)) / (2 * wheelRateOf("f", setup)), r: tiltAt(raisedBy("r", setup)) / (2 * wheelRateOf("r", setup)) }, more = (a: Axle, W?: number) => (W === undefined ? 0 : (W - weight(a, car)) * sunk[a]);
+    const lean = (a: Axle, side: "in" | "out", n: number, W?: number) => leans(settingOf(a, setup) + more(a, W), n * unit[a])[side], along = before.along ?? before.grip;
+    return { grip: (a, side, N, n, W) => before.grip(a, side, N, n, W) * times(law, lean(a, side, n, W)), along: (a, side, N, n, W) => along(a, side, N, n, W) * timesLong(law, lean(a, side, n, W)) };
   },
 });
 export const term = termWith(STOCK);

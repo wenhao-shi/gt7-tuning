@@ -4,10 +4,11 @@ import { loadsWith, type Terms } from "../../model/car.ts";
 import { at, carOf, type At } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { REF, TYRE, WHEELBASE } from "../../model/reference.ts";
+import { CALM } from "../../model/turn.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
-import { airDrag, dragArea, pushNeeded, sideLeft, slipFor, total, wider } from "../tyre/index.ts";
-import { clutch, gap, STIFFER, welded } from "./axle.ts";
+import { airDrag, dragArea, sideLeft, slipFor, turnWith, wider } from "../tyre/index.ts";
+import { clutch, gap, STIFFER, welded, weldedEach } from "./axle.ts";
 
 /** 离合片最多能扛住左右差多少 N（在轮子处），P 是发动机一共推多少，往回拖是负的 */
 export type Hold = (P: number) => number;
@@ -21,8 +22,6 @@ export const WELDED: Hold = () => Infinity, OPEN: Hold = () => 0;
 
 /** 问的是哪件事。now：此刻真的是什么样。f、r：前轴、后轴撑不撑得住，问哪根轴，就当它已经整块在滑 */
 type Ask = "now" | Axle;
-/** 问前轴时，后轮的侧偏角最多算到整块打滑的七成，和实验室的约定一样：前轴撑不撑得住，不指望后轮快滑走来帮忙 */
-export const CALM = 0.7;
 
 /** 一根后轴此刻的样子 */
 export interface Rear {
@@ -35,7 +34,7 @@ export interface Rear {
 }
 /** 压着 N 的一个后轮，朝一个方向最多能出多少力。circle 是往侧面，along 是往前；轮子立直时两样一样 */
 type Most = (N: number, side: "in" | "out", n: number) => number;
-/** 后轮斜多少、一共推多少、左右差多少，三样互相牵着，反复代入，直到不再变。左右差多少又改变两根轴的侧向力，摆臂传走的载荷跟着变，所以四个轮子压着多少也在里面 */
+/** 页面上的图用的，车头当作正对着路线；换进小模型的那一项（term）已经不用它。后轮斜多少、一共推多少、左右差多少，三样互相牵着，反复代入，直到不再变。左右差多少又改变两根轴的侧向力，摆臂传走的载荷跟着变，所以四个轮子压着多少也在里面 */
 export function rearAxle(m: Terms, where: At, { hold = holdOf(where), stiffer = STIFFER, speedUp = 0, circle = (N) => grip(TYRE, N), along = circle }: { hold?: Hold; stiffer?: number; speedUp?: number; circle?: Most; along?: Most } = {}) {
   const { radius: R, car: { track: T } } = where, area = dragArea(where);
   return (n: number, ask: Ask = "now"): Rear => {
@@ -58,26 +57,15 @@ export function rearAxle(m: Terms, where: At, { hold = holdOf(where), stiffer = 
   };
 }
 
-/** 这一章讲细了哪两项：左右推得不一样，两根轴要出的侧向力变了，两个后轮剩下的抓地也变了 */
+/** 这一章讲细了哪一项：两个后轮不再各推一半。左右推得不一样，两根轴要出的侧向力变了，两个后轮剩下的抓地也变了 */
 export const termFor = (stiffer = STIFFER, hold?: Hold): Term => ({
   covers: ["diff"], needs: ["push"], within: 0.001,
   replace: (before, where) => {
-    // 前一章按左右各推一半扣过一次。先还回去，才知道两个圆本来多大
-    const need = pushNeeded(before, where), half = remember((n) => total(need(n)) / 2), circle = (N: number, side: "in" | "out", n: number) => { const left = before.grip("r", side, N, n), a = before.along?.("r", side, N, n); return left > 0 ? (a ? left / Math.sqrt(1 - (half(n) / a) ** 2) : Math.hypot(left, half(n))) : Math.min(half(n), grip(where.car.tyre, N)); };
-    // 轮子倒着时扣的是椭圆，还的时候也按椭圆还，见 Terms 的 along
-    const along = before.along && ((N: number, side: "in" | "out", n: number) => before.along!("r", side, N, n));
-    // 内侧轮轻到连那一半都推不出时，前一章扣成了零，还不回去，只好按 [whole/grip] 重算
-    const solve = rearAxle(before, where, { hold, stiffer, circle, along }), f = remember((n) => solve(n, "f")), r = remember((n) => solve(n, "r"));
-    return {
-      demand: (axle, n) => (axle === "f" ? f(n) : r(n)).F[axle],
-      grip: (axle, side, N, n) => { if (axle === "f") return before.grip(axle, side, N, n); const { P, Pd } = r(n), most = circle(N, side, n); return sideLeft(most, ((side === "in" ? P + Pd : P - Pd) / 2) * wider(most, along?.(N, side, n))); },
-    };
+    const most = hold ?? holdOf(where), { radius: R, car: { track: T } } = where;
+    return turnWith(before, where, { apart: (P, { along, slip }) => clutch(weldedEach(P, along, slip, T / R, stiffer, before.turn?.ways.full), most(P)) });
   },
 });
 export const term = termFor();
-/** 同一个 n 要问好几次，记住就好 */
-function remember<T>(f: (n: number) => T) { const known = new Map<number, T>(); return (n: number) => { let x = known.get(n); if (x === undefined) known.set(n, (x = f(n))); return x; }; }
-
 export interface Case { /** 横向几个 g */ n: number; /** 弯的半径 m */ R: number; /** 向前加速几个 g */ a?: number }
 /** 半径 R 的弯，横向 n 个 g，向前加速 a 个 g：后轴此刻的样子 */
 export function state({ n, R, a = 0 }: Case, hold: Hold, stiffer = STIFFER, ask: Ask = "now") {

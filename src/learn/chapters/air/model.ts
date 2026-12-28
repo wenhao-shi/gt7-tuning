@@ -1,4 +1,4 @@
-import { AIR_DENSITY, assess, downforce, G, type Axle, type CarModel } from "../../../engine/index.ts";
+import { AIR_DENSITY, assess, downforce, G, stanceOf, type Axle, type CarModel } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
@@ -31,12 +31,16 @@ export function ceiling(w: Wings = STOCK) {
   return lo;
 }
 
-/** 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项。车速由几个 g 和弯的半径决定 */
+/**
+ * 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项。车速由几个 g 和弯的半径决定。
+ * 过弯时车头斜着，有 back 牛从前轴搬到后轴，车头抬起、车尾坐下，前后离地的高度变了，下压力也跟着往后挪
+ */
 export const term: Term = {
   covers: ["air"], within: 0.0055,
   replace: (before, where) => {
-    const car = carOf(where), press = (axle: Axle, n: number) => downforce(car, Math.sqrt(n * G * where.radius))[axle];
-    return { weight: (axle, n) => before.weight(axle, n) + press(axle, n) };
+    const car = carOf(where), settle = stanceOf(car), { mass, cgHeight, wheelbase } = car.body;
+    const press = (axle: Axle, n: number, back: number) => { const { downF, downR } = settle(n * G * where.radius, (back * wheelbase) / (mass * cgHeight), 0); return axle === "f" ? downF : downR; };
+    return { weight: (axle: Axle, n: number, back = 0) => before.weight(axle, n) + press(axle, n, back) };
   },
 };
 /** 小模型加上下压力，还没有阻力 */

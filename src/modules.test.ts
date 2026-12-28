@@ -82,6 +82,7 @@ const STANCE: Record<string, string> = {
   "engine/wheels.ts": "过弯时传的就是解出来的值；直线上的下压力和阻力是 0",
   "engine/profile.ts": "直道上踩满油门",
   "assembly/assemble.ts": "直线匀速，空力试验台用",
+  "learn/chapters/air/model.ts": "只问车头抬起、车尾坐下以后的下压力，和侧向力无关",
   "learn/chapters/camber/model.ts": "直线刹车",
   "learn/chapters/spring/numbers.ts": "直线匀速、直线刹车",
 };
@@ -89,4 +90,9 @@ test("过弯时不直接问 stanceOf：谁在用，都写明了为什么不会�
   const used: string[] = [], root = import.meta.dir;
   for await (const file of new Glob("**/*.{ts,tsx}").scan(root)) if (!/\.test\.tsx?$/.test(file) && /\bstanceOf\b/.test((await Bun.file(join(root, file)).text()).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""))) used.push(file);
   expect(used.sort()).toEqual(Object.keys(STANCE).sort());
+});
+test("bodyOf 要自己给出两根轴的侧向力，只有解轮胎的那一处才知道，别处都不直接用", async () => {
+  const used: string[] = [], root = import.meta.dir;
+  for await (const file of new Glob("**/*.{ts,tsx}").scan(root)) if (!/\.test\.tsx?$/.test(file) && /\bbodyOf\b/.test(await Bun.file(join(root, file)).text())) used.push(file);
+  expect(used.sort()).toEqual(["engine/stance.ts", "engine/tyres.ts"]);
 });
