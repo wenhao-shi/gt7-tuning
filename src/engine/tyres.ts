@@ -78,8 +78,8 @@ const ASK = 0.8;
 const SAME = { ay: 0.15, ax: 3, angle: 0.015 };
 /** 量撑不住的轴时，用这两个角度，相对完全滑动 */
 const ENDS = [0.98, 0.8] as const;
-/** 离用满不到这么多，又斜过了完全滑动的几成，才值得再找一次 */
-const BRIEF = 0.03, HIGH = 0.9;
+/** 离用满不到这么多，离合片又差不到这么多倍就要锁住或松开，才值得从另一头再找一次；斜过了完全滑动的 HIGH，另一头就是小的那一头 */
+const BRIEF = 0.03, LOOSE = 1.7, HIGH = 0.9;
 /** 两个角度几乎一样好时会来回挑，挑了这么多遍就定下来 */
 const STAY = 10;
 /** 猜的数差太多时，先按这个大小看待：角度 rad、力 N */
@@ -93,8 +93,8 @@ class Seed {
   /** 猜的数差多少 → 该挪多少。从“差多少挪多少”开始，边算边学 */
   readonly turn = new Float64Array(16);
   constructor() { this.plain(); }
-  /** 上次在哪一刻，从中间另找过一次 */
-  ayTop = NaN; axTop = NaN;
+  /** 上次在哪一刻，从另一头另找过一次；那次算得准不准。定最后的倍数时要再找一次：哪一头好，离极限差一点点就会换 */
+  ayTop = NaN; axTop = NaN; fineTop = 0;
   copy(): Seed { const s = new Seed(); s.take(this); return s; }
   take(from: Seed) { const { turn } = this; turn.set(from.turn); Object.assign(this, from, { turn }); }
   plain() { this.turn.fill(0); for (let i = 0; i < 4; i++) this.turn[5 * i] = 1; }
@@ -127,7 +127,7 @@ export function solverOf(car: CarModel) {
   // 试算的中间量。放在这里而不是每次新建：求极限时要跑上万遍
   let stance!: Settled, l0 = 0, l1 = 0, l2 = 0, l3 = 0, x0 = 0, x1 = 0, x2 = 0, x3 = 0, y0 = 0, y1 = 0, y2 = 0, y3 = 0, g0 = 0, g1 = 0, g2 = 0, g3 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
   let n0 = 0, n1 = 0, n2 = 0, n3 = 0, front = 0, rl = 0, rr = 0, nose = 0, steer = 0;
-  let needF = 0, needR = 0, haveF = 0, haveR = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, missing = 0, sideF = 0;
+  let most = 0, each = 0, softIn = 1, softOut = 1, needF = 0, needR = 0, haveF = 0, haveR = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, missing = 0, sideF = 0;
 
   /** 一个车轮斜 angle 时抓住几成，和角度同号 */
   const bite = (angle: number, sign: number) => (flat ? sign : angle < 0 ? -grab(-angle) : grab(angle));
@@ -157,8 +157,8 @@ export function solverOf(car: CarModel) {
     // 刹车左右相同、前后按比例；发动机只推后轮。经过差速器的只有发动机的力：减速时先用发动机制动，不够再用刹车，刹车直接作用在车轮上
     const rear = push > 0 ? push : push * (1 - brakeFront), hold = preload + (push > 0 ? diff.power * push : diff.coast * Math.min(-rear, engine));
     front = push > 0 ? 0 : (push * brakeFront) / 2;
-    let shift = 0;
-    if (hold > 0) { shift = lockedShift({ each: rear / 2, inner: x2, outer: x3, gap: spreadPer * k, softIn: soft(ar + d2), softOut: soft(ar + d3), hold }); }
+    let shift = 0; most = hold; each = rear / 2;
+    if (hold > 0) { softIn = soft(ar + d2); softOut = soft(ar + d3); shift = lockedShift({ each, inner: x2, outer: x3, gap: spreadPer * k, softIn, softOut, hold }); }
     rl = (rear + shift) / 2; rr = (rear - shift) / 2;
     l0 = left(x0, y0, front); l1 = left(x1, y1, front); l2 = left(x2, y2, rl); l3 = left(x3, y3, rr);
     // 每个车轮的侧向力 = 固定的一份 c + 整根轴要出的力 × u。正被问的轴，两个车轮按此刻各自拿得出的分；其余的轴照各自的侧偏角出，差的按剩下的能力分
@@ -177,6 +177,13 @@ export function solverOf(car: CarModel) {
     s1 = c1 + u1 * needF; s0 = needF - s1; s3 = c3 + u3 * needR; s2 = needR - s3;
     sideF = stillF + perF * needF;
     missing = mass * axc + wind * cos - (front * (cos0 + cos1) - s0 * sin0 - s1 * sin1 + rear * cosR + (s2 - s3) * sinR);
+  }
+
+  /** 离合片是不是正要锁住或松开：两个后轮锁死要的力差，和它扛得住的差不多 */
+  function turningLoose(): boolean {
+    if (!(most > 0)) return false;
+    const want = Math.abs(lockedShift({ each, inner: x2, outer: x3, gap: spreadPer * k, softIn, softOut, hold: 1e6 })) / most;
+    return want > 1 / LOOSE && want < LOOSE;
   }
 
   // 从刚才那一遍出发，侧偏角挪一点会怎样。油门和刹车跟着拖拽变：侧偏角每多 1 rad，拖拽多“侧向力 × 余弦”，push0 是还没挪时该推的力
@@ -369,13 +376,14 @@ export function solverOf(car: CarModel) {
     else if (!idle) {
       const steady = () => { for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved(); }, used = () => (ask === "f" ? needF / haveF : needR / haveR);
       steady();
-      // 差速器正好锁住或松开时，好角度可能有两个，隔着一两度。接着上一刻找，会一直停在斜得多的那一个。快用满时从中间再找一次，挑用得少的
-      if (ask === "f" && Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full && Math.abs(used() - 1) < BRIEF && !(Math.abs(ay - seed.ayTop) < 0.03 * ay && Math.abs(ax - seed.axTop) < 1.5)) {
+      // 差速器正好锁住或松开时，好角度可能有两个，隔着一两度。接着上一刻找，会一直停在其中一个。快用满时从另一头再找一次，挑用得少的
+      if (Math.abs(used() - 1) < BRIEF && (Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full || turningLoose()) && !(seed.fineTop >= +fine && Math.abs(ay - seed.ayTop) < 0.03 * ay && Math.abs(ax - seed.axTop) < 1.5)) {
         const at = used(), old = seed.copy();
-        if (ask === "f") { seed.af = 0.7 * full * signF; seed.climbF = CLIMB; seed.ayF = NaN; } else { seed.ar = 0.7 * full * signR; seed.climbR = CLIMB; seed.ayR = NaN; }
+        const other = (from: number) => (Math.abs(from) > HIGH * full ? 0.7 : 1) * full * Math.sign(from);
+        if (ask === "f") { seed.af = other(seed.af); seed.climbF = CLIMB; seed.ayF = NaN; } else { seed.ar = other(seed.ar); seed.climbR = CLIMB; seed.ayR = NaN; }
         seed.plain(); solved(); steady();
         if (!(used() < at - 1e-6)) { seed.take(old); solved(); }
-        seed.ayTop = ay; seed.axTop = ax;
+        seed.ayTop = ay; seed.axTop = ax; seed.fineTop = +fine;
       }
     }
   }
