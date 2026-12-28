@@ -1,4 +1,4 @@
-import { assess, G, stanceOf, type AxleModel, type CarModel } from "../../engine/index.ts";
+import { assess, G, tyresOf, type AxleModel, type CarModel } from "../../engine/index.ts";
 import { buildCar } from "../../assembly/index.ts";
 import { DEFAULT_SETUP, type Setup } from "../../library/index.ts";
 import type { SimpleCar } from "./car.ts";
@@ -51,8 +51,10 @@ export interface Answer {
   /** 极限时内侧前轮还压着多少 N */
   inner: number;
 }
+/** 匀速过弯，横向 n 个 g：车身停在哪、四个轮子各压多重。每根轴真正的侧向力已经算在里面，所以不直接问 stanceOf */
+export const steady = (car: CarModel, radius: number, n: number) => tyresOf(car)({ curvature: 1 / radius, curvatureRate: 0, v2: n * G * radius, ax: 0 }).stance;
 function answer(car: CarModel, radius: number): Answer {
-  const { balance, limit } = assess(car, 1, radius), { load: [fi, fo, ri, ro] } = stanceOf(car)(limit * G * radius, 0, limit * G);
+  const { balance, limit } = assess(car, 1, radius), { load: [fi, fo, ri, ro] } = steady(car, radius, limit);
   return { balance, limit, share: (fo - fi) / (fo - fi + ro - ri), inner: fi };
 }
 /** 只打开 on 里几件事的整车，给要看四个轮子的测试用 */
@@ -72,4 +74,4 @@ export function ladder(where: At, order: readonly CauseId[] = CAUSES): { from: A
   return { from, steps: order.map((id, i) => { const now = engine(where, order.slice(0, i + 1)), by = now.balance - last; last = now.balance; return { ...now, id, by }; }) };
 }
 /** 开到极限时，车身停在哪、四个轮子各压多重 */
-export const atLimit = (where: At) => { const { limit } = engine(where); return stanceOf(carOf(where))(limit * G * where.radius, 0, limit * G); };
+export const atLimit = (where: At) => steady(carOf(where), where.radius, engine(where).limit);

@@ -86,7 +86,8 @@ describe("停稳时和过弯的计算一致", () => {
   const settled = (c: CarModel, speed: number, push: Push, dt?: number) => simulate(c, flat(speed, 5), { push, dt }).frames.at(-1)!;
   const A = make(), loads = (f: { wheels: readonly { load: number }[] }) => f.wheels.map((w) => w.load);
   test("停着：四轮接地力就是静载，悬挂在静止位置", () => {
-    const f = simulate(A, flat(1e-6, 1)).frames.at(-1)!, { f: a, r: b } = assess(A, 0, 55).load;
+    // 贴着弯慢慢爬时，差速器的预紧会让前后轴互相较劲，载荷差两三牛。这里看的是停着，所以换成开放式
+    const f = simulate(A, flat(1e-6, 1)).frames.at(-1)!, { f: a, r: b } = assess({ ...A, drive: { ...A.drive, diff: { preload: 0, power: 0, coast: 0 } } }, 0, 55).load;
     [a.inner, a.outer, b.inner, b.outer].forEach((n, i) => { expect(f.wheels[i].load).toBeCloseTo(n, 6); expect(f.wheels[i].travel).toBeCloseTo(0, 9); });
     expect(f.ride.f).toBeCloseTo(0.06, 9);
   });

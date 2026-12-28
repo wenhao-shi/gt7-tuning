@@ -24,7 +24,9 @@ test("缓冲块的间隙：车身降低 20 mm，减振器处就少 20 ÷ 运动�
   expect(gap(CAR)).toBeCloseTo(0.025, 4); expect(gap(CAR) - gap(build({ "ride.f": 40 }))).toBeCloseTo(0.02 / MOTION_RATIO.f, 4);
 });
 test("停着时四轮接地力和 assess 一样", () => {
-  const still: BumpCase = { road: { kind: "hump", side: "both", start: 0, height: 0, length: 1 }, speed: 1e-6, length: 1e-6 }, { f, r } = assess(CAR, 0, 55).load;
+  // assess 贴着弯慢慢爬，差速器的预紧会让前后轴互相较劲，载荷差几牛。这里看的是停着，所以换成开放式
+  const open: CarModel = { ...CAR, drive: { ...CAR.drive, diff: { preload: 0, power: 0, coast: 0 } } };
+  const still: BumpCase = { road: { kind: "hump", side: "both", start: 0, height: 0, length: 1 }, speed: 1e-6, length: 1e-6 }, { f, r } = assess(open, 0, 55).load;
   bump(CAR, still).frames.at(-1)!.wheels.forEach((w, i) => expect(w.load).toBeCloseTo([f.inner, f.outer, r.inner, r.outer][i], 5));
 });
 

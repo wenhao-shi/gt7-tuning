@@ -1,6 +1,7 @@
-import { assess, G, stanceOf, type CarModel } from "../../../engine/index.ts";
+import { assess, G, type CarModel } from "../../../engine/index.ts";
 import { buildCar, solve, type Solved } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
+import { steady } from "../../model/gap.ts";
 import { RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { downAreas } from "../air/index.ts";
 import { perNewton, settle, type Ride } from "./settle.ts";
@@ -56,7 +57,7 @@ export const shareAtHeight = (H: Ride) => { const a = downAreas(H.f / 1000, H.r 
 export const shareMoved = (f: number, r: number) => RATE.f * f + RATE.r * r;
 /** 开到这个车高的极限时，两根轴各被空气压多少 N、底板在哪 mm、车速 km/h */
 export function atLimit(radius: number, h = STOCK) {
-  const car = carAt(h), n = full(h, radius).limit, s = stanceOf(car)(n * G * radius, 0, n * G);
+  const car = carAt(h), n = full(h, radius).limit, s = steady(car, radius, n);
   return { Z: { f: s.downF, r: s.downR }, H: { f: h.f + s.zf * 1000, r: h.r + s.zr * 1000 }, kmh: Math.sqrt(n * G * radius) * 3.6, roll: s.roll };
 }
 /** 车高改成 h 以后，这个弯开到极限时，前轴占的那一份比原始多了多少。两辆车各沉各的：沉得不一样多，和停着时按 [height/share] 算的就不一样 */

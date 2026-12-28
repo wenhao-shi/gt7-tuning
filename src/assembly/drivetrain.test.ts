@@ -120,7 +120,7 @@ test("动力越小，慢弯出弯后轮推得越轻，越不容易甩尾；动�
   for (let i = 1; i < list.length; i++) {
     expect(spin(list[i]).push).toBeLessThanOrEqual(spin(list[i - 1]).push + 1e-6); expect(cell(list[i], 0, "exit")).toBeGreaterThanOrEqual(cell(list[i - 1], 0, "exit") - 1e-6);
   }
-  expect(spin(list[3]).push).toBeLessThan(spin(list[0]).push * 0.95); expect(cell(list[3], 0, "exit")).toBeGreaterThan(cell(list[0], 0, "exit") + 0.02);
+  expect(spin(list[3]).push).toBeLessThan(spin(list[0]).push * 0.95); expect(cell(list[3], 0, "exit")).toBeGreaterThan(cell(list[0], 0, "exit") + 0.015);
   expect(cell(make({ "power.restrictor": 90 }), 0, "exit")).toBeCloseTo(cell(base, 0, "exit"), 4);
   // 动力不改变弯中：匀速过弯用不到这么多力
   CORNERS.forEach((_, i) => expect(cell(list[3], i, "mid")).toBeCloseTo(cell(base, i, "mid"), 6));

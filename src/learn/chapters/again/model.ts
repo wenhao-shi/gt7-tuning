@@ -1,8 +1,8 @@
-import { assess, stanceOf, type CarModel } from "../../../engine/index.ts";
+import { assess, type CarModel } from "../../../engine/index.ts";
 import { GT3 } from "../../../library/index.ts";
 import { tyre } from "../../../parts/index.ts";
 import { balance, limits, used, type SimpleCar, type Terms } from "../../model/car.ts";
-import { at, carOf, CAUSES, engine, ladder, type Answer, type At, type CauseId } from "../../model/gap.ts";
+import { at, carOf, CAUSES, engine, ladder, steady, type Answer, type At, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, RADIUS, REF } from "../../model/reference.ts";
 import air from "../air/index.ts";
@@ -122,7 +122,7 @@ export function grouped(car = REF, order = GROUPS) {
 
 /* ---------- 没见过的车 ---------- */
 /** 开到 n 个 g，内侧前轮、内侧后轮还压着多少 N，两个里轻的那个 */
-const lightest = (b: Bars, car: SimpleCar, n: Record<"f" | "r", number>) => { const at = stanceOf(carOf(withBars(b, car))), load = (g: number) => at(g * G * RADIUS, 0, g * G).load; return Math.min(load(n.f)[0], load(n.r)[2]); };
+const lightest = (b: Bars, car: SimpleCar, n: Record<"f" | "r", number>) => { const own = carOf(withBars(b, car)), load = (g: number) => steady(own, RADIUS, g).load; return Math.min(load(n.f)[0], load(n.r)[2]); };
 /** 同一个改动（从 STOCK 到 SWING）放到这辆车上：完整计算里两根轴的极限各变几成，平衡变多少；小模型说多少 */
 export function swung(car = REF) {
   const was = full(STOCK, car), now = full(SWING, car), a = ends(was), b = ends(now);
@@ -132,7 +132,7 @@ export function swung(car = REF) {
 export const worthTimes = (car: SimpleCar) => (car.mass / REF.mass) * ((car.cgHeight / car.track) / (REF.cgHeight / REF.track)) ** 2;
 /** 轿跑的重心高 h 时，前杆在某一档，开到极限：前轴两个轮子各压着多少 N；内侧轮离地多高 m，没有离地是 0 */
 export function frontWheels(h: number, step: number) {
-  const car = { ...COUPE, cgHeight: h }, where = withBars({ f: step, r: STOCK.r }, car), c = carOf(where), { limit } = engine(where), { load: [inner, outer], zf, roll, travel } = stanceOf(c)(limit * G * RADIUS, 0, limit * G);
+  const car = { ...COUPE, cgHeight: h }, where = withBars({ f: step, r: STOCK.r }, car), c = carOf(where), { limit } = engine(where), { load: [inner, outer], zf, roll, travel } = steady(c, RADIUS, limit);
   // 轮子比停着时高了多少；比轮胎本来被压扁的还多，就是离了地
   const up = zf + (roll * car.track) / 2 + travel[0], flat = (car.mass * G * car.frontWeight) / 2 / c.tyre.verticalRate;
   return { inner, outer, gap: inner > 0 ? 0 : Math.max(0, up - flat) };

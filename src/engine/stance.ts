@@ -73,12 +73,15 @@ function build(car: CarModel) {
   /** 加速、刹车让前轴轻多少 N。车轮自己的重量总是压着地，所以一根轴最多轻到弹簧几乎完全伸开 */
   const moved = (ax: number, df: number, dr: number) => Math.min(Math.max(pitch * ax, -SHORT * (2 * R.slack + dr)), SHORT * (2 * F.slack + df));
 
-  /**
-   * v2 车速的平方，ax 纵向、ay 横向加速度 m/s²。
-   * extra：前轴的侧向力比按重量分的多多少 N，后轴就少多少。直线行驶、车头转得不快不慢而且左右后轮推得一样时是 0；
-   * 别的时候漏了它，摆臂传走的载荷就不对。过弯时不要自己填，用 tyresOf 解好的 stance
-   */
-  return (v2: number, ax: number, ay: number, extra = 0): Stance => {
+  /** 这一刻第一次反复找到的平衡。同一刻再换侧向力，车身只挪一点点，从这里接着找 */
+  let found: { v2: number; ax: number; ay: number; at?: Stance } = { v2: NaN, ax: NaN, ay: NaN };
+  /** 这根轴的弹簧、防倾杆都还在直线范围里，两个车轮都着地，底板没碰地。u、s 是行程里左右一起的和相反的，n、t 是载荷的 */
+  const inside = (x: typeof F, u: number, s: number, n: number, t: number, z: number) =>
+    u - Math.abs(s) > x.lo && u + Math.abs(s) < x.hi && Math.abs(2 * s) < x.bar && n > Math.abs(t) && x.ride + z > 0;
+  /** 同一刻要试好几种侧向力，上下和点头都一样，只解一次 */
+  let seen = { v2: NaN, ax: NaN, zf: 0, zr: 0, air: at(0, 0), shift: 0, close: false };
+  const heave = (v2: number, ax: number) => {
+    if (seen.v2 === v2 && seen.ax === ax) return seen;
     const q = 0.5 * AIR_DENSITY * v2, a = 1 + q * ff, b = q * fr, c = q * rf, d = 1 + q * rr, det = a * d - b * c;
     let zf = 0, zr = 0, air = at(0, 0), shift = 0, close = false;
     for (let i = 0; i < 40 && !close; i++) {
@@ -89,32 +92,43 @@ function build(car: CarModel) {
       zf += (d * ef - b * er) / det; zr += (a * er - c * ef) / det;
       air = at(zf, zr);
     }
+    return (seen = { v2, ax, zf, zr, air, shift, close });
+  };
+
+  /**
+   * v2 车速的平方，ax 纵向、ay 横向加速度 m/s²。
+   * extra：前轴的侧向力比按重量分的多多少 N，后轴就少多少。直线行驶、车头转得不快不慢而且左右后轮推得一样时是 0；
+   * 别的时候漏了它，摆臂传走的载荷就不对。过弯时不要自己填，用 tyresOf 解好的 stance
+   */
+  return (v2: number, ax: number, ay: number, extra = 0): Stance => {
+    const q = 0.5 * AIR_DENSITY * v2, { zf, zr, air, shift, close } = heave(v2, ax);
     const pf = q * air.f - shift, pr = q * air.r + shift, roll = rollPer * ay + rollSwap * extra, lean = roll * half;
     // 每根轴分成两份：左右一起压的，和左右相反的
     const gf = F.geo * ay + F.perN * extra, gr = R.geo * ay - R.perN * extra, ef = (lean - gf / kt) * F.K, er = (lean - gr / kt) * R.K;
     const uf = pf / (2 * F.kw), ur = pr / (2 * R.kw), df = ef / F.ke, dr = er / R.ke, nf = F.static + pf / 2, nr = R.static + pr / 2, tf = ef + gf, tr = er + gr;
-    const inside = (x: typeof F, u: number, s: number, n: number, t: number, z: number) =>
-      u - Math.abs(s) > x.lo && u + Math.abs(s) < x.hi && Math.abs(2 * s) < x.bar && n > Math.abs(t) && x.ride + z > 0;
     if (close && Math.abs(tf + tr) < SHORT * (nf + nr) && inside(F, uf, df, nf, tf, zf) && inside(R, ur, dr, nr, tr, zr))
       return { roll, zf, zr, load: [nf - tf, nf + tf, nr - tr, nr + tr], travel: [uf - df, uf + df, ur - dr, ur + dr], downF: q * air.f, downR: q * air.r, floorF: 0, floorR: 0 };
-    return search(q, ax, ay, [gf, gr], side * ay - swap * extra, zf, zr, roll);
+    return search(v2, ax, ay, [gf, gr], side * ay - swap * extra, zf, zr, roll);
   };
 
   /**
    * 有车轮碰到缓冲块、离地、弹簧完全伸开，或者底板碰地：用整条受力曲线，拿牛顿法找平衡。
    * arms：前后轴各有多少载荷沿摆臂搬走 N；lever：离心力的力矩减去摆臂传走的 N·m
    */
-  function search(q: number, ax: number, ay: number, arms: readonly [number, number], lever: number, zf: number, zr: number, roll: number): Stance {
+  function search(v2: number, ax: number, ay: number, arms: readonly [number, number], lever: number, zf: number, zr: number, roll: number): Stance {
+    const q = 0.5 * AIR_DENSITY * v2, near = found.v2 === v2 && found.ax === ax && found.ay === ay ? found.at : undefined;
     const X = [F, R], z = [Math.max(zf, -F.ride), Math.max(zr, -R.ride)], t = [0, 0, 0, 0], n = [0, 0, 0, 0], down = [0, 0], held = [0, 0], tilt = [0, 0];
     roll = Math.min(Math.max(roll, -0.05), 0.05);
     for (let k = 0; k < 4; k++) t[k] = ((k % 2 ? 1 : -1) * roll * w) / 4 - z[k >> 1] / 2;
+    if (near) { z[0] = near.zf; z[1] = near.zr; roll = near.roll; for (let k = 0; k < 4; k++) t[k] = near.travel[k]; }
     for (let i = 0; i < 100; i++) {
       const air = at(z[0], z[1]), airF = at(z[0] + 1e-5, z[1]), airR = at(z[0], z[1] + 1e-5);
       for (let a = 0; a < 2; a++) held[a] = FLOOR_RATE * Math.max(-(X[a].ride + z[a]), 0);
       down[0] = q * air.f; down[1] = q * air.r;
       const move = moved(ax, down[0], down[1]);
       // 再快就要整车侧翻时，横向力停在翻之前
-      const tip = (SHORT * (2 * F.static + 2 * R.static + down[0] + down[1] - held[0] - held[1]) * half - side * G * roll) / tall, tipping = ay > tip, part = tipping ? tip / ay : 1, partBy = tipping ? (-side * G) / tall / ay : 0;
+      const tip = Math.max((SHORT * (2 * F.static + 2 * R.static + down[0] + down[1] - held[0] - held[1]) * half - side * G * roll) / tall, 0);
+      const tipping = ay > tip, part = tipping ? tip / ay : 1, partBy = tipping && tip > 0 ? (-side * G) / tall / ay : 0;
       // 三个方程：前轴上下、后轴上下、侧倾。每行是对 前高度、后高度、侧倾 的变化率，最后一列是还差多少
       const m = [
         [(-q * (airF.f - air.f)) / 1e-5, (-q * (airR.f - air.f)) / 1e-5, 0, down[0] - move],
@@ -151,7 +165,9 @@ function build(car: CarModel) {
       z[0] += step * x; z[1] += step * y; roll += step * p;
       for (let k = 0; k < 4; k++) t[k] += step * (own[k] + byZ[k] * (k < 2 ? x : y) + byRoll[k] * p);
     }
-    return { roll, zf: z[0], zr: z[1], load: [n[0], n[1], n[2], n[3]], travel: [t[0], t[1], t[2], t[3]], downF: down[0], downR: down[1], floorF: held[0], floorR: held[1] };
+    const end: Stance = { roll, zf: z[0], zr: z[1], load: [n[0], n[1], n[2], n[3]], travel: [t[0], t[1], t[2], t[3]], downF: down[0], downR: down[1], floorF: held[0], floorR: held[1] };
+    if (!near) found = { v2, ax, ay, at: end };
+    return end;
   }
 }
 /** 三元一次方程组，选主元 */

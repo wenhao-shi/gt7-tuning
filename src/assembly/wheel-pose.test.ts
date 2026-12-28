@@ -73,6 +73,6 @@ test("打着方向时，前束加在转向角上：内束让外侧前轮多转�
 test("只降车头、高速弯入弯：画出来的底板边低于路面，计算只看轴正中，所以画面要用字标出来；默认车高时不会", () => {
   const edge = (p: Partial<Setup>) => { const setup = { ...DEFAULT_SETUP, ...p }, x = solve(setup), f = x.run(2).find("s", x.table[2].cells.entry.at); return { low: floorEdge(stance(f, setup, { roll: 1, bounce: 1 })), f }; };
   const { low, f } = edge({ "ride.f": 45 });
-  expect(low.y * 1000).toBeCloseTo(-2.35, 1); expect(f.ride.f).toBeGreaterThan(0.02); expect(low.x).toBeGreaterThan(0);
+  expect(low.y * 1000).toBeCloseTo(-2.43, 1); expect(f.ride.f).toBeGreaterThan(0.02); expect(low.x).toBeGreaterThan(0);
   expect(edge({}).low.y).toBeGreaterThan(0);
 });

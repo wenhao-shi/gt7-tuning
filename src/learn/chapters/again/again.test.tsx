@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { assess, stanceOf, tyresOf, type CarModel } from "../../../engine/index.ts";
+import { assess, tyresOf, type CarModel } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { BOOK } from "../../book.ts";
 import { limits, type Terms } from "../../model/car.ts";
 import { grow } from "../../model/grow.ts";
-import { at, carOf, carWith, CAUSES, engine, ladder, type CauseId } from "../../model/gap.ts";
+import { at, carOf, carWith, CAUSES, engine, ladder, steady, type CauseId } from "../../model/gap.ts";
 import { G, RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { EVERY, shareOf, simple, STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
@@ -160,7 +160,7 @@ describe("回到整体：说法", () => {
     // 前轴快用满时，外侧后轮推得更多
     expect(now[3]).toBeGreaterThan(1.3 * now[2]);
     // 下压力后面更大，而且大得比重量的比例还多
-    const { downF, downR } = stanceOf(car)(n * G * RADIUS, 0, n * G); expect(downR / (downF + downR)).toBeGreaterThan(1 - REF.frontWeight);
+    const { downF, downR } = steady(car, RADIUS, n); expect(downR / (downF + downR)).toBeGreaterThan(1 - REF.frontWeight);
     // 轮胎压扁把前后拉近
     const { steps } = walk(STOCK); expect(steps[1]!.share).toBeLessThan(steps[0]!.share);
   });
@@ -221,7 +221,7 @@ describe("回到整体：那句话和模型对得上", () => {
     }
   });
   test("只加高：小模型里内侧前轮先离地，所以它说变小；完整计算里还压着，说变大", () => {
-    const high = { ...REF, cgHeight: COUPE.cgHeight }, inner = (on: CauseId[]) => { const w = withBars(STOCK, high), e = engine(w, on), n = ends(e).f; return stanceOf(carWith(w, on))(n * G * RADIUS, 0, n * G).load[0]; };
+    const high = { ...REF, cgHeight: COUPE.cgHeight }, inner = (on: CauseId[]) => { const w = withBars(STOCK, high), e = engine(w, on), n = ends(e).f; return steady(carWith(w, on), RADIUS, n).load[0]; };
     expect(inner([])).toBeLessThan(1); expect(inner(CAUSES)).toBeGreaterThan(150); expect(swung(high).small / swung().small).toBeLessThan(0.9); expect(swung(high).by / swung().by).toBeGreaterThan(1.2);
   });
   test("只加重：小模型说更管用，完整计算里几乎不变", () => { for (const mass of [1200, 1300, 1600, 1700]) expect(Math.abs(swung({ ...REF, mass }).by / swung().by - 1)).toBeLessThan(0.03); expect(swung({ ...REF, mass: 1700 }).small / swung().small).toBeGreaterThan(1.1); });
