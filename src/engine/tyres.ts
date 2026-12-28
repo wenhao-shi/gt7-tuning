@@ -66,8 +66,8 @@ const CALM = 0.7;
 const CALM_F = 0.7;
 /** 上一条随刹车慢慢加上：轮胎要出的减速力到了车重的这么多，才算全用上。一刹车就全用上的话，平衡会在那里跳一下 */
 const HEAVY = 0.3;
-/** 求最好的侧偏角时，往回挪多少 rad 再算一遍 */
-const NUDGE = 0.01;
+/** 求最好的侧偏角时，往回挪多少 rad 再算一遍。离合片锁住和松开的分界两边，斜率不一样，挪大了会跨过去；算得准时就挪小一点 */
+const NUDGE = 0.01, NIP = 0.002;
 /** 侧偏角每多 1 rad，要出的力多几成。还没算过时先用这个数 */
 const CLIMB = 0.4;
 /** 算到多准：角度 rad、力 N；flat：最好的侧偏角离得这么近就不再挪，这根轴的用量在那里是平的，另一根轴的却会跟着变。此刻的力要给画面和测试用，算得准一些 */
@@ -79,7 +79,7 @@ const SAME = { ay: 0.15, ax: 3, angle: 0.015 };
 /** 量撑不住的轴时，用这两个角度，相对完全滑动 */
 const ENDS = [0.98, 0.8] as const;
 /** 离用满不到这么多，离合片又差不到这么多倍就要锁住或松开，才值得从另一头再找一次；斜过了完全滑动的 HIGH，另一头就是小的那一头 */
-const BRIEF = 0.03, LOOSE = 1.7, HIGH = 0.9;
+const BRIEF = 0.008, LOOSE = 1.7, HIGH = 0.9;
 /** 两个角度几乎一样好时会来回挑，挑了这么多遍就定下来 */
 const STAY = 10;
 /** 猜的数差太多时，先按这个大小看待：角度 rad、力 N */
@@ -301,7 +301,8 @@ export function solverOf(car: CarModel) {
   const kept = new Float64Array(4);
   /** 这根轴的侧偏角往回挪一点，别的重新解好，看用量和 haveAt 估的差几成。没解好就是 NaN */
   function climb(seed: Seed, f: boolean, other: Way, capR: number, eps: typeof ROUGH): number {
-    const near = seed.near, from = f ? seed.af : seed.ar, to = from - (f ? signF : signR) * NUDGE;
+    const NUDGED = eps === FINE ? NIP : NUDGE;
+    const near = seed.near, from = f ? seed.af : seed.ar, to = from - (f ? signF : signR) * NUDGED;
     push0 = seed.push; pullF = needF * Math.cos(seed.af); pullR = needR * Math.cos(seed.ar);
     const guess = (f ? needF : needR) / haveAt(f, to, from);
     kept[0] = seed.af; kept[1] = seed.ar; kept[2] = seed.push; kept[3] = seed.yf;
@@ -310,7 +311,7 @@ export function solverOf(car: CarModel) {
     const parked = Math.abs(f ? needR / haveR : needF / haveF) > 1 + 1e-5;
     const ok = settle(seed, f ? "still" : other, f ? other : "still", capR, eps) && !(parked && Math.abs(f ? seed.ar - kept[1] : seed.af - kept[0]) > NUDGE), real = f ? needF / haveF : needR / haveR;
     seed.af = kept[0]; seed.ar = kept[1]; seed.push = kept[2]; seed.yf = kept[3]; seed.near = near;
-    return ok && guess / real > 0 && guess / real < 10 ? Math.log(guess / real) / NUDGE : NaN;
+    return ok && guess / real > 0 && guess / real < 10 ? Math.log(guess / real) / NUDGED : NaN;
   }
   /**
    * 撑不住、停在最好角度的轴：别的不动，在两个固定的角度上各量一次，中间连成直线，返回斜到头时的值，直线的斜率记在 bend 里。
@@ -326,7 +327,7 @@ export function solverOf(car: CarModel) {
     seed.af = af; seed.ar = ar; seed.push = push; seed.yf = yf; seed.near = near;
     if (slope !== slope) return NaN;
     if (f) seed.bendF = slope; else seed.bendR = slope;
-    return high + slope * ((1 - ENDS[0]) * full + NUDGE / 2);
+    return high + slope * ((1 - ENDS[0]) * full + NIP / 2);
   }
   /** 停在最好角度的轴，那个角度是不是按差不多的一刻算的；不是就重算一根，返回有没有重算。重算完要重新解，再看另一根 */
   function refresh(seed: Seed, ask: Ask, capR: number, eps: typeof ROUGH): boolean {
@@ -377,10 +378,11 @@ export function solverOf(car: CarModel) {
       const steady = () => { for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved(); }, used = () => (ask === "f" ? needF / haveF : needR / haveR);
       steady();
       // 差速器正好锁住或松开时，好角度可能有两个，隔着一两度。接着上一刻找，会一直停在其中一个。快用满时从另一头再找一次，挑用得少的
-      if (Math.abs(used() - 1) < BRIEF && (Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full || turningLoose()) && !(seed.fineTop >= +fine && Math.abs(ay - seed.ayTop) < 0.03 * ay && Math.abs(ax - seed.axTop) < 1.5)) {
+      if (Math.abs(used() - 1) < BRIEF && (Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full || turningLoose()) && !(seed.fineTop >= +fine && Math.abs(ay - seed.ayTop) < (fine ? 0.003 : 0.03) * ay && Math.abs(ax - seed.axTop) < (fine ? 0.15 : 1.5))) {
         const at = used(), old = seed.copy();
-        const other = (from: number) => (Math.abs(from) > HIGH * full ? 0.7 : 1) * full * Math.sign(from);
-        if (ask === "f") { seed.af = other(seed.af); seed.climbF = CLIMB; seed.ayF = NaN; } else { seed.ar = other(seed.ar); seed.climbR = CLIMB; seed.ayR = NaN; }
+        // 往大的那一头找时，先当作要出的力不随角度涨，免得一开始就被拉回来
+        const from = ask === "f" ? seed.af : seed.ar, down = Math.abs(from) > HIGH * full, to = (down ? 0.7 : 1) * full * Math.sign(from), climb = down ? CLIMB : 0;
+        if (ask === "f") { seed.af = to; seed.climbF = climb; seed.ayF = NaN; } else { seed.ar = to; seed.climbR = climb; seed.ayR = NaN; }
         seed.plain(); solved(); steady();
         if (!(used() < at - 1e-6)) { seed.take(old); solved(); }
         seed.ayTop = ay; seed.axTop = ax; seed.fineTop = +fine;
