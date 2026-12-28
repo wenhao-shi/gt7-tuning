@@ -73,6 +73,9 @@ function build(car: CarModel) {
   /** 加速、刹车让前轴轻多少 N。车轮自己的重量总是压着地，所以一根轴最多轻到弹簧几乎完全伸开 */
   const moved = (ax: number, df: number, dr: number) => Math.min(Math.max(pitch * ax, -SHORT * (2 * R.slack + dr)), SHORT * (2 * F.slack + df));
 
+  /** search 的草稿纸：一个弯要解几千次，不每次都新开数组。车轮按左前、右前、左后、右后，轴按前、后 */
+  const X = [F, R], z = [0, 0], t = [0, 0, 0, 0], n = [0, 0, 0, 0], down = [0, 0], held = [0, 0], push = [0, 0, 0, 0], twist = [0, 0], up = [0, 0], grip = [0, 0, 0, 0], miss = [0, 0, 0, 0];
+  const own = [0, 0, 0, 0], byZ = [0, 0, 0, 0], byRoll = [0, 0, 0, 0], m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], go: [number, number, number] = [0, 0, 0];
   /** 这一刻第一次反复找到的平衡。同一刻再换侧向力，车身只挪一点点，从这里接着找 */
   let found: { v2: number; ax: number; ay: number; at?: Stance } = { v2: NaN, ax: NaN, ay: NaN };
   /** 这根轴的弹簧、防倾杆都还在直线范围里，两个车轮都着地，底板没碰地。u、s 是行程里左右一起的和相反的，n、t 是载荷的 */
@@ -117,49 +120,52 @@ function build(car: CarModel) {
    */
   function search(v2: number, ax: number, ay: number, arms: readonly [number, number], lever: number, zf: number, zr: number, roll: number): Stance {
     const q = 0.5 * AIR_DENSITY * v2, near = found.v2 === v2 && found.ax === ax && found.ay === ay ? found.at : undefined;
-    const X = [F, R], z = [Math.max(zf, -F.ride), Math.max(zr, -R.ride)], t = [0, 0, 0, 0], n = [0, 0, 0, 0], down = [0, 0], held = [0, 0], tilt = [0, 0];
+    z[0] = Math.max(zf, -F.ride); z[1] = Math.max(zr, -R.ride);
     roll = Math.min(Math.max(roll, -0.05), 0.05);
     for (let k = 0; k < 4; k++) t[k] = ((k % 2 ? 1 : -1) * roll * w) / 4 - z[k >> 1] / 2;
     if (near) { z[0] = near.zf; z[1] = near.zr; roll = near.roll; for (let k = 0; k < 4; k++) t[k] = near.travel[k]; }
     for (let i = 0; i < 100; i++) {
-      const air = at(z[0], z[1]), airF = at(z[0] + 1e-5, z[1]), airR = at(z[0], z[1] + 1e-5);
+      const air = at(z[0], z[1]);
       for (let a = 0; a < 2; a++) held[a] = FLOOR_RATE * Math.max(-(X[a].ride + z[a]), 0);
       down[0] = q * air.f; down[1] = q * air.r;
       const move = moved(ax, down[0], down[1]);
       // 再快就要整车侧翻时，横向力停在翻之前
       const tip = Math.max((SHORT * (2 * F.static + 2 * R.static + down[0] + down[1] - held[0] - held[1]) * half - side * G * roll) / tall, 0);
       const tipping = ay > tip, part = tipping ? tip / ay : 1, partBy = tipping && tip > 0 ? (-side * G) / tall / ay : 0;
-      // 三个方程：前轴上下、后轴上下、侧倾。每行是对 前高度、后高度、侧倾 的变化率，最后一列是还差多少
-      const m = [
-        [(-q * (airF.f - air.f)) / 1e-5, (-q * (airR.f - air.f)) / 1e-5, 0, down[0] - move],
-        [(-q * (airF.r - air.r)) / 1e-5, (-q * (airR.r - air.r)) / 1e-5, 0, down[1] + move],
-        [0, 0, -lever * partBy - side * G, lever * part + side * G * roll],
-      ], own = [0, 0, 0, 0], byZ = [0, 0, 0, 0], byRoll = [0, 0, 0, 0];
-      let off = 0;
       // 每个车轮的接地力，离地时先留着负数
       for (let k = 0; k < 4; k++) n[k] = X[k >> 1].static - kt * (t[k] + z[k >> 1] + (k % 2 ? -half : half) * roll);
       // 停得住就至少有一个内侧轮、每根轴至少有一个轮子着地。试算到全部离地时，这一步把最接近地面的那个当作粘在地上，否则没有东西拦住车身
-      const stuck = [n[0] <= 0 && n[2] <= 0 && n[0] >= n[2], n[0] <= 0 && n[1] <= 0, n[0] <= 0 && n[2] <= 0 && n[0] < n[2], n[2] <= 0 && n[3] <= 0];
+      const flat = n[0] <= 0 && n[2] <= 0, stuck0 = flat && n[0] >= n[2], stuck2 = flat && n[0] < n[2], stuck1 = n[0] <= 0 && n[1] <= 0, stuck3 = n[2] <= 0 && n[3] <= 0;
+      grip[0] = n[0] > 0 || stuck0 ? kt : 0; grip[1] = n[1] > 0 || stuck1 ? kt : 0; grip[2] = n[2] > 0 || stuck2 ? kt : 0; grip[3] = n[3] > 0 || stuck3 ? kt : 0;
+      // 先只看还差多少：每个车轮的接地力和悬挂压下来的力，每根轴的上下，整车的侧倾
+      let off = 0, lean = lever * part + side * G * roll;
       for (let a = 0; a < 2; a++) {
-        const x = X[a], l = 2 * a, r = l + 1, sl = x.wheel(t[l]), sr = x.wheel(t[r]), kl = Math.max((x.wheel(t[l] + H) - sl) / H, 1), kr = Math.max((x.wheel(t[r] + H) - sr) / H, 1);
-        const bar = x.twist(t[r] - t[l]), kb = (x.twist(t[r] - t[l] + H) - bar) / H, geo = arms[a] * part, geoBy = arms[a] * partBy;
-        // 每个车轮：接地力和悬挂压下来的力差多少。先按车身不动，求出车轮自己该挪多少，以及车身每动一点它跟着挪多少
-        const cl = n[l] > 0 || stuck[l] ? kt : 0, cr = n[r] > 0 || stuck[r] ? kt : 0;
-        if (!cl) n[l] = 0; if (!cr) n[r] = 0;
-        const ol = n[l] - (x.static + sl - bar - geo), or = n[r] - (x.static + sr + bar + geo);
-        const A = cl + kl + kb, D = cr + kr + kb, e = A * D - kb * kb;
-        const set = (to: number[], p: number, s: number) => { to[l] = (D * p + kb * s) / e; to[r] = (kb * p + A * s) / e; };
-        set(own, ol, or); set(byZ, -cl, -cr); set(byRoll, -cl * half + geoBy, cr * half - geoBy);
-        const up = sl + sr + held[a], want = m[a][3], torque = w * ((sr - sl) / 2 + bar);
-        m[a][a] += kl * byZ[l] + kr * byZ[r] - (held[a] > 0 ? FLOOR_RATE : 0); m[a][2] += kl * byRoll[l] + kr * byRoll[r]; m[a][3] = want - up - kl * own[l] - kr * own[r];
-        const M = (dl: number, dr: number) => w * ((kr * dr - kl * dl) / 2 + kb * (dr - dl));
-        m[2][a] += M(byZ[l], byZ[r]); m[2][2] += M(byRoll[l], byRoll[r]); m[2][3] -= torque + M(own[l], own[r]);
-        off = Math.max(off, Math.abs(ol), Math.abs(or), Math.abs(want - up));
-        tilt[a] = torque;
+        const x = X[a], l = 2 * a, r = l + 1, geo = arms[a] * part;
+        if (!grip[l]) n[l] = 0; if (!grip[r]) n[r] = 0;
+        const sl = (push[l] = x.wheel(t[l])), sr = (push[r] = x.wheel(t[r])), bar = (twist[a] = x.twist(t[r] - t[l])), torque = w * ((sr - sl) / 2 + bar);
+        miss[l] = n[l] - (x.static + sl - bar - geo); miss[r] = n[r] - (x.static + sr + bar + geo);
+        up[a] = down[a] + (a ? move : -move) - sl - sr - held[a]; lean -= torque;
+        off = Math.max(off, Math.abs(miss[l]), Math.abs(miss[r]), Math.abs(up[a]));
       }
-      off = Math.max(off, Math.abs(lever * part + side * G * roll - tilt[0] - tilt[1]) / w);
+      off = Math.max(off, Math.abs(lean) / w);
       if (off < EPS_N && Math.min(n[0], n[1], n[2], n[3]) >= 0) break;
-      const [x, y, p] = solve3(m);
+      // 三个方程：前轴上下、后轴上下、侧倾。每行是对 前高度、后高度、侧倾 的变化率，最后一列是还差多少
+      const airF = at(z[0] + 1e-5, z[1]), airR = at(z[0], z[1] + 1e-5), [f, b, s] = m;
+      f[0] = (-q * (airF.f - air.f)) / 1e-5; f[1] = (-q * (airR.f - air.f)) / 1e-5; f[2] = 0; f[3] = up[0];
+      b[0] = (-q * (airF.r - air.r)) / 1e-5; b[1] = (-q * (airR.r - air.r)) / 1e-5; b[2] = 0; b[3] = up[1];
+      s[0] = 0; s[1] = 0; s[2] = -lever * partBy - side * G; s[3] = lean;
+      for (let a = 0; a < 2; a++) {
+        const x = X[a], row = m[a], l = 2 * a, r = l + 1, geoBy = arms[a] * partBy, kl = Math.max((x.wheel(t[l] + H) - push[l]) / H, 1), kr = Math.max((x.wheel(t[r] + H) - push[r]) / H, 1), kb = (x.twist(t[r] - t[l] + H) - twist[a]) / H;
+        // 先按车身不动，求出车轮自己该挪多少（own），以及车身每动一点它跟着挪多少
+        const A = grip[l] + kl + kb, D = grip[r] + kr + kb, e = A * D - kb * kb, rl = -grip[l] * half + geoBy, rr = grip[r] * half - geoBy;
+        const ownL = (own[l] = (D * miss[l] + kb * miss[r]) / e), ownR = (own[r] = (kb * miss[l] + A * miss[r]) / e);
+        const zL = (byZ[l] = -(D * grip[l] + kb * grip[r]) / e), zR = (byZ[r] = -(kb * grip[l] + A * grip[r]) / e), rL = (byRoll[l] = (D * rl + kb * rr) / e), rR = (byRoll[r] = (kb * rl + A * rr) / e);
+        const ml = -w * (kl / 2 + kb), mr = w * (kr / 2 + kb);
+        row[a] += kl * zL + kr * zR - (held[a] > 0 ? FLOOR_RATE : 0); row[2] += kl * rL + kr * rR; row[3] -= kl * ownL + kr * ownR;
+        s[a] += ml * zL + mr * zR; s[2] += ml * rL + mr * rR; s[3] -= ml * ownL + mr * ownR;
+      }
+      solve3(m, go);
+      const x = go[0], y = go[1], p = go[2];
       // 一步最多挪 2 cm。转不出来的时候步子减半，免得在两种状态之间来回跳
       const step = Math.min(i < 30 ? 1 : 0.5, 0.02 / Math.max(Math.abs(x), Math.abs(y), Math.abs(p * w), 1e-12));
       z[0] += step * x; z[1] += step * y; roll += step * p;
@@ -170,16 +176,16 @@ function build(car: CarModel) {
     return end;
   }
 }
-/** 三元一次方程组，选主元 */
-function solve3(m: number[][]): [number, number, number] {
-  for (let c = 0; c < 3; c++) {
+/** 三元一次方程组，选主元。m 会被改掉，答案写进 out */
+function solve3(m: number[][], out: [number, number, number]): void {
+  for (let c = 0; c < 2; c++) {
     let best = c;
     for (let r = c + 1; r < 3; r++) if (Math.abs(m[r][c]) > Math.abs(m[best][c])) best = r;
-    [m[c], m[best]] = [m[best], m[c]];
-    for (let r = c + 1; r < 3; r++) { const k = m[r][c] / m[c][c]; for (let j = c; j < 4; j++) m[r][j] -= k * m[c][j]; }
+    const top = m[best]; m[best] = m[c]; m[c] = top;
+    for (let r = c + 1; r < 3; r++) { const row = m[r], k = row[c] / top[c]; for (let j = c; j < 4; j++) row[j] -= k * top[j]; }
   }
-  const p = m[2][3] / m[2][2], y = (m[1][3] - m[1][2] * p) / m[1][1];
-  return [(m[0][3] - m[0][2] * p - m[0][1] * y) / m[0][0], y, p];
+  const [a, b, c] = m;
+  out[2] = c[3] / c[2]; out[1] = (b[3] - b[2] * out[2]) / b[1]; out[0] = (a[3] - a[2] * out[2] - a[1] * out[1]) / a[0];
 }
 
 const cache = new WeakMap<CarModel, ReturnType<typeof build>>();
