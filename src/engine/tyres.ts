@@ -78,6 +78,8 @@ const ASK = 0.8;
 const SAME = { ay: 0.15, ax: 3, angle: 0.015 };
 /** 量撑不住的轴时，用这两个角度，相对完全滑动 */
 const ENDS = [0.98, 0.8] as const;
+/** 离用满不到这么多，又斜过了完全滑动的几成，才值得再找一次 */
+const BRIEF = 0.03, HIGH = 0.9;
 /** 两个角度几乎一样好时会来回挑，挑了这么多遍就定下来 */
 const STAY = 10;
 /** 猜的数差太多时，先按这个大小看待：角度 rad、力 N */
@@ -91,6 +93,10 @@ class Seed {
   /** 猜的数差多少 → 该挪多少。从“差多少挪多少”开始，边算边学 */
   readonly turn = new Float64Array(16);
   constructor() { this.plain(); }
+  /** 上次在哪一刻，从中间另找过一次 */
+  ayTop = NaN; axTop = NaN;
+  copy(): Seed { const s = new Seed(); s.take(this); return s; }
+  take(from: Seed) { const { turn } = this; turn.set(from.turn); Object.assign(this, from, { turn }); }
   plain() { this.turn.fill(0); for (let i = 0; i < 4; i++) this.turn[5 * i] = 1; }
 }
 /** 一串挨着的时刻共用的起点。同一串里先问什么后问什么是固定的，所以结果不随外面读的顺序变 */
@@ -360,7 +366,18 @@ export function solverOf(car: CarModel) {
     const solved = () => { if (!settle(seed, wayF, wayR, capR, eps) && fine) { seed.plain(); settle(seed, wayF, wayR, capR, eps, true); } };
     solved();
     if (ask === "now" && !fine) { if (chain.f.ready) seed.climbF = chain.f.climbF; if (chain.r.ready) seed.climbR = chain.r.climbR; }
-    else if (!idle) for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved();
+    else if (!idle) {
+      const steady = () => { for (let i = 0; i < 12 && refresh(seed, ask, capR, eps); i++) solved(); }, used = () => (ask === "f" ? needF / haveF : needR / haveR);
+      steady();
+      // 差速器正好锁住或松开时，好角度可能有两个，隔着一两度。接着上一刻找，会一直停在斜得多的那一个。快用满时从中间再找一次，挑用得少的
+      if (ask === "f" && Math.abs(ask === "f" ? seed.af : seed.ar) > HIGH * full && Math.abs(used() - 1) < BRIEF && !(Math.abs(ay - seed.ayTop) < 0.03 * ay && Math.abs(ax - seed.axTop) < 1.5)) {
+        const at = used(), old = seed.copy();
+        if (ask === "f") { seed.af = 0.7 * full * signF; seed.climbF = CLIMB; seed.ayF = NaN; } else { seed.ar = 0.7 * full * signR; seed.climbR = CLIMB; seed.ayR = NaN; }
+        seed.plain(); solved(); steady();
+        if (!(used() < at - 1e-6)) { seed.take(old); solved(); }
+        seed.ayTop = ay; seed.axTop = ax;
+      }
+    }
   }
   const usedUp = (): Used => ({
     need: { f: needF, r: needR }, have: { f: haveF, r: haveR }, room: { f: l0 + l1, r: l2 + l3 }, push: 2 * front + rl + rr,

@@ -222,7 +222,12 @@ function polish(f: (k: number) => number, from: number): number {
   let x = from, y = f(x), slope = 1 / from, best = x, off = Math.abs(y);
   for (let i = 0; i < 4 && off > 1e-7; i++) {
     const next = x - y / slope;
-    if (!(Math.abs(next / from - 1) < NEARLY)) break;
+    if (!(Math.abs(next / from - 1) < NEARLY)) {
+      // 差得多：找的时候停在了另一个角度上。用算准的用量重新找
+      const far = from * (y < 0 ? 1 + FAR : 1 - FAR), z = i ? NaN : f(far);
+      if (y < 0 && z > 0) return lastBelow(f, x, far, y, z); if (y > 0 && z < 0) return lastBelow(f, far, x, z, y);
+      break;
+    }
     const z = f(next);
     if (z !== y) slope = (z - y) / (next - x);
     x = next; y = z;
@@ -234,6 +239,8 @@ function polish(f: (k: number) => number, from: number): number {
 const AIM = [1e-3, 2e-3] as const;
 /** 修的时候最多挪这么多 */
 const NEARLY = 0.003;
+/** 差得更多时，重新找的范围 */
+const FAR = 0.02;
 
 /** 从合加速度是多少 m/s² 的时候开始找 */
 const START = 12;
