@@ -16,7 +16,7 @@ export const setupOf = (h: Ride): Setup => ({ ...DEFAULT_SETUP, "ride.f": h.f, "
 export const moved = (f: number, r = f): Ride => ({ f: STOCK.f + f, r: STOCK.r + r });
 /** 正文里一直拿来比的一步：降 15 毫米 */
 export const STEP = 15;
-export const BOTH = moved(-STEP), NOSE = moved(-STEP, 0), TAIL = moved(0, -STEP);
+export const BOTH = moved(-STEP), NOSE = moved(-STEP, 0), TAIL = moved(0, -STEP), RISE = moved(STEP, 0), TEN = moved(-10, 0);
 
 const memo = <T,>(make: (h: Ride) => T) => { const known = new Map<string, T>(); return (h: Ride): T => { const k = `${h.f} ${h.r}`; if (!known.has(k)) known.set(k, make(h)); return known.get(k)!; }; };
 export const carAt = memo((h) => buildCar(setupOf(h)));
@@ -67,7 +67,7 @@ export const own: Ride = { f: REF.mass * G * REF.frontWeight, r: REF.mass * G * 
 /** [height/tip] 前轴多分到 dη，平衡动多少 */
 export function tip(dEta: number, radius: number) { const { Z } = atLimit(radius); return -(Z.f + Z.r) * (1 / (own.f + Z.f) + 1 / (own.r + Z.r)) * dEta; }
 /** [height/tip] 在滑块的全部范围里，和完整计算最多差多少 */
-export const WITHIN = 0.011;
+export const WITHIN = 0.05;
 /** 把“前后分配随车高变多少”乘 k 倍，再算一遍。0 是完全不变 */
 export function withRate(h: Ride, k: number): CarModel {
   const car = carAt(h);

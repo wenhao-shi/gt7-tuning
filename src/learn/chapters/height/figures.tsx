@@ -96,7 +96,7 @@ function Source({ ride }: { ride: Ride }) {
 /** pair：前后各放多高，三个弯的极限变多少，快弯里哪一头先滑 */
 export function Pair() {
   const ride = use((s) => s.ride), [ref, w] = useWidth(), wide = w > 560, p: Place = { F: wide ? w * 0.26 : 84, R: wide ? w * 0.74 : w - 84, ground: wide ? 162 : 142, k: wide ? 1.2 : 1.05 }, tall = p.ground + 22;
-  const L = wide ? 84 : 0, zero = L + ((w - L - 66) * 5.4) / 8.2, S = (w - L - 66) / 8.2, row = wide ? 58 : 60, top = 30, bar = wide ? 34 : 26, B = (b: number) => 8 + ((b * 100 + 24) / 41) * (w - 16), now = full(ride, FAST).balance, old = full(STOCK, FAST).balance;
+  const L = wide ? 84 : 0, zero = L + ((w - L - 66) * 11.3) / 17.4, S = (w - L - 66) / 17.4, row = wide ? 58 : 60, top = 30, bar = wide ? 34 : 26, B = (b: number) => 8 + ((b * 100 + 16) / 37) * (w - 16), now = full(ride, FAST).balance, old = full(STOCK, FAST).balance;
   return (
     <>
       <div ref={ref}>
