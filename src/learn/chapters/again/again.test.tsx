@@ -195,7 +195,7 @@ describe("回到整体：那句话和模型对得上", () => {
       if (s.includes("几乎不动平衡")) { expect([key, Math.abs(x.Pd) < 200]).toEqual([key, true]); continue; }
       expect([key, s.includes("往推头走"), s.includes("内侧后轮多推") || s.includes("内侧后轮被往前拧")]).toEqual([key, x.step > 0, x.Pd > 0]); expect(Math.abs(points(s) - Math.abs(x.step * 100))).toBeLessThan(0.051);
       // 路和载荷两份加起来，就是画出来的那一份
-      expect(x.path + x.weight + x.lean).toBeCloseTo(x.Pd, 6); expect(x.in - x.out).toBeCloseTo(x.Pd, 6); expect(Math.sign(x.r - x.f)).toBe(Math.sign(x.step));
+      expect(x.path + x.weight).toBeCloseTo(x.Pd, 6); expect(x.in - x.out).toBeCloseTo(x.Pd, 6); expect(Math.sign(x.r - x.f)).toBe(Math.sign(x.step));
     }
   });
   test("两份推力，和差速器那一章的算法一样；和完整计算里两个后轮的差也对得上", () => {

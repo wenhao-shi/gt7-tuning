@@ -79,7 +79,7 @@ export function pull(x: CauseId, y: CauseId, where = at()) { const all = without
 /** 只有推车和差速器时，前轴用满那一刻 [diff/apart] 的两项各是多少 N。before 是载荷先由哪几章算细 */
 export function tug(before: Term[]) {
   const where = at(), base = grow([arb.model!, ...before], where), n = limits(grow([arb.model!, ...before, ...push.model], where)).f;
-  return halves(rearAxle(base, where)(n, "f"), RADIUS);
+  return halves(rearAxle(grow([arb.model!, ...before, ...push.model], where), where)(n, "f"));
 }
 export const LOADS = { squash: spring.model!, links: links.model! };
 
@@ -88,8 +88,8 @@ export interface Rears {
   step: number; f: number; r: number;
   /** 装上它以前和以后，两根轴各在几个 g 用满 */
   before: Record<"f" | "r", number>; after: Record<"f" | "r", number>;
-  /** [diff/apart] 的两项 N，正是内侧多推；lean 是轮子斜着时再差的那一点；Pd 是加起来，内侧比外侧多推多少 */
-  path: number; weight: number; lean: number; Pd: number;
+  /** [diff/apart] 的两项 N，正是内侧多推；Pd 是加起来，内侧比外侧多推多少 */
+  path: number; weight: number; Pd: number;
   /** 内侧、外侧后轮各推多少 N */
   in: number; out: number;
 }
@@ -100,13 +100,14 @@ export function behind(on: readonly CauseId[]): Rears {
   const key = CAUSES.filter((c) => on.includes(c)).join(); let known = rears.get(key); if (known) return known;
   const where = at(), was = engine(where, on), now = engine(where, [...on, "diff"]), before = ends(was), after = ends(now), has = (id: CauseId) => on.includes(id);
   const moved = { step: now.balance - was.balance, f: after.f / before.f - 1, r: after.r / before.r - 1, before, after };
-  if (!has("push")) { const most = holdOf(where)(0); known = { ...moved, path: most, weight: 0, lean: 0, Pd: most, in: most / 2, out: -most / 2 }; }
+  if (!has("push")) { const most = holdOf(where)(0); known = { ...moved, path: most, weight: 0, Pd: most, in: most / 2, out: -most / 2 }; }
   else {
     let m: Terms = { ...grow([arb.model!, ...(has("air") ? [air.model!] : [])], where), share: () => was.share };
     if (has("lean")) m = { ...m, ...pick(spring.model!.replace(m, where), "moved") };
     if (has("camber")) m = { ...m, ...camber.model!.replace(m, where) };
-    const { along } = m, x = rearAxle(m, where, { circle: (N, side, n) => m.grip("r", side, N, n), along: along && ((N, side, n) => along("r", side, N, n)) })(before.f, "f"), two = halves(x, RADIUS);
-    known = { ...moved, ...two, lean: x.Pd - two.path - two.weight, Pd: x.Pd, in: (x.P + x.Pd) / 2, out: (x.P - x.Pd) / 2 };
+    for (const t of [push.model[0]!, ...(has("slant") ? [push.model[1]!] : []), ...(has("toe") ? [toe.model!] : [])]) m = { ...m, ...t.replace(m, where) };
+    const x = rearAxle(m, where)(before.f, "f"), two = halves(x);
+    known = { ...moved, ...two, Pd: x.Pd, in: (x.P + x.Pd) / 2, out: (x.P - x.Pd) / 2 };
   }
   rears.set(key, known); return known;
 }

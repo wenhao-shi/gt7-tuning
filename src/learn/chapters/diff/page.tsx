@@ -7,7 +7,7 @@ import { Apart, ApartKnobs, ApartReads, Clamp, Ends, Gears, Hold, HoldKnobs, Hol
 const { m, d, q, quote, V, Eq, R, P, Again, Beside, Block, Explore } = kit("diff");
 
 /** 每个实验背后正在跑的代码 */
-const WELD = codeOf("learn/chapters/diff/axle.ts", "gap", "welded"), CLUTCH = codeOf("learn/chapters/diff/model.ts", "holdOf");
+const WELD = codeOf("learn/chapters/diff/axle.ts", "welded"), CLUTCH = codeOf("learn/chapters/diff/model.ts", "holdOf");
 
 export default function Diff() {
   return (
@@ -24,8 +24,8 @@ export default function Diff() {
           <p>先焊死，看会出什么事。车中间走的圆半径是 {m`\vR`}，内侧后轮走的是 {m`\vR-\vT/2`}，外侧是 {m`\vR+\vT/2`}。自由滚的话，转一个直角弯，内侧转 <V id="rollsIn" />，外侧要转 <V id="rollsOut" />。</p>
           <p>这一页先说好省掉了什么：</p>
           <ul>
-            <li>只有后轮推车，车已经稳稳地在弯里。四个轮子各压多重，照<P id="arb" />的算法；一共要推多少，照 <R eq="tyre/push" />。</li>
-            <li>两个后轮的侧偏角一样大，车轮半径也一样大。</li>
+            <li>只有后轮推车，车已经稳稳地在弯里。四个轮子各压多重，照<P id="arb" />的算法；一共要推多少，车头和车轮斜多少，照<P id="tyre" />的算法。</li>
+            <li>写式子时，把两个后轮的侧偏角当作一样大。真的内侧斜得略多一点，图和数里各算各的。车轮半径也当作一样大。</li>
             <li>齿轮和轴承不损失力。</li>
           </ul>
         </Block>
@@ -101,7 +101,7 @@ export default function Diff() {
         <>推力按两个后轮各自的抓地去分。车画的是加速 0.5 g；下面四条的单位是 N。</>,
       ]}>
         <Block id="twist" big title="车头怎么感觉到它">
-          <Step kind="derive">左右推得不一样，就有一个力矩 {m`\vPd\vT/2`}，内侧推得多时把车头往弯外拧。车没有越转越快，两根轴的侧向力就得把它顶住。它们相隔 {m`\vL`}，一根多出多少，另一根就少出多少：</Step>
+          <Step kind="derive">左右推得不一样，就有一个力矩 {m`\vPd\vT/2`}，内侧推得多时把车头往弯外拧。车没有越转越快，两根轴的侧向力就得把它顶住。它们相隔 {m`\vL`}，一根多出多少，另一根就少出多少。这里只写推力差这一件，外侧前轮拽车头的那一份（<R eq="tyre/tug" />）要另外加，前轴多担了，它也跟着大一点：</Step>
           <Eq id="yaw" />
           <p>所以差速器先改的是<strong>前轴</strong>的负担：内侧推得多，车头更推；外侧推得多，车头更灵，后轴更累。</p>
         </Block>
@@ -178,16 +178,19 @@ export default function Diff() {
       </Beside>
       <Explore id="hold" code={CLUTCH} controls={<HoldKnobs />} reads={<HoldReads />} notes={<>
         <p>越快，要推的越多，坡道压得越紧，要扛的反而变小，所以原始设定慢的时候离合片打滑，快到极限才锁住。加速灵敏度调到 <V id="steps" />，正好在 1.2 g 锁住。</p>
-        <p>初始扭矩把整条线抬高，慢的时候也一样紧，坡道的好处就没有了。真实的 {m`\vbe`} 如果更小，锁住的地方就更靠近极限，同一级的作用也更弱；方向不变。</p>
+        <p>初始扭矩把整条线抬高，慢的时候也一样紧，坡道的好处就没有了。真实的 {m`\vbe`} 如果更小，锁住的地方就更靠近极限，再小就一直锁不住，同一级的作用也更弱；方向不变。</p>
         <p>离合片打滑，是片和片之间在滑，两个后轮转得不一样快，不是轮胎在地上滑。锁不锁得住，拿焊死的后轴去问；“内侧真的多推”是打滑以后重新解的，一共要推的略少，坡道也压得略松，所以比“现在扛得住”小一点。</p>
       </>}><Hold /></Explore>
 
-      <Beside id="where" picture={<Where />} notes={[<>纵轴是平衡变了几个百分点，往上是往转向不足。只有推车和差速器两件事打开。线是小模型，点是实验室的引擎。</>]}>
-        <Block id="corner" big title="放回整车：急弯更推，快弯更活">
+      <Beside id="where" picture={<Where />} notes={[<>纵轴是平衡变了几个百分点，往上是往转向不足。只打开“{CAUSE.push}”“{CAUSE.slant}”和“{CAUSE.diff}”。线是小模型，点是实验室的引擎。</>, <>灰色的一段，是换一种先后，界线可能落到的地方。</>]}>
+        <Block id="corner" big title="放回整车：急弯更推，快弯更肯转">
           <p>把它装进<P id="tyre" />的小模型：先算焊死要多少、离合片扛得住多少，取小的，再用 <R eq="yaw" /> 改两根轴的负担，用 <R eq="tyre/side" /> 改两个后轮剩下的抓地。</p>
-          <p>20 m 的弯，平衡变 <V id="by20" /> 点，更推；130 m 的弯，变 <V id="by130" /> 点，车尾更活。界线在 <V id="over" />。中速弯的平衡现在是 <V id="small55" />。</p>
-          <p>车上别的几件事打开以后，后轮推得更多，界线落在 40 m 到 90 m 之间，看先后。<strong>但不管怎么排，20 m 的弯总是更推，130 m 的弯总是更甩。</strong></p>
-          <Step kind="approx">问前轴撑不撑得住时，后轮的侧偏角最多算到整块打滑的七成：不该指望后轮快要滑走来帮忙。实验室也这么约定。不守它，快弯里的车会显得更偏转向过度。</Step>
+          <p>20 m 的弯，平衡变 <V id="by20" /> 点，更推；130 m 的弯，变 <V id="by130" /> 点，车头更肯转。界线在 <V id="over" />。中速弯的平衡现在是 <V id="small55" />。</p>
+          <p>这几个弯里，先用满的都是前轴。所以<strong>急弯锁住，前轴到头得早，会慢一点；快弯锁住，前轴到头得晚，反而快一点点。</strong></p>
+        </Block>
+        <Block id="border" title="界线会移，两头不变">
+          <p>界线不是死的。车上别的几件事先算哪几件，它就在 40 m 到 110 m 之间移，两头的方向不变。前提是已经算上“{CAUSE.push}”：没有人推，坡道压不紧，只剩预紧在拦，那时哪个弯都更推。</p>
+          <Step kind="approx">问前轴撑不撑得住时，后轮的侧偏角最多算到整块打滑的七成：不该指望后轮快要滑走来帮忙。实验室也这么约定。匀速过弯时这条用不上：前轴到头的时候，后轮还没有斜到那么多。</Step>
         </Block>
       </Beside>
 
@@ -196,17 +199,17 @@ export default function Diff() {
         mid: [[quote("midOpen20"), quote("midNow20")], [quote("midOpen55"), quote("midNow55")], [quote("midOpen130"), quote("midNow130")]],
         exit: [[quote("exitOpen20"), quote("exitNow20")], [quote("exitOpen55"), quote("exitNow55")], [quote("exitOpen130"), quote("exitNow130")]],
       }} />} notes={[<>数是平衡：正的是转向不足，负的是转向过度，0 是两根轴一起用满。空心的圈是单独关掉“{CAUSE.diff}”，变成开放式；红点是装着原始的离合片。</>]}>
-        <Block id="nine" title="别的事也算上：入弯更稳，出弯更甩">
+        <Block id="nine" title="别的事也算上：入弯更推，出弯更甩">
           <ul>
-            <li><strong>入弯松着油门</strong>，三格都往转向不足走，因为两项同向。</li>
-            <li><strong>弯中</strong>看弯的缓急：慢弯更推，快弯更甩。</li>
+            <li><strong>入弯松着油门</strong>，三格都往转向不足走，因为两项同向。没有离合片，快弯入弯是后轴先到头。</li>
+            <li><strong>弯中</strong>看弯的缓急：慢弯更推，快弯里推头变轻。</li>
             <li><strong>出弯给着油</strong>，三格都更偏转向过度，连慢弯也是：推力大，第二项赢了。</li>
           </ul>
           <p>慢弯入弯从 <V id="entryOpen20" /> 变成 <V id="entryNow20" />，动得最多。</p>
         </Block>
       </Beside>
 
-      <Beside id="ends" picture={<Ends say={[[quote("f0"), quote("f0s")], [quote("r0"), quote("r0s")], [quote("f5"), quote("f5s")], [quote("r5"), quote("r5s")]]} />} notes={[<>中速弯，只打开推车和差速器。横轴是这根轴用满时横向几个 g，越靠右能开得越快。空心是开放式，红点是装上离合片。</>]}>
+      <Beside id="ends" picture={<Ends say={[[quote("f0"), quote("f0s")], [quote("r0"), quote("r0s")], [quote("f5"), quote("f5s")], [quote("r5"), quote("r5s")]]} />} notes={[<>中速弯，只打开“{CAUSE.push}”“{CAUSE.slant}”和“{CAUSE.diff}”。横轴是这根轴用满时横向几个 g，越靠右能开得越快。空心是开放式，红点是装上离合片。</>]}>
         <Block id="both" title="更偏转向过度，不等于后轴变差">
           <p>出弯那三格容易误会。平衡只是两根轴的比。分开看：给着油，前轴从 <V id="f5" /> g 到 <V id="f5s" /> g，后轴从 <V id="r5" /> g 到 <V id="r5s" /> g，两根轴都变好，只是前轴好得更多。</p>
           <p><strong>离合片没有把车尾弄得更滑，它让车头肯转了。</strong>先到头的仍是后轴，所以车还是会甩，只是甩之前能更快。</p>
@@ -217,18 +220,19 @@ export default function Diff() {
         <>实验室的平衡，别的设定都不动。红线是把减速灵敏度从最小拖到最大，蓝色虚线是原始的级数。灰线是作比较的别的格子。</>, <>红线是把加速灵敏度从最小拖到最大。</>, <>红线是把初始扭矩从最小拖到最大。</>,
       ]}>
         <Block id="brake" big title="减速灵敏度：松油门甩尾就加大">
-          <p>离合片把两个后轮拴在一起，阻碍车头转进去。代价是入弯更推。慢弯入弯那一格，减到最小是 <V id="brakeLow" />，原始 <V id="brakeNow" />，加到最大 <V id="brakeHigh" />。再往上几乎没用，因为已经锁住了。弯中和出弯不动。</p>
+          <p>离合片把两个后轮拴在一起，阻碍车头转进去。代价是入弯更推。慢弯入弯那一格，减到最小是 <V id="brakeLow" />，原始 <V id="brakeNow" />，加到最大 <V id="brakeHigh" />：原始离滑块的头已经不远，往上只剩一点。弯中和出弯不动。</p>
+          <p>减小要看弯。慢弯和中速弯入弯，减到最小也还是前轴先到头；快弯入弯会变成 <V id="brakeLow130" />，换成后轴先到头，松油门就容易甩尾。</p>
         </Block>
         <Block id="accel" title="加速灵敏度：内侧轮空转加大，推头和甩尾减小">
           <ul>
-            <li><strong>给油时内侧后轮空转</strong>：加大，推力搬到压得重的外侧，代价是慢弯弯中更推。中速弯和快弯出弯，过了三十级左右就不再变，也是因为已经锁住了。</li>
-            <li><strong>慢弯给一点油就推头</strong>：减小。慢弯弯中能从 <V id="midNow20" /> 回到 <V id="accelMidLow" />。代价是大脚出弯时内侧轮更容易空转。</li>
-            <li><strong>出弯甩尾</strong>：减小，中速弯出弯能从 <V id="exitNow55" /> 回到 <V id="accelLow" />。车会听话，但不会更快：它靠的是把车头变钝，后轮几乎没有多抓住一点。要后轮真的多出余量，得收油门，或者把后轮压重。</li>
+            <li><strong>给油时内侧后轮空转</strong>：加大，推力搬到压得重的外侧，代价是慢弯弯中更推。中速弯和快弯出弯，过了二十级左右就不再变，因为已经锁住了。</li>
+            <li><strong>慢弯给一点油就推头</strong>：减小。慢弯弯中能从 <V id="midNow20" /> 回到 <V id="accelMidLow" />，还是推头，但前轴到头得晚，能快一点。代价是大脚出弯时内侧轮更容易空转。</li>
+            <li><strong>出弯甩尾</strong>：减小，中速弯出弯能从 <V id="exitNow55" /> 回到 <V id="accelLow" />。出弯会听话，但这一段几乎不会更快：它靠的是把车头变钝，后轮几乎没有多抓住一点。要后轮真的多出余量，得收油门，或者把后轮压重。</li>
           </ul>
-          <p><P id="tyre" />说先动它，因为刹着车时，给油那一面坡道不受力。慢弯入弯也只从 <V id="entryNow20" /> 到 <V id="accelEntryLow" />，那是因为弯中能开得快一点，进弯的车速跟着变了。</p>
+          <p><P id="tyre" />说先动它，因为刹着车时，给油那一面坡道不受力，入弯那三格几乎不动。</p>
         </Block>
         <Block id="initial" title="初始扭矩：只留给慢弯">
-          <p>油门和发动机都不使劲时，只有它在拦。加大，车尾更稳，慢弯更推：入弯从 <V id="initLow" /> 到 <V id="initHigh" />。弯一快，锁住要扛的变小，坡道自己又压得更紧，它的作用就小得多。</p>
+          <p>油门和发动机都不使劲时，只有它在拦。加大，车尾更稳，慢弯更推：入弯从 <V id="initLow" /> 到 <V id="initHigh" />。弯一快，锁住要扛的变小，坡道自己又压得更紧，中速弯里它的作用只剩一半，快弯里几乎没有。</p>
           <p>三个名字对应预紧和两面坡道，是照字面推断的，没有在游戏里量过。想验证，找一个掉头弯：减速灵敏度从最小调到最大，松着油门进去，车头应当越来越不肯转。如果相反，就是对应错了。</p>
         </Block>
       </Beside>

@@ -18,10 +18,9 @@ export function Order() {
   const sides = [{ s: "Fxi" as const, x: X - HT * K, f: now.in, f0: was.in, name: "内侧后轮", tx: 0, anchor: "start" as const }, { s: "Fxo" as const, x: X + HT * K, f: now.out, f0: was.out, name: "外侧后轮", tx: 420, anchor: "end" as const }];
   // 车头被往哪边拧：内侧多推就往弯外（右），画成一段弧
   const swing = (Pd: number) => Math.PI / 2 - Math.max(-1.2, Math.min(1.2, Pd / 520)), Z = 210, F = (v: number) => Z + v / 11.5, G = (v: number) => Z + v * 7600;
-  const push = on.includes("push"), camber = push && on.includes("camber"), rows = [
+  const push = on.includes("push"), rows = [
     { name: push ? "路不一样长，内侧多推" : "初始扭矩，内侧多推", from: 0, to: now.path, c: "front", say: num(now.path, 0, "N"), old: was.path },
     { name: "压得不一样重，还给外侧", from: now.path, to: now.path + now.weight, c: "rear", say: num(-now.weight, 0, "N"), old: undefined },
-    ...(camber ? [{ name: "轮子斜着，再差一点", from: now.path + now.weight, to: now.Pd, c: "front", say: num(now.lean, 0, "N"), old: undefined }] : []),
     { name: now.Pd < 0 ? "剩下：外侧多推" : "剩下：内侧多推", from: 0, to: now.Pd, c: "more", say: num(Math.abs(now.Pd), 0, "N"), old: was.Pd },
   ];
   const ends = [{ name: "前轴的极限", v: now.f, v0: was.f }, { name: "后轴的极限", v: now.r, v0: was.r }], top = 344;

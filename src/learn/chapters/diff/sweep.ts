@@ -20,10 +20,10 @@ const tables = new Map<string, ReturnType<typeof solve>["table"]>();
 function tableOf(setup: Partial<Setup>) { const key = JSON.stringify(setup); let t = tables.get(key); if (!t) tables.set(key, (t = solve({ ...DEFAULT_SETUP, ...setup }).table)); return t; }
 /** 原始设定，和把离合片拿掉以后 */
 export const lab = once(() => { const car = carOf(at()); return Object.fromEntries(PHASES.map((p) => { const now = cells(p); return [p, { now, open: now.map((b, i) => b - causes(car, CORNERS[i]!, p).diff) }]; })) as Record<Phase, { now: number[]; open: number[] }>; });
-/** 出弯那一格，前轴和后轴各离用满多远：车速的平方还能乘几 */
+/** 出弯那一刻，前轴和后轴各要到多快才用满：车速的平方 */
 export function room(setup: Partial<Setup>, corner: number) {
-  const { margin } = sampleAt(drive(carOf(at(setup)), CORNERS[corner]!), solve({ ...DEFAULT_SETUP, ...setup }).table[corner]!.cells.exit.at);
-  return { f: margin.f.factor, r: margin.r.factor };
+  const { margin, speed } = sampleAt(drive(carOf(at(setup)), CORNERS[corner]!), solve({ ...DEFAULT_SETUP, ...setup }).table[corner]!.cells.exit.at);
+  return { f: speed ** 2 * margin.f.factor, r: speed ** 2 * margin.r.factor };
 }
 
 const smallAt = (R: number, on = [arb.model, ...tyre.model, term]) => balance(limits(grow(on, at({}, REF, R))));

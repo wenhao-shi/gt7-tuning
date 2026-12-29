@@ -22,7 +22,7 @@ export { Clamp, Law } from "./clutch.tsx";
 export { Welded, Yaw } from "./force.tsx";
 export { Gears, Paths } from "./turn.tsx";
 
-const { m, of } = kit("diff"), { use, put } = hands("diff"), N = (x: number) => num(x, 0, "N"), g = (x: number) => `${x.toFixed(2)} g`;
+const { m, of } = kit("diff"), { use, put } = hands("diff"), N = (x: number) => num(x, 0, "N"), /** 滑块半格半格走，正好在两格中间的多写一位 */ g = (x: number) => `${x.toFixed(Math.abs(x * 100 - Math.round(x * 100)) > 0.1 ? 3 : 2)} g`;
 
 const Inside3d = live(() => import("./Inside.tsx"));
 /** inside：坐在壳体上看，读到哪一屏就做到哪一步 */
@@ -97,7 +97,7 @@ export const HoldKnobs = () => (
   <div className="sliders">
     <Range name={<>加速灵敏度，给油一面的 {m`\vbe`}</>} of={of("be")} value={use((s) => s.accel)} from={start.accel} {...LEVELS} step={1} show={step} onChange={(accel) => put({ accel })} />
     <Range name={<>初始扭矩，预紧 {m`\vMz`}</>} of={of("Mz")} value={use((s) => s.initial)} from={start.initial} {...LEVELS} step={1} show={step} onChange={(initial) => put({ initial })} />
-    <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.at)} from={start.at} min={0.4} max={REACH} step={0.01} show={g} onChange={(at) => put({ at })} />
+    <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.at)} from={start.at} min={0.4} max={REACH} step={0.005} show={g} onChange={(at) => put({ at })} />
   </div>
 );
 /** 从慢开到快，横向到几个 g 开始锁住。一直锁不住就是空的 */
@@ -113,7 +113,7 @@ export function Hold() {
     <>
       <Plot label={`中速弯，横向 ${g(h.at)}：锁住要扛 ${N(now.want)}，离合片扛得住 ${N(now.can)}，${now.locked ? "锁住了" : "离合片在打滑"}`} height={420} x={GX} y={{ min: 0, max: TOP, ticks: [0, 1000, 2000, 3000, 4000], name: "左右差多少力（N）" }}>
         {({ X, Y }) => <>
-          {from !== undefined && <><rect className="zone" x={X(from)} y={Y(TOP)} width={X(lastOf(RADIUS)) - X(from)} height={Y(0) - Y(TOP)} /><text x={X(lastOf(RADIUS)) - 6} y={Y(TOP) + 18} textAnchor="end">锁住</text></>}
+          {from !== undefined && <><rect className="zone" x={X(from)} y={Y(TOP)} width={X(lastOf(RADIUS)) - X(from)} height={Y(0) - Y(TOP)} /><text x={X(lastOf(RADIUS)) + 6} y={Y(TOP) + 18}>锁住</text></>}
           <path className="line" d={through(RADIUS, X, Y, (p) => p.Pd, TOP)} /><path className="line b" d={through(RADIUS, X, Y, (p) => hold(p.P), TOP)} /><path className="line a" d={through(RADIUS, X, Y, (p) => stock(p.P), TOP)} />
           <text x={X(0.86)} y={Y(lineAt(RADIUS).find((p) => p.n >= 0.86)!.Pd) - 14}>锁住要扛这么多</text><path className="mark" d={`M${X(h.at)} ${Y(0)}V${Y(TOP)}`} />
           <circle className="here" cx={X(h.at)} cy={Y(now.want)} r={5} /><circle className="now" cx={X(h.at)} cy={Y(now.can)} r={5} />{old !== undefined && <circle className="was" cx={X(old)} cy={Y(stock(lineAt(RADIUS).find((p) => p.n >= old)!.P))} r={6} />}
@@ -131,6 +131,6 @@ export function Hold() {
   );
 }
 export function HoldReads() {
-  const h = use((s) => s), hold = clutchOf(h), stock = clutchOf(start), now = pushOf(h.at, h), was = pushOf(h.at, start), from = (x: Holding) => { const n = locksAt(x); return n === undefined ? "一直锁不住" : g(n); }, { diff } = carOf(at({ "diff.accel": h.accel, "diff.initial": h.initial })).drive, d0 = carOf(at()).drive.diff;
+  const h = use((s) => s), hold = clutchOf(h), stock = clutchOf(start), now = pushOf(h.at, h), was = pushOf(h.at, start), from = (x: Holding) => { const n = locksAt(x); return n === undefined ? "一直锁不住" : `${n.toFixed(2)} g`; }, { diff } = carOf(at({ "diff.accel": h.accel, "diff.initial": h.initial })).drive, d0 = carOf(at()).drive.diff;
   return <Reads><Read name={<>预紧 {m`\vMz`}</>} was={num(d0.preload)}>{num(diff.preload, 0, "N·m")}</Read><Read name={<>给油一面 {m`\vbe`}</>} was={num(d0.power, 2)}>{num(h.accel * PER_STEP, 2)}</Read><Read name="从这里起锁住" was={from(stock)}>{from(hold)}</Read><Read name="内侧真的多推" was={num(was)}>{N(now)}</Read></Reads>;
 }
