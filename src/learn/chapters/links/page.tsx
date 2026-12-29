@@ -1,7 +1,7 @@
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Step } from "../../kit/Prose.tsx";
-import { Arms, Carry, Centre, Design, Even, Height, HeightKnobs, HeightReads, High, Lift, Parts, Pivot, PivotKnob, PivotReads, Point, Ride, Used, Work } from "./figures.tsx";
+import { Arms, Carry, Centre, Design, Even, Height, HeightKnobs, HeightReads, High, Lift, Own, Parts, Pivot, PivotKnob, PivotReads, Point, Ride, Used, Work } from "./figures.tsx";
 import { armsAt } from "./model.ts";
 
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("links");
@@ -59,7 +59,7 @@ export default function Links() {
       ]}>
         <Block id="work" big title="弹簧没有见过的那一份">
           <p>接地点往外挪得很少，可是侧向力很大，它推着接地点走过这一点距离，就做了功。</p>
-          <Step kind="approx">先把车轮当成没有质量，下面的式子只管从车身传下来的力。真的车轮这一头每个按 <V id="wheelKg" /> 算（假设），它的重量 <V id="wheelN" /> 直接压在地上，不经过弹簧和杆。左右一样多，后面把两轮相减时，正好消掉。</Step>
+          <Step kind="approx">先把车轮当成没有质量，下面的式子只管从车身传下来的力。真的车轮这一头每个按 <V id="wheelKg" /> 算（假设），它的重量 <V id="wheelN" /> 直接压在地上，左右一样多，两轮相减时正好消掉。过弯时它自己也往外甩，这一份，本章后面单独补上。</Step>
           <Step kind="derive">设想过弯时，外侧车轮相对车身再抬起一点 {m`\mathrm d\vz`}。地面往上的力做功 {m`\vNout\,\mathrm d\vz`}。侧向力 {m`\vFout`} 指向弯心，也就是朝着车身；接地点却往外挪了 {m`\veta\,\mathrm d\vz`}，方向相反，做的是负功。摆臂不变形、没有摩擦，一点功也不吃，剩下的全部压进弹簧和防倾杆，它们在车轮处一共出力 {m`\vSout`}：</Step>
           {d`\vNout\,\mathrm d\vz - \vFout\,\veta\,\mathrm d\vz = \vSout\,\mathrm d\vz`}
           <Step kind="derive">内侧车轮的侧向力也指向弯心，但对它来说是朝外，和接地点挪的方向一样，做正功，符号反过来。约掉 {m`\mathrm d\vz`}：</Step>
@@ -71,7 +71,7 @@ export default function Links() {
           <p>不算弹簧压在下摆臂上的力，两根摆臂只能沿着自己推或拉，这两个力都穿过 {m`\vO`}，对 {m`\vO`} 没有力矩。所以地面的两个力对 {m`\vO`} 的力矩之差，{m`\vNout\vxO-\vFout\vyO`}，只能由弹簧和杆来顶。除以 {m`\vxO`}，就是上面左边的式子。如果地面的合力正好对着 {m`\vO`}，弹簧就什么也感觉不到。</p>
           <Checks>
             <li>{m`\veta = 0`}：{m`\vNout = \vSout`}，全部经过弹簧和杆。</li>
-            <li>这辆车开到极限，外侧前轮出 <V id="outF" /> 侧向力，压着地面 <V id="outN" />，其中 <V id="by" /> 是摆臂直接传下去的，<V id="wheelN" /> 是车轮自己的重量，剩下的才经过弹簧和杆。</li>
+            <li>这辆车开到极限，外侧前轮出 <V id="outF" /> 侧向力，压着地面 <V id="outN" />，其中 <V id="by" /> 是摆臂直接传下去的，<V id="wheelN" /> 是车轮自己的重量，还有 <V id="flung" /> 是它自己往外甩压过来的，剩下的才经过弹簧和杆。</li>
           </Checks>
         </Block>
       </Beside>
@@ -122,20 +122,33 @@ export default function Links() {
         </Block>
       </Beside>
 
+      <Beside id="own" picture={<Own />} notes={[<>{m`\vhu`} 从地面往上量，单位 m，按真的比例画。{m`\vmw`} 是一个车轮这一头的，单位 kg。{m`\vMu`} 是一整根轴的，往弯外掀为正，单位 {m`\mathrm{N\cdot m}`}，直走时没有。</>]}>
+        <Block id="own" big title="车轮自己，也搬走一份">
+          <p>过弯时，车轮这一头也要往外甩。拉住它的力直接来自轮胎，没有交给车身，弹簧和杆更不知道。</p>
+          <Step kind="derive">{m`\vn`} 个 g 时，两个车轮一共往外甩 {m`2\vmw\vn\vg`}。这股力作用在 {m`\vhu`} 那么高的地方，把整根轴往弯外掀，力矩是 {m`2\vmw\vn\vg\,\vhu`}。这根轴的侧向力里，也有同样大的一份留在车轮上，没有传到车身，摆臂就少传 {m`2\vmw\vn\vg\,\vhc`}。每 1 g 一共多搬</Step>
+          <Eq id="own" />
+          <p>{m`\vhu = ${q("hub")}`} 是假设的，和车轮的半径差不多。这辆车前轴 {m`\vMu = ${q("MuF")}`}，后轴 <V id="MuR" /> N·m，加起来占全部力矩的 <V id="ownPart" />。</p>
+          <Checks>
+            <li>{m`\vhc = \vhu`}：侧倾中心和车轮的重心一样高，什么也不多搬。</li>
+            <li>单位：{m`\mathrm{kg\cdot m/s^2\cdot m = N\cdot m}`}。</li>
+          </Checks>
+        </Block>
+      </Beside>
+
       <Beside id="carry" picture={<Carry />} notes={[
-        <>说的是一根轴受的力矩，单位 {m`\mathrm{N\cdot m}`}。红的那条路不经过弹簧，两条路都经过轮胎。</>,
-        <>一整条是 1，也就是 {m`\vn\,\vm\vg\vh`}，图里只画了前面一小段。{m`\vQ`} 每根轴各有一个，没有单位；侧倾中心在地面时是 0。</>,
+        <>说的是一根轴受的力矩，单位 {m`\mathrm{N\cdot m}`}。红的两份不经过弹簧，但是都经过轮胎。</>,
+        <>一整条是 1，也就是 {m`\vn\,\vm\vg\vh`}，图里只画了前面一小段。{m`\vQ`} 每根轴各有一个，没有单位；直走也能算，它只看车的形状和刚度。</>,
       ]}>
         <Block id="carry" big title="绕过了弹簧，绕不过轮胎">
-          <Step kind="derive">车身歪的角度仍然是两段相加，只是两段受的力矩不一样大：弹簧和杆受的是 {m`\vD\vT`} 减去摆臂那一份，轮胎受的是全部。这根轴的侧向力取 {m`\vF = \vn\vW`}（<R eq="whole/demand" />）：</Step>
-          {d`\vph = \frac{\vD\,\vT-\vn\vW\vhc}{\vK}+\frac{\vD\,\vT}{\vKt}`}
+          <Step kind="derive">车身歪的角度仍然是两段相加，只是两段受的力矩不一样大：弹簧和杆受的是 {m`\vD\vT`} 减去摆臂的和车轮自己的，轮胎受的是全部。这根轴的侧向力取 {m`\vF = \vn\vW`}（<R eq="whole/demand" />）：</Step>
+          {d`\vph = \frac{\vD\,\vT-\vn(\vW\vhc+\vMu)}{\vK}+\frac{\vD\,\vT}{\vKt}`}
           <Step kind="derive">解出 {m`\vD\vT`}。两边乘 {m`\vK`}，{m`\vD\vT`} 前面是 {m`1+\vK/\vKt`}，由<R eq="spring/tyre" />，它就是 {m`\vK/\vKx`}：</Step>
           <Eq id="tyre" />
-          <p>车头正在转、左右后轮推得不一样时，侧向力会偏开 {m`\vn\vW`} 一点，这里和实验室都没有跟着改：稳稳过弯时几乎没有影响，入弯和出弯时，平衡会差零点几个百分点。</p>
+          <p>车头正在转、左右后轮推得不一样时，侧向力会偏开 {m`\vn\vW`} 一点。实验室用的是真正的侧向力，这一页先不管：对平衡的影响，稳稳过弯时很小，入弯和出弯也只有零点几个百分点。</p>
         </Block>
         <Block id="kept" title="轮胎一让，又还回去一些">
-          <p>摆臂那一份没有全留住，要乘 {m`\vKx/\vK`}。它把轮胎压扁，车身因此多歪一点，弹簧和杆又接过去一些。这个倍数<P id="spring" />算过：前轴 <V id="keptF" />，后轴 <V id="keptR" />。</p>
-          <Step kind="define">全部要顶住的力矩是 {m`\vn\,\vm\vg\vh`}。摆臂留住的在里面占几成，记作 {m`\vQ`}：</Step>
+          <p>不经过弹簧的没有全留住，要乘 {m`\vKx/\vK`}。它把轮胎压扁，车身因此多歪一点，弹簧和杆又接过去一些。这个倍数<P id="spring" />算过：前轴 <V id="keptF" />，后轴 <V id="keptR" />。</p>
+          <Step kind="define">全部要顶住的力矩是 {m`\vn\,\vm\vg\vh`}。摆臂和车轮自己留住的，在里面占几成，记作 {m`\vQ`}：</Step>
           <Eq id="part" />
           <p>这辆车 {m`\vQf = ${q("Qf")}`}，{m`\vQr = ${q("Qr")}`}。</p>
         </Block>
@@ -143,7 +156,7 @@ export default function Links() {
 
       <Beside id="parts" picture={<Parts />} notes={[
         <>{m`\vhb`} 和 {m`\vh`} 都从地面往上量，单位 m。{m`\vph`} 从竖直线量起，往弯外歪为正。歪的角度画大了。</>,
-        <>一整条是全部的载荷转移，从 0 到 1。{m`\vlamp`} 只按刚度算，{m`\vlam`} 是加上摆臂以后的。分界往左，就是前轴少分。</>,
+        <>一整条是全部的载荷转移，从 0 到 1。{m`\vlamp`} 只按刚度算，{m`\vlam`} 是把两头红的也算进去以后的。分界往左，就是前轴少分。</>,
       ]}>
         <Block id="roll" big title="放回整车：车身歪多少">
           <Again eq="tyre" />
@@ -152,25 +165,26 @@ export default function Links() {
           <p>1 g 时车身歪的角度，从 <V id="spring/roll1" /> 减到 <V id="roll" />。</p>
         </Block>
         <Block id="share" title="抬高哪一头，哪一头就多分">
-          <Step kind="approx">重心歪出去的那一点，<P id="spring" />算过不到百分之二，这里略去（代码里没有略）。那么 {m`(\vKxf+\vKxr)\vph = \vn\,\vm\vg\vh(1-\vQf-\vQr)`}。前轴按刚度分走其中的 {m`\vlamp = \vKxf/(\vKxf+\vKxr)`}，再加上自己摆臂的 {m`\vQf`}，就是 {m`\vlam = \vlamp(1-\vQf-\vQr)+\vQf`}。整理一下：</Step>
+          <Step kind="approx">重心歪出去的那一点，<P id="spring" />算过不到百分之二，这里略去（代码里没有略）。那么 {m`(\vKxf+\vKxr)\vph = \vn\,\vm\vg\vh(1-\vQf-\vQr)`}。前轴按刚度分走其中的 {m`\vlamp = \vKxf/(\vKxf+\vKxr)`}，再加上自己的 {m`\vQf`}，就是 {m`\vlam = \vlamp(1-\vQf-\vQr)+\vQf`}。整理一下：</Step>
           <Eq id="share" />
-          <p>{m`\vlamp`} 由弹簧、杆和轮胎决定，后面两项是摆臂改的：<strong>前轴的侧倾中心抬高，前轴一定多分；后轴的抬高，前轴一定少分。</strong>这辆车 {m`\vlam`} 从 <V id="lamP" /> 降到 <V id="lam" />，小模型的平衡从 <V id="spring/B" /> 变成 <V id="B" />。</p>
+          <p>{m`\vlamp`} 由弹簧、杆和轮胎决定，后面两项是没经过弹簧的改的。车轮自己那一份前后差不多大，把 {m`\vlam`} 往一半拉一点，从 <V id="lamP" /> 到 <V id="lamOwn" />。</p>
+          <p>摆臂的一份看高低：<strong>前轴的侧倾中心抬高，前轴一定多分；后轴的抬高，前轴一定少分。</strong>这辆车后面高，{m`\vlam`} 再降到 <V id="lam" />。两样加起来，小模型的平衡从 <V id="spring/B" /> 变成 <V id="B" />。</p>
           <Checks>
-            <li>{m`\vhcf = \vhcr = 0`}：两个 {m`\vQ`} 都是零，回到<P id="spring" />。</li>
-            <li>轮胎压不扁，两个侧倾中心都和重心一样高：{m`\vQf+\vQr = 1`}，车一点不歪；{m`\vlam = \vQf = \vWf/(\vm\vg)`}，每根轴按自己压着的重量分，刚度从式子里消失了。</li>
+            <li>{m`\vhcf = \vhcr = 0`}，车轮也没有质量：两个 {m`\vQ`} 都是零，回到<P id="spring" />。</li>
+            <li>轮胎压不扁，车轮没有质量，两个侧倾中心都和重心一样高：{m`\vQf+\vQr = 1`}，车一点不歪；{m`\vlam = \vQf = \vWf/(\vm\vg)`}，每根轴按自己压着的重量分，刚度从式子里消失了。</li>
             <li>两个高度都是假设的。后轴如果差 20 mm，{m`\vlam`} 就差 <V id="offBy" />。</li>
           </Checks>
         </Block>
       </Beside>
 
-      <Explore id="height" code={SPLIT} controls={<HeightKnobs />} reads={<HeightReads />} notes={<p>红条不经过弹簧，弹簧和杆怎么调都碰不到它。只抬前轴到 <V id="even" />，两头的摆臂正好抵消。</p>}><Height /></Explore>
+      <Explore id="height" code={SPLIT} controls={<HeightKnobs />} reads={<HeightReads />} notes={<p>红条和空着的一截不经过弹簧，弹簧和杆怎么调都碰不到它们。只抬前轴到 <V id="even" />，两头的摆臂正好抵消。</p>}><Height /></Explore>
 
       <Beside id="even" picture={<Even />} notes={[<>横轴是平衡 {m`\vB`}，实验室的完整计算，每一行一种弯。0 是前后两根轴同时用满。箭头是摆臂把这辆车推过去的那一段。</>]}>
         <Block id="even" big title="前后一样高，并不等于不偏">
-          <Step kind="derive">摆臂不改变 {m`\vlam`}，就是<R eq="share" />里后两项抵消，{m`(1-\vlamp)\vQf = \vlamp\vQr`}。代进<R eq="part" />，轮胎的 {m`\vKx`} 全部约掉，只剩</Step>
+          <Step kind="derive">摆臂不改变 {m`\vlam`}，就是<R eq="share" />的后两项里，摆臂的两份抵消，{m`(1-\vlamp)\vQf = \vlamp\vQr`}。车轮自己的先不管。代进<R eq="part" />，轮胎的 {m`\vKx`} 全部约掉，只剩</Step>
           {d`\frac{\vhcf}{\vhcr} = \frac{\vKf/\vWf}{\vKr/\vWr}`}
           <p>右边是每压 1 N 重量，各有多硬。{m`\vlamp = ${q("lamP")}`}，前轴压着的重量却只占 <V id="weightF" />，所以前轴硬得多，侧倾中心要高出差不多一倍：后轴 <V id="rcR" />，前轴就要 <V id="even" />。这辆车前低后高，离这个条件更远，摆臂就把载荷往后轴推。</p>
-          <p>完整计算同意：前轴抬到 <V id="even" />，三种弯都几乎回到摆臂不传时的样子。原来的高度往甩尾那边偏，中速弯和快弯更明显。</p>
+          <p>完整计算同意：前轴抬到 <V id="even" />，三种弯都大致回到摆臂不传时的样子，最多差半个点左右。原来的高度往甩尾那边偏，中速弯和快弯更明显。</p>
         </Block>
       </Beside>
 
@@ -179,12 +193,12 @@ export default function Links() {
         <>灰色的范围是两根防倾杆能调出来的 {m`\vlam`}，竖着的尺寸线量的是它有多宽。中间的白线是原来的防倾杆。</>,
       ]}>
         <Block id="high" big title="抬到重心那么高，让车一点不歪？">
-          <p>从<R eq="roll" />看，侧倾中心越高，车歪得越少。抬到重心，车还是会歪 <V id="rollTop" />，那是轮胎被压扁，摆臂管不着；弹簧却可以想多软就多软。为什么不这样做？后面三屏是三个代价。</p>
+          <p>从<R eq="roll" />看，侧倾中心越高，车歪得越少。抬到重心，车还是会歪 <V id="rollTop" />，那主要是轮胎被压扁，摆臂管不着；弹簧却可以想多软就多软。为什么不这样做？后面三屏是三个代价。</p>
           <p>那就反过来，放到地面以下？{m`\vhc`} 变成负数，摆臂倒过来帮着掀车，弹簧和杆要扛的比全部还多，车歪得更厉害：低 50 mm 时是 <V id="rollLow" />。</p>
           <p>所以一般放在离地不高的地方，剩下的侧倾交给弹簧和杆，它们可以调。</p>
         </Block>
         <Block id="swing" title="第一个代价：平衡没法调了">
-          <p>弹簧和杆只能分配经过它们的那一份。摆臂传走的越多，留给它们分的越少。到了重心那么高，怎么调都是同一个数。</p>
+          <p>弹簧和杆只能分配经过它们的那一份。摆臂传走的越多，留给它们分的越少。到了重心那么高，怎么调都几乎是同一个数。</p>
           <p>一起抬高时，{m`\vlam`} 从按刚度分，一路走到按重量分。这辆车刚度偏前，重量偏后，所以往下走，更容易甩尾。一辆车头很重、前面却很软的车，方向就反过来。</p>
         </Block>
       </Beside>
@@ -239,10 +253,10 @@ export default function Links() {
       </Beside>
 
       <Block id="rule" big title="带走一条规则">
-        <p><strong>动手拧弹簧和杆以前，先问有多少载荷根本不经过它们。</strong>侧倾中心越高，顺着摆臂直接走的就越多，留给弹簧和杆去分的就越少。抬高哪一头，哪一头就比原来多分一份，而这一份，弹簧和杆怎么拧都几乎不变。</p>
-        <p><strong>什么是假设的。</strong>侧倾中心的高度是假设的，所以别记这里的大小。能带走的是方向。</p>
-        <p><strong>还欠着的。</strong>补上摆臂以后，载荷怎么分就讲完了：一份顺着摆臂走，一份经过弹簧和杆，最后都压在轮胎上。小模型和只打开这几件事的完整计算差不到 0.1 个点。例外是车身降到最低、弹簧又很软：过弯时车会压到限位的缓冲块，小模型没有算它。</p>
-        <p>不过默认设定下，中速弯里小模型说 <V id="B" />，全部打开的完整计算说 <V id="s55" />。剩下的差别不在载荷怎么分。下一笔账已经露了头：车轮每抬 1 米，自己要倒 {m`1/\vxO`} 弧度；车身又带着它往外歪。两件事合起来，轮子踩在地上是正的还是斜的？斜着的轮胎，抓地还一样吗？<P id="camber" />接着讲。</p>
+        <p><strong>动手拧弹簧和杆以前，先问有多少载荷根本不经过它们。</strong>车轮自己往外甩的一份从来不经过。侧倾中心越高，顺着摆臂直接走的就越多，留给弹簧和杆去分的就越少。抬高哪一头，哪一头就比原来多分一份，而这一份，弹簧和杆怎么拧都几乎不变。</p>
+        <p><strong>什么是假设的。</strong>侧倾中心的高度是假设的，车轮那一头有多重、重心多高也是，所以别记这里的大小。能带走的是方向。</p>
+        <p><strong>还欠着的。</strong>补上这两样以后，左右搬的载荷在前后轴怎么分，就讲完了：一份顺着摆臂走，一份是车轮自己的，一份经过弹簧和杆，最后都压在轮胎上。小模型和只打开这几件事的完整计算差不到 0.1 个点。例外是车身降到最低、弹簧又很软：过弯时车会压到限位的缓冲块，小模型没有算它。</p>
+        <p>不过默认设定下，中速弯里小模型说 <V id="B" />，全部打开的完整计算说 <V id="s55" />。剩下的差别不在弹簧、杆和摆臂怎么分。下一笔账已经露了头：车轮每抬 1 米，自己要倒 {m`1/\vxO`} 弧度；车身又带着它往外歪。两件事合起来，轮子踩在地上是正的还是斜的？斜着的轮胎，抓地还一样吗？<P id="camber" />接着讲。</p>
         <p>另外两笔记在这里：抬升没有放进实验室；刹车和加速时，摆臂在前后方向上也会传走一份，让车头少点一点头，这里和实验室都没有算。</p>
       </Block>
     </>

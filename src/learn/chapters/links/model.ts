@@ -72,11 +72,18 @@ export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar 
   const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a], own: ownOf(hc[a]) }; };
   return { f: of("f"), r: of("r") };
 }
-/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N（不含车轮自己搬走的）。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
+/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走 arms，车轮自己搬走 own。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
 export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
   const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
-  return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, all: D.f + D.r };
+  return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, own: { f: f.own! / car.track, r: r.own! / car.track }, all: D.f + D.r };
 }
+/** [links/part] 不经过弹簧和杆的两份，各占全部要顶住的力矩几成。都扣掉轮胎压扁以后弹簧和杆又接回去的 */
+export function partOf(a: Axle, hc: Heights = STOCK) {
+  const { K, Kx, W, hc: h, own } = sidesOf(hc)[a], k = Kx / K / (REF.mass * G * REF.cgHeight);
+  return { arms: k * W * h, own: k * own!, Q: k * (W * h + own!) };
+}
+/** 摆臂一点都不传，只剩车轮自己那一份时，前轴分走几成 */
+export const bare = () => splitOf({ f: 0, r: 0 }).share;
 /** 横向加速度是 n 个 g 时车身歪多少 rad，摆臂传走的那一份已经扣掉 */
 export const rollAngle = (n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF) => n * splitOf(heightsOf(setup), setup, car).roll;
 export const shareOf = (setup: Partial<Setup> = {}, car: SimpleCar = REF) => splitOf(heightsOf(setup), setup, car).share;
