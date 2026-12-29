@@ -9,7 +9,7 @@ import { press, rest } from "./bench.ts";
 import { twistPerTurn, WIRE } from "./coil.ts";
 import { brakeLoad, brakeOf, cornerMass, extraOf, FIXED, GOAL, goalRate, hertzOf, RATIO, REACH, rollAngle, rollStiffness, shareOf, simple, SOFT, STOCK, toSetup, tyreRoll, wheelRateOf, TYRE_RATE } from "./model.ts";
 
-const spec = GT3.spring.value, soft = toSetup({ ...STOCK, f: SOFT }), fixed = toSetup(FIXED), rate = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num(x / 1000, 0);
+const spec = GT3.spring.value, soft = toSetup({ ...STOCK, f: SOFT }), fixed = toSetup(FIXED), softest = toSetup({ ...STOCK, f: REACH.f[0] }), rate = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num(x / 1000, 0);
 const f = rollStiffness("f"), r = rollStiffness("r"), [low, high] = REACH.f;
 /** 频率是 hz 时，每 1 g 移动多少 mm */
 const sag = (hz: number) => num((G / (2 * Math.PI * hz) ** 2) * 1000, 0, "mm");
@@ -39,7 +39,7 @@ export const numbers = {
   // 第二个实验
   softB: () => pct(simple(soft).balance), softLam: () => num(shareOf(soft), 3), fixB: () => pct(simple(fixed).balance), need: () => num((f.both - rollStiffness("f", soft).spring) / 1000, 0), KsF: () => roll(f.spring), KsSoft: () => roll(rollStiffness("f", soft).spring), KbF: () => roll(f.bar), KbHard: () => roll(rollStiffness("f", fixed).bar),
   a20: () => real({}, 20), a55: () => real({}, 55), a130: () => real({}, 130), b20: () => real(soft, 20), b55: () => real(soft, 55), b130: () => real(soft, 130), c20: () => real(fixed, 20), c55: () => real(fixed, 55), c130: () => real(fixed, 130),
-  la20: () => limit({}, 20), la55: () => limit({}, 55), la130: () => limit({}, 130), lb20: () => limit(soft, 20), lb55: () => limit(soft, 55), lb130: () => limit(soft, 130), lc20: () => limit(fixed, 20), lc55: () => limit(fixed, 55), lc130: () => limit(fixed, 130),
+  la20: () => limit({}, 20), la55: () => limit({}, 55), la130: () => limit({}, 130), lb20: () => limit(soft, 20), lb55: () => limit(soft, 55), lb130: () => limit(soft, 130), ld20: () => limit(softest, 20), ld55: () => limit(softest, 55), ld130: () => limit(softest, 130),
   // 弹簧管、杆不管的
   kLow: () => rate(low * 1000), kHigh: () => rate(high * 1000), hzLow: () => num(hertzOf("f", { "spring.f": low }), 2, "Hz"), hzHigh: () => num(hertzOf("f", { "spring.f": high }), 2, "Hz"),
   sinkLow: () => sinks(low), sinkNow: () => sinks(STOCK.f), sinkHigh: () => sinks(high), diveLow: () => dives(low), diveNow: () => dives(STOCK.f), diveHigh: () => dives(high), shakeLow: () => shakes(low), shakeNow: () => shakes(STOCK.f), shakeHigh: () => shakes(high),
