@@ -2,35 +2,32 @@ import { describe, expect, test } from "bun:test";
 import { buildPath } from "../../../engine/index.ts";
 import { benchOf } from "../../../assembly/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
-import { CAUSES, engine } from "../../model/gap.ts";
+import { CAUSES } from "../../model/gap.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
 import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
-import { withBars, EVERY } from "../arb/index.ts";
-import { backOf, brakeFollows, byHand, effect, extra, full, fullSwing, GROUPS, HEIGHT, labCar, LAM, LUMP, moved, pull, put, small, smallSwing, split, steps, table, withYaw, YAW } from "./lab.ts";
+import { backOf, bars, brakeFollows, byHand, effect, extra, full, fullSwing, GROUPS, HEIGHT, labCar, LAM, LUMP, moved, pull, put, small, smallSwing, split, steps, table, withYaw, YAW } from "./lab.ts";
 import { Bends, Back, Cost, Ease, Entry, Even, Forces, FourNumbers, Loss, Lumps, Plates, Rest, Slope, Spin, Use } from "./figures.tsx";
 import { STEEL, thick, TUNGSTEN } from "./numbers.ts";
 import { COSTS } from "./places.tsx";
 import { EVEN, start } from "./start.ts";
 import { FAINT, LEVEL, STILL, trials } from "./trials.ts";
-import { bars, flips } from "./use.tsx";
+import { flips } from "./use.tsx";
 import { spinAt } from "./yaw.tsx";
 import { ARM, evenHeight, laden, loss, turnForce, yawOf } from "./model.ts";
 
 checkChapter("ballast", {
   said: {
     lf: "1.37 m", fwas: "48.0%", fFore: "51.1%", fAft: "45.2%", gap: "0.36", own: "0.20", uneven: "0.16", etaF: "0.89", part: "6.9%", guess: "0.025",
-    real: "0.020", t0: "6.26 s", t1: "6.69 s", even: "0.21 m",
-    backSmall: "66%", backFull: "33%", costSlow: "1.7%", costFast: "3.2%", eF: "0.85", eR: "0.50", b: "5.95",
-    nMid: "1.34", hand: "+2.0", smallBy: "+1.8", aftHalf: "+1.5", fullSlow: "+1.7", fullMid: "+2.1", fullFast: "+5.8",
-    choreSlow: "−3.4", choreMid: "−3.1", choreFast: "−2.5", airSlow: "+1.9", airMid: "+2.0", airFast: "+5.1", lump: "0.97", yaw: "2400 kg·m²",
-    two: "2486 kg·m²", yawMore: "6%", carPart: "147", rMid: "3.4%", bSlow: "+12.7", bMid: "+6.5",
-    bFast: "+2.8", ySlow: "+10.6", yMid: "+6.0", yFast: "+2.2", yExit: "−8.2", apart: "1.55 m", iSlow: "+0.7",
-    split: "70%", inGapB: "0.3", foreIn: "+2.6%", aftIn: "+7.0%", foreMid: "−1.0%", aftMid: "−3.1%", one: "29 mm",
-    midS: "14 cm", midW: "6 cm", shove: "1402 N", lim200: "1.405", lim0: "1.460",
-    reach: "1.2 m",
+    real: "0.020", t0: "6.26 s", t1: "6.69 s", even: "0.21 m", backSmall: "66%", backFull: "24%", costSlow: "1.5%", costFast: "3.6%", eF: "0.85",
+    b: "5.95", eR: "0.50", nMid: "1.34", hand: "+2.0", smallBy: "+1.8", aftHalf: "+1.5", fullSlow: "+1.2", fullMid: "+1.6", fullFast: "+6.9",
+    choreSlow: "−2.9", choreMid: "−4.5", choreFast: "−2.9", airSlow: "+0.9", airMid: "+2.9", airFast: "+6.6", lump: "0.97", yaw: "2400 kg·m²",
+    two: "2486 kg·m²", yawMore: "6%", carPart: "147", rMid: "3.4%", bSlow: "+12.7", bMid: "+6.5", bFast: "+2.8", ySlow: "+13.5", yMid: "+6.8",
+    yFast: "+3.2", yExit: "−8.9", apart: "1.55 m", iSlow: "+0.8", split: "70%", foreIn: "+12.1%", aftIn: "+14.2%", foreMid: "+11.6%",
+    aftMid: "+10.1%", foreInB: "+13.9%", aftInB: "+12.4%", inGapB: "1.5", one: "29 mm", midS: "14 cm", midW: "6 cm", shove: "1329 N",
+    lim200: "1.323", lim0: "1.388", limBars: "1.413", b0: "+10.6%", b200: "+9.5%", bBars: "+7.6%", fastFore: "1.54", fastAft: "1.60", reach: "1.2 m",
   },
   given: [
-    "100 kg", "200 kg", "50 kg", "10 kg", "1440 kg", "100 加到 200 km/h", "0.43 m", "0.1 m", "39 m", "2.4 m", "2.63 m", "GT7", "GT3", "前 30", "0.94 到 1.24",
+    "100 kg", "200 kg", "50 kg", "10 kg", "1440 kg", "100 加到 200 km/h", "0.43 m", "0.1 m", "39 m", "2.4 m", "2.63 m", "GT7", "GT3", "0.94 到 1.24",
     "0 是左右一样，1", "0 是轴距的正中", "车停着是 0", "100 km/h", "第 257A 条", "2024 年版", "250 × 180 mm", "M12", "2026 年 10 月的 1.72 版",
   ],
   done: { ballast: { height: 0.21, position: -50, apart: 1.55 } },
@@ -79,25 +76,23 @@ describe("配重：弯中", () => {
     const b = (REF.tyre.mu0 * REF.tyre.s) / REF.tyre.N0, limit = (W: number, D: number) => -0.5 * b * W - (2 * b * D ** 2) / W;
     for (const eta of [0, 0.5, 0.9, 1]) { const W = 6800, D = (eta * W) / 2; expect((limit(W + 1, D) - limit(W - 1, D)) / 2 / (-0.5 * b)).toBeCloseTo(1 - eta ** 2, 5); }
   });
-  test("往前推：小模型一路更推头；手算比它多不到两成，完整计算在中速弯和快弯也一路更推头", () => {
-    for (const kg of KGS) { expect(rising([...SPOTS].reverse().map((p) => small(put(p, kg)).balance))).toBe(true); for (const h of [H, HEIGHT]) for (const r of [55, 130]) expect(rising([...SPOTS].reverse().map((p) => full(put(p, kg, h), r).balance))).toBe(true); }
+  test("往前推，一路更推头：小模型、完整计算，三个弯、每种重量、两种高度都是；手算比小模型多不到两成", () => {
+    for (const kg of KGS) { expect(rising([...SPOTS].reverse().map((p) => small(put(p, kg)).balance))).toBe(true); for (const h of [H, HEIGHT]) for (const r of RADII) expect(rising([...SPOTS].reverse().map((p) => full(put(p, kg, h), r).balance))).toBe(true); }
     expect(byHand().shift / smallSwing()).toBeGreaterThan(1); expect(byHand().shift / smallSwing()).toBeLessThan(1.2);
+    // 100 kg 放在哪里，三个弯先滑的都还是前轴
+    for (const p of SPOTS) for (const r of RADII) expect(full(put(p, 100, H), r).balance).toBeGreaterThan(0);
   });
-  test("慢弯里先升后降，拐点来自差速器", () => {
-    const go = (on: typeof CAUSES) => [...SPOTS].reverse().map((p) => full(put(p, 100, H), 20, on).balance), all = go(CAUSES);
-    expect(SPOTS.length - 1 - all.indexOf(Math.max(...all))).toBe(SPOTS.indexOf(-30)); expect(rising(go(CAUSES.filter((c) => c !== "diff")))).toBe(true);
-  });
-  test("帮忙的让重的一头先滑，弯越快越大；活让轻的一头先滑，慢弯最强", () => {
+  test("帮忙的让重的一头先滑，弯越快越大；活让轻的一头先滑，三个弯都是；中速弯里它把橡胶那份全抵掉还多", () => {
     const none = fullSwing(55, []); expect(none).toBeCloseTo(smallSwing(), 3);
     const air = RADII.map((r) => fullSwing(r, ["air"]) - none); expect(air[0]).toBeGreaterThan(0); expect(rising(air)).toBe(true);
-    const first = GROUPS[0]!.on, both = [...first, ...GROUPS[1]!.on], chore = RADII.map((r) => fullSwing(r, both) - fullSwing(r, first)); expect(rising(chore)).toBe(true); expect(Math.max(...chore)).toBeLessThan(0);
+    const first = GROUPS[0]!.on, both = [...first, ...GROUPS[1]!.on], chore = RADII.map((r) => fullSwing(r, both) - fullSwing(r, first)); expect(Math.max(...chore)).toBeLessThan(-0.02);
     expect(GROUPS.flatMap((g) => g.on)).toEqual(CAUSES);
-    // 正文里的表：和图一样的次序，也是活越来越小、帮忙越来越大
-    const by = (i: number) => RADII.map((r) => { const { from, to } = steps(r).rows[i]!; return to - from; }); expect(rising(by(1))).toBe(true); expect(Math.max(...by(1))).toBeLessThan(0); expect(rising(by(2))).toBe(true); expect(by(2)[0]).toBeGreaterThan(0);
+    // 正文里的表：和图一样的次序，活都是负的，帮忙越来越大。慢弯抵掉大部分，中速弯抵过头
+    const by = (i: number) => RADII.map((r) => { const { from, to } = steps(r).rows[i]!; return to - from; }); expect(Math.max(...by(1))).toBeLessThan(0); const [slow, middle] = [20, 55].map((r) => { const { rows } = steps(r); return (rows[1]!.from - rows[1]!.to) / rows[0]!.to; }); expect(slow).toBeGreaterThan(0.5); expect(slow).toBeLessThan(1); expect(middle).toBeGreaterThan(1); expect(middle).toBeLessThan(1.6); expect(steps(55).to).toBeGreaterThan(0); expect(rising(by(2))).toBe(true); expect(by(2)[0]).toBeGreaterThan(0);
   });
-  test("小模型每个弯都一样，完整计算弯越快作用越大；慢弯和中速弯碰巧对得准", () => {
+  test("小模型每个弯都一样，完整计算弯越快作用越大；慢弯和中速弯碰巧差不到一个点", () => {
     const by = RADII.map((r) => fullSwing(r)); expect(rising(by)).toBe(true);
-    for (const x of by.slice(0, 2)) expect(Math.abs(x - smallSwing())).toBeLessThan(0.004); expect(by[2]! / smallSwing()).toBeGreaterThan(3);
+    for (const x of by.slice(0, 2)) expect(Math.abs(x - smallSwing())).toBeLessThan(0.01); expect(by[2]! / smallSwing()).toBeGreaterThan(3);
   });
 });
 
@@ -107,10 +102,10 @@ describe("配重：入弯和出弯", () => {
     const more = table(withYaw(mid, YAW * 1.1)); more.forEach((row, i) => { expect(row.mid).toBeCloseTo(t[0]![i]!.mid, 5); expect(row.entry).toBeGreaterThan(t[0]![i]!.entry); expect(row.exit).toBeLessThan(t[0]![i]!.exit); });
     const front = table(withYaw(mid, fore.body.yawInertia)).map((row, i) => row.entry - t[0]![i]!.entry); expect(Math.max(...front)).toBe(front[0]!);
   });
-  test("推到后面，每个弯入弯都更推头；刹车跟着重量挪，中速弯前后只差一点，慢弯剩不到三成，快弯反过来", () => {
-    for (const i of [0, 1, 2]) expect(t[2]![i]!.entry).toBeGreaterThan(t[1]![i]!.entry);
-    const [f, a] = [fore, aft].map((c) => table(brakeFollows(c))), left = [0, 1, 2].map((i) => (a![i]!.entry - f![i]!.entry) / (t[2]![i]!.entry - t[1]![i]!.entry));
-    expect(left[0]).toBeGreaterThan(0); expect(left[0]).toBeLessThan(0.3); expect(Math.abs(left[1]!)).toBeLessThan(0.1); expect(left[2]).toBeLessThan(-0.5);
+  test("推到后面，慢弯和中速弯入弯更推头；快弯不反，拿掉下压力就也反；刹车跟着重量挪，三个弯都不反了", () => {
+    for (const kg of KGS) { const [f, a] = [-50, 50].map((p) => table(labCar(kg, p))); for (const i of [0, 1]) expect(a![i]!.entry).toBeGreaterThan(f![i]!.entry); expect(a![2]!.entry).toBeLessThan(f![2]!.entry); }
+    const calm = (c: typeof mid) => ({ ...c, aero: { ...c.aero, areas: (f: number, r: number) => ({ ...c.aero.areas(f, r), f: 0, r: 0 }) } }), [f0, a0] = [fore, aft].map((c) => table(calm(c))); for (const i of [0, 1, 2]) expect(a0![i]!.entry).toBeGreaterThan(f0![i]!.entry);
+    const [f, a] = [fore, aft].map((c) => table(brakeFollows(c))); for (const i of [0, 1, 2]) expect(f![i]!.entry).toBeGreaterThan(a![i]!.entry);
   });
   test("前轴多出的力，沿入弯一小段一小段平均，就是 κ·l_f/s_t", () => {
     for (const c of CORNERS) {
@@ -122,9 +117,12 @@ describe("配重：入弯和出弯", () => {
 });
 
 describe("配重：用法和画面", () => {
-  test("加 200 kg 推到最前，这辆车弯中正好中性，可是极限低了一大截；防倾杆不加重量也调得到", () => {
-    const heavy = full(put(-50, 200, H)); expect(Math.abs(heavy.balance)).toBeLessThan(0.0025); expect(full(REF).balance).toBeLessThan(-0.02); expect(Math.min(...EVERY.map((b) => Math.abs(engine(withBars(b)).balance)))).toBeLessThan(0.0025); expect(Math.max(...EVERY.map((b) => engine(withBars(b)).balance))).toBeGreaterThan(0);
-    expect(Math.min(...EVERY.map((b) => engine(withBars(b)).limit))).toBeGreaterThan(heavy.limit);
+  test("为了减轻推头加 200 kg 推到最后：平衡只动一点，极限掉一大截；只动防倾杆，平衡动得更多，极限还涨", () => {
+    const was = full(REF), heavy = full(put(50, 200, H)), { b, ...now } = bars(); expect(was.balance).toBeGreaterThan(0.05); expect(was.balance - heavy.balance).toBeGreaterThan(0); expect(was.balance - heavy.balance).toBeLessThan(0.02); expect(heavy.limit).toBeLessThan(was.limit - 0.05);
+    expect(b).toEqual({ f: 1, r: 7 }); expect(was.balance - now.balance).toBeGreaterThan(2 * (was.balance - heavy.balance)); expect(now.limit).toBeGreaterThan(was.limit + 0.02);
+  });
+  test("必须加的话，放在后面亏得少：快弯差得多，慢弯和中速弯几乎一样", () => {
+    for (const kg of KGS) RADII.forEach((r, i) => { const by = full(put(50, kg, H), r).limit - full(put(-50, kg, H), r).limit; expect(by).toBeGreaterThan(0); if (i === 2) expect(by).toBeGreaterThan(0.02); else expect(by).toBeLessThan(0.02); });
   });
   test("照正文给的数代进式子，得到正文写的那几点", () => {
     const rear = ((5.95e-5 * ((100 * 9.81 * 2.4) / 2.63)) / (2 * 1.34)) * (1 - 0.5 ** 2) * 100, front = ((5.95e-5 * ((100 * 9.81 * 2.4) / 2.63)) / (2 * 1.34)) * (1 - 0.85 ** 2) * 100;
@@ -135,7 +133,6 @@ describe("配重：用法和画面", () => {
     const by = COSTS().map((c) => c.by); expect(rising(by)).toBe(true); expect(by[3]).toBeCloseTo(100 / REF.mass, 3);
     const floor = (DEFAULT_SETUP["ride.f"] + DEFAULT_SETUP["ride.r"]) / 2000; expect(floor).toBe(0.075); expect(Math.abs(floor + thick(100, STEEL) / 2 - HEIGHT)).toBeLessThan(0.01); expect(floor + thick(100, TUNGSTEN) / 2).toBeLessThan(HEIGHT - 0.07); expect(thick(100, TUNGSTEN)).toBeLessThan(thick(100, STEEL) / 2);
   });
-  test("图里中性的防倾杆，不加重量，极限还比原来高", () => { expect(bars()).toBeGreaterThan(full(REF).limit); });
 });
 
 /** 滑块能到的每一格，那句话说了什么，就拿模型核对什么 */
@@ -199,5 +196,5 @@ describe("配重：定义图", () => {
     // 左转为正：入弯前轴朝弯心多出，出弯反过来，弯中是零
     for (const [s, sign] of [[(turnIn + mid) / 2, 1], [(mid + path.marks.exit) / 2, 0], [(path.marks.exit + path.marks.end) / 2, -1]] as const) expect(Math.sign(Math.round(turnForce(YAW, spinAt(s))))).toBe(sign);
   });
-  test("最前和最后：弯中、入弯正好反过来；刹车跟着挪，几乎一样", () => { const { mid, entry, follow } = flips(); expect(mid[0]).toBeGreaterThan(mid[1]!); expect(entry[0]).toBeLessThan(entry[1]!); expect(Math.abs(follow[0]! - follow[1]!)).toBeLessThan(0.1 * Math.abs(entry[0]! - entry[1]!)); });
+  test("最前和最后：弯中、入弯正好反过来；刹车跟着挪，入弯又和弯中一样", () => { const { mid, entry, follow } = flips(); expect(mid[0]).toBeGreaterThan(mid[1]!); expect(entry[0]).toBeLessThan(entry[1]!); expect(follow[0]).toBeGreaterThan(follow[1]!); });
 });
