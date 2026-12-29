@@ -2,7 +2,7 @@ import { A, Art, Letter, line, Show, Span, Turn, Vec, type P2 } from "../../kit/
 import { during, path, since } from "../../kit/scrub.ts";
 import { Car, Hairs, HT, Limits, LF, LR, Mark, of, Piece, Way } from "./car.tsx";
 import { sideLeft } from "./model.ts";
-import { after, before, full, unevenLoss } from "./numbers.ts";
+import { before, full, pushed, unevenLoss } from "./numbers.ts";
 
 const only = (from: number, to = from) => (t: number) => during(t, from, to);
 
@@ -90,7 +90,7 @@ export function Rear() {
       {circles.map(({ x, g, id }) => <Mark key={id} s={id} on={only(0)} at={id === "Fi" ? [x + g * s * 0.8 + 12, Y + g * s * 0.6 + 16] : [x + g * s * 0.55 + 16, Y + g * s * 0.41]}><Vec className="soft" from={[x, Y]} to={[x + g * s * 0.8, Y + g * s * 0.6]} /></Mark>)}
       {circles.map(({ x, id }) => <Mark key={id} s="P" on={only(0)} at={[x + 12, id === "Fi" ? Y - f.most.ri * s - 12 : Y - each - 6]} after="/2"><Vec from={[x, Y]} to={[x, Y - each]} /></Mark>)}
       <Show on={only(1)}>
-        <Limits top={110} from={1.3} to={1.46} marks={[1.3, 1.35, 1.4, 1.45]} rows={[{ id: "nf", name: "前轴", now: after().f }, { id: "nr", name: "后轴", was: before().r, now: after().r }]} />
+        <Limits top={110} from={1.3} to={1.46} marks={[1.3, 1.35, 1.4, 1.45]} rows={[{ id: "nf", name: "前轴", now: pushed().f }, { id: "nr", name: "后轴", was: before().r, now: pushed().r }]} />
         <text x={0} y={480} className="dim">蓝虚线：不推车时</text><text x={0} y={516} className="dim">红线：推着车</text>
       </Show>
       <Show on={only(2)}>

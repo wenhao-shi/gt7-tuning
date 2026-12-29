@@ -18,5 +18,9 @@ export const symbols = {
   Fi: sym("F_i", "内侧后轮最多能出多少力", "N"), Fo: sym("F_o", "外侧后轮最多能出多少力", "N"),
   alf: sym("\\alpha_f", "前轮的侧偏角", "度或弧度"), alr: sym("\\alpha_r", "后轮的侧偏角", "度或弧度"),
   ra: sym("\\rho_a", "空气的密度", "kg/m³", "1.225"), Ad: sym("A_d", "阻力面积：把车的大小和形状合成一个数，在风洞里测", "m²", area()),
-  ax: sym("a_x", "向前的加速度", "m/s²"), Dx: sym("\\Delta_x", "加速时，从前轴搬到后轴的载荷", "N", `每 1 g 是 ${((REF.mass * G * REF.cgHeight) / WHEELBASE).toFixed(0)}`),
+  /* 车头和车轮斜着 */
+  be: sym("\\beta", "车头朝着的方向，比重心走的方向往弯里多转几度", "度或弧度"), de: sym("\\delta", "前轮和车身之间的夹角，往弯里是正", "度或弧度"),
+  Ffo: sym("F_{fo}", "外侧前轮的侧向力", "N"), Ffi: sym("F_{fi}", "内侧前轮的侧向力", "N"), Fe: sym("F_e", "为了把车头拉回来，前轴多出、后轴少出的侧向力", "N"),
+  ab: sym("a_\\beta", "过弯的加速度落在车头方向上的那一份", "m/s²"),
+  ax: sym("a_x", "向前的加速度", "m/s²"), Dx: sym("\\Delta_x", "往前加速时，从前轴搬到后轴的载荷", "N", `每 1 g 是 ${((REF.mass * G * REF.cgHeight) / WHEELBASE).toFixed(0)}`),
 };

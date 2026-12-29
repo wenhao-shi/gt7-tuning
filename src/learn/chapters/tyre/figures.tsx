@@ -4,16 +4,18 @@ import { Art, line, Vec, type P2 } from "../../kit/draw.tsx";
 import { degree, num, once, share } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { Plot } from "../../kit/plot.tsx";
-import { G, RADIUS } from "../../model/reference.ts";
+import { G, RADIUS, REF } from "../../model/reference.ts";
 import { hands } from "../../state.ts";
 import { Car, Hairs, LF, LR, Mark, of, Piece } from "./car.tsx";
-import { edge, ends, wheels } from "./drive.ts";
+import { frontEdge, wheels } from "./drive.ts";
 import { INNER_MOST, TENTH } from "./inner.ts";
 import { PUSH_MAX, start } from "./start.ts";
+import { ends, moment } from "./tilt.ts";
 import { cruise, onCircle, pressed } from "./trials.ts";
 
 export { Bristles, Jobs, Rear, Round } from "./grip.tsx";
 export { Coast, Exit, Knobs, Leave, Other, Pitch, Product, Scrub, Soft, Trade } from "./drag.tsx";
+export { Nose, Slant, SlantKnobs, SlantReads, Sum, Tip, Tug } from "./tilted.tsx";
 
 const { m } = kit("tyre"), { use, put } = hands("tyre"), N = (x: number) => num(x, 0, "N"), deg = (rad: number) => `${degree(rad).toFixed(1)}°`;
 
@@ -61,7 +63,7 @@ export function Circle() {
 /** 滑块最多到这里，前轴差一点用满；曲线一直画到前轴用满 */
 const LIMIT = 1.345;
 /** 三条曲线上的点，只算一次。快到头时很陡，多取一些 */
-const climb = once(() => { const end = edge(0, "f") - 1e-4; return [...Array.from({ length: 40 }, (_, i) => 0.4 + (0.9 * i) / 40), ...Array.from({ length: 41 }, (_, i) => 1.3 + ((end - 1.3) * i) / 40)].map((n) => wheels(n)); });
+const climb = once(() => { const end = frontEdge() - 1e-4; return [...Array.from({ length: 40 }, (_, i) => 0.4 + (0.9 * i) / 40), ...Array.from({ length: 41 }, (_, i) => 1.3 + ((end - 1.3) * i) / 40)].map((n) => wheels(n)); });
 const kmh = (n: number) => (Math.sqrt(n * G * RADIUS) * 3.6).toFixed(0), kW = (n: number) => (wheels(n).P * Math.sqrt(n * G * RADIUS)) / 1000;
 export const SteadyKnob = () => <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0.4} max={LIMIT} step={0.005} show={(x) => `${x.toFixed(3)} g，${kmh(x)} km/h`} onChange={(n) => put({ n })} />;
 export function SteadyReads() {
@@ -98,10 +100,10 @@ export const ThrottleKnobs = () => (
   </div>
 );
 export function ThrottleReads() {
-  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = wheels(nx, ax), was = wheels(start.nx, start.ax), or = (x: number) => (pressed({ nx, ax }).state === "over" ? "—" : N(x));
-  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.P.toFixed(0)}`}>{or(now.P)}</Read><Read name="其中用来加速的" was="原始 0">{or(now.speedUp)}</Read></Reads>;
+  const nx = use((s) => s.nx), ax = use((s) => s.ax), now = moment(nx, "now", { ahead: ax }), was = moment(start.nx, "now"), or = (x: number) => (pressed({ nx, ax }).state === "over" ? "—" : N(x));
+  return <Reads><Read name={<>两个后轮一共推 {m`\vP`}</>} was={`原始 ${was.push.toFixed(0)}`}>{or(now.push)}</Read><Read name="其中用来加速的" was="原始 0">{or(REF.mass * ax * G)}</Read></Reads>;
 }
-const LINES = once(() => Array.from({ length: 41 }, (_, i) => ({ a: i / 80, ...ends(i / 80) })));
+const LINES = once(() => Array.from({ length: 26 }, (_, i) => ({ a: i / 50, ...ends({ ahead: i / 50 }) })));
 const SLID = { f: "车头往外推", r: "车尾往外甩", spin: "内侧轮空转" };
 export function Throttle() {
   const nx = use((s) => s.nx), ax = use((s) => s.ax), now = pressed({ nx, ax }), was = pressed(start), over = now.state === "over", [ref, w] = useWidth(), L = 44, full = (w - L - 10) / 1.2, bar = (x: number) => full * Math.min(x, 1.2), rear = now.end === "r", spin = now.end === "spin", says = over ? SLID[now.end] : "还在线上";
@@ -127,7 +129,7 @@ export function Throttle() {
         {({ X, Y }) => <>
           <path className="area" d={`${trace(Y, X, (l) => Math.min(l.f, l.r))}L${X(0.5)} ${Y(0.8)}L${X(0)} ${Y(0.8)}Z`} />
           <path className="line soft" d={trace(Y, X, (l) => l.f)} /><path className="line" d={trace(Y, X, (l) => l.r)} />
-          <text x={X(0.49)} y={Y(ends(0.4).f) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.36)} y={Y(ends(0.36).r) + 28} textAnchor="end">后轴用满</text><text x={X(0.03)} y={Y(0.87)} className="dim">线以下，两根轴都够用</text>
+          <text x={X(0.49)} y={Y(LINES()[20]!.f) - 14} textAnchor="end" className="dim">前轴用满</text><text x={X(0.36)} y={Y(LINES()[18]!.r) + 34} textAnchor="end">后轴用满</text><text x={X(0.03)} y={Y(0.87)} className="dim">线以下，两根轴都够用</text>
           <path className="line b" d={`M${X(start.ax)} ${Y(start.nx)}L${X(ax)} ${Y(nx)}`} strokeDasharray="2 4" /><circle className="now" cx={X(ax)} cy={Y(nx)} r={7} /><circle className="was" cx={X(start.ax)} cy={Y(start.nx)} r={6} />
         </>}
       </Plot>

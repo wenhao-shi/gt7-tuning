@@ -25,6 +25,11 @@
   text.blue { fill: #6ba8ff; }
   .patch.over { fill: var(--warn); }
   .sheet { display: flex; height: clamp(290px, 54svh, 540px); }
+  .kerb { stroke: #3c4352; stroke-width: 1.5; }
+  .kerb.tick { stroke: #596172; stroke-width: 3; }
+  .seat { fill: none; stroke: #596172; stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .sheet.tilt { height: auto; aspect-ratio: 720 / 360; }
+  .stairs .line.a, .stairs .line.b { fill: none; }
   .sheet.low { height: auto; aspect-ratio: 720 / 232; }
   .circle-pair { display: grid; grid-template-columns: 2.24fr 1fr; gap: 12px; }
   .used { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 20px; align-items: center; }
