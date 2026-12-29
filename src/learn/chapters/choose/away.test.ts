@@ -61,8 +61,8 @@ describe("先动哪一个：换车换赛道的那句话", () => {
     expect([...at, text.includes("头一步快慢差不多")]).toEqual([...at, even(who, set)]);
   });
   const took = (who: Hands["who"], place: Place, b: number, d: number) => { const set: Set = { "brake.front": b, "arb.f": 1, "arb.r": 7, "diff.accel": d }; expect(tip(who, set)).toBe("d-"); return { ms: lost(follow(set, "d-"), who, TRACKS[place]) - lost(set, who, TRACKS[place]), said: say(who, place, set).includes("头一步快慢差不多") }; };
-  test.each((["home", "away"] as const).flatMap((place) => [65, 66, 68].map((b) => [place, b] as const)))("小跑车的差速器，55 以上减一步是平手，差不到 6 毫秒，也说成平手；再减一步就真的省：%s，制动 %i%", (place, b) => {
-    for (let d = 55; d <= 60; d++) { const one = took("light", place, b, d); expect([d, one.said, Math.abs(one.ms) < 6]).toEqual([d, true, true]); expect(took("light", place, b, d - 10).ms).toBeLessThan(-5); }
+  test.each((["home", "away"] as const).flatMap((place) => [65, 66, 68].flatMap((b) => [55, 56, 57, 58, 59, 60].map((d) => [place, b, d] as const))))("小跑车的差速器，55 以上减一步是平手，差不到 6 毫秒，也说成平手；再减一步就真的省：%s，制动 %i%，%i", (place, b, d) => {
+    const one = took("light", place, b, d); expect([one.said, Math.abs(one.ms) < 6]).toEqual([true, true]); expect(took("light", place, b, d - 10).ms).toBeLessThan(-5);
   });
   test.each([["light", "home"], ["light", "away"], ["ref", "home"], ["ref", "away"]] as const)("差速器别的地方不是平手，减一步都省：%s，%s", (who, place) => {
     for (const d of who === "light" ? [54, 50, 40, 20, 6] : [60, 55, 40, 26]) { const one = took(who, place, 66, d); expect([d, one.said, one.ms < 0]).toEqual([d, false, true]); }

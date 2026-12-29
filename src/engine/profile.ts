@@ -77,6 +77,8 @@ function around(f: (x: number) => number, from: number, to: number, guess: numbe
 
 /** 从头算准以后，用量最多超出 1 这么多，算计算误差 */
 const HAIR = 1e-4;
+/** 离极限还有这么多，就不用再核对 */
+const CLEAR = 0.1;
 /** 这一刻真的做得到吗：和回放一样从头解、算准，四个车轮都不超过抓地，发动机也推得动 */
 function holds({ drive }: CarModel, t: Tyres, v2: number): boolean {
   const { use, push } = t.afresh;
@@ -104,7 +106,8 @@ export function steadyLimit2(car: CarModel, tyres: Ask, curvature: number, curva
   // 只有前轴会先用满又松开。方向正在变的地方很少由这个车速封顶，不用细看
   const sooner = curvatureRate === 0 && tyres({ curvature, curvatureRate, v2: most, ax: 0 }, chain).slide("f") > NEAR && earlier(over, most);
   const found = sooner ? lastBelow(over, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi) : most;
-  return backOff((v2) => holds(car, tyres({ curvature, curvatureRate, v2, ax: 0 }), v2), found, 0);
+  // 方向正在变的地方，这个车速多半用不上；用上了，limitProfile 会自己核对
+  return curvatureRate ? found : backOff((v2) => holds(car, tyres({ curvature, curvatureRate, v2, ax: 0 }), v2), found, 0);
 }
 
 /** 把路线切成小段，每段里加速度不变，所以车速的平方沿里程直线变化。下面每个数组都是一段一个数，除了 ends */
@@ -187,7 +190,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
   most[n] = steady[n];
   for (let i = n - 1; i >= 0; i--) {
     const cap = steady[i], next = most[i + 1];
-    if (cap <= next) { most[i] = cap; continue; }
+    if (cap <= next) { most[i] = curvatureRate[i] ? backOff((x) => fits(i, x, x), cap, 0) : cap; continue; }
     // 从上一段的减速度猜起
     const gap = at[i + 1] - at[i], slower = i + 2 <= n ? Math.max((next - most[i + 2]) / (at[i + 2] - at[i + 1]), 1) * gap : gap;
     const f = (x: number) => over(i, x, next), { lo, hi, fLo, fHi } = around(f, next, cap, next + slower);
@@ -198,7 +201,9 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
       if (y > 1e-5) v = lastBelow(both, next, v, -1, y);
     }
     // 车轮几乎都抱死时，车速差千分之几就会换一种停法。回放是从头解的，按它的来，不行就少刹一点
-    most[i] = backOff((x) => fits(i, x, next), v, next);
+    v = backOff((x) => fits(i, x, next), v, next);
+    // 一点也刹不了：下一个端点的车速，这里匀速也撑不住，就从这里慢下来
+    most[i] = v > next ? v : backOff((x) => fits(i, x, x), next, 0);
   }
 
   ends[0] = most[0];
@@ -210,7 +215,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
       // 从上一段用了 fullThrottle 的几成猜起
       const f = (x: number) => over(i, now, x), { lo, hi, fLo, fHi } = around(f, now, next, now + (next - now) * part);
       if (fHi > 0) { const most = lastBelow(f, lo, hi, fLo, fHi); part = Math.min((1.005 * (most - now)) / (next - now), 1); next = most; } else part = 1;
-      next = backOff((x) => fits(i, now, x), next, now);
+      if (fHi > -CLEAR) next = backOff((x) => fits(i, now, x), next, now);
     }
     ends[i + 1] = next; ax[i] = (next - now) / (2 * gap); v2[i] = (now + next) / 2;
   }
