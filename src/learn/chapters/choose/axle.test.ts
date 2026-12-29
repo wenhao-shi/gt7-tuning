@@ -20,9 +20,9 @@ describe("先动哪一个：哪根轴，什么价钱", () => {
     expect(up(ref, carOf(WAYS.weaken.set))).toBeGreaterThan(0.005); expect(Math.abs(up(open({}), open(WAYS.weaken.set)))).toBeLessThan(0.002);
     const { all, parts } = saved(ref, carOf(WAYS.weaken.set)); expect(all).toBeGreaterThan(50); expect(parts.reduce((t, p) => t + p.straight, 0) / all).toBeGreaterThan(0.6);
   });
-  // 给前轮做记号要加一个大数再减掉，舍入会让找车速时偶尔差一格，所以一圈的时间比到百万分之一秒
+  // 给前轮做记号要加一个大数再减掉，舍入会让找车速时偶尔差一格，换一种处理器也会，所以一圈的时间比到十万分之一秒；页面只写到毫秒
   test("只让一根轴变好：都不变就是同一圈，两根都变就是整辆车变好", () => {
-    for (const [car, track] of [[ref, TRACK], [light, AWAY]] as const) { expect(lapOf(axles(car, { f: 1, r: 1 }), track).time).toBeCloseTo(lapOf(car, track).time, 6); expect(lapOf(axles(car, { f: 1.01, r: 1.01 }), track).time).toBeCloseTo(lapOf(BETTER.grip(car), track).time, 6); }
+    for (const [car, track] of [[ref, TRACK], [light, AWAY]] as const) { expect(Math.abs(lapOf(axles(car, { f: 1, r: 1 }), track).time - lapOf(car, track).time)).toBeLessThan(1e-5); expect(Math.abs(lapOf(axles(car, { f: 1.01, r: 1.01 }), track).time - lapOf(BETTER.grip(car), track).time)).toBeLessThan(1e-5); }
     // 前轴变好，只有前轴的极限高
     const a = ends(ref, "fast"), f = ends(axles(ref, { f: 1.01, r: 1 }), "fast"), r = ends(axles(ref, { f: 1, r: 1.01 }), "fast"); expect(f.f / a.f).toBeGreaterThan(1.007); expect(f.r / a.r).toBeLessThan(1.002); expect(r.r / a.r).toBeGreaterThan(1.007); expect(r.f / a.f).toBeLessThan(1); expect(r.f / a.f).toBeGreaterThan(0.997);
   });
