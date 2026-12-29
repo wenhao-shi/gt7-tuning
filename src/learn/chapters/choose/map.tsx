@@ -50,8 +50,8 @@ const SPOT: Record<string, { at: P2; anchor: "start" | "middle" | "end"; up?: bo
   away: [{ at: [6, 34], anchor: "start" }, { at: [6, -14], anchor: "start", up: true }, { at: [-14, -12], anchor: "end", up: true }, { at: [-16, 34], anchor: "end" }],
 };
 export function Tags({ at, say, lit, small }: { at: Place; /** 名字下面写什么 */ say?: (i: number) => string; /** 只有这几个亮着 */ lit?: readonly number[]; /** 名字只写亮着的 */ small?: boolean }) {
-  const row = Math.max(22, 17 * usePx());
-  return <g>{at.parts.map((p, i) => { if (small && lit && !lit.includes(i)) return null; const { at: [dx, dy], anchor, up } = SPOT[at.track === TRACK ? "home" : "away"]![i]!, [x, y] = at.P(p.from + p.long / 2), dim = lit && !lit.includes(i); return <g key={i}><text className={say || dim ? "dim" : ""} x={x + dx} y={y + dy - (up && say ? row : 0)} textAnchor={anchor}>{p.name}</text>{say && <text className={dim ? "dim" : ""} x={x + dx} y={y + dy + (up ? 0 : row)} textAnchor={anchor}>{say(i)}</text>}</g>; })}</g>;
+  const px = usePx(), row = Math.max(22, 17 * px), off = small ? Math.max(0, px - 1) * 12 : 0;
+  return <g>{at.parts.map((p, i) => { if (small && lit && !lit.includes(i)) return null; const { at: [dx, dy], anchor, up } = SPOT[at.track === TRACK ? "home" : "away"]![i]!, [x, y] = at.P(p.from + p.long / 2), dim = lit && !lit.includes(i); return <g key={i}><text className={say || dim ? "dim" : ""} x={x + dx - off} y={y + dy - off - (up && say ? row : 0)} textAnchor={anchor}>{p.name}</text>{say && <text className={dim ? "dim" : ""} x={x + dx} y={y + dy + (up ? 0 : row)} textAnchor={anchor}>{say(i)}</text>}</g>; })}</g>;
 }
 
 /** 从上面看的一辆小车，车头朝上，长 4.4 米画成 long 格。warn 是先用满的那根轴 */
