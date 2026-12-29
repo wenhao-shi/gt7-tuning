@@ -26,11 +26,11 @@ export function room(setup: Partial<Setup>, corner: number) {
   return { f: margin.f.factor, r: margin.r.factor };
 }
 
-const smallAt = (R: number, on = [arb.model, tyre.model, term]) => balance(limits(grow(on, at({}, REF, R))));
+const smallAt = (R: number, on = [arb.model, ...tyre.model, term]) => balance(limits(grow(on, at({}, REF, R))));
 export const small = (R: number) => smallAt(R);
 /** 推着车的小模型再加上差速器，平衡动了多少；引擎也算一次 */
-export const effect = (R: number) => smallAt(R) - smallAt(R, [arb.model, tyre.model]);
-export const engineEffect = (R: number) => engine(at({}, REF, R), ["push", "diff"]).balance - engine(at({}, REF, R), ["push"]).balance;
+export const effect = (R: number) => smallAt(R) - smallAt(R, [arb.model, ...tyre.model]);
+export const engineEffect = (R: number) => engine(at({}, REF, R), ["push", "slant", "diff"]).balance - engine(at({}, REF, R), ["push", "slant"]).balance;
 /** 哪个半径上正好不动 */
 export const turnsOver = once(() => { let lo = 40, hi = 130; for (let i = 0; i < 16; i++) { const R = (lo + hi) / 2; if (effect(R) > 0) lo = R; else hi = R; } return lo; });
 

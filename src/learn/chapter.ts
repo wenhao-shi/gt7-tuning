@@ -30,7 +30,7 @@ export interface Trial<H = any> {
   tell: (hands: H) => string;
 }
 
-/** 这一章把小模型的哪一项讲细了 */
+/** 这一章（或者这一章的一步）把小模型的哪一项讲细了 */
 export interface Term {
   /** 它顶替了完整计算里的哪几件事。第三页的对比图据此知道哪些已经讲过 */
   covers: readonly CauseId[];
@@ -38,8 +38,8 @@ export interface Term {
   needs?: readonly CauseId[];
   /** 换上以后，和只打开这几件事的完整计算最多差多少平衡。写在这里，测试照它检查 */
   within: number;
-  /** 拿到前面各章已经换好的五项，返回自己换掉的那几项。只读不改 */
-  replace: (before: Terms, at: At) => Partial<Terms>;
+  /** 拿到前面各章已经换好的五项，返回自己换掉的那几项。只读不改。on 是整个小模型打开了哪几件事；不写就是自己的和离不开的都开着 */
+  replace: (before: Terms, at: At, on?: readonly CauseId[]) => Partial<Terms>;
 }
 
 /** 一个字母画在哪张图里：自己的图写名字（"twist"），别的章的写全名（"whole/ends"）。没有实物可画的写清为什么：bare("只是积分用的变量") */
@@ -63,7 +63,8 @@ export interface Chapter {
   drawn: Record<string, Drawn>;
   /** 读者手上的数，一开始是多少 */
   start: object;
-  model?: Term;
+  /** 分几步讲的，一步一个，按讲的先后 */
+  model?: Term | readonly Term[];
   /** 正文。读到这一页才下载 */
   page: () => Promise<{ default: () => unknown }>;
 }

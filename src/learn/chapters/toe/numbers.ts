@@ -28,7 +28,7 @@ const parts = (toe: number) => { const b = hold(0); return { ...gain(b.most.r, K
 const row = (rear: number, i: number) => () => pct(table(rear)[i]!);
 const none = { "toe.f": 0, "toe.r": 0 }, set = (t: number) => ({ "toe.f": t, "toe.r": t });
 const fastest = (t: number) => straight(carOf(at(set(t)))).topSpeed * 3.6;
-const small = (setup: Partial<Setup>) => balance(limits(grow([arb.model, tyre.model, term], at(setup))));
+const small = (setup: Partial<Setup>) => balance(limits(grow([arb.model, ...tyre.model, term], at(setup))));
 const turn = (toe: number, over: boolean) => () => num(turnIn(deg(1), deg(toe), over), 0);
 /** 四个轮子平行，刚被推歪时：车走的方向每秒转几度；后来车头往回转得最快时，每秒几度 */
 const pathRate = () => { const { F } = hold(0); return (F.f + F.r) / (REF.mass * (SPEED / 3.6)) / DEG; }, noseRate = () => Math.max(...course(0, 0).run.map((m) => -m.spin)) / DEG;

@@ -241,12 +241,18 @@ describe("出弯的原因和引擎算的一致", () => {
     return groups;
   };
   for (const c of CORNERS) test(`${c.name}：写出来的顺序就是逐项关掉后的顺序`, () => expect(EXIT_CAUSES[c.id]).toEqual(order(c)));
-  test("“这两样的影响都比加油大”：每个弯里，轮胎拖拽和车头停转都比加速多", () => {
+  test("“这两样的影响都比加油大”：每个弯里，后轮还要推车和车头停转都比加速多", () => {
     expect(EXIT_WHY.text).toContain("这两样的影响都比加油大");
     for (const c of CORNERS) { const x = causes(base, c, "exit"); expect(Math.max(x.slipDrag, x.yaw)).toBeLessThan(x.pedal); }
   });
-  test("“不管弹簧和防倾杆怎么调”：最靠近转向不足的一端也一样。全部组合见 assemble.test.ts", () => {
-    for (const c of IDS) expect(cell({ "arb.f": 6, "arb.r": 1, "spring.f": 380, "spring.r": 160 }, c, "exit")).toBeLessThan(-NEUTRAL * 100);
+  test("“车头和车轮斜着，反而抵掉一部分”：九格里，后轮还要推车都往转向过度，车头和车轮斜着都往转向不足", () => {
+    expect(EXIT_WHY.text).toContain("反而把结果往转向不足推");
+    for (const c of CORNERS) for (const p of PHASES) { const x = causes(base, c, p); expect([c.id, p, x.slipDrag < -0.03, x.slant > 0.08]).toEqual([c.id, p, true, true]); }
+  });
+  test("“只调弹簧和防倾杆改不掉，高速弯最多调到差不多同时用完”：看最靠近转向不足的一端。全部组合见 assemble.test.ts", () => {
+    expect(EXIT_WHY.text).toContain("高速弯最多调到前后轮差不多同时用完");
+    const [slow, medium, fast] = CORNERS.map((c) => cell({ "arb.f": 6, "arb.r": 1, "spring.f": 380, "spring.r": 160 }, c.id, "exit"));
+    expect(Math.max(slow, medium)).toBeLessThan(-NEUTRAL * 100); expect(fast).toBeLessThan(0); expect(fast).toBeGreaterThan(-NEUTRAL * 100);
   });
 });
 

@@ -3,12 +3,12 @@ import { buildCar, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts"
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
-import { at, carOf, type At } from "../../model/gap.ts";
+import { at, carOf, has, type At, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
-import spring, { rollStiffness, wheelRateOf } from "../spring/index.ts";
+import spring, { stiffnessOn, wheelRateOf } from "../spring/index.ts";
 import { centreOf, rollCentre, type Arm, type Centre, type Point } from "./arms.ts";
 import { moment, movedPerNewton, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
 
@@ -68,13 +68,13 @@ export const weight = (a: Axle, car: SimpleCar = REF) => car.mass * G * (a === "
 export const HUB = 0.35;
 /** 每 1 g，一根轴两个车轮自己的离心力另外搬过去多少 N·m：它们的重心在 HUB，不在侧倾中心 */
 export const ownOf = (hc: number) => 2 * GT3.body.value.unsprung * G * (HUB - hc);
-export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF): Record<Axle, Side> {
-  const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a], own: ownOf(hc[a]) }; };
+export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF, on?: readonly CauseId[]): Record<Axle, Side> {
+  const of = (a: Axle): Side => { const { K, Kx } = stiffnessOn(a, setup, car.track, on), arms = has(on, "links"); return { K, Kx, W: weight(a, car), hc: arms ? hc[a] : 0, own: arms ? ownOf(hc[a]) : 0 }; };
   return { f: of("f"), r: of("r") };
 }
 /** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走 arms，车轮自己搬走 own。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
-export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
-  const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
+export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF, on?: readonly CauseId[]) {
+  const { f, r } = sidesOf(hc, setup, car, on), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
   return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, own: { f: f.own! / car.track, r: r.own! / car.track }, all: D.f + D.r };
 }
 /** [links/part] 不经过弹簧和杆的两份，各占全部要顶住的力矩几成。都扣掉轮胎压扁以后弹簧和杆又接回去的 */
@@ -94,8 +94,8 @@ export const shareOf = (setup: Partial<Setup> = {}, car: SimpleCar = REF) => spl
  */
 const termWith = (heights: (setup: Partial<Setup>) => Heights): Term => ({
   covers: ["links"], needs: ["squash", "lean"], within: 0.0015,
-  replace: (_before, { setup, car }) => { 
-    const hc = heights(setup), { moved: D } = splitOf(hc, setup, car), { f, r } = sidesOf(hc, setup, car), per = movedPerNewton(f, r, car.cgHeight, car.track);
+  replace: (_before, { setup, car }, on) => {
+    const hc = heights(setup), { moved: D } = splitOf(hc, setup, car, on), { f, r } = sidesOf(hc, setup, car, on), per = movedPerNewton(f, r, car.cgHeight, car.track);
     const front = (n: number, extra: number) => D.f * n + per.f * extra, moved = (n: number, extra = 0) => front(n, extra) + D.r * n + per.r * extra;
     return { moved, share: (n: number, extra = 0) => (n || extra ? front(n, extra) / moved(n, extra) : D.f / (D.f + D.r)) };
   },

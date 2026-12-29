@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { DEG, drive, downforce, G, PHASES, sampleAt, simulate, stanceOf, tyresOf, type Frame } from "../engine/index.ts";
+import { assess, causes, DEG, drive, downforce, G, PHASES, sampleAt, simulate, stanceOf, tyresOf, type Frame } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type MeasureId, type Setup, type TuningItem } from "../library/index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 import { buildCar, measure, solve } from "./index.ts";
@@ -180,4 +180,22 @@ describe("所有滑块", () => {
 test("重心和侧倾中心静止时的高度就是资料库里的数", () => {
   expect(SPRUNG).toBe(GT3.body.value.mass); expect(car.body.cgHeight).toBe(GT3.body.value.cgHeight);
   for (const a of ["f", "r"] as const) expect(car.axle[a].rollCenter).toBeCloseTo(GT3.rollCenter.value[a], 12);
+});
+
+describe("assess 的第四个参数：轮胎斜着的两半影响，只关掉一半", () => {
+  const car = buildCar(DEFAULT_SETUP);
+  test("不写它，和加这个参数以前的结果一样", () => {
+    // 加参数以前那一版算的：极限 g，平衡，侧倾 rad，内侧前轮压着多少 N
+    for (const [radius, limit, balance, roll, inner] of [[20, 1.2763816019824736, 0.14545474694982063, 0.015441936506862626, 1485.1495794022092], [55, 1.3876899108108895, 0.10626746593411562, 0.015437289772067491, 1586.5408012795572], [130, 1.6270610996234527, 0.04023198499635594, 0.015438293385876631, 1891.0079654255912]] as const) {
+      const now = assess(car, 1, radius);
+      expect(now).toEqual(assess(car, 1, radius, undefined));
+      expect(now.limit).toBeCloseTo(limit, 9); expect(now.balance).toBeCloseTo(balance, 9); expect(now.roll).toBeCloseTo(roll, 9); expect(now.load.f.inner).toBeCloseTo(inner, 5);
+    }
+  });
+  test("写了它，平衡变的和 causes 说的弯中是同一个数；极限也跟着变", () => {
+    for (const corner of CORNERS) {
+      const all = assess(car, 1, corner.radius), by = causes(car, corner, "mid");
+      for (const off of ["slipDrag", "slant"] as const) { const x = assess(car, 1, corner.radius, off); expect(Math.abs(all.balance - x.balance - by[off])).toBeLessThan(1e-4); expect(Math.abs(x.limit - all.limit)).toBeGreaterThan(0.001); }
+    }
+  });
 });

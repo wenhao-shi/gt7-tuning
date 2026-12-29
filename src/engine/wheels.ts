@@ -1,6 +1,6 @@
 import { AIR_DENSITY, type Axle, type CarModel, type Four } from "./model.ts";
 import { stanceOf, type Stance } from "./stance.ts";
-import { Chain, ratio, solverOf, type Solved, type Used } from "./tyres.ts";
+import { Chain, ratio, solverOf, type Off, type Solved, type Used } from "./tyres.ts";
 
 /** inner/outer 指弯道内外侧 */
 export interface AxleLoad { inner: number; outer: number }
@@ -142,9 +142,9 @@ export class Tyres {
 
 /** 给一刻，返回四个轮胎的状态。求极限时要问一串挨着的时刻，共用一个 chain 就从上一刻的答案接着解 */
 export type Ask = (m: Moment, chain?: Chain) => Tyres;
-/** 引擎里面用，比 tyresOf 多一个 chain */
-export function asker(car: CarModel): Ask {
-  const solver = solverOf(car);
+/** 引擎里面用，比 tyresOf 多一个 chain；off 给 causes 和 assess 用，见 tyres.ts */
+export function asker(car: CarModel, off?: Off): Ask {
+  const solver = solverOf(car, off);
   return (m, chain = new Chain()) => new Tyres(car, solver, m, chain);
 }
 /** 给一辆车，返回“某一刻四个轮胎的状态”。只问这一刻，每一项都算准 */

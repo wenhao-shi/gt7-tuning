@@ -115,7 +115,7 @@ export function Trade() {
   );
 }
 
-const CAUSES = [["slipDrag", "轮胎斜着滚的拖拽"], ["pedal", "加速"], ["airDrag", "空气阻力"], ["yaw", "车头要停下转动"], ["diff", "差速器"], ["downforce", "下压力"]] as const;
+const CAUSES = [["slipDrag", "后轮还要推车"], ["slant", "车头和车轮斜着"], ["pedal", "加速"], ["airDrag", "空气阻力"], ["yaw", "车头要停下转动"], ["diff", "差速器"], ["downforce", "下压力"]] as const;
 /** 从零线往两边伸的几条，名字写在条的上面 */
 function Bars({ label, from, to, sides, rows, gap }: { label: string; from: number; to: number; sides: [string, string]; rows: { name: string; v: number; say: string; hot?: boolean }[]; /** 每行多高 */ gap: number }) {
   const X = (v: number) => 20 + ((v - from) / (to - from)) * 680, top = 60;
@@ -127,7 +127,7 @@ function Bars({ label, from, to, sides, rows, gap }: { label: string; from: numb
   );
 }
 /** exit：出弯那一格，每次关掉一件事 */
-export const Exit = () => <Bars label="实验室的中速弯出弯，每件事让平衡变几个百分点" from={-0.125} to={0.065} gap={86} sides={["甩尾", "推头"]} rows={CAUSES.map(([id, name], i) => ({ name, v: why()[id], say: pts(why()[id]), hot: i < 3 }))} />;
+export const Exit = () => <Bars label="实验室的中速弯出弯，每件事让平衡变几个百分点" from={-0.17} to={0.11} gap={74} sides={["甩尾", "推头"]} rows={CAUSES.map(([id, name], i) => ({ name, v: why()[id], say: pts(why()[id]), hot: ["slipDrag", "pedal", "airDrag"].includes(id) }))} />;
 
 /** leave：匀速和出弯，后轴都用满时要推多少、侧面亏多少 */
 export function Leave() {

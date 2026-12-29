@@ -194,7 +194,7 @@ describe("动力：跟着滑块走的那句话", () => {
     const first = (car: ReturnType<typeof labCar>, n: number, v: number) => { const v2 = kmh(v) ** 2, at = (a: number) => tyresOf(car)({ curvature: (n * G) / v2, curvatureRate: 0, v2, ax: a * G }); let lo = 0, hi = 1.5; for (let i = 0; i < 25; i++) { const a = (lo + hi) / 2; if (Math.max(at(a).use("f"), at(a).use("r")) < 1) lo = a; else hi = a; } return at(lo).use("r") > at(lo).use("f") ? "r" : "f"; };
     for (let v = 50; v <= 240; v += 19) for (const n of [1.05, 1.1, 1.2, 1.3]) expect([v, n, first(labCar(), n, v)]).toEqual([v, n, "r"]);
     // 只补上拖拽，在 1.2 g 就已经是后轴先用满
-    const plainCar = carWith(at(), []), scrub = carWith(at(), ["push"]); for (const v of [50, 80, 110, 150, 187]) expect([v, first(plainCar, 1.2, v), first(scrub, 1.2, v)]).toEqual([v, "f", "r"]);
+    const plainCar = carWith(at(), []), scrub = carWith(at(), ["push", "slant"]); for (const v of [50, 80, 110, 150, 187]) expect([v, first(plainCar, 1.2, v), first(scrub, 1.2, v)]).toEqual([v, "f", "r"]);
   });
   test("map：白线画到的地方，前轴都还够用", () => { for (let n = 0; n <= LINE_TOP + 1e-9; n += 0.05) { const v = edgeAt(n); expect(holds(stand(n, v, hookAt(n, v)))).toBe(true); } expect(drawAt(<F.Map2 noAir="146 km/h" />, 0)).toContain("workarea"); });
   test("以前存下来的横向太高，拉回滑块的尽头；别的不动", () => { expect(tidy({ ...start, n: 1.3, cut: 70 })).toEqual({ ...start, n: N_MAX, cut: 70 }); expect(tidy({ ...start, n: 0.5 })).toEqual({ ...start, n: 0.5 }); });

@@ -53,7 +53,7 @@ export const byHand = once(() => {
 /** 从小模型到完整计算，“推到最前”值多少平衡，一组一组打开 */
 export const GROUPS: { name: string; on: CauseId[] }[] = [
   { name: "载荷细算和外倾角", on: ["links", "squash", "lean", "camber"] },
-  { name: "后轮推车和差速器", on: ["push", "diff"] },
+  { name: "后轮推车和差速器", on: ["push", "slant", "diff"] },
   { name: "下压力", on: ["air", "toe"] },
 ];
 export function steps(radius: number) {
