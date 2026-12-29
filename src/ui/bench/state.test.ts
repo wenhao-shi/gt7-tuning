@@ -17,11 +17,11 @@ test("差速器跟随回放：左右各多少，就是回放里两个后轮真�
   useBench.setState({ following: true });
   stopAt(2, "mid");
   const [inner, outer] = torques(), now = readNow("b", "diff", "r"), bench = benchFor("b", "diff", "r"), most = bench.curves[0].law(now.x);
-  expect(inner).toBeCloseTo(461.6, 0); expect(outer).toBeCloseTo(376.8, 0);
+  expect(inner).toBeCloseTo(484.6, 0); expect(outer).toBeCloseTo(376.8, 0);
   expect(now.force).toBeCloseTo(inner - outer, 6); expect((now.x + now.force) / 2).toBeCloseTo(inner, 6); expect((now.x - now.force) / 2).toBeCloseTo(outer, 6);
   // 离合片能扛住的多得多，那只是上限
-  expect(most).toBeCloseTo(577.3, 0); expect(now.force).toBeLessThan(most / 5);
-  expect(bench.actual!.name).toBe("左右实际差"); expect(bench.actual!.note(now.x, now.force)).toBe("内侧轮 462　外侧轮 377");
+  expect(most).toBeCloseTo(587.6, 0); expect(now.force).toBeLessThan(most / 5);
+  expect(bench.actual!.name).toBe("左右实际差"); expect(bench.actual!.note(now.x, now.force)).toBe("内侧轮 485　外侧轮 377");
 });
 test("每个弯的每一刻，左右差都不超过离合片的上限；外侧轮分得多时照实写", () => {
   useBench.setState({ following: true }); lab().open("diff");

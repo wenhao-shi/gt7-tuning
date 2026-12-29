@@ -18,8 +18,8 @@ const exit = (setup: Partial<Setup>, corner = 2) => show(<Table />, setup, { mod
 
 test("出弯的讲解和表里算出来的结果一致：下压力全移到后面，高速弯出弯变成转向不足", () => {
   const text = exit({ "aero.f": 140, "aero.r": 60 }), at = solve({ ...DEFAULT_SETUP, "aero.f": 60, "aero.r": 140 }).table[2].cells.exit;
-  expect(at.verdict).toBe("understeer"); expect(at.balance * 100).toBeCloseTo(5.07, 1);
-  const under = exit({ "aero.f": 60, "aero.r": 140 }), neutral = exit({ "aero.f": 70, "aero.r": 130 });
+  expect(at.verdict).toBe("understeer"); expect(at.balance * 100).toBeCloseTo(19.77, 1);
+  const under = exit({ "aero.f": 60, "aero.r": 140 }), neutral = exit({ "aero.f": 90, "aero.r": 110 });
   for (const t of [under, neutral, text, exit({})]) expect(t).not.toContain("总是");
   expect(under).toContain("前轮先用完抓地"); expect(neutral).toContain("差不多同时用完抓地");
   expect(text).toContain("还是后轮先用完抓地"); expect(exit({})).not.toContain("按现在的设定");

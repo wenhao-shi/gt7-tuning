@@ -11,7 +11,7 @@ const car = buildCar(DEFAULT_SETUP);
 
 test("默认设定落在资料给出的 GT3 范围里", () => {
   const { roll, rideFrequency, frontRollShare } = assess(car, 1, 55);
-  // optimumg-2：高下压力赛车 0.2–0.7°/g，说的是弹簧和防倾杆。轮胎压扁再添约 0.3°，所以整车一共是 0.94°/g
+  // optimumg-2：高下压力赛车 0.2–0.7°/g，说的是弹簧和防倾杆。轮胎压扁再添约 0.36°，所以整车一共是 0.88°/g
   const { travel: t } = stanceOf(car)(0, 0, G), suspension = (t[1] - t[0] + t[3] - t[2]) / 2 / car.body.track;
   expect(suspension / DEG).toBeGreaterThan(0.2); expect(suspension / DEG).toBeLessThan(0.7);
   expect(roll).toBeGreaterThan(suspension); expect(roll / DEG).toBeLessThan(1.1);
@@ -20,7 +20,8 @@ test("默认设定落在资料给出的 GT3 范围里", () => {
     expect(rideFrequency[x]).toBeGreaterThan(2); expect(rideFrequency[x]).toBeLessThan(5);
     expect(car.axle[x].spring(1) / MOTION_RATIO[x] ** 2).toBeGreaterThan(80e3);
   }
-  // 经验法则：前轴侧倾刚度占比比前轴重量占比（48%）高 5 个百分点左右。用户定的默认弹簧前 310、后 170 是 63%，再高 10 个，所以慢弯入弯偏推头
+  // 只算弹簧和防倾杆，默认是 62.6%。下限和上限来自一条经验法则：比前轴重量占比（48%）高 5 个百分点左右，再放宽。
+  // 它不是真车的界限：同样口径，2020 款 AMG GT3 的手册算出来是 65.7%，过不了这个上限。所以这里只防默认设定无意中变掉，不证明它对
   expect(frontRollShare).toBeGreaterThan(0.53); expect(frontRollShare).toBeLessThan(0.65);
 });
 test("默认设定就是参考车：级数和百分比换算回资料里的数值", () => {
