@@ -13,6 +13,7 @@ import { turnBalance } from "./corner.ts";
 import { atTyres, bestShare, carAt, crossing, DISC_SIZE, entry, entryOf, hardestLab, hardware, idealShare, MAX, MIN, moment, safeShare, STOCK, TILT, WET } from "./model.ts";
 import { start, turnNow, type Hands } from "./start.ts";
 import { atCross, safe as SAFE, standing, trials, wetBest, wetRough } from "./trials.ts";
+import { light, still } from "./entry.ts";
 import { ends, needs, START } from "./need.ts";
 import { evenShare } from "./map.tsx";
 import { Dial, Disc, Engine, Gap, Heat, Lab, Law, Lines, Lock, Pedal, Road, Side, Turning, Yaw } from "./figures.tsx";
@@ -22,16 +23,16 @@ import { brakeUse, hardest, loadAt } from "./straight.ts";
 
 checkChapter("brake", {
   said: {
-    apart: "14.5", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", cEnd: "1.43 g", dFast: "1.11 g", dMid: "0.84 g", dSlow: "0.72 g", disc: "8 kg",
-    drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast70: "−4.3%",
+    apart: "19.0", bent: "1.50 g", c60: "0.73 g", c70: "1.35 g", c80: "1.96 g", cEnd: "1.43 g", dFast: "0.97 g", dMid: "0.74 g", dSlow: "0.62 g", disc: "8 kg",
+    drag: "2857 N", dryBest: "69.3%", dryD: "1.46 g", dryRough: "72.5%", dryWithWet: "1.26 g", energy: "1.9 MJ", fast70: "+3.2%",
     half: "48.0%", hard: "82%", hardSoft: "40%", hardWet: "62%", inertia: "2400 kg·m²", labD: "1.38 g", labFast: "71%",
-    labSlow: "69%", mid70: "+4.6%", move: "2310 N", mu: "1.5", neither: "−4.0", noAir: "7.7",
-    noSpin: "7.1", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "72%", safeSlow: "+11.4%", slow70: "+10.2%",
+    labSlow: "69%", mid70: "+13.0%", move: "2310 N", mu: "1.5", neither: "4.6", noAir: "15.2",
+    noSpin: "8.5", overDry: "3.2", overWet: "1.8", power: "1.4 MW", powerTimes: "4", safe: "64%", safeSlow: "+18.2%", slow70: "+22.2%",
     smallD: "1.44 g", stockRear: "96%", t10: "0.4 秒", t45: "0.8 秒", t90: "1.1 秒", late: "0.4 秒", rear70: "95.5%", left70: "30%", keep60: "79%", keep70: "54%", keepFull: "38%", keepLocked: "5%", f60: "29 倍", f80: "9.4 倍", f70: "5.2 倍", tight: "4.2 倍", tightRear: "99.5%", tipped: "0.9 秒", both: "51°", tilt: "16.3", times: "21",
     warm: "160", wetBest: "60.9%", wetGain: "18%", wetMu: "0.9", wetRear: "61%", wetRough: "62.7%",
   },
   given: ["GT7", "13-H", "1 弧度", "左头 50%", "右头 85%", "附件 5", "0.15", "0.8 g", "70%", "60%", "80%", "69.4%", "3°", "30%", "1 m", "1 g", "1 N", "50 km/h", "250 km/h", "120 km/h", "1°", "10°", "45°", "8°", "200 km/h", "200", "80 km/h", "1 度", "500 J"],
-  done: { brake: { bench: 60, d: 1.35, rain: 61, turn: 72 } } });
+  done: { brake: { bench: 60, d: 1.35, rain: 61, turn: 64 } } });
 
 const ALL = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i), DEG = Math.PI / 180;
 describe("制动平衡：直着刹车", () => {
@@ -55,9 +56,9 @@ describe("制动平衡：直着刹车", () => {
     for (const wet of [1, WET]) { const { beta } = bestShare(wet), { use } = hardest(beta, wet); expect(beta).toBeLessThan(idealShare(TYRE.mu0 * wet)); expect(Math.min(use.f, use.r)).toBeGreaterThan(0.99); }
     expect(hardest(0.7).first).toBe("f"); expect(hardest(0.6).first).toBe("r"); expect(hardest(0.7, WET).first).toBe("f");
   });
-  test("带走的规则偏前一两个点以上，已经够得上入弯要的那一档", () => {
+  test("带走的规则偏前一两个点以上；退到两根轴同时用满的那一点，入弯也还守得住", () => {
     for (const wet of [1, WET]) { const over = idealShare(TYRE.mu0 * wet) - bestShare(wet).beta; expect(over).toBeGreaterThan(0.01); expect(over).toBeLessThan(0.035); }
-    expect(idealShare(TYRE.mu0) * 100).toBeGreaterThanOrEqual(safeShare());
+    expect(idealShare(TYRE.mu0) * 100).toBeGreaterThan(safeShare() + 5); expect(bestShare().beta * 100).toBeGreaterThan(safeShare() + 3); expect(hardest(safeShare() / 100).first).toBe("r");
   });
   test("70% 在干地：交点移到了刹不到的地方，所以前轮先锁，后轴只差一点", () => {
     const { d, first, use } = hardest(0.7), u = brakeUse(0.7, 1.49), v = brakeUse(0.7, 1.51);
@@ -80,7 +81,7 @@ describe("制动平衡：直着刹车", () => {
 /** 只留下小模型也有的东西 */
 const bare = (c: CarModel): CarModel => {
   const K = 1e4, axle = (a: CarModel["axle"]["f"]) => ({ ...a, rollCenter: 0, toe: 0, spring: (x: number) => K * a.spring(x), bar: (x: number) => K * a.bar(x), bumpStop: () => 0 }), up = (n: number) => (n > 0 ? grip(TYRE, n) : 0);
-  return { ...c, body: { ...c.body, yawInertia: 1e-6 }, axle: { f: axle(c.axle.f), r: axle(c.axle.r) }, aero: { ...c.aero, areas: () => ({ f: 0, r: 0, drag: 0 }) }, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } }, tyre: { ...c.tyre, verticalRate: 1e13, gripX: up, gripY: up, slip: () => 0, grab: () => 1 } };
+  return { ...c, body: { ...c.body, yawInertia: 1e-6, unsprung: 0 }, axle: { f: axle(c.axle.f), r: axle(c.axle.r) }, aero: { ...c.aero, areas: () => ({ f: 0, r: 0, drag: 0 }) }, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } }, tyre: { ...c.tyre, verticalRate: 1e13, gripX: up, gripY: up, slip: () => 0, grab: () => 1 } };
 };
 describe("制动平衡：锁死以后", () => {
   test("车头歪一点点：还在滚的轮子推回来的力，和一根根刷毛算的一样；不刹车是锁死的二十来倍，刹得越狠越少", () => {
@@ -154,19 +155,26 @@ describe("制动平衡：带着刹车入弯", () => {
     const still = (f: number) => solve({ ...DEFAULT_SETUP, "brake.front": f }).table.flatMap((r) => [r.cells.mid.balance, r.cells.exit.balance]);
     still(50).forEach((x, i) => expect(x).toBeCloseTo(still(85)[i]!, 6));
   });
-  test("不管滑块从雨天的比例还是默认的 70% 开始，都还没到，都要往前挪；到了以后高速弯刚好守住", () => {
-    const safe = safeShare(), wet = Math.round(bestShare(WET).beta * 100); expect(safe).toBeGreaterThan(STOCK); expect(STOCK).toBeGreaterThan(wet);
-    const all = (h: Hands) => { const s = standing(turnNow(h)); return s.front && s.tail.every(Boolean); };
+  test("默认的 70% 守得住三个弯，还有几格可以往后退；雨天的比例退过了头，要往前挪回来；退到底时高速弯刚好守住，低速弯还在推头", () => {
+    const safe = safeShare(), wet = Math.round(bestShare(WET).beta * 100); expect(safe).toBeLessThan(STOCK - 3); expect(safe).toBeGreaterThan(wet); expect(entry(safe)[0]).toBeGreaterThan(0.1);
+    const held = (h: Hands) => standing(turnNow(h)).tail.every(Boolean), all = (h: Hands) => standing(turnNow(h)).front && held(h);
+    expect(held({ ...start, rain: STOCK })).toBe(true); expect(Math.min(...entry(STOCK))).toBeGreaterThan(0.0205); expect(held({ ...start, rain: wet })).toBe(false); expect(standing(wet).tail).toEqual([true, true, false]);
     for (const rain of [STOCK, wet]) { expect(all({ ...start, rain })).toBe(false); expect(all({ ...start, rain, turn: safe })).toBe(true); }
     expect(entry(safe)[2]).toBeGreaterThanOrEqual(-0.0205); expect(entry(safe - 1)[2]).toBeLessThan(-0.0205);
   });
   test("高速弯入弯的减速度比低速弯大一半，搬走的重量也是", () => { const [slow, , fast] = [0, 1, 2].map((i) => moment(STOCK, i).d); expect(fast! / slow!).toBeGreaterThan(1.4); expect(fast! / slow!).toBeLessThan(1.6); });
-  test("小模型在中速弯多估大约一半，三个弯几乎一样", () => {
+  test("小模型在中速弯多估六成左右，三个弯几乎一样", () => {
     const mine = (f: number, i: number) => { const { d, n } = moment(f, i); return turnBalance(f / 100, d, n); };
-    const ratio = (mine(85, 1) - mine(50, 1)) / (entry(85)[1]! - entry(50)[1]!); expect(ratio).toBeGreaterThan(1.4); expect(ratio).toBeLessThan(1.8);
+    const ratio = (mine(85, 1) - mine(50, 1)) / (entry(85)[1]! - entry(50)[1]!); expect(ratio).toBeGreaterThan(1.5); expect(ratio).toBeLessThan(1.7);
     expect(Math.abs(mine(70, 0) - mine(70, 2))).toBeLessThan(0.02);
   });
-  test("没有差速器，三个弯都更偏转向过度", () => { for (const f of [55, 60, 70]) entryOf({ ...carAt(f), drive: { ...carAt(f).drive, diff: { preload: 0, power: 0, coast: 0 } } }).forEach((x, i) => expect(x).toBeLessThan(entry(f)[i]!)); });
+  const open = (c: CarModel): CarModel => ({ ...c, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } } });
+  test("没有差速器，三个弯都更偏转向过度，低速弯差得最多", () => { for (const f of [55, 60, 70]) entryOf(open(carAt(f))).forEach((x, i) => expect(x).toBeLessThan(entry(f)[i]!)); const by = entryOf(open(carAt(STOCK))).map((x, i) => entry(STOCK)[i]! - x); expect(by[0]!).toBeGreaterThan(Math.max(by[1]!, by[2]!)); });
+  test("低速弯和高速弯的差距：转动惯量那一份比空气大，低速弯最多、高速弯小得多；两样都拿掉，剩下的主要是差速器", () => {
+    const c = carAt(STOCK), apart = (e: number[]) => e[0]! - e[2]!, all = apart(entry(STOCK)), noAir = apart(entryOf(still(c))), noSpin = apart(entryOf(light(c))), rest = apart(entryOf(light(still(c)))); expect(noAir).toBeLessThan(all); expect(noSpin).toBeLessThan(noAir); expect(rest).toBeLessThan(noSpin);
+    const by = entryOf(light(c)).map((x, i) => entry(STOCK)[i]! - x); expect(by[0]!).toBeGreaterThan(by[1]!); expect(by[1]!).toBeGreaterThan(by[2]!); expect(by[2]!).toBeLessThan(by[0]! / 3); expect(by[2]!).toBeGreaterThan(0);
+    expect(Math.abs(apart(entryOf(open(light(still(c))))))).toBeLessThan(rest / 2);
+  });
 });
 
 describe("制动平衡：零件和发动机制动", () => {
@@ -210,8 +218,11 @@ describe("制动平衡：那句话和模型一致，整条滑块上都是", () =
     for (const f of ALL) {
       const s = trials.corner.tell({ ...start, turn: f }), e = entry(f), lost = names.filter((_, i) => e[i]! < -0.0205); short(s);
       if (s.includes("三个弯的车尾都守不住")) expect(lost.length).toBe(3); else if (s.includes("守不住")) { expect(lost.length).toBeGreaterThan(0); for (const n of names) expect([f, n, s.split("守不住")[0]!.includes(n)]).toEqual([f, n, lost.includes(n)]); } else expect(lost).toEqual([]);
-      if (s.includes("代价是低速弯推头")) { expect(e[0]).toBeGreaterThan(0.1); expect(Math.abs(+s.match(/早用满约 (\d+)%/)![1]! / 100 - e[0]!)).toBeLessThan(0.0051); }
-      if (s.includes("前轮还在多干活")) { expect(f).toBeGreaterThan(SAFE); e.forEach((x, i) => expect(x).toBeGreaterThan(entry(SAFE)[i]!)); expect(hardest(f / 100).d).toBeLessThan(hardest(SAFE / 100).d); }
+      expect(s.includes("推头")).toBe(lost.length < 3); expect(s.includes("早用满约")).toBe(!lost.length);
+      if (s.includes("早用满约")) { expect(e[0]).toBeGreaterThan(0.1); expect(e[0]).toBe(Math.max(...e)); expect(Math.abs(+s.match(/早用满约 (\d+)%/)![1]! / 100 - e[0]!)).toBeLessThan(0.0051); }
+      if (s.includes("再往后，高速弯先甩")) expect(entry(f - 2)[2]).toBeLessThan(-0.0205);
+      expect(s.includes("刹车距离也更长")).toBe(f > STOCK); if (f > STOCK) expect(hardest(f / 100).d).toBeLessThan(hardest(STOCK / 100).d);
+      if (s.includes("还能往后挪")) { expect(f).toBeGreaterThan(SAFE + 1); expect(s).toContain(`最多到 ${SAFE}%`); }
     }
   });
   test("雨天留下的比例带到入弯；设定了自己的就用自己的，回到雨天一动又接上", () => {

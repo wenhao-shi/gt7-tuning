@@ -58,7 +58,7 @@ export function Weight() {
 export function Arms() {
   const mean = (h: Ride) => { const { f, r } = heightsOf(setupOf(h)); return f * REF.frontWeight + r * (1 - REF.frontWeight); }, was = { h: carAt(STOCK).body.cgHeight, hc: mean(STOCK) }, now = { h: carAt(BOTH).body.cgHeight, hc: mean(BOTH) }, base = 480, Y = (m: number) => base - m * 900, big = (a: number, b: number) => a + (b - a) * 3;
   const cols = [{ x: 230, h: was.h, hc: was.hc, name: "原始", c: "a" }, { x: 440, h: big(was.h, now.h), hc: big(was.hc, now.hc), name: "都降 15 mm", c: "b" }] as const;
-  const X = (l: number) => 60 + ((l - 0.546) / 0.028) * 600, rows = [["都降 15 mm", "lamBoth", ""], ["只降前面", "lamNose", `平衡 ${quote("armsNose")}，往甩尾`], ["只降后面", "lamTail", `平衡 ${quote("armsTail")}，往推头`]] as const, old = +quote("lam0");
+  const X = (l: number) => 60 + ((l - 0.541) / 0.028) * 600, rows = [["都降 15 mm", "lamBoth", ""], ["只降前面", "lamNose", `平衡 ${quote("armsNose")}，往甩尾`], ["只降后面", "lamTail", `平衡 ${quote("armsTail")}，往推头`]] as const, old = +quote("lam0");
   return (
     <Art label={`前后都降 15 毫米，重心低 15 毫米，侧倾中心低 ${quote("hc")}，中间的力臂几乎没变。前轴分走的：原始 ${quote("lam0")}，都降 ${quote("lamBoth")}，只降前 ${quote("lamNose")}，只降后 ${quote("lamTail")}`}>
       <Show on={one}><path className="base" d={line([50, base], [680, base])} /><path className="span dash" d={line([230, Y(was.h)], [580, Y(was.h)]) + line([230, Y(was.hc)], [580, Y(was.hc)])} />
@@ -76,16 +76,16 @@ export function Arms() {
   );
 }
 
-const Y3 = (v: number) => 310 - v * 100 * 62, minus = (x: number) => String(x).replace("-", "−");
+const Y3 = (v: number) => 230 - v * 100 * 44, minus = (x: number) => String(x).replace("-", "−");
 /** flat：快弯的极限随前车高变。只换总量，和只换分配 */
 export function Flat() {
   const X = (f: number) => 80 + (f - 40) * 15, all = (f: number) => part({ f, r: STOCK.r }, ["amount"], FAST).limit, split = (f: number) => part({ f, r: STOCK.r }, ["split"], FAST).limit;
   return (
-    <Art label="快弯的极限随前车高变。只看总量，几乎是平的；只看分配，前面每降一点极限就少一点">
-      <Axes x={[80, 680]} y={[520, Y3(0.03)]} xs={[40, 50, 60, 70, 80].map((f) => [X(f), String(f)])} ys={[-3, -2, -1, 0, 1, 2, 3].map((v) => [Y3(v / 100), minus(v)])} name="前车高，停着时（mm）" side="快弯的极限变了（%）" />
+    <Art label="快弯的极限随前车高变。只看总量，几乎是平的；只看分配，前面往下降，极限先往上走，降到前后一起滑以后又慢慢掉">
+      <Axes x={[80, 680]} y={[520, Y3(0.03)]} xs={[40, 50, 60, 70, 80].map((f) => [X(f), String(f)])} ys={[-6, -5, -4, -3, -2, -1, 0, 1, 2, 3].map((v) => [Y3(v / 100), minus(v)])} name="前车高，停着时（mm）" side="快弯的极限变了（%）" />
       <path className="line soft" d={curve((f) => [X(f), Y3(all(f))], 40, 80, 20)} /><path className="line" d={curve((f) => [X(f), Y3(split(f))], 40, 80, 20)} />
-      <text x={X(41)} y={Y3(all(43)) - 18} className="dim">只有总量变</text><text x={X(50)} y={Y3(split(48)) + 44}>只有分配变</text>
-      <circle className="here" cx={X(STOCK.f)} cy={Y3(0)} r={7} /><text x={X(STOCK.f)} y={Y3(0) + 42}>原始</text>
+      <text x={X(41)} y={Y3(all(43)) + 32} className="dim">只有总量变</text><text x={X(66) + 16} y={Y3(split(66))}>只有分配变</text>
+      <circle className="here" cx={X(STOCK.f)} cy={Y3(0)} r={7} /><text x={X(STOCK.f)} y={Y3(0) - 18}>原始</text>
       <Vec from={[X(59), 500]} to={[X(46), 500]} /><text x={X(60)} y={507}>车头降低</text>
     </Art>
   );
@@ -113,9 +113,9 @@ export function Ledger() {
   const WAY = ways();
   return (
     <Art label={WAY.map(([name, , ids]) => `${name}：${ids.map((id, i) => `${NAME[i]} ${id}`).join("，")}`).join("；")}>
-      {[0, 1, 2].map((c) => { const x = 190 + c * 200; return <g key={c}><text x={x} y={40} textAnchor="middle">{NAME[c]!.split(" ")[0]}</text><path className="mark" d={line([x, 60], [x, 560])} /></g>; })}
+      {[0, 1, 2].map((c) => { const x = 160 + c * 185; return <g key={c}><text x={x} y={40} textAnchor="middle">{NAME[c]!.split(" ")[0]}</text><path className="mark" d={line([x, 60], [x, 560])} /></g>; })}
       {WAY.map(([name, on, ids], i) => { const y = 84 + i * 96 + (on ? 0 : 14); return <g key={name}><text x={24} y={y} className={on ? "dim" : ""}>{name}</text>{!on && <path className="thin" d={line([24, y - 32], [700, y - 32])} />}
-        {CORNERS.map((R, c) => { const v = on ? part(BOTH, on, R).limit : change(BOTH, R).limit, x = 190 + c * 200, len = v * 6200; return <g key={R}><rect className={i === 3 ? "more" : "front"} x={Math.min(x, x + len)} y={y + 14} width={Math.max(2, Math.abs(len))} height={24} /><text x={len < 0 ? x + 10 : x + len + 8} y={y + 33}>{ids[c]}</text></g>; })}</g>; })}
+        {CORNERS.map((R, c) => { const v = on ? part(BOTH, on, R).limit : change(BOTH, R).limit, x = 160 + c * 185, len = v * 2900; return <g key={R}><rect className={i === 3 ? "more" : "front"} x={Math.min(x, x + len)} y={y + 14} width={Math.max(2, Math.abs(len))} height={24} /><text x={len < 0 ? x + 10 : x + len + 8} y={y + 33}>{ids[c]}</text></g>; })}</g>; })}
     </Art>
   );
 }
@@ -124,11 +124,11 @@ const GRID = Array.from({ length: 26 }, (_, i) => RANGE.f[0] + 2 * i).flatMap((f
 let good: Ride[] | undefined;
 /** map：前后车高的全部组合里，哪些能让三个弯都快 */
 export function Where() {
-  const X = (f: number) => 80 + (f - 40) * 12, Y = (r: number) => 500 - (r - 60) * 7, spots = [["只降前", NOSE, -12, 26, "end"], ["只降后", TAIL, 14, 8, "start"], ["都降", BOTH, -12, 26, "end"], ["后面降三倍", KEPT, 56, 8, "start"]] as const; good ??= GRID.filter(better);
+  const X = (f: number) => 80 + (f - 40) * 12, Y = (r: number) => 500 - (r - 60) * 7, spots = [["只降前", NOSE, 14, 8, "start"], ["只降后", TAIL, 14, 8, "start"], ["都降", BOTH, 14, 26, "start"], ["后面降三倍", KEPT, 56, 8, "start"]] as const; good ??= GRID.filter(better);
   return (
-    <Art label="横轴是前车高，纵轴是后车高。三个弯都比原始快的地方是一小条，在原始的左下方，紧跟着后面降三倍的那条线">
+    <Art label="横轴是前车高，纵轴是后车高。三个弯都比原始快的地方在原始的左边，前面都比原始低">
       <Axes x={[80, 690]} y={[500, Y(120)]} xs={[40, 50, 60, 70, 80, 90].map((f) => [X(f), String(f)])} ys={[60, 75, 90, 105, 120].map((r) => [Y(r), String(r)])} name="前车高（mm）" side="后车高（mm）" />
-      {good.map(({ f, r }) => <rect key={`${f} ${r}`} className="good" x={X(f) - 12} y={Y(r) - 7} width={24} height={Math.min(14, 500 - Y(r) + 7)} />)}
+      {good.map(({ f, r }) => <rect key={`${f} ${r}`} className="good" x={Math.max(X(f) - 12, 80)} y={Math.max(Y(r) - 7, Y(120))} width={f > 40 ? 24 : 12} height={r > 60 && r < 120 ? 14 : 7} />)}
       <path className="line soft" d={line([X(50.25), Y(60)], [X(69.75), Y(120)])} /><text x={X(71)} y={Y(116)}>分配不变</text><path className="mark" d={line([X(40), Y(70)], [X(90), Y(120)])} /><text x={X(90)} y={Y(106)} textAnchor="end" className="dim">前后降得一样多</text>
       {spots.map(([name, h, dx, dy, anchor]) => <g key={name}><circle className="now" cx={X(h.f)} cy={Y(h.r)} r={8} /><text x={X(h.f) + dx} y={Y(h.r) + dy} textAnchor={anchor}>{name}</text></g>)}
       <circle className="was" cx={X(STOCK.f)} cy={Y(STOCK.r)} r={8} /><text x={X(STOCK.f) + 14} y={Y(STOCK.r) + 24}>原始</text>
@@ -139,26 +139,26 @@ export function Where() {
 const cells = (h: Ride) => lab(h).table[2]!.cells;
 /** phases：快弯的入弯、弯中、出弯，四种车高各偏多少 */
 export function Phases() {
-  const X = (b: number) => 640 + b * 1750, rows = [["原始", STOCK, [quote("e0"), quote("m0"), quote("x0")]], ["都降 15", BOTH, [quote("eBoth"), quote("mBoth"), quote("xBoth")]], ["只降前", NOSE, [quote("eNose"), quote("mNose"), quote("xNose")]], ["只降后", TAIL, [quote("eTail"), quote("mTail"), quote("xTail")]]] as const, name = { entry: "入弯", mid: "弯中", exit: "出弯" };
+  const X = (b: number) => 425 + b * 1600, rows = [["原始", STOCK, [quote("e0"), quote("m0"), quote("x0")]], ["都降 15", BOTH, [quote("eBoth"), quote("mBoth"), quote("xBoth")]], ["只降前", NOSE, [quote("eNose"), quote("mNose"), quote("xNose")]], ["只降后", TAIL, [quote("eTail"), quote("mTail"), quote("xTail")]]] as const, name = { entry: "入弯", mid: "弯中", exit: "出弯" };
   return (
     <Art label={rows.map(([n, , ids]) => `${n}：入弯 ${ids[0]}，弯中 ${ids[1]}，出弯 ${ids[2]}`).join("；")}>
-      <path className="line soft" d={line([X(0), 40], [X(0), 570])} /><text x={X(0) - 12} y={30} textAnchor="end">← 越往这边，车尾越容易甩</text>
+      <path className="line soft" d={line([X(0), 40], [X(0), 570])} /><text x={X(0) - 12} y={30} textAnchor="end">← 车尾先滑</text><text x={X(0) + 12} y={30}>车头先滑 →</text>
       {(["entry", "mid", "exit"] as const).map((p, i) => { const y = 82 + i * 178, was = cells(STOCK)[p].balance; return <g key={p}><text x={24} y={y - 14}>{name[p]}</text><path className="line a" d={line([X(was), y - 22], [X(was), y + 126])} />
-        {rows.map(([n, h, ids], j) => { const v = cells(h)[p].balance, Y = y + j * 38; return <g key={n}>{j > 0 && <Vec className="b" from={[X(was), Y]} to={[X(v), Y]} />}{!j && <circle className="was" cx={X(v)} cy={Y} r={7} />}<text x={X(Math.min(v, was)) - 12} y={Y + 6} textAnchor="end">{n} {ids[i]!}</text></g>; })}</g>; })}
+        {rows.map(([n, h, ids], j) => { const v = cells(h)[p].balance, Y = y + j * 38; return <g key={n}>{j > 0 && <Vec className="b" from={[X(was), Y]} to={[X(v), Y]} />}{!j && <circle className="was" cx={X(v)} cy={Y} r={7} />}<text x={p === "exit" ? X(Math.min(v, was)) - 12 : X(Math.max(v, was)) + 12} y={Y + 6} textAnchor={p === "exit" ? "end" : "start"}>{n} {ids[i]!}</text></g>; })}</g>; })}
     </Art>
   );
 }
 
 /** sure：分配随车高变多快，换成别的倍数，结论还在不在 */
 export function Sure() {
-  const X = (k: number) => 90 + k * 380, Y = (v: number) => 310 - v * 100 * 120, lines = [["前后都降", BOTH, [quote("both0"), quote("both1"), quote("bothMore")]], ["只降后面", TAIL, [quote("tail0"), quote("tail1"), quote("tailMore")]]] as const;
+  const X = (k: number) => 90 + k * 380, Y = (v: number) => 340 - v * 100 * 52, lines = [["前后都降", BOTH, [quote("both0"), quote("both1"), quote("bothMore")]], ["只降后面", TAIL, [quote("tail0"), quote("tail1"), quote("tailMore")]]] as const;
   return (
     <Art label={lines.map(([n, , ids]) => `${n} 15 毫米，快弯的极限：分配不随车高变 ${ids[0]}，现在用的 ${ids[1]}，再快一半 ${ids[2]}`).join("；")}>
-      <Axes x={[90, 690]} y={[538, Y(0.02)]} xs={[[X(0) + 6, "不变"], [X(1), "现在用的"], [X(1.5) - 6, "再快一半"]]} ys={[-1, 0, 1, 2].map((v) => [Y(v / 100), minus(v)])} name="前后分配随车高变得多快" side="快弯的极限变了（%）" />
+      <Axes x={[90, 690]} y={[538, Y(0.05)]} xs={[[X(0) + 6, "不变"], [X(1), "现在用的"], [X(1.5) - 6, "再快一半"]]} ys={[-3, -2, -1, 0, 1, 2, 3, 4, 5].map((v) => [Y(v / 100), minus(v)])} name="前后分配随车高变得多快" side="快弯的极限变了（%）" />
       <path className="line soft" d={line([90, Y(0)], [690, Y(0)])} />
       {lines.map(([name, h, ids], j) => { const ks = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5]; return <g key={name}><path className={j ? "line" : "line b"} d={line(...ks.map((k): P2 => [X(k), Y(rated(h, k, FAST).limit)]))} />
-        {[0, 1, 1.5].map((k, i) => { const v = rated(h, k, FAST).limit; return <g key={k}><circle className={j ? "here" : "now"} cx={X(k)} cy={Y(v)} r={7} /><text x={X(k) + (k === 0 ? 12 : k > 1 ? 0 : 0)} y={Y(v) + ((j && k > 0) || (!j && k === 0) ? -18 : 38)} textAnchor={k === 0 ? "start" : k > 1 ? "end" : "middle"}>{ids[i]!}</text></g>; })}
-        <text x={X(0.5)} y={j ? Y(0.0085) - 60 : Y(-0.006)} textAnchor="middle">{name}</text></g>; })}
+        {[0, 1, 1.5].map((k, i) => { const v = rated(h, k, FAST).limit; return <g key={k}><circle className={j ? "here" : "now"} cx={X(k)} cy={Y(v)} r={7} /><text x={X(k) + (k === 0 ? 12 : k > 1 ? 0 : 0)} y={Y(v) + (j ? (k ? 38 : 58) : k ? -20 : -50)} textAnchor={k === 0 ? "start" : k > 1 ? "end" : "middle"}>{ids[i]!}</text></g>; })}
+        <text x={j ? X(0.5) : X(0.5) - 18} y={Y(rated(h, 0.5, FAST).limit) + (j ? 40 : -20)} textAnchor={j ? "middle" : "end"}>{name}</text></g>; })}
     </Art>
   );
 }
@@ -184,14 +184,14 @@ export function Low() {
 
 /** use：快弯和慢弯里，只动前面、只动后面各得到什么 */
 export function Use() {
-  const X = (d: number) => 90 + (d + 20) * 12, Y = (v: number) => 290 - v * 100 * 68, run = (R: number, f: 0 | 1) => (d: number): P2 => [X(d), Y(change({ f: STOCK.f + (f ? d : 0), r: STOCK.r + (f ? 0 : d) }, R).limit)], from = -20, peak = run(FAST, 1);
-  const Lines = ({ R, on }: { R: number; on: (t: number) => number }) => <Show on={on}><path className="line soft" d={curve(run(R, 0), from, 30, 25)} /><path className="line" d={curve(run(R, 1), from, 28, 24)} /></Show>;
+  const X = (d: number) => 90 + (d + 20) * 15, Y = (v: number) => 210 - v * 100 * 38, run = (R: number, f: 0 | 1) => (d: number): P2 => [X(d), Y(change({ f: STOCK.f + (f ? d : 0), r: STOCK.r + (f ? 0 : d) }, R).limit)], from = -20;
+  const Lines = ({ R, on }: { R: number; on: (t: number) => number }) => <Show on={on}><path className="line soft" d={curve(run(R, 0), from, 20, 20)} /><path className="line" d={curve(run(R, 1), from, 20, 20)} /></Show>;
   return (
-    <Art label="只动前车高，或者只动后车高，极限变多少。快弯里，降后面、或者稍微升前面都更快；慢弯里，降前面更快，降后面几乎不变">
-      <Axes x={[90, 690]} y={[510, Y(0.025)]} xs={[-20, -10, 0, 10, 20, 30].map((d) => [X(d), minus(d)])} ys={[-3, -2, -1, 0, 1, 2].map((v) => [Y(v / 100), minus(v)])} name="比原始高多少（mm），负数是降" side="极限变了（%）" /><path className="mark" d={line([X(0), Y(0.024)], [X(0), 510])} />
+    <Art label="只动前车高，或者只动后车高，极限变多少。快弯里，降前面或者升后面都更快，前面降到九毫米左右就到头；慢弯里，降前面更快，动后面几乎不变">
+      <Axes x={[90, 690]} y={[510, Y(0.03)]} xs={[-20, -10, 0, 10, 20].map((d) => [X(d), minus(d)])} ys={[-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3].map((v) => [Y(v / 100), minus(v)])} name="比原始高多少（mm），负数是降" side="极限变了（%）" /><path className="mark" d={line([X(0), Y(0.03)], [X(0), 510])} />
       <Lines R={FAST} on={one} /><Lines R={SLOW} on={two} /><circle className="here" cx={X(0)} cy={Y(0)} r={7} />
-      <Show on={one}><text x={X(-19)} y={Y(0.0185)}>快弯：动后面</text><text x={X(-19)} y={Y(-0.024)}>快弯：动前面</text><text x={X(20)} y={peak(20)[1] - 22} textAnchor="middle">再高就换车头先滑</text></Show>
-      <Show on={two}><text x={X(-13)} y={Y(0.0168)}>慢弯：动前面</text><text x={X(-19)} y={Y(-0.0065)} className="dim">慢弯：动后面</text></Show>
+      <Show on={one}><text x={X(20)} y={Y(0.0245)} textAnchor="end" className="dim">快弯：动后面</text><text x={X(14) - 14} y={Y(-0.056)} textAnchor="end">快弯：动前面</text><text x={X(-11)} y={Y(0.004)} textAnchor="middle">再低就换车尾先滑</text></Show>
+      <Show on={two}><text x={X(-13)} y={Y(0.0135)}>慢弯：动前面</text><text x={X(-19)} y={Y(-0.0085)} className="dim">慢弯：动后面</text></Show>
     </Art>
   );
 }

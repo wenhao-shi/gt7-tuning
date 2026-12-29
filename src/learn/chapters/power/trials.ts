@@ -40,7 +40,7 @@ export const forces = ({ cut, v, n }: Pick<Hands, "cut" | "v" | "n">) => ({ engi
 const at = (n: number) => Math.round(edgeAt(n) * 3.6);
 const edge: Trial<Hands> = {
   presets: [
-    { name: "出弯 110", set: { v: start.v, n: start.n, cut: 100 } }, { name: "再减到 70%", set: { v: start.v, n: start.n, cut: 70 } }, { name: "方向回正", set: { v: start.v, n: 0, cut: 100 } },
+    { name: `出弯 ${start.v}`, set: { v: start.v, n: start.n, cut: 100 } }, { name: "再减到 70%", set: { v: start.v, n: start.n, cut: 70 } }, { name: "方向回正", set: { v: start.v, n: 0, cut: 100 } },
     { name: `直着的分界 ${at(0)}`, set: { v: at(0), n: 0, cut: 100 } }, { name: "高速 200", set: { v: 200, n: 0.5, cut: 100 } },
   ],
   tell: (h) => {

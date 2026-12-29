@@ -1,6 +1,6 @@
 /** 一根轴：弹簧和杆的侧倾刚度，串上轮胎以后剩多少，压着的重量 N，侧倾中心高 m；own：每 1 g，车轮那一头自己的离心力另外搬过去的 N·m，不写就是车轮没有质量 */
 export interface Axle { K: number; Kx: number; W: number; hc: number; own?: number }
-/** 每 1 g，不经过弹簧和杆就搬过去的 N·m */
+/** [links/own] 每 1 g，不经过弹簧和杆就搬过去的 N·m：摆臂的，加上车轮自己的 */
 const direct = (x: Axle) => x.W * x.hc + (x.own ?? 0);
 
 /** [links/roll] 每 1 g 车身歪多少 rad。h 是重心高 */

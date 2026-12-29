@@ -12,7 +12,7 @@ export interface Hands {
   /** 直道多长 m（trade） */
   straight: number;
 }
-export const start: Hands = { rpm: PEAK_TORQUE, cut: 100, v: 110, n: 1, way: "restrictor", dyno: 3000, straight: 1000 };
+export const start: Hands = { rpm: PEAK_TORQUE, cut: 100, v: 95, n: 1, way: "restrictor", dyno: 3000, straight: 1000 };
 /** 横向最多拖到几个 g。再高一些，这一页的算法里前轴先不够用，后轮接得住多少就不算数了 */
 export const N_MAX = 1.05;
 /** 分界图上的白线画到横向几个 g：同一个道理，它再高一点点也还够用 */

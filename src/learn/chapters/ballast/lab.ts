@@ -5,7 +5,7 @@ import { once } from "../../kit/format.ts";
 import { balance, limits, plain, type SimpleCar } from "../../model/car.ts";
 import { at, engine, type CauseId } from "../../model/gap.ts";
 import { REF, WHEELBASE } from "../../model/reference.ts";
-import { shareOf, STOCK } from "../arb/index.ts";
+import { EVERY, shareOf, STOCK, withBars } from "../arb/index.ts";
 import { ARM, evenHeight, laden, loss } from "./model.ts";
 
 /* 把配重放进小模型和完整计算里，两边比。全部用到才算，算过就记住 */
@@ -61,6 +61,9 @@ export function steps(radius: number) {
   let last = from;
   return { from, rows: GROUPS.map((g) => { on.push(...g.on); const now = fullSwing(radius, on), row = { name: g.name, from: last, to: now }; last = now; return row; }), to: last };
 }
+
+/** 只动两根防倾杆，中速弯的平衡最靠近零的那一档 */
+export const bars = once(() => EVERY.map((b) => ({ b, ...engine(withBars(b)) })).reduce((a, x) => (Math.abs(x.balance) < Math.abs(a.balance) ? x : a)));
 
 /* 实验室里的那辆车：滑块就是 GT7 的两个，配重在重心的高度 */
 export const labCar = (kg: number, position = 0) => buildCar({ ...DEFAULT_SETUP, "ballast.mass": kg, "ballast.position": position });

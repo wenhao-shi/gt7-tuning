@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { AIR_DENSITY, assess, balanceTable, straight, straightDrag, tyresOf } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3 } from "../../../library/index.ts";
 import { limits, plain } from "../../model/car.ts";
-import { at, carWith } from "../../model/gap.ts";
+import { at, CAUSES, carWith, type CauseId } from "../../model/gap.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { axleGrip } from "../../model/tyre.ts";
 import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
@@ -29,12 +29,12 @@ checkChapter("power", {
     torque: "625 N·m", power: "373 kW", atTorque: "4800 转", atPower: "6420 转", torqueLess: "11%", mouth: "7.6 g", perAir: "1.0 MJ", wheel: "336 kW", pushT: "7271 N", pushP: "8632 N",
     area: "1.15 m²", top: "281 km/h", topCut: "250 km/h", topLab: "274 km/h", topLabCut: "249 km/h", root: "89%", half: "13%", eighty: "51%", t1: "1.27 秒", t1Tyre: "1.53 秒", t2: "6.18 秒",
     t3: "5.81 秒", l1: "1.53 秒", l2: "6.26 秒", l3: "5.88 秒", slower: "1.62", naive: "1.43", slowerHigh: "2.76", rollTop: "5 km/h", rollKg: "0.3 km/h", mu: "1.43", first: "16.3 kN",
-    first70: "11.4 kN", hook: "13.6 kN", edge0: "89 km/h", edge1: "117 km/h", nMax: "1.05 g", lineTop: "1.1 g", lab1: "113 km/h", labNoAir: "146 km/h", flow: "0.45 kg", flowPower: "466 kW", bite: "4090 转", low0: "169 kW",
+    first70: "11.4 kN", hook: "13.6 kN", edge0: "89 km/h", edge1: "117 km/h", nMax: "1.05 g", lineTop: "1.1 g", lab1: "102 km/h", labNoAir: "124 km/h", flow: "0.45 kg", flowPower: "466 kW", bite: "4090 转", low0: "169 kW",
     lowO: "118 kW", lowR: "169 kW", o1: "2.02 秒", r1: "1.87 秒", o2: "10.14 秒", r2: "10.01 秒", o3: "249 km/h", r3: "250 km/h", redline: "7800 转", piston: "3200 倍", kg: "144 kg", cutBy: "9%",
-    even55: "730 m", even20: "690 m", even130: "850 m", lab55: "880 m", lab20: "750 m", lab130: "1350 m", longP: "0.43 秒", longB: "0.38 秒",
+    even55: "730 m", even20: "690 m", even130: "850 m", lab55: "940 m", lab20: "730 m", lab130: "1490 m", longP: "0.43 秒", longB: "0.38 秒",
     price300: "11 kg", price600: "14 kg", price1000: "17 kg", price1500: "21 kg",
   },
-  given: ["1000 转/分", "6.2 升", "M159", "3 MJ", "1%", "140 km/h", "GT3", "GT7", "8 倍", "分母是 1", "分母小于 1", "50 → 100 km/h", "100 → 200 km/h", "200 → 240 km/h", "从 100 加到 200 km/h", "从 50 加到 100 km/h", "从 100 到 200", "从 200 到 240", "从 50 km/h", "110 km/h", "1 g", "0.58", "2021 年", "34.5 mm", "45 kg", "限制器 70%", "3000 转", "过了 100 km/h", "90°", "300 m", "600 m", "1000 m", "1500 m", "100%", "1.5%", "100 kg", "是 2π", "乘 2π 再除以 60", "是 0", "从 0", "1 km/h", "20、55、130 m", "声速为 1", "5%", "除以 5"],
+  given: ["1000 转/分", "6.2 升", "M159", "3 MJ", "1%", "140 km/h", "GT3", "GT7", "8 倍", "分母是 1", "分母小于 1", "50 → 100 km/h", "100 → 200 km/h", "200 → 240 km/h", "从 100 加到 200 km/h", "从 50 加到 100 km/h", "从 100 到 200", "从 200 到 240", "从 50 km/h", "95 km/h", "1 g", "0.58", "2021 年", "34.5 mm", "45 kg", "限制器 70%", "3000 转", "过了 100 km/h", "90°", "300 m", "600 m", "1000 m", "1500 m", "100%", "1.5%", "100 kg", "是 2π", "乘 2π 再除以 60", "是 0", "从 0", "1 km/h", "20、55、130 m", "声速为 1", "5%", "除以 5"],
   done: { power: { rpm: 6420, cut: 70, straight: 730 } },
 });
 
@@ -99,14 +99,18 @@ describe("动力：后轮", () => {
     const mu = hookMu(), Wr = REF.mass * G * (1 - REF.frontWeight); expect(hookAt(0, 0) / ((mu * Wr) / (1 - (mu * REF.cgHeight) / WHEELBASE))).toBeCloseTo(1, 3);
     const most = (cut: number) => Math.max(...Array.from({ length: 100 }, (_, i) => OUT(cut).drive.push(5 + i * 0.25))); expect(most(100)).toBeGreaterThan(hookAt(0, 20) * 1.15); expect(most(70)).toBeLessThan(hookAt(0, 20)); expect(labEdge(0, [], OUT(70))).toBe(0);
   });
-  test("分界的车速随横向加速度、随功率升高，路滑也升高；110 km/h、1 g 在后轮这一边", () => {
+  test("分界的车速随横向加速度、随功率升高，路滑也升高；开局的 95 km/h、1 g 在后轮这一边，方向回正就到了发动机那一边", () => {
     for (let n = 0.1; n < 1.2; n += 0.1) { expect(edgeAt(n)).toBeGreaterThan(edgeAt(n - 0.1)); expect(labEdge(n)).toBeGreaterThanOrEqual(labEdge(n - 0.1)); }
     expect(edgeAt(0.5, WHEEL * 0.8)).toBeLessThan(edgeAt(0.5)); expect(edgeAt(0, WHEEL, { ...REF, tyre: { ...TYRE, mu0: TYRE.mu0 * 0.6 } })).toBeGreaterThan(edgeAt(0) * 1.3);
-    expect(edgeAt(1) * 3.6).toBeGreaterThan(110); expect(labEdge(1)).toBeGreaterThan(110);
+    for (const edge of [(n: number) => edgeAt(n) * 3.6, (n: number) => labEdge(n)]) { expect(edge(start.n)).toBeGreaterThan(start.v); expect(edge(0)).toBeLessThan(start.v); }
   });
-  test("和完整计算在 1 g 处对得准是几份误差抵消：下压力往低拉，差速器往高推", () => {
-    expect(Math.abs((edgeAt(0) * 3.6) / labEdge(0) - 1)).toBeLessThan(0.05); expect(Math.abs((edgeAt(1) * 3.6) / labEdge(1) - 1)).toBeLessThan(0.05);
-    expect(labEdge(1, ["air"])).toBeGreaterThan(labEdge(1) * 1.2); expect(labEdge(1, ["diff"])).toBeGreaterThan(labEdge(1)); expect(labEdge(1, ["air", "diff"])).toBeGreaterThan(labEdge(1, ["air"]));
+  test("和完整计算比：直着开几乎一样，1 g 时这一页高一成多，主要差在下压力；拿掉它就反过来，因为差速器分得不尽、轮子立不直", () => {
+    expect(Math.abs((edgeAt(0) * 3.6) / labEdge(0) - 1)).toBeLessThan(0.05); const mine = edgeAt(1) * 3.6, over = mine / labEdge(1) - 1; expect(over).toBeGreaterThan(0.1); expect(over).toBeLessThan(0.2);
+    expect(labEdge(1, ["air"])).toBeGreaterThan(labEdge(1) * 1.15); expect(labEdge(1, ["air"])).toBeGreaterThan(mine);
+    const some = (on: CauseId[]) => labEdge(1, [], carWith(at(), on)), bare = some([]); expect(some(["air"])).toBeLessThan(mine);
+    // 别的几样单独加上去，都没有下压力拉得多；差速器加上去，离“各尽全力”近一些；轮子立不直，后轮接得更少
+    // 推车和斜着是同一个角度的两半，造车时只能一起开
+    for (const c of CAUSES) if (c !== "air" && c !== "slant") expect(Math.abs(some(c === "push" ? ["push", "slant"] : [c]) - bare)).toBeLessThan(0.7 * Math.abs(some(["air"]) - bare)); expect(bare).toBeGreaterThan(mine); expect(some(["diff"])).toBeLessThan(bare); expect(some(["diff"])).toBeGreaterThan(mine); expect(some(["camber"])).toBeGreaterThan(bare);
   });
   test("弯中的极限和平衡不随功率变，出弯那一格也只动两三个点", () => {
     const was = balanceTable(OUT(100), CORNERS); for (const c of [OUT(70), RES(70)]) { balanceTable(c, CORNERS).forEach((r, i) => { expect(r.cells.mid.balance).toBeCloseTo(was[i]!.cells.mid.balance, 6); expect(Math.abs(r.cells.exit.balance - was[i]!.cells.exit.balance)).toBeLessThan(0.03); }); for (const { radius } of CORNERS) expect(assess(c, 1, radius).limit).toBeCloseTo(assess(OUT(100), 1, radius).limit, 6); }
@@ -188,15 +192,17 @@ describe("动力：跟着滑块走的那句话", () => {
     }
     expect(bad).toEqual([]); expect(front).toBeLessThan(0.97); expect([...rear]).toEqual(["full"]);
   });
-  test("edge：为什么停在 1.05 g：再高，小模型说前轴先不够用，完整计算说仍是后轴；差的主要是轮胎斜着滚的拖拽", () => {
+  test("edge：为什么停在 1.05 g：再高，小模型说前轴先不够用；完整计算只有低速贴着极限才换成前轴，差的是下压力、差速器和轮胎斜着的两件事", () => {
     const top = (n: number, v: number) => Math.min(pushAt(WHEEL, kmh(v)), hookAt(n, kmh(v))); expect(stand(1.1, kmh(50), top(1.1, 50)).front).toBeGreaterThan(1);
     for (const v of [50, 80, 110, 150, 187]) for (const n of [1.25, 1.3]) expect(stand(n, kmh(v), top(n, v)).front).toBeGreaterThan(1);
     const first = (car: ReturnType<typeof labCar>, n: number, v: number) => { const v2 = kmh(v) ** 2, at = (a: number) => tyresOf(car)({ curvature: (n * G) / v2, curvatureRate: 0, v2, ax: a * G }); let lo = 0, hi = 1.5; for (let i = 0; i < 25; i++) { const a = (lo + hi) / 2; if (Math.max(at(a).use("f"), at(a).use("r")) < 1) lo = a; else hi = a; } return at(lo).use("r") > at(lo).use("f") ? "r" : "f"; };
-    for (let v = 50; v <= 240; v += 19) for (const n of [1.05, 1.1, 1.2, 1.3]) expect([v, n, first(labCar(), n, v)]).toEqual([v, n, "r"]);
-    // 只补上拖拽，在 1.2 g 就已经是后轴先用满
-    const plainCar = carWith(at(), []), scrub = carWith(at(), ["push", "slant"]); for (const v of [50, 80, 110, 150, 187]) expect([v, first(plainCar, 1.2, v), first(scrub, 1.2, v)]).toEqual([v, "f", "r"]);
+    for (let v = 50; v <= 240; v += 19) for (const n of [1.05, 1.1, 1.2]) expect([v, n, first(labCar(), n, v)]).toEqual([v, n, "r"]);
+    for (const v of [80, 110, 150, 187]) expect([v, first(labCar(), 1.3, v)]).toEqual([v, "r"]); expect(first(labCar(), 1.25, 50)).toBe("f");
+    // 三样单独补，1.2 g、80 km/h 都还是前轴；一起补上，除了最慢的地方都换成后轴
+    const three = carWith(at(), ["push", "slant", "diff", "air"]); for (const v of [80, 110, 150, 187]) expect([v, first(three, 1.2, v)]).toEqual([v, "r"]);
+    for (const on of [[], ["push", "slant"], ["diff"], ["air"]] as CauseId[][]) expect([on, first(carWith(at(), on), 1.2, 80)]).toEqual([on, "f"]);
   });
-  test("map：白线画到的地方，前轴都还够用", () => { for (let n = 0; n <= LINE_TOP + 1e-9; n += 0.05) { const v = edgeAt(n); expect(holds(stand(n, v, hookAt(n, v)))).toBe(true); } expect(drawAt(<F.Map2 noAir="146 km/h" />, 0)).toContain("workarea"); });
+  test("map：白线画到的地方，前轴都还够用", () => { for (let n = 0; n <= LINE_TOP + 1e-9; n += 0.05) { const v = edgeAt(n); expect(holds(stand(n, v, hookAt(n, v)))).toBe(true); } expect(drawAt(<F.Map2 noAir="124 km/h" />, 0)).toContain("workarea"); });
   test("以前存下来的横向太高，拉回滑块的尽头；别的不动", () => { expect(tidy({ ...start, n: 1.3, cut: 70 })).toEqual({ ...start, n: N_MAX, cut: 70 }); expect(tidy({ ...start, n: 0.5 })).toEqual({ ...start, n: 0.5 }); });
   test("bench：哪里几乎没变，哪里压平，哪里两种办法一样", () => {
     for (const way of ["output", "restrictor"] as const) for (let dyno = 1500; dyno <= REDLINE; dyno += 100) {
@@ -220,7 +226,7 @@ describe("动力：跟着滑块走的那句话", () => {
 });
 
 describe("动力：定义图", () => {
-  const ALL = { Cylinder: [<F.Cylinder />, 2], Curves: [<F.Curves />, 2], Gears: [<F.Gears />, 2], TwoGears: [<F.TwoGears />, 1], Drag: [<F.Drag />, 2], Six: [<F.Six />, 1], Left: [<F.Left />, 1], Time: [<F.Time />, 2], Rear: [<F.Rear />, 2], Meet: [<F.Meet />, 1], Triangle: [<F.Triangle />, 1], Map: [<F.Map2 noAir="146 km/h" />, 2], Ways: [<F.Ways />, 1], Hole: [<F.Hole />, 3], Race: [<F.Race />, 2], Fair: [<F.Fair />, 1], Leg: [<F.Leg />, 1], Even: [<F.Even />, 2], Zones: [<F.Zones />, 3] } as const;
+  const ALL = { Cylinder: [<F.Cylinder />, 2], Curves: [<F.Curves />, 2], Gears: [<F.Gears />, 2], TwoGears: [<F.TwoGears />, 1], Drag: [<F.Drag />, 2], Six: [<F.Six />, 1], Left: [<F.Left />, 1], Time: [<F.Time />, 2], Rear: [<F.Rear />, 2], Meet: [<F.Meet />, 1], Triangle: [<F.Triangle />, 1], Map: [<F.Map2 noAir="124 km/h" />, 2], Ways: [<F.Ways />, 1], Hole: [<F.Hole />, 3], Race: [<F.Race />, 2], Fair: [<F.Fair />, 1], Leg: [<F.Leg />, 1], Even: [<F.Even />, 2], Zones: [<F.Zones />, 3] } as const;
   test("滚到哪里都画得出来；换屏时，两屏的字不会同时出现", () => { for (const [name, [el, n]] of Object.entries(ALL)) { for (let t = -1; t <= n - 1; t += 0.5) expect([name, t, /NaN|undefined|Infinity/.test(drawAt(el, t))]).toEqual([name, t, false]); expect([name, mixed(el, n)]).toEqual([name, []]); } });
   test("力矩一起一伏，平均正好是 M，所以面积是 4πM", () => { expect(integral(ripple, 0, 4 * Math.PI)).toBeCloseTo(4 * Math.PI, 6); });
   test("两个挡：各自的最高点在扭矩最大的转速；140 km/h 时低挡更高；都不超过功率最大时的那条线", () => {

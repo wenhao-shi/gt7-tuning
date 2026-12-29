@@ -7,5 +7,5 @@ export const drawn: Record<string, Drawn> = {
   nf: "axles", nr: "axles", B: "axles",
   ga: "whose", wi: "whose",
   Bi: "single", Boi: "single", cij: "single", xj: "single", x: "cross", y: "cross",
-  g: "whole/circle", D: "whole/shift", lam: "arb/roll", be: "brake/side", Kbf: "arb/lever", Kbr: "arb/lever", Mh: "diff/law",
+  g: "whole/circle", lam: "arb/roll", be: "brake/side", Kbf: "arb/lever", Kbr: "arb/lever", Mh: "diff/law",
 };

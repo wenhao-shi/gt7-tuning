@@ -107,7 +107,7 @@ export function Even() {
 export function Back() {
   const hi = laden(REF, { kg: KG, back: 0, height: REF.cgHeight }), lo = laden(REF, { kg: KG, back: 0, height: 0.1 }), rows = [{ name: "小模型", f: (c: typeof REF) => small(c).limit, say: quote("backSmall") }, { name: "完整计算，中速弯", f: (c: typeof REF) => full(c).limit, say: quote("backFull") }], X = (v: number) => 60 + v * 18500;
   return (
-    <Art h={600} label="放在重心的高度一共亏掉多少，放到离地 0.1 米要回来几成：小模型说六成多，完整计算只有三成">
+    <Art h={600} label="放在重心的高度一共亏掉多少，放到离地 0.1 米要回来几成：小模型说六成多，完整计算不到三成">
       <Four on={[[2]]} />
       {rows.map(({ name, f, say }, i) => { const all = f(REF) - f(hi), left = f(REF) - f(lo), y = 130 + i * 210; return (
         <g key={name}><text x={72} y={y - 58}>{name}</text><rect className="more" x={60} y={y} width={X(left) - 60} height={56} /><rect className="hollow" x={X(left)} y={y} width={X(all) - X(left)} height={56} />

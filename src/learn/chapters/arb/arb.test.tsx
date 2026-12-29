@@ -21,8 +21,8 @@ import { trials } from "./trials.ts";
 checkChapter("arb", {
   said: {
     kwF: "164 N/mm", kwR: "90 N/mm", KsF: "237", KsR: "130", springOnly: "0.646", fourth: "46%", sameWall: "37%", upright: "11.3", tubeOnly: "263 N/mm", bladeFlat: "152 N/mm",
-    soft: "96 N/mm", hard: "228 N/mm", times: "2.37", solid: "30.7 mm", heavier: "2.1", shear: "43 MPa", e: "0.62 m", half: "0.85 m", endF: "120 N/mm", squared: "0.53",
-    atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%", lamSoft: "0.63", lamHard: "0.64", stiffer: "31%",
+    soft: "96 N/mm", hard: "228 N/mm", times: "2.37", solid: "30.7 mm", heavier: "2.1", shear: "37 MPa", e: "0.62 m", half: "0.85 m", endF: "120 N/mm", squared: "0.53",
+    atWheel: "64 N/mm", KbF: "93", KbR: "67", lam: "0.626", lamMin: "0.576", lamMax: "0.696", barPart: "30%", B: "+6.2%", lab20: "+14.5%", lab55: "+10.6%", lab130: "+4.0%", lamSoft: "0.63", lamHard: "0.64", stiffer: "31%",
   },
   given: ["GT7", "从 0 到 1", "是 0", "90°", "0°", "D1", "D3", "D4", "D6", "1 弧度"],
   done: { whole: { lam: 0.51 }, arb: { step: 6, bars: SWING } },
@@ -64,8 +64,8 @@ describe("防倾杆：说法", () => {
     const at = (b: typeof STOCK, n: number) => used(grow([term], withBars(b)), n);
     for (const b of EVERY) for (const a of ["f", "r"] as const) if (b[a] < STEPS[a]) { const o = a === "f" ? "r" : "f", up = { ...b, [a]: b[a] + 1 }, was = at(b, 1.2), now = at(up, 1.2); expect(now[a]).toBeGreaterThan(was[a]); expect(now[o]).toBeLessThan(was[o]); }
     expect(at({ f: 6, r: 1 }, 1.44)).toEqual(at({ f: 5, r: 1 }, 1.44));
-    // 完整计算里，前轴分得多、亏得也多，先滑的却是后轴
-    expect(engine(withBars(STOCK)).balance).toBeLessThan(0); expect(shareOf(STOCK)).toBeGreaterThan(0.6);
+    // 前轴分得多，也要后轴不够轻才轮得到它先滑：换一辆车头轻的车，前轴照样分六成，先滑的是后轴
+    expect(shareOf(STOCK)).toBeGreaterThan(0.6); expect(simple(STOCK, { ...REF, frontWeight: 0.3 }).balance).toBeLessThan(0);
   });
   test("画的是平衡点，不是读者在前面留下的 λ：那个滑块过了检查还能再拖走", async () => {
     const page = await render("arb", reader({ whole: { lam: 0.7 } })); expect(page).toContain("平衡点 0.51"); expect(page).not.toContain("0.70");
@@ -122,7 +122,7 @@ describe("防倾杆：跟着滑块走的那句话", () => {
 });
 
 describe("防倾杆：定义图", () => {
-  const ALL = { Roll: [<Roll />, 3], Springs: [<Springs />, 3], Tube: [<Tube />, 3], Arm: [<Arm />, 3], Ends: [<Ends />, 3], Sizes: [<Sizes solid="30.7 mm" times="2.1" shear="43 MPa" />, 3], Lever: [<Lever />, 4], Balance: [<Balance />, 1] } as const;
+  const ALL = { Roll: [<Roll />, 3], Springs: [<Springs />, 3], Tube: [<Tube />, 3], Arm: [<Arm />, 3], Ends: [<Ends />, 3], Sizes: [<Sizes solid="30.7 mm" times="2.1" shear="37 MPa" />, 3], Lever: [<Lever />, 4], Balance: [<Balance />, 1] } as const;
   const draw = (el: React.ReactNode, t: number) => renderToStaticMarkup(<At value={makeScrub(t)}>{el}</At>);
   test("滚到哪里都画得出来；停下来的时候，看得见的字都在画布以内", () => {
     for (const [name, [el, n]] of Object.entries(ALL)) for (let t = -1; t <= n - 1; t += 0.25) {
@@ -146,7 +146,12 @@ describe("防倾杆：定义图", () => {
     ACTS.forEach(({ id }, i) => { expect(motionAt(i)).toEqual(GOAL[id]); expect(viewAt(i)).toEqual(viewOf(id)); });
     expect(motionAt(-1)).toEqual(GOAL.rest); expect(motionAt(0.5).heave).toBeCloseTo(0.5, 9); expect(motionAt(9)).toEqual(GOAL.blade);
   });
-  test("图 share 里写着：结论来自小模型，完整计算在弯中正相反", async () => { const page = await render("arb"); expect(page).toContain("实验室的完整计算在弯中得到的正相反，是车尾先滑"); expect(engine(withBars(STOCK)).balance).toBeLessThan(0); });
+  test("实验室同意先滑的是车头：两根杆的四十二种搭配，三种弯；推多少却跟着弯变，弯越快推得越轻，小模型夹在中间", async () => {
+    const page = await render("arb"); expect(page).toContain("实验室的完整计算同意，弯中也是车头先滑"); expect(page).toContain("不管哪种弯，弯中都是车头先滑");
+    const B = [20, 55, 130].map((radius) => EVERY.map((b) => engine({ ...withBars(b), radius }).balance)); for (const row of B) expect(Math.min(...row)).toBeGreaterThan(0.01);
+    const [slow, mid, fast] = [20, 55, 130].map((radius) => engine({ ...withBars(STOCK), radius }).balance); expect(slow! - mid!).toBeGreaterThan(0.03); expect(mid! - fast!).toBeGreaterThan(0.05);
+    expect(simple(STOCK).balance).toBeLessThan(mid!); expect(simple(STOCK).balance).toBeGreaterThan(fast!);
+  });
 });
 
 describe("防倾杆：画面", () => {

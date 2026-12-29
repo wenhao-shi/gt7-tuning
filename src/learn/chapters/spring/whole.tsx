@@ -2,7 +2,7 @@ import { Art, line, Show, Vec } from "../../kit/draw.tsx";
 import { degree, pct } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { since, until } from "../../kit/scrub.ts";
-import { rollAngle, simple, SOFT, STOCK, toSetup } from "./model.ts";
+import { REACH, rollAngle, simple, SOFT, STOCK, toSetup } from "./model.ts";
 
 /* 放回整车：完整计算同不同意，弹簧还管着什么，坐进游戏里先动哪一个。数都从 numbers.ts 取，和正文是同一份 */
 const { quote } = kit("spring"), value = (s: string) => parseFloat(s.replace("−", "-")), one = (t: number) => until(t, 0), two = (t: number) => since(t, 1);
@@ -11,19 +11,22 @@ const { quote } = kit("spring"), value = (s: string) => parseFloat(s.replace("�
 const Move = ({ from, to, y }: { from: number; to: number; y: number }) => <>{Math.abs(to - from) > 16 && <Vec className="b" from={[from, y]} to={[to - Math.sign(to - from) * 7, y]} />}<circle className="now" cx={to} cy={y} r={6} /></>;
 
 const CORNERS = [
-  { name: "慢弯 20 m", b: [quote("a20"), quote("b20"), quote("c20")], g: [quote("la20"), quote("lb20"), quote("lc20")] },
-  { name: "中速弯 55 m", b: [quote("a55"), quote("b55"), quote("c55")], g: [quote("la55"), quote("lb55"), quote("lc55")] },
-  { name: "快弯 130 m", b: [quote("a130"), quote("b130"), quote("c130")], g: [quote("la130"), quote("lb130"), quote("lc130")] },
+  { name: "慢弯 20 m", b: [quote("a20"), quote("b20"), quote("c20")], g: [quote("la20"), quote("lb20"), quote("ld20")] },
+  { name: "中速弯 55 m", b: [quote("a55"), quote("b55"), quote("c55")], g: [quote("la55"), quote("lb55"), quote("ld55")] },
+  { name: "快弯 130 m", b: [quote("a130"), quote("b130"), quote("c130")], g: [quote("la130"), quote("lb130"), quote("ld130")] },
 ] as const;
+/** 三种弯，每种三行：原始是蓝线，下面两行是改了以后走到哪里。名字和数在前面排成两列 */
+const Corners = ({ X, of, names, h = 156 }: { X: (v: number) => number; of: "b" | "g"; names: readonly [string, string]; h?: number }) => CORNERS.map((c, i) => { const y = 66 + i * h, all = c[of], was = X(value(all[0])); return (
+  <g key={c.name}><text x={16} y={y + 8}>{c.name}</text><text x={16} y={y + 38} className="dim">原始</text><text x={250} y={y + 38} textAnchor="end" className="dim">{all[0]}</text><path className="line a" d={line([was, y - 6], [was, y + 116])} />
+    {[1, 2].map((k) => <g key={k}><path className="thin" d={line([260, y + 33 + k * 32], [690, y + 33 + k * 32])} /><Move from={was} to={X(value(all[k]!))} y={y + 33 + k * 32} /><text x={16} y={y + 38 + k * 32}>{names[k - 1]}</text><text x={250} y={y + 38 + k * 32} textAnchor="end">{all[k]}</text></g>)}</g>); });
+
 /** agree：三个弯里，放软前弹簧以后平衡走到哪里，拧硬前杆以后回没回来 */
 export function Agree() {
-  const X = (b: number) => 572 + b * 24;
+  const X = (b: number) => 300 + b * 25;
   return (
     <Art h={560} label={CORNERS.map((c) => `${c.name}：原始 ${c.b[0]}，只放软前弹簧 ${c.b[1]}，再拧硬前杆 ${c.b[2]}`).join("；")}>
       <text x={X(0) - 12} y={30} textAnchor="end">← 后轴先滑</text><text x={X(0) + 12} y={30}>前轴先滑 →</text><path className="even" d={line([X(0), 14], [X(0), 520])} />
-      {CORNERS.map((c, i) => { const y = 66 + i * 156, was = X(value(c.b[0])); return (
-        <g key={c.name}><text x={16} y={y + 14}>{c.name}</text><text x={16} y={y + 38} className="dim">原始</text><text x={250} y={y + 38} textAnchor="end" className="dim">{c.b[0]}</text><path className="line a" d={line([was, y - 6], [was, y + 116])} />
-          {[1, 2].map((k) => <g key={k}><path className="thin" d={line([260, y + 33 + k * 32], [690, y + 33 + k * 32])} /><Move from={was} to={X(value(c.b[k]!))} y={y + 33 + k * 32} /><text x={16} y={y + 38 + k * 32}>{k === 1 ? "放软前弹簧" : "再拧硬前杆"}</text><text x={250} y={y + 38 + k * 32} textAnchor="end">{c.b[k]}</text></g>)}</g>); })}
+      <Corners X={X} of="b" names={["放软前弹簧", "再拧硬前杆"]} />
       <text x={X(0)} y={546} textAnchor="middle" className="dim">平衡，完整计算</text>
     </Art>
   );
@@ -55,12 +58,12 @@ export function Jobs() {
 }
 
 const BOTH = { "spring.f": 380, "spring.r": 210 };
-/** use：前后一起硬，和只放软前面，各改了什么；同一个改动在三个弯里快了还是慢了 */
+/** use：前后一起硬，和只放软前面，各改了什么；前弹簧一路放软，三个弯里快了多少，快弯为什么会掉头 */
 export function Use() {
   const ways = [{ name: "前后一起硬两成多", setup: BOTH, f: 7, r: 7 }, { name: "只放软前面", setup: toSetup({ ...STOCK, f: SOFT }), f: -7, r: 0 }], A = (rad: number) => 240 + (degree(rad) - 0.8) * 900, B = (b: number) => 330 + b * 4200;
-  const X = (g: number) => 150 + (g - 1.3) * 1500;
+  const X = (g: number) => 280 + (g - 1.27) * 960;
   return (
-    <Art h={580} label="前后一起硬两成多，车身少歪，平衡几乎不动；只放软前弹簧，平衡往甩尾走。后一屏：放软前弹簧以后，慢弯最多能到几个 g 变高，中速弯和快弯变低">
+    <Art h={580} label="前后一起硬两成多，车身少歪，平衡几乎不动；只放软前弹簧，平衡往甩尾走。后一屏：前弹簧放软，三种弯最多能到的 g 都变高；放到最软，慢弯和中速弯还在变高，快弯掉了回来">
       <Show on={one}>
         {ways.map(({ name, setup }, i) => { const y = 30 + i * 270, a = [A(rollAngle(1)), A(rollAngle(1, setup))] as const, b = [B(simple().balance), B(simple(setup).balance)] as const; return (
           <g key={name}><text x={16} y={y}>{name}</text>
@@ -69,9 +72,7 @@ export function Use() {
             <path className="even" d={line([B(0), y + 138], [B(0), y + 172])} /><text x={B(0) - 10} y={y + 190} textAnchor="end" className="dim">后轴先滑</text></g>); })}
       </Show>
       <Show on={two}><text x={16} y={30} className="dim">最多能到几个 g，完整计算</text>
-        {CORNERS.map((c, i) => { const y = 76 + i * 150, was = X(value(c.g[0])); return (
-          <g key={c.name}><text x={16} y={y + 10}>{c.name}</text><path className="line a" d={line([was, y + 16], [was, y + 106])} /><text x={was} y={y + 6} textAnchor="middle" className="dim">原始 {c.g[0]}</text>
-            {[1, 2].map((k) => { const x = X(value(c.g[k]!)), left = x < was || x > 560; return <g key={k}><path className="thin" d={line([X(1.3), y + 38 + (k - 1) * 44], [X(1.65), y + 38 + (k - 1) * 44])} /><Move from={was} to={x} y={y + 38 + (k - 1) * 44} /><text x={left ? x - 14 : x + 14} y={y + 43 + (k - 1) * 44} textAnchor={left ? "end" : "start"}>{k === 1 ? "放软前弹簧" : "再拧硬前杆"} {c.g[k]}</text></g>; })}</g>); })}
+        <Corners X={X} of="g" names={[`前弹簧 ${SOFT}`, `最软 ${REACH.f[0]}`]} h={164} />
       </Show>
     </Art>
   );

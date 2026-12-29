@@ -25,9 +25,9 @@ const SAID = {
 const LIST: [LawId, string, "Mid" | "Low" | "High" | "Flat" | "Steep" | "Worst"][] = [["mid", "3°，3%", "Mid"], ["low", "1.5°，3%", "Low"], ["high", "5°，3%", "High"], ["flat", "3°，几乎 0", "Flat"], ["steep", "3°，10%", "Steep"], ["worst", "1.5°，10%", "Worst"]];
 /** laws：六种假设的轮胎。最好的一对外倾在哪里，不装和装原始设定各少多少 */
 export function Laws() {
-  const x0 = 176, unit = 38, X = (d: number) => x0 + d * unit, L = 486, w = (v: number) => (v / 0.1) * 170;
+  const x0 = 176, unit = 38, X = (d: number) => x0 + d * unit, L = 486, w = (v: number) => (v / 0.2) * 150;
   return (
-    <Art label="六种假设下，前轮最好的外倾总比后轮多；不装外倾少的，从几乎没有到百分之九；装原始设定最多少百分之一点四">
+    <Art label={`六种假设下，中速弯里开得最快的一对外倾：前轮跟着假设走，后轮有五行都比前轮多。都不装，最多少 ${quote("zWorst")}；装原始设定，最多少 ${quote("sLow")}`}>
       <text x={0} y={24} className="dim">轮胎</text><text x={x0} y={24} className="dim">最好的 前 / 后</text><text x={L} y={24} className="dim">比最好的少</text>
       {LIST.map(([id, name, key], i) => { const y = 88 + i * 88, { f, r } = found[id](); return (
         <g key={id}><text x={0} y={y + 8}>{name}</text><path className="thin" d={line([X(0), y + 12], [X(6), y + 12])} /><path className="span" d={line([X(r), y + 12], [X(f), y + 12])} /><circle className="here" cx={X(f)} cy={y + 12} r={8} /><circle className="ring" cx={X(r)} cy={y + 12} r={7} /><text x={X(0)} y={y - 10}>{SAID[`p${key}`]()}</text>
@@ -42,7 +42,7 @@ export function Design() {
   const none = cancel(), x0 = 90, x1 = 680, y0 = 320, y1 = 50, X = (k: number) => x0 + (k / none) * (x1 - x0 - 20), Y = (d: number) => y0 - (d / 3.8) * (y0 - y1), now = tiltAt(), lost = (k: number) => Math.abs(design(k).lost / DEG), bump = (k: number) => design(k).bump / DEG;
   const cols = [{ k: 0, far: "无穷远", l: SAID.l0(), j: SAID.j0(), h: SAID.h0() }, { k: now, far: quote("xO"), l: SAID.lNow(), j: SAID.jNow(), h: SAID.hNow() }, { k: 2 * now, far: quote("xHalf"), l: SAID.lHalf(), j: SAID.jHalf(), h: SAID.hHalf() }, { k: none, far: quote("xNone"), l: SAID.lNone(), j: SAID.jNone(), h: SAID.hNone() }], at = [262, 402, 548, 700];
   return (
-    <Art label="横轴往右，瞬心离接地点越近。侧倾带走的从 1.3 度降到 0，车轮跳 30 毫米时倾斜的变化从 0 升到 3.5 度，侧倾中心从 0 升到 297 毫米。这辆车只扳回一小部分">
+    <Art label={`横轴往右，瞬心离接地点越近。侧倾带走的从 ${quote("l0")} 降到 0，车轮跳 30 毫米时倾斜的变化从 0 升到 ${quote("jNone")}，侧倾中心从 0 升到 ${quote("hNone")}。这辆车只扳回一小部分`}>
       <text x={20} y={26}>倾斜变多少（°）</text><path className="thin" d={`M${x0} ${y1 - 10}V${y0}H${x1}`} />{[1, 2, 3].map((d) => <text key={d} className="dim" x={x0 - 12} y={Y(d) + 8} textAnchor="end">{d}</text>)}
       <path className="span dash" d={line([X(now), y0], [X(now), Y(2.2)])} /><text x={X(now) + 4} y={Y(2.35)} textAnchor="middle">这辆车</text>
       <path className="line" d={line([X(0), Y(lost(0))], [X(none), Y(0)])} /><path className="line soft" d={line([X(0), Y(0)], [X(none), Y(bump(none))])} />
@@ -59,7 +59,7 @@ export function Laps() {
   const c: Num = (t) => since(t, 2), Z = 400, unit = 44, on = [(t: number) => until(t, 0), (t: number) => during(t, 1)], base = ROWS.a(), top = topOf(), A = (d: number) => 90 + d * 95, Y = (d: number) => 60 + ((axleMost("f", top) - axleMost("f", d)) / axleMost("f", top)) * 5200;
   const curve: P2[] = Array.from({ length: 61 }, (_, i) => [A(i / 10), Y(i / 10)]);
   return (
-    <Art label="中速弯里只动一头。前轮装零，弯中和出弯更推头；装五度，入弯先更推头。后轮装五度，三个阶段都更甩尾。最后一屏：车身歪得多、内侧轮快离地，最好的外倾变大；时间丢在直道上，就少装">
+    <Art label="中速弯里只动一头。前轮装零，弯中更推头，出弯少甩一点；装五度，入弯多推得最厉害。后轮装五度，三个阶段都往甩尾那边走，出弯本来就甩，变得更甩。最后一屏：车身歪得多、内侧轮快离地，最好的外倾变大；时间丢在直道上，就少装">
       <Show on={(t) => until(t, 1)}><text x={Z - 100} y={24} textAnchor="end">← 更甩尾</text><text x={Z + 100} y={24}>更推头 →</text><path className="line a" d={line([Z, 40], [Z, 500])} /></Show>
       {([["b", "c"], ["d", "e"]] as const).map((pair, k) => (
         <Show key={k} on={on[k]!}>{PHASES.map(([id, name, no], p) => { const y = 62 + p * 150; return (

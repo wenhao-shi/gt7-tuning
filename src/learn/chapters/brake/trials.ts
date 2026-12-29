@@ -55,12 +55,13 @@ export function standing(front: number) {
 const NAMES = ["低速弯", "中速弯", "高速弯"];
 export const safe = safeShare();
 const corner: Trial<Hands> = {
-  presets: [{ name: "接着上面的", set: { turn: null } }, { name: `默认 ${STOCK}%`, set: { turn: STOCK } }, { name: `雨天 ${wetBest}%`, set: { turn: wetBest } }, { name: `都守住 ${safe}%`, set: { turn: safe } }, { name: "靠前 80%", set: { turn: 80 } }],
+  presets: [{ name: "接着上面的", set: { turn: null } }, { name: `默认 ${STOCK}%`, set: { turn: STOCK } }, { name: `雨天 ${wetBest}%`, set: { turn: wetBest } }, { name: `最多退到 ${safe}%`, set: { turn: safe } }, { name: "靠前 80%", set: { turn: 80 } }],
   tell: (h) => {
     const { tail, front, e } = standing(turnNow(h)), lost = NAMES.filter((_, i) => !tail[i]);
     if (lost.length === 3) return "后轮刹得太多，三个弯的车尾都守不住。带着刹车进弯，车会往里甩。";
     if (lost.length) return `${lost.join("和")}的车尾守不住，带着刹车进去会甩。再往前挪一点，换来的是别的弯更推头。`;
-    return front ? `三个弯的车尾都守住了，前轴也没有多给。代价是低速弯推头，前轴早用满约 ${share(e[0]!)}。` : "车尾早就守住了，前轮还在多干活。三个弯都更推头，刹车距离也更长。";
+    if (front) return `三个弯的车尾都还守得住，再往后，高速弯先甩。低速弯照样推头，前轴早用满约 ${share(e[0]!)}。`;
+    return `三个弯的车尾都守得住。低速弯推头最重，前轴早用满约 ${share(e[0]!)}，${turnNow(h) > STOCK ? "刹车距离也更长" : `还能往后挪，最多到 ${safe}%`}。`;
   },
 };
 export const trials = { bench, cross, rain, corner };

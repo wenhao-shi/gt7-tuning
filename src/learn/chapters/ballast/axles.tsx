@@ -48,18 +48,18 @@ export function Slope() {
 export const BENDS = [{ r: 20, name: "慢弯" }, { r: 55, name: "中速弯" }, { r: 130, name: "快弯" }] as const;
 /** rest：先比三个弯，再把中速弯拆开 */
 export function Rest() {
-  const one: Num = (t) => until(t, 0), two: Num = (t) => since(t, 1), X = (v: number) => 70 + v * 9200, said = [quote("fullSlow"), quote("fullMid"), quote("fullFast")], s = steps(55), W = (v: number) => 70 + v * 15000;
-  const rows = [{ name: "小模型：只有橡胶", from: 0, to: s.from, c: "front" }, ...s.rows.map((r) => ({ ...r, name: `再算上：${r.name}`, c: "front" })), { name: "完整计算：合起来", from: 0, to: s.to, c: "more" }];
+  const one: Num = (t) => until(t, 0), two: Num = (t) => since(t, 1), X = (v: number) => 70 + v * 9200, said = [quote("fullSlow"), quote("fullMid"), quote("fullFast")], s = steps(55), W = (v: number) => 235 + v * 10500;
+  const rows = [{ name: "小模型：只有橡胶", from: 0, to: s.from, c: "front" }, ...s.rows.map((r) => ({ ...r, name: r.name, c: "front" })), { name: "完整计算：合起来", from: 0, to: s.to, c: "more" }];
   return (
-    <Art label="100 公斤从最后推到最前，平衡变几个百分点。小模型每个弯都一样，完整计算弯越快越大。中速弯里，推车几乎抵消了橡胶的作用，剩下的差不多全是下压力">
+    <Art label="100 公斤从最后推到最前，平衡变几个百分点。小模型每个弯都一样，完整计算弯越快越大。中速弯里，后轮推车那一组把橡胶的作用全抵掉还多，下压力又把它拉了回来">
       <text className="dim" x={70} y={28}>推到最前，平衡变几个百分点</text><text className="dim" x={690} y={62} textAnchor="end">车头更容易先滑 →</text>
       <Show on={one}>
         {BENDS.map(({ r, name }, i) => { const y = 128 + i * 142, now = fullSwing(r); return <g key={r}><text x={82} y={y - 14}>{name}</text><rect className="front" x={70} y={y} width={X(smallSwing()) - 70} height={30} /><text x={X(smallSwing()) + 12} y={y + 22}>小模型 {quote("smallBy")}</text><rect className="more" x={70} y={y + 38} width={X(now) - 70} height={30} /><text x={now > 0.05 ? X(now) - 12 : X(now) + 12} y={y + 60} textAnchor={now > 0.05 ? "end" : "start"} className={now > 0.05 ? "in" : undefined}>完整计算 {said[i]}</text></g>; })}
         <path className="mark" d={line([70, 84], [70, 510])} />
       </Show>
       <Show on={two}>
-        {rows.map((r, i) => { const y = 104 + i * 94, by = r.to - r.from; return <g key={r.name}><text x={82} y={y - 10}>{r.name}</text><Point a={W(r.from)} b={W(r.to)} y={y} h={32} c={r.c} />{i < 3 && <path className="span dash" d={line([W(r.to), y + 32], [W(r.to), y + 94])} />}<text x={Math.max(W(r.from), W(r.to)) + 14} y={y + 23}>{signed(by * 100)}</text></g>; })}
-        <path className="mark" d={line([70, 84], [70, 524])} />
+        {rows.map((r, i) => { const y = 104 + i * 94, by = r.to - r.from; return <g key={r.name}><text x={i === 3 ? W(0) + 12 : 14} y={y - 10}>{r.name}</text><Point a={W(r.from)} b={W(r.to)} y={y} h={32} c={r.c} />{i < 3 && <path className="span dash" d={line([W(r.to), y + 32], [W(r.to), y + 94])} />}<text x={Math.max(W(r.from), W(r.to)) + 14} y={y + 23}>{signed(by * 100)}</text></g>; })}
+        <path className="mark" d={line([W(0), 84], [W(0), 524])} />
       </Show>
       <Four on={[[1], [1]]} />
     </Art>
@@ -94,9 +94,9 @@ export function Forces() {
 
 /** bends：每个弯三份，一份接一份 */
 export function Bends() {
-  const X = (v: number) => 96 + v * 7200, chore = [quote("choreSlow"), quote("choreMid"), quote("choreFast")], air = [quote("airSlow"), quote("airMid"), quote("airFast")], total = [quote("fullSlow"), quote("fullMid"), quote("fullFast")];
+  const X = (v: number) => 96 + v * 6400, chore = [quote("choreSlow"), quote("choreMid"), quote("choreFast")], air = [quote("airSlow"), quote("airMid"), quote("airFast")], total = [quote("fullSlow"), quote("fullMid"), quote("fullFast")];
   return (
-    <Art label="推到最前，平衡变几个百分点。三个弯里橡胶那一份一样大；后轮推车往回抵消，慢弯抵得最多；下压力往前加，快弯加得最多">
+    <Art label="推到最前，平衡变几个百分点。三个弯里橡胶那一份一样大；后轮推车往回抵消；下压力往前加，快弯加得最多">
       <text className="dim" x={96} y={24}>推到最前，平衡变几点</text><text className="dim" x={690} y={24} textAnchor="end">车头先滑 →</text>
       {BENDS.map(({ r, name }, i) => { const s = steps(r), y = 64 + i * 170, tyre = s.rows[0]!.to, back = s.rows[1]!.to, g = 32; return (
         <g key={r}><text x={X(0) - 12} y={y + 22} textAnchor="end">{name.slice(0, 2)}</text>

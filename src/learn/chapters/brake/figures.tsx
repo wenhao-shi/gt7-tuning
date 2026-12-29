@@ -103,11 +103,11 @@ export function Corner() {
     <>
       <Sheet h={372}><BendsArt front={front} /></Sheet>
       <p className="key"><i className="a dot" />原始 {STOCK}%<i className="b dot" />现在 {front}%<span>浅色的一条是 ±2%，算中性。琥珀色的是先滑的那一头</span></p>
-      <Plot label="前轴比例越大，三个弯入弯都越偏向转向不足；高速弯的线整条低一截" height={190} x={{ min: MIN, max: MAX, ticks: [50, 60, 70, 80], name: "前轴出几成", show: percent }} y={{ min: -0.25, max: 0.25, ticks: [-0.2, 0, 0.2], name: "入弯的平衡", show: (x) => pct(x, 0) }}>
+      <Plot label="前轴比例越大，三个弯入弯都越偏向转向不足；高速弯的线整条低一截" height={190} x={{ min: MIN, max: MAX, ticks: [50, 60, 70, 80], name: "前轴出几成", show: percent }} y={{ min: -0.2, max: 0.3, ticks: [-0.1, 0, 0.1, 0.2], name: "入弯的平衡", show: (x) => pct(x, 0) }}>
         {({ X, Y }) => { const path = (v: number[]) => v.map((y, j) => `${j ? "L" : "M"}${X(GRID[j]!)} ${Y(y)}`).join(""); return <>
-          <path className="mark" d={`M${X(MIN)} ${Y(0)}H${X(MAX)}`} /><path className="line faint" d={path(mine)} /><text x={X(84)} y={Y(mine[7]!) + 2} textAnchor="end" className="dim">小模型，中速弯</text>
+          <path className="mark" d={`M${X(MIN)} ${Y(0)}H${X(MAX)}`} /><path className="line faint" d={path(mine)} /><text x={X(56)} y={Y(-0.17)} className="dim">小模型，中速弯</text>
           {lab.map((v, i) => <g key={i}><path className={i === 1 ? "line soft" : "line"} d={path(v)} /><circle className="now" cx={X(front)} cy={Y(now[i]!)} r={5} /><circle className="was open" cx={X(STOCK)} cy={Y(was[i]!)} r={5} /></g>)}
-          <text x={X(51)} y={Y(lab[0]![0]!) - 10}>低速弯</text><text x={X(84)} y={Y(lab[2]![7]!) + 24} textAnchor="end">高速弯</text>
+          <text x={X(51)} y={Y(0.07)}>低速弯</text><text x={X(84)} y={Y(lab[2]![7]!) + 24} textAnchor="end">高速弯</text>
         </>; }}
       </Plot>
     </>
