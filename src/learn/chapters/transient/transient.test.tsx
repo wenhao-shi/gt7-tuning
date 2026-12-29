@@ -2,17 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { balanceTable, tyresOf } from "../../../engine/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
-import { limits, plain, balance } from "../../model/car.ts";
+import { limits, plain, balance, type Terms } from "../../model/car.ts";
+import { at as place } from "../../model/gap.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
-import { axleGrip, slipUse } from "../../model/tyre.ts";
+import { axleGrip, grip, slipUse } from "../../model/tyre.ts";
 import { checkChapter, mixed, render } from "../../testing.tsx";
 import { barK, EVERY, STOCK } from "../arb/index.ts";
+import { airDrag, dragArea, pushTerm, sideLeft, slantTerm, slipFor } from "../tyre/index.ts";
 import { ARM, LUMP, YAW } from "../ballast/index.ts";
 import { eigen, rollDamping } from "../damper/index.ts";
 import { drive, ninety, reachIn, rollK, ROLL, springRoll, when } from "./drive.ts";
 import { Bracket, Late, Relay, Rod, Soft, Toe } from "./figures.tsx";
 import { EASY, edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
-import { after, CALM, critical, fineEdge, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf, UNSEEN } from "./model.ts";
+import { after, CALM, comeback, critical, fineEdge, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf, UNSEEN, type Pair } from "./model.ts";
 import { HARD, flick, LIMP, topBalance } from "./numbers.ts";
 import { holding, loss, runs, turnings } from "./late.tsx";
 import { BENDS, grow, HELD_OFF, HUMAN, pulls, STEADY, steerAt, turning } from "./nudge.tsx";
@@ -147,6 +149,33 @@ describe("瞬态：回不回得来", () => {
     for (const row of balanceTable(buildCar(DEFAULT_SETUP), CORNERS)) expect(row.cells.exit.balance).toBeLessThan(0);
   });
   test("差距几乎都来自轮子斜着的两件事：后轮还要推车，车头和车轮斜着", () => { const all = edgeWith(EASY, 130), one = pushOnly(all.balance, 130); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.01); });
+  test("推车让警告来得晚，车头和车轮斜着让它来得早，合起来推车占上风：页面上的车，和旁边三对弹簧", () => {
+    const R = 130, where = place({}, REF, R), W = REF.mass * G, a = WHEELBASE * (1 - REF.frontWeight), b = WHEELBASE - a, area = dragArea(where);
+    // Term 问的是每根轴停在最好的角度时，看不出一路上怎么变软。这里照实解：匀速过弯，两根轴各斜多少。push、slant 各开各的，关掉的办法和 turn.ts 一样
+    const angles = (lam: number, n: number, push: boolean, slant: boolean): Pair => {
+      const air = airDrag(area, n * G * R); let f = 0.05, r = 0.05, P = 0, Ff = (W * n * b) / WHEELBASE, Fr = (W * n * a) / WHEELBASE;
+      for (let i = 0; i < 300; i++) {
+        const nose = slant ? r - b / R : 0, steer = slant ? f + a / R - nose : 0, m = n * Math.cos(nose), all = (W * m * REF.cgHeight) / REF.track, back = (W * n * Math.sin(nose) * REF.cgHeight) / WHEELBASE;
+        const pair = (each: number, D: number) => [grip(TYRE, each + D), grip(TYRE, Math.max(each - D, 0))] as const, [fo, fi] = pair(((W * b) / WHEELBASE - back) / 2, lam * all), [ro, ri] = pair(((W * a) / WHEELBASE + back) / 2, (1 - lam) * all);
+        const drag = Ff * Math.sin(f) + Fr * Math.sin(r), Y = W * m - (push ? air : -drag) * Math.sin(nose), twist = (REF.track / 2) * ((fo - fi) / (fo + fi)) * Math.sin(steer), c = Math.cos(steer);
+        Ff = (Y * b) / (WHEELBASE * c - twist); Fr = Y - Ff * c;
+        const toP = !push ? 0 : slant ? W * n * Math.sin(nose) + air * Math.cos(nose) + Ff * Math.sin(steer) : air + drag, toF = slipFor(Ff / (fo + fi)), toR = slipFor(Fr / (sideLeft(ro, P / 2) + sideLeft(ri, P / 2))), off = Math.abs(toF - f) + Math.abs(toR - r);
+        f += (toF - f) / 2; r += (toR - r) / 2; P += (toP - P) / 2; if (off < 1e-10) break;
+      }
+      return { f, r };
+    };
+    /** 平衡调到 want 以后，从极限前几成起不再自己回来 */
+    const lost = (want: number, push: boolean, slant: boolean) => {
+      const on = [...(push ? [pushTerm()] : []), ...(slant ? [slantTerm] : [])], ends = (lam: number) => limits(on.reduce<Terms>((m, t) => ({ ...m, ...t.replace(m, where) }), plain(REF, lam)));
+      let lo = 0.1, hi = 0.8; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (balance(ends(m)) < want) lo = m; else hi = m; }
+      const l = ends(lo), top = Math.min(l.f, l.r); expect(Math.abs(balance(l) - want)).toBeLessThan(0.001); return 1 - comeback((n) => angles(lo, n, push, slant), top, R, 1e-3)! / top;
+    };
+    for (const setup of [EASY, { "spring.f": 180 }, { "spring.f": 160, "spring.r": 190 }, { "spring.f": 200, "spring.r": 210 }]) {
+      const want = edgeWith(setup, R).balance, none = lost(want, false, false), push = lost(want, true, false), slant = lost(want, false, true), both = lost(want, true, true);
+      expect(push).toBeLessThan(none - 0.03); expect(slant).toBeGreaterThan(none + 0.03); expect(both).toBeGreaterThan(push + 0.02); expect(both).toBeLessThan(none - 0.01);
+      expect(Math.abs(both - pushOnly(want, R).lost)).toBeLessThan(0.015); // 照实解的，和引擎只打开这两件事对得上
+    }
+  });
   test("救车的延迟和偏差翻倍的时间差不多长：等完以后偏差是原来的两倍上下，所以只拿来比，不下结论", async () => {
     const rate = growth(buildCar({ ...DEFAULT_SETUP, ...EASY }), 130, 0.98); for (const wait of [0.19, 0.34]) { expect(Math.exp(rate * wait)).toBeGreaterThan(1.5); expect(Math.exp(rate * wait)).toBeLessThan(3); }
     expect(await render("transient")).not.toMatch(/来不及|比人的反应/);

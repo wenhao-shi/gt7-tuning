@@ -233,7 +233,7 @@ export default function Transient() {
         <Block id="longer" title="整车的后轴，软得更晚，掉得更快">
           <p>还是这辆前弹簧最软的车，快弯。平衡同样是 <V id="easyBF" />，小模型在极限前 <V id="lostSmall" /> 就不再自己回来，整车要到 <V id="lostEasy" />。</p>
           <p>整车多算了好几件事，要紧的是<P id="tyre" />讲的两件：<strong>后轮还要推车，车头和车轮斜着</strong>。只加上这两件，<V id="lostSmall" /> 就变成了 <V id="lostPush" />，其余各件加起来只动了不到一个百分点。</p>
-          <p>两件事方向相反。车斜着滚有拖拽（<R eq="tyre/scrub" />），要靠后轮推，而拖拽到接近极限时才猛涨，后轴就软得晚；车头和车轮斜着，又让它软得早一点。这里推车的一份更大，所以<strong>警告来得更晚，留给你的余地也更窄</strong>。</p>
+          <p>两件事方向相反。车斜着滚有拖拽（<R eq="tyre/scrub" />），要靠后轮推，而拖拽到接近极限时才猛涨，后轴就软得晚；车头和车轮斜着，又让它软得早一点。两件合起来，推车占上风，所以<strong>警告来得更晚，留给你的余地也更窄</strong>。</p>
         </Block>
       </Beside>
 
