@@ -43,31 +43,31 @@ export function Turning() {
 export const NAMES = ["低速弯", "中速弯", "高速弯"];
 /** corner：三个弯入弯时，哪一头先滑、差多少 */
 export function BendsArt({ front }: { front: number }) {
-  const e = entry(front), was = entry(STOCK), X = (v: number) => 196 + ((v + 0.25) / 0.45) * 400;
+  const e = entry(front), was = entry(STOCK), X = (v: number) => 196 + ((v + 0.15) / 0.45) * 400;
   return (
     <Art h={372} label={NAMES.map((name, i) => `${name}入弯 ${pct(e[i]!)}，默认 ${pct(was[i]!)}`).join("；")}>
       <rect className="neutral" x={X(-0.02)} y={48} width={X(0.02) - X(-0.02)} height={316} /><path className="mark" d={line([X(0), 48], [X(0), 364])} />
       <text x={X(0) - 14} y={26} textAnchor="end">← 车尾先滑</text><text x={X(0) + 14} y={26}>车头先滑 →</text>
       {NAMES.map((name, i) => { const y = 104 + i * 104, v = e[i]!, w = was[i]!, slip = v < -0.0205 ? "r" : v > 0.0205 ? "f" : undefined; return (
         <g key={name}><text x={0} y={y + 7}>{name}</text><g transform={`translate(134 ${y - 2}) rotate(${slip === "r" ? -26 : slip === "f" ? 10 : -4})`}><TopCar k={17} warn={slip} /></g>
-          <path className="thin" d={line([X(-0.25), y], [X(0.2), y])} /><Go tone="b" from={[X(w), y + 26]} to={[X(v), y + 26]} /><path className="line a" d={line([X(w), y + 14], [X(w), y + 34])} /><circle className="now" cx={X(v)} cy={y} r={11} /><circle className="was open" cx={X(w)} cy={y} r={11} /><text x={720} y={y + 7} textAnchor="end">{pct(v)}</text></g>); })}
+          <path className="thin" d={line([X(-0.15), y], [X(0.3), y])} /><Go tone="b" from={[X(w), y + 26]} to={[X(v), y + 26]} /><path className="line a" d={line([X(w), y + 14], [X(w), y + 34])} /><circle className="now" cx={X(v)} cy={y} r={11} /><circle className="was open" cx={X(w)} cy={y} r={11} /><text x={720} y={y + 7} textAnchor="end">{pct(v)}</text></g>); })}
     </Art>
   );
 }
 
 /** gap：默认 70%，三个弯差在哪里；然后一件件拿掉 */
 export function Gap() {
-  const rows = bends(), X = (v: number) => 310 + v * 900, D = (d: number) => 470 + d * 205, left = gaps(), Y = (i: number) => 96 + i * 112, P = (p: number) => 250 + (p / 15) * 370;
+  const rows = bends(), X = (v: number) => 130 + v * 1250, D = (d: number) => 470 + d * 205, left = gaps(), Y = (i: number) => 96 + i * 112, P = (p: number) => 250 + (p / 20) * 400;
   return (
     <Art h={540} label={`默认 70%。${rows.map((r, i) => `${NAMES[i]}平衡 ${pct(r.b)}，减速 ${r.d.toFixed(2)} g`).join("；")}。低速弯和高速弯的差距，拿掉空气、拿掉横摆惯量、两样都拿掉以后各剩多少`}>
       <Show on={only(0)}>
-        <text x={X(0) - 10} y={44} textAnchor="end" className="dim">← 车尾先滑</text><path className="mark" d={line([X(0), 60], [X(0), 460])} /><text x={D(0)} y={44} className="dim">减速几个 g</text>
-        {rows.map((r, i) => { const y = 110 + i * 130; return <g key={i}><text x={0} y={y + 26}>{NAMES[i]}</text><rect className={r.b < 0 ? "more" : "front"} x={Math.min(X(0), X(r.b))} y={y} width={Math.abs(X(r.b) - X(0))} height={38} /><text x={X(0) + 10} y={y + (r.b < 0 ? 26 : -12)}>{pct(r.b)}</text><rect className={i === 2 ? "front" : "rear"} x={D(0)} y={y} width={D(r.d) - D(0)} height={38} /><text x={D(0)} y={y - 12}>{r.d.toFixed(2)}</text></g>; })}
+        <text x={X(0)} y={44} className="dim">车头先滑 →</text><path className="mark" d={line([X(0), 60], [X(0), 460])} /><text x={D(0)} y={44} className="dim">减速几个 g</text>
+        {rows.map((r, i) => { const y = 110 + i * 130; return <g key={i}><text x={0} y={y + 26}>{NAMES[i]}</text><rect className={i === 2 ? "front" : "rear"} x={Math.min(X(0), X(r.b))} y={y} width={Math.abs(X(r.b) - X(0))} height={38} /><text x={X(0) + 10} y={y + (r.b < 0 ? 26 : -12)}>{pct(r.b)}</text><rect className={i === 2 ? "front" : "rear"} x={D(0)} y={y} width={D(r.d) - D(0)} height={38} /><text x={D(0)} y={y - 12}>{r.d.toFixed(2)}</text></g>; })}
       </Show>
       <Show on={only(1)}>
         <text x={0} y={40} className="dim">低速弯比高速弯高出几个百分点</text><path className="mark" d={line([P(0), 66], [P(0), 520])} />
-        {left.map(({ name, v }, i) => <g key={name}><text x={0} y={Y(i) + 27}>{name}</text><rect className={i ? "rear" : "front"} x={Math.min(P(0), P(v))} y={Y(i)} width={Math.abs(P(v) - P(0))} height={40} />{i > 0 && i < 3 && <path className="line a" d={line([P(left[0]!.v), Y(i) - 4], [P(left[0]!.v), Y(i) + 44])} />}<text x={v < 0 ? P(0) + 12 : P(v) + 12} y={Y(i) + 27}>{v.toFixed(1).replace("-", "−")}</text></g>)}
-        <text x={P(0) + 12} y={Y(3) + 74} className="dim">反过来，高速弯更高</text>
+        {left.map(({ name, v }, i) => <g key={name}><text x={0} y={Y(i) + 27}>{name}</text><rect className={i ? "rear" : "front"} x={Math.min(P(0), P(v))} y={Y(i)} width={Math.abs(P(v) - P(0))} height={40} />{i > 0 && <path className="line a" d={line([P(left[0]!.v), Y(i) - 4], [P(left[0]!.v), Y(i) + 44])} />}<text x={v < 0 ? P(0) + 12 : P(v) + 12} y={Y(i) + 27}>{v.toFixed(1).replace("-", "−")}</text></g>)}
+        <text x={P(0) + 12} y={Y(3) + 74} className="dim">剩下的主要是差速器</text>
       </Show>
     </Art>
   );
