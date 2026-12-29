@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { G, tyresOf } from "../../../engine/index.ts";
+import { causes, G, tyresOf } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
-import { DEFAULT_SETUP } from "../../../library/index.ts";
+import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
 import { radian } from "../../kit/format.ts";
 import { balance, limits, type Terms } from "../../model/car.ts";
 import { at, CAUSES, carOf, carWith, engine, type At } from "../../model/gap.ts";
@@ -126,6 +126,12 @@ describe("轮胎：车头和车轮斜着", () => {
   });
   test("第一步总往转向过度，第二步总往转向不足而且更大，加起来总是推头：弯从 20 m 到 130 m，轮胎从 5° 到 9°", () => {
     for (const radius of over) { let push = 0, slant = 0; for (const f of angles) { const s = stairs({ radius, full: f }), a = s.push - s.from, b = s.all - s.push; expect(a).toBeLessThan(push); expect(b).toBeGreaterThan(slant); expect(b).toBeGreaterThan(-a); expect(s.all).toBeGreaterThan(0.07); push = a; slant = b; } }
+  });
+  test("整车上，匀速过慢弯和中速弯也是第二样更大；快弯里第一样追上来，甚至更大，因为后轮要推得多", () => {
+    const [slow, medium, fast] = CORNERS.map((c) => causes(carOf(at()), c, "mid")), more = (x: typeof slow) => x!.slant + x!.slipDrag;
+    for (const x of [slow, medium, fast]) { expect(x!.slipDrag).toBeLessThan(0); expect(x!.slant).toBeGreaterThan(0); }
+    expect(more(slow)).toBeGreaterThan(0.03); expect(more(medium)).toBeGreaterThan(0.03); expect(more(fast)).toBeLessThan(0); expect(more(fast)).toBeGreaterThan(-0.06);
+    expect(fast!.slipDrag).toBeLessThan(1.5 * medium!.slipDrag); expect(medium!.slipDrag).toBeLessThan(1.5 * slow!.slipDrag); expect(Math.abs(fast!.slant / medium!.slant - 1)).toBeLessThan(0.25);
   });
   test("两件事都让前轮先不够用；急弯主要靠拽车头，缓弯主要靠载荷往后搬；两件都放下，剩下的不到两个点", () => {
     let tugs = Infinity, lifts = 0; for (const radius of over) { const s = stairs({ radius }), a = s.tugged - s.push, b = s.all - s.tugged; expect(a).toBeGreaterThan(0.005); expect(b).toBeGreaterThan(0.005); expect(a).toBeLessThan(tugs); expect(b).toBeGreaterThan(lifts); tugs = a; lifts = b; expect(Math.abs(tilts({ radius, spare: "both" }) - s.push)).toBeLessThan(0.02); }
