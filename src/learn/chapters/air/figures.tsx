@@ -92,10 +92,10 @@ export function Press() {
 /* split ———— 平衡从慢弯到快弯怎么走 */
 const SOME = [SLOW, 30, 40, RADIUS, 75, 100, FAST], sayTop = (x: number) => num(Math.round(x), 0, "km/h");
 export function SplitKnobs() {
-  const w: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, { holds, apart, limit, was, top: speed } = standing(w);
+  const w: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, { holds, fast, limit, need, top: speed } = standing(w);
   return <><div className="sliders">{([["front", "前下压力", STOCK.f, "Af"], ["rear", "后下压力", STOCK.r, "Ar"]] as const).map(([k, name, from, s]) => <Range key={k} name={<>{name}，按比例改 {s === "Af" ? m`\vAf` : m`\vAr`}</>} of={of(s)} value={k === "front" ? w.f : w.r} from={from} {...RANGE} step={1} show={(x) => `${x}%`} onChange={(x) => put(k === "front" ? { front: x } : { rear: x })} />)}</div>
     <Holds label="三个数现在各是多少，上限或者下限在哪里" items={[
-      { name: "快弯和中速弯的平衡，相差", now: `${(Math.abs(apart) * 100).toFixed(1)}`, side: "most", limit: `${GOAL.apart * 100} 点`, ok: holds.apart }, { name: "快弯的极限", now: limit.toFixed(3), side: "least", limit: `原始 ${was.toFixed(3)} g`, ok: holds.limit }, { name: "最高车速", now: speed.toFixed(1), side: "least", limit: `${GOAL.top} km/h`, ok: holds.top },
+      { name: "快弯的平衡，负是车尾先滑", now: pct(fast), side: "least", limit: "0", ok: holds.rear }, { name: "快弯的极限", now: limit.toFixed(3), side: "least", limit: `原始的 ${GOAL.more * 100}%，${need.toFixed(3)} g`, ok: holds.limit }, { name: "最高车速", now: speed.toFixed(1), side: "least", limit: `${GOAL.top} km/h`, ok: holds.top },
     ]} /></>;
 }
 export function SplitReads() {
@@ -108,20 +108,20 @@ function Gauge({ w, y, name, min, max, now, was, goal, say }: { w: number; y: nu
   return <g><text x={0} y={y + 12}>{name}</text><text x={w} y={y + 12} textAnchor="end">{say}</text><rect className="track" x={L} y={top} width={w - L - R} height={16} /><rect className="enough" x={g} y={top} width={X(max) - g} height={16} /><rect className="more" x={Math.min(a, b)} y={top} width={Math.abs(b - a)} height={16} /><path className="line a" d={`M${a} ${top - 4}v24`} /><circle className="now" cx={b} cy={top + 8} r={6} /></g>;
 }
 export function Split() {
-  const now: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, [ref, w] = useWidth(), wide = w > 520, B = (x: Wings, R: number) => full(x, R).balance * 100, { limit, was, top: speed } = standing(now), mid = B(now, RADIUS), quick = B(now, FAST), gap = quick - mid;
+  const now: Wings = { f: use((s) => s.front), r: use((s) => s.rear) }, [ref, w] = useWidth(), wide = w > 520, B = (x: Wings, R: number) => full(x, R).balance * 100, { limit, was, need, top: speed } = standing(now), mid = B(now, RADIUS), quick = B(now, FAST), gap = quick - mid;
   return (
     <>
-      <Plot label={`${nameOf(now)}：中速弯 ${pct(mid / 100)}，快弯 ${pct(quick / 100)}`} height={wide ? 400 : 290} x={{ min: 15, max: 145, ticks: [SLOW, RADIUS, 100, FAST], name: "弯的半径（m）" }} y={{ min: -24, max: 12, ticks: [-24, -18, -12, -6, 0, 6, 12], name: "平衡 B（%）", show: (x) => String(x).replace("-", "−") }}>
+      <Plot label={`${nameOf(now)}：中速弯 ${pct(mid / 100)}，快弯 ${pct(quick / 100)}`} height={wide ? 400 : 290} x={{ min: 15, max: 145, ticks: [SLOW, RADIUS, 100, FAST], name: "弯的半径（m）" }} y={{ min: -20, max: 30, ticks: [-20, -10, 0, 10, 20, 30], name: "平衡 B（%）", show: (x) => String(x).replace("-", "−") }}>
         {({ X, Y }) => { const line = (x: Wings) => SOME.map((R, i) => `${i ? "L" : "M"}${X(R).toFixed(1)} ${Y(B(x, R)).toFixed(1)}`).join(""); return <>
-          <path className="mark" d={`M${X(15)} ${Y(0)}H${X(145)}`} /><text x={X(17)} y={Y(9.4)} className="dim">↑ 车头先滑</text><text x={X(17)} y={Y(-20)} className="dim">↓ 车尾先滑</text>
+          <path className="mark" d={`M${X(15)} ${Y(0)}H${X(145)}`} /><text x={X(17)} y={Y(26)} className="dim">↑ 车头先滑</text><text x={X(17)} y={Y(-9)} className="dim">↓ 车尾先滑</text>
           <path className="line b" d={line(now)} /><path className="line a" d={line(STOCK)} />
-          <path className="span dash" d={`M${X(RADIUS)} ${Y(mid)}H${X(FAST) + 12}`} />{Math.abs(gap) > 1 && <Arrow x1={X(FAST) + 12} y1={Y(mid)} x2={X(FAST) + 12} y2={Y(quick)} />}<text x={X(145)} y={Y(gap > 0 ? quick : quick) + (gap > 0 ? -14 : 24)} textAnchor="end">差 {pts(gap / 100).replace(/[+−]/, "")} 点</text>
+          <path className="span dash" d={`M${X(RADIUS)} ${Y(mid)}H${X(FAST) + 12}`} />{Math.abs(gap) > 1 && <Arrow x1={X(FAST) + 12} y1={Y(mid)} x2={X(FAST) + 12} y2={Y(quick)} />}<text x={X(145)} y={Y(gap > 0 ? quick : mid) - 14} textAnchor="end">差 {pts(gap / 100).replace(/[+−]/, "")} 点</text>
           {[SLOW, RADIUS, FAST].map((R) => <g key={R}><circle className="now" cx={X(R)} cy={Y(B(now, R))} r={6} /><circle className="was" cx={X(R)} cy={Y(B(STOCK, R))} r={4} /></g>)}
-          {([[SLOW, "慢弯"], [RADIUS, "中速弯"], [FAST, "快弯"]] as const).map(([R, name]) => <text key={R} x={X(R) + (R === SLOW ? 2 : 0)} y={Y(-23.2)} textAnchor="middle" className="dim">{name}</text>)}
+          {([[SLOW, "慢弯"], [RADIUS, "中速弯"], [FAST, "快弯"]] as const).map(([R, name]) => <text key={R} x={X(R) + (R === SLOW ? 2 : 0)} y={Y(-18.8)} textAnchor="middle" className="dim">{name}</text>)}
         </>; }}
       </Plot>
       <div ref={ref}><svg width={w} height={wide ? 64 : 104} viewBox={`0 0 ${w} ${wide ? 64 : 104}`} role="img" aria-label={`快弯的极限 ${limit.toFixed(3)} g，最高车速 ${sayTop(speed)}`}>
-        <Gauge w={w} y={6} name="快弯的极限" min={1.47} max={1.74} now={limit} was={was} goal={was} say={`${limit.toFixed(3)} g`} /><Gauge w={w} y={wide ? 42 : 60} name="最高车速" min={256} max={292} now={speed} was={top(STOCK)} goal={GOAL.top} say={`${speed.toFixed(0)} km/h`} />
+        <Gauge w={w} y={6} name="快弯的极限" min={1.45} max={1.78} now={limit} was={was} goal={need} say={`${limit.toFixed(3)} g`} /><Gauge w={w} y={wide ? 42 : 60} name="最高车速" min={256} max={292} now={speed} was={top(STOCK)} goal={GOAL.top} say={`${speed.toFixed(0)} km/h`} />
       </svg></div>
       <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b" />现在 {nameOf(now)}<span>两条横条里，浅灰的一段是够好的范围</span></p>
     </>

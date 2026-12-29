@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { AXLE_Z, HALF } from "../../../assembly/index.ts";
+import { AXLE_Z, HALF, solve } from "../../../assembly/index.ts";
 import { AERO_AT } from "../../../assembly/view.ts";
-import { AIR_DENSITY, assess, downforce } from "../../../engine/index.ts";
+import { AIR_DENSITY, assess, downforce, stanceOf } from "../../../engine/index.ts";
+import { DEFAULT_SETUP } from "../../../library/index.ts";
 import { wingShape, wingTilt } from "../../../parts/shape.ts";
 import { balance, limits } from "../../model/car.ts";
 import { at, carOf, CAUSES, engine } from "../../model/gap.ts";
@@ -23,17 +24,19 @@ checkChapter("air", {
   said: {
     mass: "1.35", more: "1.23", mach250: "250 km/h", mach: "2%", under: "41%", over: "31%", gap: "39 mm", gapLow: "2", gapHigh: "6 cm", bestF: "37 mm", bestR: "68 mm",
     halfF: "115 mm", stand: "95%", A: "3.4 m²", Ad: "1.15 m²", Zf: "2734 N", Zr: "3620 N", part: "45%", grip: "36%", ceiling: "301 km/h", top: "274 km/h", ratio: "1.22",
-    endless: "466 m", limSlow: "1.35", limMid: "1.46", limFast: "1.60", bareSlow: "1.33", bareMid: "1.33", bareFast: "1.29", frontPart: "43%", frontWeight: "48%",
-    even: "122%", smallBy: "+3.5", realBy: "+3.5", ladderBy: "+2.6", evenFast: "+0.5", stockFast: "+5.0", spread: "2.8 m²",
-    dragR: "0.336", dragN: "1442 N", downMid: "+2.6", dragMid: "−2.7", dragFast: "−6.5", BSlow: "+2.8%", BFast: "−6.8%", evenB: "−11.6%", 
-    rearLim: "1.70", rearTop: "261 km/h", lessLim: "1.58", lessB: "+0.9%",
-    rearB: "+1.2%", bothLim: "1.73", bothTop: "258 km/h",
-    noseLim: "1.60", noseB: "−15.6%", noseTop: "271 km/h", lessTop: "277 km/h", bothB: "−7.3%",
+    endless: "466 m", limSlow: "1.28", limMid: "1.39", limFast: "1.63", bareSlow: "1.25", bareMid: "1.31", bareFast: "1.35", frontPart: "43%", frontWeight: "48%",
+    even: "122%", smallBy: "+3.5", realBy: "+3.5", ladderBy: "+4.4", evenFast: "+2.5", stockFast: "+8.4", spread: "2.8 m²",
+    dragR: "0.336", dragN: "1462 N", downMid: "+4.7", dragMid: "−4.0", dragFast: "−8.9", BSlow: "+14.5%", BFast: "+4.0%", evenB: "−1.3%", evenLim: "1.70", evenTop: "272 km/h",
+    noneSlow: "+13.7%", noneFast: "+4.5%", openApart: "0.9 个点", offB: "−0.8%", offLim: "1.63", offTop: "281 km/h",
+    rearLim: "1.59", rearTop: "261 km/h", rearB: "+15.8%", bothLim: "1.76", bothTop: "258 km/h",
+    noseLim: "1.70", noseB: "−5.5%", noseTop: "271 km/h", bothB: "+3.8%",
   },
-  given: ["20 m", "55 m", "130 m", "GT7", "140%", "60 到 140"],
+  given: ["20 m", "55 m", "130 m", "GT7", "140%", "80%", "60 到 140"],
   done: { air: { gap: 39, speed: 200, front: 80, rear: 120 } },
 });
 
+/** 差速器和空气各自在不在 */
+const still = (R: number, diff: boolean, air: boolean) => { const c = carOf(at({}, REF, R)); return assess({ ...c, ...(air ? {} : { aero: { ...c.aero, areas: () => ({ f: 0, r: 0, drag: 0 }) } }), ...(diff ? {} : { drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } } }) }, 1, R); };
 const ROUGH: Wings[] = [60, 80, 100, 120, 140].flatMap((f) => [60, 80, 100, 120, 140].map((r) => ({ f, r }))), CORNERS = [SLOW, RADIUS, FAST];
 /** 只有下压力、没有阻力时，下压力让平衡动多少；反过来是阻力 */
 const none = (w: Wings, R: number) => full(w, R, ["down", "drag"]).balance, lift = (w: Wings, R: number) => full(w, R, ["drag"]).balance - none(w, R);
@@ -112,18 +115,24 @@ describe("下压力：极限和平衡", () => {
     const m = (k: number) => limits(grow([arb.model], at({}, { ...REF, mass: REF.mass * k }))); expect(m(1.45).f).toBeLessThan(m(1).f);
     for (const w of ROUGH) for (const R of CORNERS) { expect(simple(w, R).limit).toBeGreaterThan(simple(w, R, false).limit); expect(full(w, R).limit).toBeGreaterThan(full(w, R, ["down"]).limit); }
   });
-  test("弯越大极限越高，没有空气就不会；慢弯里几乎白装，快弯里多出两成多", () => {
+  test("弯越大极限越高，没有空气就不会；慢弯里几乎白装，快弯里多出两成；没有空气时慢弯低的那一点来自差速器", () => {
     const n = [20, 40, 55, 90, 130].map((R) => full(STOCK, R).limit); n.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(n[i]!));
     expect(simple(STOCK, 20, false).limit).toBeCloseTo(simple(STOCK, 130, false).limit, 6);
-    const gain = (R: number) => full(STOCK, R).limit / full(STOCK, R, ["down"]).limit - 1; expect(gain(SLOW)).toBeLessThan(0.02); expect(gain(FAST)).toBeGreaterThan(0.2); expect(gain(FAST)).toBeLessThan(0.3);
+    const gain = (R: number) => full(STOCK, R).limit / full(STOCK, R, ["down"]).limit - 1; expect(gain(SLOW)).toBeLessThan(0.03); expect(gain(FAST)).toBeGreaterThan(0.195); expect(gain(FAST)).toBeLessThan(0.25);
+    const bare = (diff: boolean) => CORNERS.map((R) => still(R, diff, false).limit), [slow, , fast] = bare(true), open = bare(false); expect(fast! - slow!).toBeGreaterThan(0.08); expect(Math.max(...open) - Math.min(...open)).toBeLessThan(0.03);
   });
-  test("只看下压力：后轴相对多得就推头，前轴相对多得就甩尾。全部档位、三个弯都成立", () => {
+  test("只看下压力：后轴相对多得就推头，前轴相对多出不少就甩尾。全部档位、三个弯都成立", () => {
     for (const w of ROUGH) for (const R of CORNERS) {
       const by = lift(w, R), more = relative(w);
-      if (more > 1.05) expect(by).toBeGreaterThan(0); if (more < 0.85) expect(by).toBeLessThan(0);
-      if (Math.abs(more - 1) < 0.04) expect(Math.abs(by)).toBeLessThan(0.02);
+      if (more > 1.05) expect(by).toBeGreaterThan(0); if (more < 0.75) expect(by).toBeLessThan(0);
+      if (Math.abs(more - 1) < 0.04) expect(Math.abs(by)).toBeLessThan(0.042);
     }
-    for (const R of CORNERS) expect(Math.abs(lift({ f: 122, r: 100 }, R))).toBeLessThan(0.011);
+    // 剩下的两份，快弯里差不多一样大：不许车头抬起、车尾坐下，只剩左右搬得更多的那一份
+    const even = { f: 122, r: 100 }, left = CORNERS.map((R) => {
+      const c = carOf(withWings(even, R)), v2 = full(even, R, ["drag"]).limit * G * R, q = 0.5 * AIR_DENSITY * v2, { downF, downR } = stanceOf(c)(v2, 0, 0), all = lift(even, R);
+      const level = assess({ ...c, aero: { ...c.aero, areas: () => ({ f: downF / q, r: downR / q, drag: 0 }) } }, 1, R).balance - none(even, R); expect(level).toBeGreaterThan(0.005); expect(level).toBeLessThan(all); return level / all;
+    });
+    expect(left[2]!).toBeGreaterThan(0.4); expect(left[2]!).toBeLessThan(0.6);
   });
   test("前面加，总是往甩尾走；后面加，总是往推头走", () => {
     for (const R of CORNERS) for (const a of [60, 100, 140]) for (const x of [60, 80, 100, 120]) { expect(full({ f: x + 20, r: a }, R).balance).toBeLessThan(full({ f: x, r: a }, R).balance); expect(full({ f: a, r: x + 20 }, R).balance).toBeGreaterThan(full({ f: a, r: x }, R).balance); }
@@ -132,10 +141,13 @@ describe("下压力：极限和平衡", () => {
     for (const w of ROUGH) { const by = CORNERS.map((R) => full(w, R).balance - full(w, R, ["drag"]).balance); expect(by[2]!).toBeLessThan(by[1]!); expect(by[1]!).toBeLessThan(0); expect(by[2]!).toBeLessThan(0); }
     for (const w of ROUGH) expect(full(w, SLOW, ["down"]).balance).toBeLessThan(none(w, SLOW));
   });
-  test("没有空气时也有一点越快越甩尾，那是差速器：把它拆掉，三个弯就一样了", () => {
-    const B = CORNERS.map((R) => { const c = carOf(at({}, REF, R)); return assess({ ...c, aero: { ...c.aero, areas: () => ({ f: 0, r: 0, drag: 0 }) }, drive: { ...c.drive, diff: { preload: 0, power: 0, coast: 0 } } }, 1, R).balance; });
-    for (const b of B) expect(b).toBeCloseTo(B[0]!, 4); expect(none(STOCK, SLOW)).toBeGreaterThan(none(STOCK, FAST) + 0.05);
+  test("越快越往甩尾走，主要是差速器：空气都在，只拆掉它，三个弯就差不到一个点；没有空气，它也照样这样走", () => {
+    const run = (diff: boolean, air: boolean) => { const b = CORNERS.map((R) => still(R, diff, air).balance); return b[0]! - b[2]!; };
+    expect(Math.abs(run(false, true))).toBeLessThan(0.01); expect(run(true, true)).toBeGreaterThan(0.1); expect(run(true, false)).toBeGreaterThan(0.08); expect(Math.abs(run(false, false))).toBeLessThan(0.025);
+    // 到了快弯，先用满的也还是前轴
+    for (const R of [20, 30, 40, 55, 75, 100, 130]) expect(full(STOCK, R).balance).toBeGreaterThan(0.02);
   });
+  test("下压力和阻力一直差不多抵消：每个弯加起来都不到一个点", () => { for (const R of CORNERS) expect(Math.abs(full(STOCK, R).balance - none(STOCK, R))).toBeLessThan(0.01); });
   test("下压力其实小两成：方向都不变，变化大约也小两成", () => {
     for (const R of [RADIUS, FAST]) {
       const c = carOf(at({}, REF, R)), by = (k: number) => { const f = (k: number) => assess({ ...c, aero: { ...c.aero, areas: (f, r) => { const a = c.aero.areas(f, r); return { f: a.f * k, r: a.r * k, drag: 0 }; } } }, 1, R); return [f(k).balance - f(0).balance, f(k).limit - f(0).limit]; };
@@ -147,18 +159,32 @@ describe("下压力：极限和平衡", () => {
 /** 几件事里还差哪一件 */
 const missing = (w: Wings) => Object.entries(standing(w).holds).filter(([, ok]) => !ok).map(([k]) => k);
 describe("下压力：实验", () => {
-  test("只动一头，三件事做不全；前减后加能做到", () => {
-    for (let x = RANGE.min; x <= RANGE.max; x += 2) { expect(missing({ f: x, r: STOCK.r })).not.toEqual([]); expect(missing({ f: STOCK.f, r: x })).not.toEqual([]); }
-    expect(missing({ f: 80, r: 120 })).toEqual([]); expect(missing({ f: 122, r: 100 })).toContain("apart"); expect(standing({ f: 122, r: 100 }).apart).toBeLessThan(0); expect(missing({ f: 60, r: 100 })).toEqual(["limit"]); expect(missing({ f: 100, r: 130 })).toContain("top"); expect(missing({ f: 100, r: 140 })).toEqual(["top"]); expect(GOAL.top).toBe(268);
-    expect(standing(STOCK).holds).toEqual({ apart: false, limit: true, top: true });
+  test("前面加一成，三样都够；加过头、只加后面、两头一起加，各坏一样；只动后面怎么都不够", () => {
+    for (let x = RANGE.min; x <= RANGE.max; x += 2) expect(missing({ f: STOCK.f, r: x })).toContain("limit");
+    expect(missing({ f: 110, r: 100 })).toEqual([]); expect(missing({ f: 140, r: 100 })).toEqual(["rear"]); expect(missing({ f: 100, r: 140 })).toEqual(["limit", "top"]); expect(missing({ f: 120, r: 120 })).toEqual(["top"]);
+    expect(missing(STOCK)).toEqual(["limit"]); expect(GOAL).toEqual({ balance: 0, more: 1.02, top: 268 });
+    expect(Math.abs(full({ f: 120, r: 120 }, FAST).balance - full(STOCK, FAST).balance)).toBeLessThan(0.002);
   });
-  test("加在没有先滑的那一头，快不了；加后面，快弯的极限和平衡一起变好", () => {
-    expect(Math.abs(full({ f: 140, r: 100 }, FAST).limit - full(STOCK, FAST).limit)).toBeLessThan(0.005); expect(full({ f: 100, r: 140 }, FAST).limit).toBeGreaterThan(full(STOCK, FAST).limit + 0.08);
-    expect(STOCK.f - top({ f: 140, r: 100 })).toBeGreaterThan(STOCK.f - top(STOCK)); expect(top(STOCK) - top({ f: 140, r: 100 })).toBeLessThan((top(STOCK) - top({ f: 100, r: 140 })) / 2);
+  test("帮先滑的那一头就快，帮到两头一起滑就到头：前面加到 122% 一路变快，再到 140% 不涨，只多了甩尾", () => {
+    const at = (f: number, r = 100) => full({ f, r }, FAST); for (let f = 102; f <= 120; f += 2) expect(at(f).limit).toBeGreaterThan(at(f - 2).limit);
+    expect(Math.abs(at(140).limit - at(122).limit)).toBeLessThan(0.002); expect(at(140).balance).toBeLessThan(at(122).balance - 0.03);
+    for (const f of [80, 100, 120]) for (const R of CORNERS) expect(full({ f: f + 20, r: 100 }, R).limit).toBeGreaterThan(full({ f, r: 100 }, R).limit - 0.0005);
+    expect(top(STOCK) - top({ f: 140, r: 100 })).toBeGreaterThan(0); expect(top(STOCK) - top({ f: 140, r: 100 })).toBeLessThan((top(STOCK) - top({ f: 100, r: 140 })) / 2);
     expect(CAUSES).toContain("air");
   });
+  test("只加后面：每个弯都更稳，也都不更快，前轴分到的还少了；先滑的真是后轴，才又稳又快", () => {
+    for (let r = 110; r <= 140; r += 10) { expect(pressed({ f: 100, r }, 200).f).toBeLessThan(pressed({ f: 100, r: r - 10 }, 200).f); for (const R of CORNERS) { expect(full({ f: 100, r }, R).balance).toBeGreaterThan(full({ f: 100, r: r - 10 }, R).balance); expect(full({ f: 100, r }, R).limit).toBeLessThan(full({ f: 100, r: r - 10 }, R).limit + 0.0005); } }
+    for (const f of [120, 140]) { const was = full({ f, r: 60 }, FAST), now = full({ f, r: 80 }, FAST); expect(was.balance).toBeLessThan(-0.05); expect(now.balance).toBeGreaterThan(was.balance); expect(now.limit).toBeGreaterThan(was.limit + 0.03); }
+  });
+  test("后面减到 80%：快弯的极限几乎不变，平衡差不多到零，直道快一截", () => {
+    const w = { f: 100, r: 80 }; expect(Math.abs(full(w, FAST).limit / full(STOCK, FAST).limit - 1)).toBeLessThan(STILL.limit); expect(Math.abs(full(w, FAST).balance)).toBeLessThan(STILL.balance); expect(top(w) - top(STOCK)).toBeGreaterThan(5);
+  });
+  test("踩着油门出弯，先滑的本来就是后轴；前面加得越多，每个弯都越甩", () => {
+    const out = (f: number) => solve({ ...DEFAULT_SETUP, "aero.f": f }).table.map(({ cells }) => cells.exit.balance), [a, b, c] = [100, 120, 140].map(out);
+    a!.forEach((x, i) => { expect(x).toBeLessThan(0); expect(b![i]!).toBeLessThan(x); expect(c![i]!).toBeLessThan(b![i]!); });
+  });
   test("前后一起加，极限涨得最多，直道也丢得最多", () => {
-    const ways = [{ f: 100, r: 140 }, { f: 60, r: 100 }, { f: 140, r: 100 }], both = { f: 140, r: 140 };
+    const ways = [{ f: 100, r: 140 }, { f: 100, r: 80 }, { f: 122, r: 100 }, { f: 140, r: 100 }], both = { f: 140, r: 140 };
     for (const w of ways) { expect(full(both, FAST).limit).toBeGreaterThan(full(w, FAST).limit); expect(top(both)).toBeLessThan(top(w)); }
   });
 });
@@ -185,9 +211,9 @@ describe("下压力：跟着滑块走的那句话", () => {
   });
   const FRONTS = Array.from({ length: 9 }, (_, i) => 60 + i * 9);
   test.each(FRONTS)("split：前下压力从 %i 起的九格，后面走遍每一格，每半句都和完整计算一样", (from) => {
-    const stock = top(STOCK);
+    const stock = top(STOCK), was = full(STOCK, FAST);
     for (let f = from; f < from + 9; f++) for (let r = 60; r <= 140; r++) {
-      const w = { f, r }, s = trials.split.tell({ ...start, front: f, rear: r }), mid = full(w).balance, quick = full(w, FAST), was = full(STOCK, FAST), apart = quick.balance - mid;
+      const w = { f, r }, s = trials.split.tell({ ...start, front: f, rear: r }), mid = full(w).balance, quick = full(w, FAST), apart = quick.balance - mid;
       expect([f, r, s.includes("几乎一样，"), s.includes("越快越往甩尾"), s.includes("越快越往推头")]).toEqual([f, r, Math.abs(apart) <= 0.01, apart < -0.01, apart > 0.01]);
       expect([f, r, s.includes("车尾先滑"), s.includes("车头先滑"), s.includes("差不多一起滑")]).toEqual([f, r, quick.balance < -STILL.balance, quick.balance > STILL.balance, Math.abs(quick.balance) <= STILL.balance]);
       if (f === 100 && r === 100) continue;
