@@ -149,10 +149,10 @@ describe("空力", () => {
 describe("所有滑块", () => {
   const controls = ITEM_IDS.flatMap((i) => (ITEMS[i] as TuningItem).controls);
   const from = (key: string): B => (key === "ballast.position" ? { "ballast.mass": 100 } : {});
-  test("推到任何位置，正好开到极限的回放里也没有轮胎超出它的抓地", () => {
+  test.each(CORNERS.map((c) => [c.name, c] as const))("推到任何位置，正好开到极限的回放里也没有轮胎超出它的抓地：%s", (_, corner) => {
     for (const { key, min, max, step } of controls) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
       const c = buildCar({ ...DEFAULT_SETUP, ...from(key), [key]: min + Math.round(((max - min) * k) / step) * step });
-      for (const corner of CORNERS) for (const f of drive(c, corner, 1).frames) for (const w of f.wheels) expect(w.use).toBeLessThan(1 + 1e-4);
+      for (const f of drive(c, corner, 1).frames) for (const w of f.wheels) expect(w.use).toBeLessThan(1 + 1e-4);
     }
   });
   /*

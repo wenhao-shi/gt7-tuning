@@ -247,15 +247,18 @@ describe("轮胎：跟着滑块走的那句话", () => {
       if (s.includes("更重")) expect(now.all).toBeGreaterThan(was.all + 0.0019); if (s.includes("轻一点")) expect(now.all).toBeLessThan(was.all - 0.0019);
     }
   });
-  test("slant：车头朝弯里，前轴变轻；朝弯外，前轴变重。读数、那一行的名字、那句话和旁边的说明都这么说，又急又硬也一样", async () => {
+  // 只有急弯里车头才会还朝着弯外
+  test.each([[20, 45, [-1, 1]], [50, 85, [1]], [90, 130, [1]]] as [number, number, number[]][])("slant：车头朝弯里，前轴变轻；朝弯外，前轴变重。读数和那句话都这么说：%i 到 %i m", (from, to, sides) => {
     const seen = new Set<number>();
-    for (const radius of range(20, 130, 5)) for (const soft of range(5, 9, 0.5)) {
+    for (const radius of range(from, to, 5)) for (const soft of range(5, 9, 0.5)) {
       const c = { radius, full: radian(soft) }, now = moment(ends(c).f, "f", c), { moved } = lift(ends(c).f, now), flat = moment(ends(c).f, "f", { ...c, spare: "both" }).N, side = Math.sign(now.nose), told = facing(now.nose); seen.add(side);
       // 搬走多少，两种算法同一个方向：按加速度那一份算，和一起解出来的前轴载荷
       expect([radius, soft, Math.sign(moved)]).toEqual([radius, soft, side]); if (Math.abs(moved) > 10) expect(Math.sign(flat.fi + flat.fo - now.N.fi - now.N.fo)).toBe(side);
       if (told !== "0.0°") expect(told.startsWith(side > 0 ? "往弯里 " : "往弯外 ")).toBe(true); expect(trials.slant.tell({ ...start, radius, soft }).includes("车头还朝着弯外")).toBe(side < 0);
     }
-    expect([...seen].sort()).toEqual([-1, 1]);
+    expect([...seen].sort()).toEqual(sides);
+  });
+  test("slant：那一行的名字、读数和旁边的说明都分朝哪边，又急又硬也一样", async () => {
     const at = (name: string) => { const s = useLearn.getInitialState(), was = s.hands; s.hands = { ...was, tyre: { ...start, ...trials.slant.presets.find((p) => p.name === name)!.set } }; try { return renderToStaticMarkup(<><Slant /><SlantReads /></>); } finally { s.hands = was; } };
     expect(at("又急又硬")).toContain("往弯外 1.1°"); expect(at("原始 中速弯")).toContain("往弯里 2.8°"); for (const name of ["又急又硬", "原始 中速弯"]) { expect(at(name)).toContain("车头斜，载荷前后搬"); expect(at(name)).not.toContain("载荷搬到后轴"); }
     const page = await render("tyre"); expect(page).toContain("朝弯里，前轴变轻；朝弯外，前轴变重。"); expect(page).not.toContain("两件事都让前轮先不够用");
