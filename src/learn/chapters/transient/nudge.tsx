@@ -10,7 +10,7 @@ import { since, until } from "../../kit/scrub.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
 import { slipUse } from "../../model/tyre.ts";
 import { Bend, Car, chart, ends, go, Grid, Mark, Ray, Way, type F } from "./car.tsx";
-import { growth } from "./lab.ts";
+import { EASY, growth } from "./lab.ts";
 import { after, critical, grips, matrix, need, roots, speedAt, stiff, topOf, type Pair } from "./model.ts";
 import { ASK, HELD } from "./start.ts";
 
@@ -193,7 +193,7 @@ export function Fade() {
 /* delay ———— 偏差翻一倍要多久，人动手要多久 */
 /** 卡车模拟器试验里，用模型拟合出来的延迟 s */
 export const HUMAN = [0.19, 0.34] as const;
-export const grow = once(() => { const car = buildCar(DEFAULT_SETUP); return [0.95, 0.98].map((part) => growth(car, 130, part)) as [number, number]; });
+export const grow = once(() => { const car = buildCar({ ...DEFAULT_SETUP, ...EASY }); return [0.95, 0.98].map((part) => growth(car, 130, part)) as [number, number]; });
 export function Delay() {
   const c = chart([84, 660], [480, 80], [0, 0.6], [0, 3.6]), [slow, fast] = grow();
   return (
@@ -202,7 +202,7 @@ export function Delay() {
       <Grid c={c} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6"]]} ys={[[1, "1 倍"], [2, "2 倍"], [3, "3 倍"]]} name="开始歪以后（秒）" />
       <path className="line soft" d={c.curve((t) => Math.exp(slow * t))} /><path className="line" d={c.curve((t) => Math.exp(fast * t), 0, Math.log(3.6) / fast)} />
       {[fast, slow].map((s, i) => <g key={i}><circle className="here" cx={c.X(Math.LN2 / s)} cy={c.Y(2)} r={6} /><path className="span dash" d={line([c.X(Math.LN2 / s), c.Y(2)], [c.X(Math.LN2 / s), c.y0])} /><text x={c.X(Math.LN2 / s) + 8} y={c.y0 - (i ? 14 : 44)}>{num(Math.LN2 / s, 2)} 秒</text></g>)}
-      <text x={c.X(Math.log(3.3) / fast) + 14} y={c.Y(3.3) + 6}>开到极限的 98%</text><text x={c.X(0.6)} y={c.Y(Math.exp(slow * 0.56)) + 44} textAnchor="end" className="dim">95%</text>
+      <text x={c.X(Math.log(3.3) / fast) - 14} y={c.Y(3.3) + 6} textAnchor="end">极限的 98%</text><text x={c.X(0.6)} y={c.Y(Math.exp(slow * 0.56)) + 44} textAnchor="end" className="dim">95%</text>
     </Art>
   );
 }
