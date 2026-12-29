@@ -12,12 +12,14 @@ import { engine, type At, type CauseId } from "./gap.ts";
  * 从“轮子斜着”那一章起，载荷和侧向力互相牵着：前轴要出多少改变四个轮子压着多少，压着多少又改变要出多少。这些由 turn.ts 一起解，
  * 差速器和束角各自往里再加一样东西，不用回头改前面的章。
  */
-export function grow(terms: readonly Term[], where: At): Terms {
-  const start = plain(where.car, 0.5), put = (m: Terms, t: Term) => ({ ...m, ...t.replace(m, where) }), force = (t: Term) => { const x = t.replace(start, where); return "demand" in x || "grip" in x; };
+export function grow(terms: readonly Term[], where: At, on?: readonly CauseId[]): Terms {
+  const start = plain(where.car, 0.5), put = (m: Terms, t: Term) => ({ ...m, ...t.replace(m, where, on) }), force = (t: Term) => { const x = t.replace(start, where, on); return "demand" in x || "grip" in x; };
   const [loads, forces] = [terms.filter((t) => !force(t)), terms.filter(force)];
   const still = loads.reduce(put, start);
   return forces.reduce(put, still);
 }
+/** 只打开 on 里几件事的小模型，和 gap.ts 的 engine 一样随便挑。一章管两件事的，也可以只开一件 */
+export const partly = (terms: readonly Term[], where: At, on: readonly CauseId[]) => grow(terms.filter((t) => !t.covers.length || t.covers.some((c) => on.includes(c))), where, on);
 
 export interface Explained {
   /** 哪一章 */

@@ -1,6 +1,7 @@
 import { assess, type CarModel } from "../../../engine/index.ts";
 import { GT3 } from "../../../library/index.ts";
 import { tyre } from "../../../parts/index.ts";
+import type { Term } from "../../chapter.ts";
 import { balance, limits, used, type SimpleCar, type Terms } from "../../model/car.ts";
 import { at, carOf, CAUSES, engine, ladder, steady, type Answer, type At, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
@@ -35,8 +36,8 @@ export function ledger(where: At = at()) {
   return steps.map((s) => { const now = ends(s), row = { id: s.id, by: s.by, f: now.f / last.f - 1, r: now.r / last.r - 1 }; last = now; return row; });
 }
 
-/** 八件事都换进来以后的小模型，按各章的先后 */
-export const TERMS = [arb.model!, spring.model!, links.model!, camber.model!, push.model!, diff.model!, air.model!, toe.model!];
+/** 九件事都换进来以后的小模型，按各章的先后 */
+export const TERMS = [arb.model!, spring.model!, links.model!, camber.model!, ...push.model, diff.model!, air.model!, toe.model!];
 export const grown = (b: Bars, car = REF) => balance(limits(grow(TERMS, withBars(b, car))));
 
 type E = (a: "f" | "r", n: number) => number;
@@ -67,17 +68,17 @@ export const stepAfter = (id: CauseId, on: readonly CauseId[], where = at()) => 
 /** 两件事一起动的，比各自单独动的加起来多多少 */
 export const extra = (x: CauseId, y: CauseId, on: readonly CauseId[] = [], where = at()) => stepAfter(x, [...on, y], where) - stepAfter(x, on, where);
 const subsets = (ids: readonly CauseId[]) => Array.from({ length: 2 ** ids.length }, (_, i) => ids.filter((_, k) => (i >> k) & 1));
-/** 八件事开和关的全部组合 */
+/** 九件事开和关的全部组合 */
 export const SETS = subsets(CAUSES);
 const without = (...ids: CauseId[]) => subsets(CAUSES.filter((c) => !ids.includes(c)));
 /** 不管先后怎么排，这一步最小和最大各是多少。这一步只看前面打开了哪些，不看它们自己的先后，所以不必真的排队 */
 export function span(id: CauseId, where = at()) { const all = without(id).map((on) => stepAfter(id, on, where)); return { id, lo: Math.min(...all), hi: Math.max(...all) }; }
-/** 这两件事互相牵几点：别的六件事开和关的各种情况取平均，和最小、最大 */
+/** 这两件事互相牵几点：别的七件事开和关的各种情况取平均，和最小、最大 */
 export function pull(x: CauseId, y: CauseId, where = at()) { const all = without(x, y).map((on) => extra(x, y, on, where)); return { mean: all.reduce((s, v) => s + v, 0) / all.length, lo: Math.min(...all), hi: Math.max(...all) }; }
 
 /** 只有推车和差速器时，前轴用满那一刻 [diff/apart] 的两项各是多少 N。before 是载荷先由哪几章算细 */
-export function tug(before: (typeof TERMS)[number][]) {
-  const where = at(), base = grow([arb.model!, ...before], where), n = limits(grow([arb.model!, ...before, push.model!], where)).f;
+export function tug(before: Term[]) {
+  const where = at(), base = grow([arb.model!, ...before], where), n = limits(grow([arb.model!, ...before, ...push.model], where)).f;
   return halves(rearAxle(base, where)(n, "f"), RADIUS);
 }
 export const LOADS = { squash: spring.model!, links: links.model! };
@@ -111,8 +112,8 @@ export function behind(on: readonly CauseId[]): Rears {
 }
 const pick = <T extends object, K extends keyof T>(x: T, k: K) => ({ [k]: x[k]! }) as Record<K, NonNullable<T[K]>>;
 
-/** 八件事分成三组。同一个改动（从 STOCK 到 SWING），每组让平衡多动或者少动多少 */
-export const GROUPS: { name: string; ids: CauseId[] }[] = [{ name: "分载荷和外倾的四件", ids: ["links", "squash", "lean", "camber"] }, { name: "推车和差速器", ids: ["push", "diff"] }, { name: "下压力和束角", ids: ["air", "toe"] }];
+/** 九件事分成三组。同一个改动（从 STOCK 到 SWING），每组让平衡多动或者少动多少 */
+export const GROUPS: { name: string; ids: CauseId[] }[] = [{ name: "分载荷和外倾的四件", ids: ["links", "squash", "lean", "camber"] }, { name: "推车、斜着和差速器", ids: ["push", "slant", "diff"] }, { name: "下压力和束角", ids: ["air", "toe"] }];
 export function grouped(car = REF, order = GROUPS) {
   const move = (on: readonly CauseId[]) => engine(withBars(SWING, car), on).balance - engine(withBars(STOCK, car), on).balance, on: CauseId[] = [], from = move([]);
   let last = from;

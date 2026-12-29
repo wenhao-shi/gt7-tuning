@@ -30,5 +30,5 @@ export default chapter({
   },
   page: () => import("./page.tsx"),
 });
-export { cornerMass, extraOf, hertzOf, RATIO, rollAngle, rollStiffness, shareOf, simple, TYRE_RATE, tyreRoll, wheelRateOf } from "./model.ts";
+export { cornerMass, extraOf, hertzOf, RATIO, rollAngle, rollStiffness, shareOf, simple, stiffnessOn, TYRE_RATE, tyreRoll, wheelRateOf } from "./model.ts";
 export { coilRate, hertz, toWheel, withTyre } from "./rates.ts";

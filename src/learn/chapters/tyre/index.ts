@@ -1,16 +1,16 @@
 import { chapter, fig } from "../../chapter.ts";
 import { drawn } from "./drawn.ts";
 import { equations } from "./equations.ts";
-import { term } from "./model.ts";
+import { terms } from "./model.ts";
 import { numbers } from "./numbers.ts";
 import { start } from "./start.ts";
 import { symbols } from "./symbols.ts";
 import { trials } from "./trials.ts";
 
-/* 原理·轮胎：一块接地面同时推车和拐弯。补上“后轮还要推车” */
+/* 原理·轮胎：一块接地面同时推车和拐弯。补上“后轮还要推车”和“车头和车轮斜着” */
 export default chapter({
   id: "tyre", section: "原理", short: "轮胎：推车和拐弯", title: "匀速过弯，为什么也要踩着油门",
-  symbols, equations, numbers, trials, drawn, start, model: term,
+  symbols, equations, numbers, trials, drawn, start, model: terms,
   figures: {
     jobs: fig("后轮有两份活", "从上面看一辆左转的车：前轮只把车往弯心拉，后轮还要往前推。"),
     bristles: fig("刷毛可以往任何方向歪", "从上面看接地面：推着车的时候，刷毛往弯心歪，也往前歪；两个方向各错开多少，合起来朝哪边出力。"),
@@ -35,4 +35,4 @@ export default chapter({
 export { both, pull } from "./bristle.ts";
 export { wheels } from "./drive.ts";
 export { reach } from "./reach.ts";
-export { airDrag, dragArea, pushNeeded, sideLeft, slipFor, termFor, total, turnWith, wider } from "./model.ts";
+export { airDrag, dragArea, pushNeeded, pushTerm, sideLeft, slantTerm, slipFor, termFor, total, turnWith, wider } from "./model.ts";

@@ -6,7 +6,7 @@ import { airDrag, dragArea, sideLeft, wider } from "./model.ts";
 import { at, carOf } from "../../model/gap.ts";
 import { RADIUS, REF } from "../../model/reference.ts";
 
-/* 实验室里出弯那一格：完整计算，八件事全开，外加加速和车头停转 */
+/* 实验室里出弯那一格：完整计算，九件事全开，外加加速和车头停转 */
 const car = once(() => carOf(at())), corner = CORNERS.find((c) => c.id === "medium")!;
 /** 换几个滑块以后，三个弯出弯的平衡 */
 export const exits = (setup: Partial<Setup> = {}) => solve({ ...DEFAULT_SETUP, ...setup }).table.map((r) => r.cells.exit.balance);
