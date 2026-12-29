@@ -50,12 +50,12 @@ export const coastEnds = () => ends({ ahead: coasting(ends().f) });
 
 /** [tyre/tug] 外侧前轮比内侧多往后拽的那一份，要前轴多出、后轴少出多少侧向力 N */
 export const tug = ({ f, steer }: Now) => { const back = (f.wheels.out - f.wheels.in) * Math.sin(steer); return { back, more: (back * REF.track) / 2 / WHEELBASE }; };
-/** [tyre/ahead]、[tyre/shift] 过弯的加速度落在车头方向上几个 g，因此从前轴搬到后轴多少 N */
+/** [tyre/ahead]、[tyre/shift] 过弯的加速度落在车头方向上几个 g，因此从前轴搬到后轴多少 N。车头朝弯外时两个都是负的：载荷往前搬 */
 export const lift = (n: number, { nose }: Now) => { const g = n * Math.sin(nose); return { g, moved: PER_G * g }; };
 /** 往前每加速 1 g，从前轴搬到后轴多少 N */
 export const PER_G = (REF.mass * G * REF.cgHeight) / WHEELBASE;
 
-/** 一步一步加上去，平衡走到哪里：推车之前、后轮还要推车、外侧前轮拽车头、载荷搬到后轴 */
+/** 一步一步加上去，平衡走到哪里：推车之前、后轮还要推车、外侧前轮拽车头、车头斜着让载荷前后搬 */
 export function stairs({ radius = RADIUS, full = TYRE.full }: Pick<Case, "radius" | "full"> = {}) {
   const from = balance(limits(solved({ radius, full }).base)), push = tilts({ radius, full, slant: false }), tugged = tilts({ radius, full, spare: "lift" }), all = tilts({ radius, full });
   return { from, push, tugged, all };

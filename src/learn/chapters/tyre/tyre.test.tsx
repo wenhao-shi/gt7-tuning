@@ -11,7 +11,7 @@ import { grow } from "../../model/grow.ts";
 import { RADIUS, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import { useLearn } from "../../state.ts";
-import { checkChapter, drawAt, integral, mixed } from "../../testing.tsx";
+import { checkChapter, drawAt, integral, mixed, render } from "../../testing.tsx";
 import arb, { EVERY } from "../arb/index.ts";
 import camber from "../camber/index.ts";
 import links from "../links/index.ts";
@@ -26,7 +26,8 @@ import { INNER_MOST, TENTH } from "./inner.ts";
 import { PUSH_MAX, start } from "./start.ts";
 import { coastEnds, coasting, ends, lift, moment, need, PER_G, spare, stairs, tilts, tug } from "./tilt.ts";
 import { cruise as steadyAt, next, onCircle, pressed, slanted, trials } from "./trials.ts";
-import { Bristles, Knobs, Nose, Pitch, Product, Rear, Round, Scrub, Soft, Throttle, ThrottleReads, Tip, Tug } from "./figures.tsx";
+import { facing } from "./tilted.tsx";
+import { Bristles, Knobs, Nose, Pitch, Product, Rear, Round, Scrub, Slant, SlantReads, Soft, Throttle, ThrottleReads, Tip, Tug } from "./figures.tsx";
 
 checkChapter("tyre", {
   said: {
@@ -246,15 +247,28 @@ describe("轮胎：跟着滑块走的那句话", () => {
       if (s.includes("更重")) expect(now.all).toBeGreaterThan(was.all + 0.0019); if (s.includes("轻一点")) expect(now.all).toBeLessThan(was.all - 0.0019);
     }
   });
+  test("slant：车头朝弯里，前轴变轻；朝弯外，前轴变重。读数、那一行的名字、那句话和旁边的说明都这么说，又急又硬也一样", async () => {
+    const seen = new Set<number>();
+    for (const radius of range(20, 130, 5)) for (const soft of range(5, 9, 0.5)) {
+      const c = { radius, full: radian(soft) }, now = moment(ends(c).f, "f", c), { moved } = lift(ends(c).f, now), flat = moment(ends(c).f, "f", { ...c, spare: "both" }).N, side = Math.sign(now.nose), told = facing(now.nose); seen.add(side);
+      // 搬走多少，两种算法同一个方向：按加速度那一份算，和一起解出来的前轴载荷
+      expect([radius, soft, Math.sign(moved)]).toEqual([radius, soft, side]); if (Math.abs(moved) > 10) expect(Math.sign(flat.fi + flat.fo - now.N.fi - now.N.fo)).toBe(side);
+      if (told !== "0.0°") expect(told.startsWith(side > 0 ? "往弯里 " : "往弯外 ")).toBe(true); expect(trials.slant.tell({ ...start, radius, soft }).includes("车头还朝着弯外")).toBe(side < 0);
+    }
+    expect([...seen].sort()).toEqual([-1, 1]);
+    const at = (name: string) => { const s = useLearn.getInitialState(), was = s.hands; s.hands = { ...was, tyre: { ...start, ...trials.slant.presets.find((p) => p.name === name)!.set } }; try { return renderToStaticMarkup(<><Slant /><SlantReads /></>); } finally { s.hands = was; } };
+    expect(at("又急又硬")).toContain("往弯外 1.1°"); expect(at("原始 中速弯")).toContain("往弯里 2.8°"); for (const name of ["又急又硬", "原始 中速弯"]) { expect(at(name)).toContain("车头斜，载荷前后搬"); expect(at(name)).not.toContain("载荷搬到后轴"); }
+    const page = await render("tyre"); expect(page).toContain("朝弯里，前轴变轻；朝弯外，前轴变重。"); expect(page).not.toContain("两件事都让前轮先不够用");
+  });
   test("reach：不用出力就是 0，用满正好是 1，一个圆接不住推力就是空转；推力不随角度变时，回到直角三角形", () => {
     const base = { side: { f: 3, r: 4 }, front: 6, circles: [5], push: () => 3 }; expect(reach(base).front).toBe(0.5); expect(reach(base).rear).toBeCloseTo(1, 9); expect(reach(base).spin).toBeCloseTo(0.6, 9);
     expect(reach({ ...base, side: { f: 0, r: 0 }, push: () => 5 })).toEqual({ front: 0, rear: 0, spin: 1 }); expect(reach({ ...base, push: () => 5.1 })).toMatchObject({ rear: Infinity }); expect(reach({ ...base, front: 0 }).front).toBe(Infinity);
     expect(reach({ ...base, circles: [2, 8], push: () => 5 }).spin).toBeCloseTo(1.25, 9); expect(reach({ ...base, circles: [0, 8], push: () => 0 }).spin).toBe(0);
   });
   test("throttle：哪根轴不够用、差多少、空不空转、该收油门还是少拐一点，每一格都对", () => {
-    const seen = new Set<string>(), said = new Set<string>();
+    const seen = new Set<string>(), said = new Set<string>(), lifted = new Set<boolean>();
     for (const nx of [...range(0.8, 1.1, 0.1), ...range(1.13, 1.4, 0.03), 1.165, 1.18]) {
-      const stop = { f: spare(nx, "front"), r: spare(nx) }, calm = need(nx, 0), fits = Math.max(calm.front, calm.rear) <= 1;
+      const stop = { f: spare(nx, "front"), r: spare(nx) }, calm = need(nx, 0), fits = Math.max(calm.front, calm.rear) <= 1, ease = coasting(nx), off = lab(nx, ease), lifts = Math.max(off.slide("f"), off.slide("r"));
       for (const ax of [...range(0, 0.5, 0.05), 0.23, 0.42, 0.48]) {
         const s = trials.throttle.tell({ ...start, nx, ax }), { front, rear, spin } = need(nx, ax), most = Math.max(front, rear, spin), over = most > 1, spins = spin > 1; two(s); seen.add(pressed({ nx, ax }).state);
         expect(s.includes("都还有余量")).toBe(most <= 0.985); expect(s.includes("要出的，比能出的")).toBe(over && !spins); expect(s.includes("空转")).toBe(spins);
@@ -263,6 +277,8 @@ describe("轮胎：跟着滑块走的那句话", () => {
         if (s.includes("差不多用满")) { said.add(s.slice(0, 3)); expect(s.includes("两根轴都差不多")).toBe(Math.min(front, rear) > 0.985); expect(s.includes("先是车尾")).toBe(stop.r <= stop.f); if (!s.startsWith("两根")) expect(s.startsWith("后轴")).toBe(rear > front); expect(Math.min(stop.f, stop.r) - ax).toBeLessThan(0.1); }
         // 收油门有没有用
         if (over) expect(s.includes("收一点油门")).toBe(fits);
+        // 匀速撑不住：油门全松、只靠拖拽慢下来的那一刻，拿引擎再问一次撑不撑得住。贴着界线的两边都算对
+        if (over && !fits) { expect(ease).toBeLessThan(-0.05); expect(s.includes("把油门松开")).toBe(!s.includes("油门全松也不够")); if (Math.abs(lifts - 1) > 0.01) expect([nx, ax, s.includes("把油门松开")]).toEqual([nx, ax, lifts < 1]); lifted.add(s.includes("把油门松开")); }
         // 内侧后轮连推力都给不出时，后轴的侧面一定也不够，不会说成还有余量
         if (spins) expect(rear).toBe(Infinity);
       }
@@ -271,7 +287,7 @@ describe("轮胎：跟着滑块走的那句话", () => {
     // 先走的是哪一头：油门加到小的那一个再多一点点，和引擎说的一样
     for (const nx of [1.1, 1.14, 1.2, 1.25]) { const a = Math.min(spare(nx, "front"), spare(nx)) + 0.004, by = lab(nx, a); expect([nx, next({ nx })]).toEqual([nx, by.slide("r") > by.slide("f") ? "r" : "f"]); }
     const at = (name: string) => pressed({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set }), told = (name: string) => trials.throttle.tell({ ...start, ...trials.throttle.presets.find((p) => p.name === name)!.set });
-    expect(at("原始 匀速").state).toBe("spare"); expect(told("刚好用满")).toBe("前轴差不多用满了。再加油门，先是车头往外推。"); expect(told("给多了")).toBe("前轴要出的，比能出的多 3%，车头往外推。收一点油门，或者再回一点方向。"); expect(at("再回点方向").state).toBe("spare"); expect(told("油门太狠")).toBe("后轴要出的，比能出的多 10%，车尾往外甩。收一点油门，或者再回一点方向。"); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]);
+    expect(at("原始 匀速").state).toBe("spare"); expect(told("刚好用满")).toBe("前轴差不多用满了。再加油门，先是车头往外推。"); expect(told("给多了")).toBe("前轴要出的，比能出的多 3%，车头往外推。收一点油门，或者再回一点方向。"); expect(at("再回点方向").state).toBe("spare"); expect(told("油门太狠")).toBe("后轴要出的，比能出的多 10%，车尾往外甩。收一点油门，或者再回一点方向。"); expect([at("方向太满").state, at("方向太满").end]).toEqual(["over", "f"]); expect(told("方向太满")).toBe("前轴要出的，比能出的多 2%，车头往外推。匀速也不够：把油门松开，或者先少拐一点。"); expect(lifted.size).toBe(2);
   });
   test("throttle：图和读数跟那句话说的是同一件事；设定都停在滑块的格子上", () => {
     for (const { set } of trials.throttle.presets) for (const x of [set.ax! / 0.005, (set.nx! - 0.8) / 0.005]) expect(Math.abs(x - Math.round(x))).toBeLessThan(1e-9);

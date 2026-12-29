@@ -113,19 +113,21 @@ export const SlantKnobs = () => (
   </div>
 );
 const deg = (rad: number) => `${degree(rad).toFixed(1).replace(/^-(?=0\.0)/, "").replace("-", "−")}°`;
+/** 车头朝哪边斜、斜多少。朝弯里，载荷往后搬；朝弯外，往前搬 */
+export const facing = (nose: number) => (Math.abs(degree(nose)) < 0.05 ? "0.0°" : `往弯${nose > 0 ? "里" : "外"} ${deg(Math.abs(nose))}`);
 export function SlantReads() {
   const now = slanted(use((s) => s)), was = slanted(start);
-  return <Reads><Read name={<>车头斜 {m`\vbe`}</>} was={`原始 ${deg(was.nose)}`}>{deg(now.nose)}</Read><Read name={<>前轮再斜 {m`\vde`}</>} was={`原始 ${deg(was.steer)}`}>{deg(now.steer)}</Read><Read name={<>前轴、后轴用满</>} was={`原始 ${was.f.toFixed(2)}、${was.r.toFixed(2)}`}>{now.f.toFixed(2)} g、{now.r.toFixed(2)} g</Read></Reads>;
+  return <Reads><Read name={<>车头斜 {m`\vbe`}</>} was={`原始 ${facing(was.nose)}`}>{facing(now.nose)}</Read><Read name={<>前轮再斜 {m`\vde`}</>} was={`原始 ${deg(was.steer)}`}>{deg(now.steer)}</Read><Read name={<>前轴、后轴用满</>} was={`原始 ${was.f.toFixed(2)}、${was.r.toFixed(2)}`}>{now.f.toFixed(2)} g、{now.r.toFixed(2)} g</Read></Reads>;
 }
 /** 角度画大几倍 */
 const TIMES = 4;
 export function Slant() {
   const now = slanted(use((s) => s)), was = slanted(start), [ref, w] = useWidth(), X = (v: number) => 4 + ((v + 0.04) / 0.22) * (w - 12);
   const O: P2 = [330, 196], k = 62, aim = (s: typeof now, tone: string) => { const a = s.nose * TIMES, p = go(O, a, LF * k); return <g key={tone}><path className={`line ${tone}`} d={line(go(O, a, -LR * k - 60), go(p, a, 74))} /><path className={`line ${tone}`} d={line(go(p, a + s.steer * TIMES, -30), go(p, a + s.steer * TIMES, 74))} /></g>; };
-  const rows = [["后轮还要推车", "from", "push"], ["外侧前轮拽车头", "push", "tugged"], ["载荷搬到后轴", "tugged", "all"]] as const, H = 48, top = 34;
+  const rows = [["后轮还要推车", "from", "push"], ["外侧前轮拽车头", "push", "tugged"], ["车头斜，载荷前后搬", "tugged", "all"]] as const, H = 48, top = 34;
   return (
     <>
-      <div className="sheet tilt"><Art h={360} label={`极限时，车头斜 ${deg(now.nose)}，前轮再斜 ${deg(now.steer)}；原始是 ${deg(was.nose)} 和 ${deg(was.steer)}`}>
+      <div className="sheet tilt"><Art h={360} label={`前轴用满时，车头斜 ${facing(now.nose)}，前轮再斜 ${deg(now.steer)}；原始是 ${facing(was.nose)} 和 ${deg(was.steer)}`}>
         <Way /><Car at={O} k={k} turn={degree(now.nose * TIMES)} steer={degree(now.steer * TIMES)} dot={false} />{aim(now, "b")}{aim(was, "a")}
         <path className="span dash" d={line([O[0], O[1] + 150], [O[0], 14])} /><text x={O[0] + 12} y={28} className="dim">走的方向</text>
         <text x={500} y={150} className="dim">角度放大 {TIMES} 倍</text>
