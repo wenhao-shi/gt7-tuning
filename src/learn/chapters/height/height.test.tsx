@@ -26,7 +26,7 @@ checkChapter("height", { said: {
     sinkR: "19 mm", sinkKept: "16 mm", both0: "+0.7%", both1: "+3.6%", bothMore: "+4.3%", tail0: "−0.3%", tail1: "−1.7%", tailMore: "−2.4%", eStill: "+7.7%",
     goal: "0.2%", keptR: "62 mm", keptFast: "+2.4%", keptMid: "−0.2%", keptSlow: "+0.4%", stopFast: "+2.2%", noseSlow: "+0.8%", noseMid: "+2.7%",
     noseFast: "+2.4%", tenFast: "+3.1%", riseFast: "−5.3%", tailSlow: "0.0%", tailMid: "−0.9%", tailFast: "−1.7%", e0: "+3.2%", m0: "+4.0%", x0: "−5.7%",
-    eBoth: "+0.4%", mBoth: "−0.1%", xBoth: "−12.1%", eNose: "−2.9%", mNose: "−2.6%", xNose: "−13.5%", eTail: "+6.7%", mTail: "+7.3%", xTail: "−4.6%",
+    eBoth: "+0.3%", mBoth: "−0.1%", xBoth: "−12.1%", eNose: "−2.9%", mNose: "−2.6%", xNose: "−13.5%", eTail: "+6.7%", mTail: "+7.3%", xTail: "−4.6%",
     xKept: "−10.5%", diveV: "247 km/h", dive: "14 mm", diveLow: "6 mm", hit: "1462 N", edge: "16 mm", kerb: "2.9 g", kerbLow: "3.4 g", sunk: "0.2°",
     level: "0.7",
   }, given: ["GT7", "20 m", "55 m", "130 m", "15 mm", "200 km/h", "100 km/h", "250 km/h", "1 米", "1000 N", "10 mm", "1°", "前 40 到 90", "后 60 到 120", "1 毫米", "3 毫米", "30 mm", "0.2% 以上", "每 2 mm", "从 0 到 1", "是 0"], done: { height: { park: FOUND, speed: AT, ride: KEPT } } });

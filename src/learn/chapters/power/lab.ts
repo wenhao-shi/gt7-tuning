@@ -27,14 +27,14 @@ export function labEdge(n: number, off: (keyof typeof without)[] = [], car = lab
   const over = (v: number) => {
     const all = c.drive.push(v), at = (ax: number) => tyres({ curvature: (n * G) / v ** 2, curvatureRate: 0, v2: v ** 2, ax });
     let lo = -3, hi = all / c.body.mass; // 发动机全用上时，能加速多快
-    for (let i = 0; i < 14; i++) { const ax = (lo + hi) / 2; if (at(ax).push < all) lo = ax; else hi = ax; }
+    for (let i = 0; i < 20; i++) { const ax = (lo + hi) / 2; if (at(ax).push < all) lo = ax; else hi = ax; }
     return at(lo).use("r") >= 1;
   };
   // 先一大步一大步往慢里找，找到了再在那一步里对半找
   let v = top - 0.2;
   while (!over(v)) if ((v -= 1.5) < 8) return 0;
   let lo = v, hi = v + 1.5;
-  for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (over(mid)) lo = mid; else hi = mid; }
+  for (let i = 0; i < 10; i++) { const mid = (lo + hi) / 2; if (over(mid)) lo = mid; else hi = mid; }
   return hi * 3.6;
 }
 

@@ -42,6 +42,26 @@ function arms(f: Frame, car: CarModel, c: CornerShape, a: Axle) {
   return { off: got - (side[a] * rollCenter) / T - own, own, plain: ((side[a] - car.body.mass * (a === "f" ? car.body.frontWeight : 1 - car.body.frontWeight) * f.ay) * rollCenter) / T };
 }
 
+/** 用满时，用量会因为计算误差超出 1 这么多，和 engine.test.ts 里一样 */
+const FULL = 1.0002;
+/** 曾经算错的三组：入弯的内侧前轮用到 1.043；出弯推力比发动机给得出的多；入弯有一帧没解出来 */
+const FOUND: Record<"brake" | "push" | "uneven", B> = {
+  brake: { "ride.f": 51, "ride.r": 68, "arb.f": 2, "spring.f": 190, "spring.r": 220, "camber.f": 3.4, "camber.r": 2.8, "toe.f": -0.29, "toe.r": 0.08, "diff.initial": 42, "diff.accel": 15, "diff.brake": 39, "aero.f": 125, "aero.r": 95, "brake.front": 65, "ballast.mass": 15, "ballast.position": 5 },
+  push: { "toe.r": 0.5 },
+  uneven: { "spring.r": 180, "camber.f": 5.4, "toe.f": 0.41, "aero.r": 60, "brake.front": 52, "ballast.mass": 55, "ballast.position": 45 },
+};
+/** 过一个弯，全部帧里最差的：载荷和力各差多少 N，用得最多的车轮用掉几成，推力比发动机给得出的多多少 N */
+function worstOf(car: CarModel, c: CornerShape, pace: number) {
+  const { mass, yawInertia } = car.body, { frames } = drive(car, c, pace), out = { frames: frames.length, load: 0, force: 0, use: 0, push: -Infinity };
+  for (const f of frames) {
+    const { ahead, inward, twist, air, nose, ax, ay } = onCar(f, car, c), down = f.downforce.f + f.downforce.r - f.floor.f - f.floor.r;
+    out.load = Math.max(out.load, Math.abs(f.wheels.reduce((n, w) => n + w.load, 0) - mass * G - down), ...AXLES.map((a) => Math.abs(arms(f, car, c, a).off)));
+    out.force = Math.max(out.force, Math.abs(ahead - air * Math.cos(nose) - mass * ax), Math.abs(inward + air * Math.sin(nose) - mass * ay), Math.abs(twist - yawInertia * f.yawAccel));
+    out.use = Math.max(out.use, ...f.wheels.map((w) => w.use)); out.push = Math.max(out.push, f.wheels[2].fx + f.wheels[3].fx - car.drive.push(f.speed));
+  }
+  return out;
+}
+
 describe("四个车轮的力加起来", () => {
   test("九格都对得上：往前是质量 × 加速度加空气阻力，往弯内是质量 × 横向加速度，绕重心是横摆惯量 × 转动的加减速", () => {
     let most = 0, twisted = 0;
@@ -119,19 +139,25 @@ describe("载荷", () => {
       expect(w.rise).toBeCloseTo(w.travel + f.ride[a] - car.axle[a].rideHeight + ((i % 2 ? -1 : 1) * f.roll * car.body.track) / 2, 9);
     }));
   });
-  test("每个滑块推到两头，和几组一起推到头：每一帧都解得出来，力、载荷都对得上", () => {
-    const keys = Object.values(ITEMS).flatMap((i) => i.controls).filter((c) => !/^(bump|rebound|gear|power)/.test(c.key)), all = (pick: (i: number) => boolean): B => Object.fromEntries(keys.map((c, i) => [c.key, pick(i) ? c.min : c.max]));
-    let worst = 0, frames = 0, sums = 0;
-    for (const b of [...keys.flatMap((c) => [{ [c.key]: c.min }, { [c.key]: c.max }]), all(() => true), all(() => false), all((i) => i % 2 > 0), all((i) => i % 2 < 1), all((i) => i % 3 > 0)] as B[]) {
-      const car = make(b);
-      for (const c of CORNERS) for (const f of drive(car, c).frames.filter((_, i) => i % 4 === 0)) {
-        const { ahead, inward, twist, air, nose, ax, ay } = onCar(f, car, c), { mass, yawInertia } = car.body, down = f.downforce.f + f.downforce.r - f.floor.f - f.floor.r; frames++;
-        worst = Math.max(worst, Math.abs(f.wheels.reduce((n, w) => n + w.load, 0) - mass * G - down), ...AXLES.map((a) => Math.abs(arms(f, car, c, a).off)));
-        sums = Math.max(sums, Math.abs(ahead - air * Math.cos(nose) - mass * ax), Math.abs(inward + air * Math.sin(nose) - mass * ay), Math.abs(twist - yawInertia * f.yawAccel));
-        if (!Number.isFinite(worst + sums)) throw new Error(`${JSON.stringify(b)} R${c.radius} ${f.s.toFixed(1)} m 没解出来`);
-      }
+  // 开到极限时最难解：四个车轮都快用满，差千分之几就会换一种停法。一个弯一个测试，机器忙的时候也不会超时
+  test.each(CORNERS.map((c) => [c.name, c] as const))("每个滑块推到两头，几组一起推到头，再加六十组随手乱调的：%s每一帧都解得出来，力、载荷对得上，车轮不超过抓地，发动机也推得动", (_, c) => {
+    const keys = Object.values(ITEMS).flatMap((i) => i.controls).filter((k) => !/^(bump|rebound)/.test(k.key)), some = keys.filter((k) => !/^(gear|power)/.test(k.key)), all = (pick: (i: number) => boolean): B => Object.fromEntries(some.map((k, i) => [k.key, pick(i) ? k.min : k.max]));
+    // 固定的种子，每次都是同样的六十组
+    let seed = 7; const roll = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+    const mixed = Array.from({ length: 60 }, (): B => Object.fromEntries(keys.filter(() => roll() < 0.7).map((k) => { const n = Math.round((k.max - k.min) / k.step), at = roll(); return [k.key, +(k.min + (at < 0.15 ? 0 : at > 0.85 ? n : Math.round(roll() * n)) * k.step).toFixed(6)]; })));
+    const sets: B[] = [...some.flatMap((k) => [{ [k.key]: k.min }, { [k.key]: k.max }]), all(() => true), all(() => false), all((i) => i % 2 > 0), all((i) => i % 2 < 1), all((i) => i % 3 > 0), ...mixed, ...Object.values(FOUND)];
+    let frames = 0; const worst = { load: 0, force: 0, use: 0, push: -Infinity };
+    for (const b of sets) for (const pace of [0.85, 1]) {
+      const x = worstOf(make(b), c, pace); frames += x.frames;
+      if (!(Number.isFinite(x.load + x.force + x.use) && x.use <= FULL)) throw new Error(`${JSON.stringify(b)} ${c.name} ${pace}：用到 ${x.use}，差 ${x.force} N`);
+      worst.load = Math.max(worst.load, x.load); worst.force = Math.max(worst.force, x.force); worst.use = Math.max(worst.use, x.use); worst.push = Math.max(worst.push, x.push);
     }
-    expect(frames).toBeGreaterThan(2000); expect(worst).toBeLessThan(0.02); expect(sums).toBeLessThan(0.05);
+    expect(frames).toBeGreaterThan(15000); expect(worst.load).toBeLessThan(0.02); expect(worst.force).toBeLessThan(0.05); expect(worst.push).toBeLessThan(0.5);
+    // 真的有开到极限的帧
+    expect(worst.use).toBeGreaterThan(0.999);
+  });
+  test("审查找到的三组：曾经多算了 4% 的抓地、7 到 27 N 的推力，曾经有 33 N 加不平", () => {
+    for (const [b, c] of [[FOUND.brake, CORNERS[0]!], [{}, CORNERS[1]!], [FOUND.push, CORNERS[1]!], [FOUND.uneven, CORNERS[0]!]] as const) { const x = worstOf(make(b), c, 1); expect(x.use).toBeLessThan(FULL); expect(x.push).toBeLessThan(0.5); expect(x.force).toBeLessThan(0.05); }
   });
   test("270 km/h 重刹、前面的底板碰到地：照样停得住，载荷和车重、下压力对得上", () => {
     for (const b of [{ "spring.f": 160, "aero.f": 140 }, { "ride.f": 90, "ride.r": 120, "spring.f": 160, "spring.r": 160, "aero.f": 140, "aero.r": 60 }] as B[]) {

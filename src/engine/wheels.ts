@@ -116,11 +116,14 @@ export class Tyres {
    * 问前轴时它停在最好的角度，拖拽替刹车出了力，后轮看着没那么紧；前轴其实还很闲时，会漏掉后轮抱死
    */
   get locked(): number { return Math.max(this.together(this.nearly, "f"), this.together(this.nearly, "r")); }
-  /** 同一个数，从头解、算准，和回放里那一帧一样 */
-  get lockedAfresh(): number { const s = this.solver.now(this.m, new Chain()); return Math.max(this.together(s, "f"), this.together(s, "r")); }
-  /** 发动机此刻要出多少力 N。mostPush 是它的上限：侧偏拖拽按问侧滑时的算 */
+  /** 从头解、算准，和回放里那一帧一样：用得最多的车轮用掉几成，一共要推多少 N。没解出来，用量就算无穷大 */
+  get afresh(): { use: number; push: number } {
+    const { sure, fx, side, gripX, gripY, push } = this.solver.now(this.m, new Chain());
+    return { use: sure ? Math.max(...fx.map((x, i) => (gripX[i] > 0 && gripY[i] > 0 ? Math.hypot(x / gripX[i], side[i] / gripY[i]) : 0))) : Infinity, push };
+  }
+  /** 发动机此刻要出多少力 N。pushSeen 是问侧滑时顺便看到的，侧偏角不一样，会差几十 N，只够判断要不要细算 */
   get push(): number { return Math.max(this.nearly.push, 0); }
-  get mostPush(): number { return Math.max((this.r ?? this.f ?? this.asked("r")).push, 0); }
+  get pushSeen(): number { return Math.max((this.r ?? this.f ?? this.asked("r")).push, 0); }
 
   /** 车头比路线多转进弯里多少 rad，前轮相对车头转了多少 rad */
   get nose(): number { return this.settled.nose; }

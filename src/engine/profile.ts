@@ -18,7 +18,7 @@ function overLimit({ drive }: CarModel, t: Tyres, v2: number) {
   let use = t.strain("f");
   if (use < 1 && (t.other("f") > NEAR || t.mayLock("r", use))) use = Math.max(use, t.strain("r"));
   const limit = drive.push(Math.sqrt(v2));
-  if (use < 1) use = Math.max(use, ((t.mostPush + SPARE > limit ? t.push : t.mostPush) + SPARE) / Math.max(limit, 1e-9));
+  if (use < 1) use = Math.max(use, ((t.pushSeen > NEAR * limit ? t.push : t.pushSeen) + SPARE) / Math.max(limit, 1e-9));
   return use - 1;
 }
 
@@ -75,8 +75,24 @@ function around(f: (x: number) => number, from: number, to: number, guess: numbe
   }
 }
 
-/** 离抱死不到这么多，才从头再核对一次 */
-const BRINK = 0.01;
+/** 从头算准以后，用量最多超出 1 这么多，算计算误差 */
+const HAIR = 1e-4;
+/** 这一刻真的做得到吗：和回放一样从头解、算准，四个车轮都不超过抓地，发动机也推得动 */
+function holds({ drive }: CarModel, t: Tyres, v2: number): boolean {
+  const { use, push } = t.afresh;
+  return use <= 1 + HAIR && push <= drive.push(Math.sqrt(v2)) * (1 + HAIR);
+}
+/**
+ * 找的时候一刻接一刻地猜，一次只问一根轴，偶尔会停在回放不会走到的那种停法上。所以选定以前用 ok 核对一次：
+ * 做得到就用 x；做不到就往 safe 退，每次多退一倍，直到做得到，再对半往回找，免得退多了
+ */
+function backOff(ok: (x: number) => boolean, x: number, safe: number): number {
+  if (ok(x)) return x;
+  let no = x, yes = safe;
+  for (let part = 1e-4; part < 1; part *= 2) { const y = x + (safe - x) * part; if (ok(y)) { yes = y; break; } no = y; }
+  for (let i = 0; i < 6; i++) { const y = (no + yes) / 2; if (ok(y)) yes = y; else no = y; }
+  return yes;
+}
 
 /** 不加速也不减速时，这个曲率下最快的车速平方 */
 export function steadyLimit2(car: CarModel, tyres: Ask, curvature: number, curvatureRate = 0, guess = 0, chain = new Chain()): number {
@@ -87,7 +103,8 @@ export function steadyLimit2(car: CarModel, tyres: Ask, curvature: number, curva
   const most = lastBelow(over, lo, hi, fLo, fHi);
   // 只有前轴会先用满又松开。方向正在变的地方很少由这个车速封顶，不用细看
   const sooner = curvatureRate === 0 && tyres({ curvature, curvatureRate, v2: most, ax: 0 }, chain).slide("f") > NEAR && earlier(over, most);
-  return sooner ? lastBelow(over, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi) : most;
+  const found = sooner ? lastBelow(over, sooner.lo, sooner.hi, sooner.fLo, sooner.fHi) : most;
+  return backOff((v2) => holds(car, tyres({ curvature, curvatureRate, v2, ax: 0 }), v2), found, 0);
 }
 
 /** 把路线切成小段，每段里加速度不变，所以车速的平方沿里程直线变化。下面每个数组都是一段一个数，除了 ends */
@@ -164,6 +181,9 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
   const moment = (i: number, a: number, b: number): Moment => ({ curvature: curvature[i], curvatureRate: curvatureRate[i], v2: (a + b) / 2, ax: (b - a) / (2 * (at[i + 1] - at[i])) });
   const over = (i: number, a: number, b: number) => overLimit(car, tyres(moment(i, a, b), chain), (a + b) / 2) + ROOM;
 
+  /** 照这样走过第 i 段，回放里那一帧真的做得到吗 */
+  const fits = (i: number, a: number, b: number) => holds(car, tyres(moment(i, a, b)), (a + b) / 2);
+
   most[n] = steady[n];
   for (let i = n - 1; i >= 0; i--) {
     const cap = steady[i], next = most[i + 1];
@@ -176,10 +196,9 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
     if (curvatureRate[i] > 0 && v > next) {
       const both = (x: number) => tyres(moment(i, x, next), chain).locked - 1, y = both(v);
       if (y > 1e-5) v = lastBelow(both, next, v, -1, y);
-      // 车轮几乎都抱死时，车速差千分之几就会换一种停法，接着上一刻找和从头找可能不是同一种。回放是从头解的，按它的来，不行就少刹一点
-      if (y > -BRINK) for (let less = 2e-3; less < 0.3 && tyres(moment(i, v, next)).lockedAfresh > 1 + 1e-5; less *= 2) v = next + (v - next) * (1 - less);
     }
-    most[i] = v;
+    // 车轮几乎都抱死时，车速差千分之几就会换一种停法。回放是从头解的，按它的来，不行就少刹一点
+    most[i] = backOff((x) => fits(i, x, next), v, next);
   }
 
   ends[0] = most[0];
@@ -191,6 +210,7 @@ export function limitProfile(car: CarModel, path: TrackPath, points = POINTS): L
       // 从上一段用了 fullThrottle 的几成猜起
       const f = (x: number) => over(i, now, x), { lo, hi, fLo, fHi } = around(f, now, next, now + (next - now) * part);
       if (fHi > 0) { const most = lastBelow(f, lo, hi, fLo, fHi); part = Math.min((1.005 * (most - now)) / (next - now), 1); next = most; } else part = 1;
+      next = backOff((x) => fits(i, now, x), next, now);
     }
     ends[i + 1] = next; ax[i] = (next - now) / (2 * gap); v2[i] = (now + next) / 2;
   }

@@ -47,6 +47,8 @@ export interface Solved extends Used {
   fx: Four; side: Four;
   /** 两根轴的侧偏角 rad，和侧向力同号 */
   slip: Record<Axle, number>;
+  /** 四个数是不是都不再变。不是，力就加不平，这一刻不能算数 */
+  sure: boolean;
   /** 车头比路线多转进弯里多少 rad，前轮相对车头转了多少 rad */
   nose: number; steer: number;
 }
@@ -72,6 +74,8 @@ const NUDGE = 0.01, NIP = 0.002;
 const CLIMB = 0.4;
 /** 算到多准：角度 rad、力 N；flat：最好的侧偏角离得这么近就不再挪，这根轴的用量在那里是平的，另一根轴的却会跟着变。此刻的力要给画面和测试用，算得准一些 */
 const ROUGH = { angle: 1e-5, force: 0.2, height: 1e-7, flat: 5e-4 }, FINE = { angle: 1e-9, force: 1e-4, height: 1e-9, flat: 2e-5 };
+/** 停不下来时，力加得差不到这么多 N，就当作解出来了。一辆车的轮胎一共要出一万多 N */
+const EVEN = 0.05;
 /** 用量不到这么多，离极限还远，最好的侧偏角差一点也不要紧，不量斜率 */
 const ASK = 0.8;
 /** 斜率在差不多的一刻量过就接着用：横向加速度差这个比例、纵向差多少 m/s²、侧偏角差多少 rad 以内 */
@@ -141,6 +145,8 @@ export function solverOf(car: CarModel, off?: Off) {
   let n0 = 0, n1 = 0, n2 = 0, n3 = 0, front = 0, rl = 0, rr = 0, nose = 0, steer = 0;
   /** 那只看不见的手此刻推多少 N */
   let hand = 0;
+  /** 上一次有没有解到四个数都不变 */
+  let sure = false;
   let most = 0, each = 0, softIn = 1, softOut = 1, needF = 0, needR = 0, haveF = 0, haveR = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, missing = 0, sideF = 0;
 
   /** 一个车轮斜 angle 时抓住几成，和角度同号 */
@@ -265,7 +271,7 @@ export function solverOf(car: CarModel, off?: Off) {
   }
 
   // 猜的四个数和各自差多少
-  const z = new Float64Array(4), r = new Float64Array(4), was = new Float64Array(4), step = new Float64Array(4), dr = new Float64Array(4), hy = new Float64Array(4), vh = new Float64Array(4);
+  const z = new Float64Array(4), kept = new Float64Array(4), r = new Float64Array(4), was = new Float64Array(4), step = new Float64Array(4), dr = new Float64Array(4), hy = new Float64Array(4), vh = new Float64Array(4);
   /** 反复算，直到四个数都不变 */
   function settle(seed: Seed, wayF: Way, wayR: Way, capR: number, eps: typeof ROUGH, gently = false): boolean {
     z[0] = seed.af; z[1] = seed.ar; z[2] = seed.push; z[3] = seed.yf;
@@ -291,6 +297,7 @@ export function solverOf(car: CarModel, off?: Off) {
       r[0] = (toF - z[0]) / UNIT[0]; r[1] = (toR - z[1]) / UNIT[1]; r[2] = (push0 - z[2]) / UNIT[2]; r[3] = (sideF - z[3]) / UNIT[3];
       const off = Math.max(Math.abs(r[0]) * UNIT[0] / eps.angle, Math.abs(r[1]) * UNIT[1] / eps.angle, Math.abs(missing) / eps.force, Math.abs(sideF - z[3]) / eps.force);
       if (off < 1) { seed.af = z[0]; seed.ar = z[1]; seed.push = z[2]; seed.yf = z[3]; seed.ready = true; return true; }
+      if (gently && off < worst) kept.set(z);
       const h = seed.turn;
       if (i > 0) {
         // 上一步挪了 step，差的数变了多少，由此改进“差多少该挪多少”
@@ -315,10 +322,12 @@ export function solverOf(car: CarModel, off?: Off) {
         was[n] = r[n]; step[n] = d; z[n] += d * UNIT[n];
       }
     }
+    // 停不下来：退回差得最少的那一遍
+    if (gently && worst < Infinity) { z.set(kept); pass(z[0], z[1], z[2], z[3], seed.near, eps.height, whole && wayF !== "true", whole && wayR !== "true"); }
     seed.af = z[0]; seed.ar = z[1]; seed.push = z[2]; seed.yf = z[3];
-    return false;
+    // 只剩侧偏角还在万分之几度里来回，力已经加得平，也算解出来了
+    return gently && Math.max(Math.abs(missing), Math.abs(sideF - z[3])) < EVEN;
   }
-  const kept = new Float64Array(4);
   /** 这根轴的侧偏角往回挪一点，别的重新解好，看用量和 haveAt 估的差几成。没解好就是 NaN */
   function climb(seed: Seed, f: boolean, other: Way, capR: number, eps: typeof ROUGH): number {
     const NUDGED = eps === FINE ? NIP : NUDGE;
@@ -391,7 +400,7 @@ export function solverOf(car: CarModel, off?: Off) {
     }
     if (idle) { seed.af = 0; seed.ar = 0; if (!flat) seed.yf = 0; }
     // 要给画面看的力必须算准：没解出来，就从刚才停下的地方小步再走一遍
-    const solved = () => { if (!settle(seed, wayF, wayR, capR, eps) && fine && !stance.lost) { seed.plain(); settle(seed, wayF, wayR, capR, eps, true); } };
+    const solved = () => { sure = settle(seed, wayF, wayR, capR, eps); if (!sure && fine && !stance.lost) { seed.plain(); sure = settle(seed, wayF, wayR, capR, eps, true); } return sure; };
     solved();
     if (ask === "now" && !fine) { if (chain.f.ready) seed.climbF = chain.f.climbF; if (chain.r.ready) seed.climbR = chain.r.climbR; }
     // 车身停不住的一刻离极限很远，最好的角度也不用再修
@@ -405,7 +414,8 @@ export function solverOf(car: CarModel, off?: Off) {
         const from = ask === "f" ? seed.af : seed.ar, down = Math.abs(from) > HIGH * full, to = (down ? 0.7 : 1) * full * Math.sign(from), climb = down ? CLIMB : 0;
         if (ask === "f") { seed.af = to; seed.climbF = climb; seed.ayF = NaN; } else { seed.ar = to; seed.climbR = climb; seed.ayR = NaN; }
         seed.plain(); solved(); steady();
-        if (!(used() < at - 1e-6)) { seed.take(old); solved(); }
+        // 没解出来的一组数，用量可能看着更小，不能要
+        if (!(sure && used() < at - 1e-6)) { seed.take(old); solved(); }
         seed.ayTop = ay; seed.axTop = ax; seed.fineTop = +fine;
       }
     }
@@ -422,7 +432,7 @@ export function solverOf(car: CarModel, off?: Off) {
       solve(m, "now", chain, true);
       const { load, travel, roll, zf, zr, downF, downR, floorF, floorR } = stance;
       return {
-        ...usedUp(), stance: { load, travel, roll, zf, zr, downF, downR, floorF, floorR }, lean: [n0, n1, n2, n3], gripX: [x0, x1, x2, x3], gripY: [y0, y1, y2, y3], fx: [front, front, rl, rr], side: [s0, s1, s2, s3],
+        ...usedUp(), sure, stance: { load, travel, roll, zf, zr, downF, downR, floorF, floorR }, lean: [n0, n1, n2, n3], gripX: [x0, x1, x2, x3], gripY: [y0, y1, y2, y3], fx: [front, front, rl, rr], side: [s0, s1, s2, s3],
         slip: { f: chain.now.af, r: chain.now.ar }, nose: flat ? 0 : nose, steer: flat ? 0 : steer,
       };
     },
