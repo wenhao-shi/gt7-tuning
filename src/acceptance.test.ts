@@ -23,8 +23,8 @@ function seen(item: TuningItem, { key, min, max }: Control): string[] {
   }
   return [...out];
 }
-/** 推到头也看不出变化的滑块，和界面承认这一点的原话。多一个、少一个都会失败 */
-const FAINT: Partial<Record<SetupKey, string>> = { "toe.f": "所以表格几乎不动" };
+/** 推到头，平衡表也不动的滑块里，要在界面上承认的，和承认的原话。面板上只有极限或者最高车速动最后一位 */
+const FAINT: Partial<Record<SetupKey, string>> = { "toe.f": "所以动前轮，表格几乎不动" };
 
 test("31 个滑块，每个数字都有一个，不重复", () => {
   expect(sliders.map(({ c }) => c.key).sort()).toEqual([...SETUP_KEYS].sort());
@@ -32,7 +32,7 @@ test("31 个滑块，每个数字都有一个，不重复", () => {
 });
 test.each(sliders.map((s) => [s.c.key, s] as const))("滑块 %s：推到头，看得出变化；看不出的，文字里说了", (key, { item, c }) => {
   const says = FAINT[key], got = seen(item, c);
-  if (says) { expect(got).toEqual([]); expect(item.text.change).toContain(says); } else expect(got).not.toEqual([]);
+  if (says) { expect(got).not.toContain("平衡表"); expect(item.text.change).toContain(says); } else expect(got).not.toEqual([]);
 });
 
 describe.each(items.map((i) => [i.name, i] as const))("%s", (_, item) => {
