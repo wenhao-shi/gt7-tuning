@@ -49,10 +49,10 @@ const CORNERS = [slow, medium, fast];
 const total = (f: Frame, k: "load" | "fx" | "fy") => f.wheels.reduce((n, w) => n + w[k], 0);
 /** 正好在极限上时，用量会因为计算误差超出 1 这么多：求极限时侧偏拖拽和车速都只算到一定精度 */
 const FULL = 2e-4;
-/** 每辆车、每个弯、每种回放比例的全部帧 */
-const everyFrame = (see: (f: Frame, car: CarModel, pace: number) => void) => {
-  for (const car of CARS) for (const c of CORNERS) for (const pace of [0.7, 0.85, 1]) for (const f of drive(car, c, pace).frames) see(f, car, pace);
-};
+/** 每辆车、每个弯、每种回放比例的全部帧。一个弯一个测试，机器忙的时候也不会超时 */
+const everyFrame = (name: string, see: (f: Frame, car: CarModel, pace: number) => void) => test.each([["低速弯", slow], ["中速弯", medium], ["高速弯", fast]] as const)(`%s：${name}`, (_, c) => {
+  for (const car of CARS) for (const pace of [0.7, 0.85, 1]) for (const f of drive(car, c, pace).frames) see(f, car, pace);
+});
 
 /*
  * 手算一个弯中状态：半径 50 m，车速² = 600（88 km/h），不加速不减速，所有角度都当作 0。
@@ -162,12 +162,10 @@ describe("稳定过弯", () => {
 });
 
 describe("每个车轮的力", () => {
-  test("四轮载荷之和等于车重加下压力，没有负数；极限和回放里没有轮胎超出摩擦圆", () => {
-    everyFrame((f, car, pace) => {
-      const air = downforce(car, f.speed);
-      expect(total(f, "load")).toBeCloseTo(1400 * G + air.f + air.r, 6);
-      for (const w of f.wheels) { expect(w.load).toBeGreaterThanOrEqual(0); expect(w.use).toBeLessThan(1 + FULL); if (pace < 1) expect(w.use).toBeLessThan(0.999); }
-    });
+  everyFrame("四轮载荷之和等于车重加下压力，没有负数；极限和回放里没有轮胎超出摩擦圆", (f, car, pace) => {
+    const air = downforce(car, f.speed);
+    expect(total(f, "load")).toBeCloseTo(1400 * G + air.f + air.r, 6);
+    for (const w of f.wheels) { expect(w.load).toBeGreaterThanOrEqual(0); expect(w.use).toBeLessThan(1 + FULL); if (pace < 1) expect(w.use).toBeLessThan(0.999); }
   });
   test("内侧轮离地时载荷为零，总和不变", () => {
     let lifted = 0;
@@ -229,14 +227,12 @@ describe("每个车轮的力", () => {
       x.load.forEach((n, i) => expect(Math.abs(n - flat.load[i])).toBeLessThan(0.05));
     }
   });
-  test("刹车左右相同，前后按制动比例；驱动只在后轮。差速器三项都是 0 时，左右后轮永远相同；否则力差不超过离合片扛得住的", () => {
-    everyFrame((f, car) => {
-      const [fl, fr, rl, rr] = f.wheels.map((w) => w.fx), sum = fl + fr + rl + rr, { diff: { preload, power, coast }, wheelRadius, engineBrake } = car.drive;
-      const hold = preload + (sum > 0 ? power * sum * wheelRadius : coast * Math.min(-(rl + rr) * wheelRadius, engineBrake));
-      expect(fl).toBe(fr); expect(Math.abs(rl - rr) * wheelRadius).toBeLessThanOrEqual(hold + 1e-6);
-      if (car.drive.diff === OPEN) expect(rl).toBe(rr);
-      if (sum < -1) expect((fl + fr) / sum).toBeCloseTo(car.body.brakeFront, 9); else if (sum > 1) expect(fl + fr).toBe(0);
-    });
+  everyFrame("刹车左右相同，前后按制动比例；驱动只在后轮。差速器三项都是 0 时，左右后轮永远相同；否则力差不超过离合片扛得住的", (f, car) => {
+    const [fl, fr, rl, rr] = f.wheels.map((w) => w.fx), sum = fl + fr + rl + rr, { diff: { preload, power, coast }, wheelRadius, engineBrake } = car.drive;
+    const hold = preload + (sum > 0 ? power * sum * wheelRadius : coast * Math.min(-(rl + rr) * wheelRadius, engineBrake));
+    expect(fl).toBe(fr); expect(Math.abs(rl - rr) * wheelRadius).toBeLessThanOrEqual(hold + 1e-6);
+    if (car.drive.diff === OPEN) expect(rl).toBe(rr);
+    if (sum < -1) expect((fl + fr) / sum).toBeCloseTo(car.body.brakeFront, 9); else if (sum > 1) expect(fl + fr).toBe(0);
   });
   test("开放式差速器在弯里给油给到极限，先空转的是内侧后轮", () => {
     let seen = 0;
@@ -446,9 +442,7 @@ describe("平衡", () => {
       }
     }
   });
-  test("没有用到的轴，倍数停在上限，不会变成无穷大", () => {
-    everyFrame((f) => { for (const a of ["f", "r"] as const) expect(f.margin[a].factor).toBeLessThanOrEqual(FACTOR_MAX); expect(Number.isFinite(f.balance)).toBe(true); });
-  });
+  everyFrame("没有用到的轴，倍数停在上限，不会变成无穷大", (f) => { for (const a of ["f", "r"] as const) expect(f.margin[a].factor).toBeLessThanOrEqual(FACTOR_MAX); expect(Number.isFinite(f.balance)).toBe(true); });
   test("制动太靠前，入弯写的是抱死或推头；太靠后，后轴先用满", () => {
     const entry = (brakeFront: number) => balanceTable(make({ brakeFront }), [slow])[0].cells.entry;
     expect(entry(0.85).verdict).toBe("understeer"); expect(entry(0.5).verdict).toBe("oversteer");
