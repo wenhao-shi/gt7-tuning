@@ -14,7 +14,7 @@ const about = (x: number) => (Math.abs(x) < 95 ? "不到 100 N" : `约 ${num(Mat
 
 const order: Trial<Hands> = {
   presets: (
-    [["什么都不先开", []], ["只有推车", ["push"]], ["推车和轮胎", ["squash", "push"]], ["推车和摆臂", ["links", "push"]], ["原来的次序", ["links", "squash", "lean", "camber", "push"]]] as [string, CauseId[]][]
+    [["什么都不先开", []], ["只有推车", ["push"]], ["推车和轮胎", ["squash", "push"]], ["推车和摆臂", ["links", "push"]], ["原来的次序", ["links", "squash", "lean", "camber", "push", "slant"]]] as [string, CauseId[]][]
   ).map(([name, on]) => ({ name, set: { on } })),
   tell: ({ on }) => {
     const { step, path, weight, Pd } = behind(on);

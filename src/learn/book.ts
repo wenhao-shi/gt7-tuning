@@ -49,7 +49,7 @@ export function makeBook(list: readonly (Chapter & Tidy)[]) {
     /** 正文里写出来的样子，算过就记住 */
     quote: (key: string) => { let x = said.get(key); if (x === undefined) said.set(key, (x = must(find(key, (c) => c.numbers), key).is())); return x; },
     /** 各章对小模型的改动，按阅读的先后 */
-    terms: pages.flatMap((p): (Term & { id: string })[] => (p.model ? [{ id: p.id, ...p.model }] : [])),
+    terms: pages.flatMap((p): (Term & { id: string })[] => [p.model ?? []].flat().map((t) => ({ id: p.id, ...t }))),
   };
 }
 export const BOOK = makeBook((chapterNames() as ChapterId[]).map((id) => ALL[id]));

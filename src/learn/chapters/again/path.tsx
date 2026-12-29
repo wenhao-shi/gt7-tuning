@@ -14,7 +14,7 @@ const trip = (upTo: number, a: "f" | "r") => {
   const old = limits(grow(TERMS.slice(0, upTo), at())), m = grow(TERMS.slice(0, upTo + 1), at()), now = limits(m), from = old[a], to = now[a], lo = Math.min(from, to), hi = Math.max(from, to);
   return { from: fades(m, a, from), to: fades(m, a, to), at: [from, to] as const, mean: mean(m, a, from, to), curve: Array.from({ length: 49 }, (_, i): P2 => { const n = lo + ((hi - lo) * i) / 48; return [n, fades(m, a, n)]; }) };
 };
-export const trips = once(() => { const say = rough(), row = (id: "push" | "air") => say.find((r) => r.covers.includes(id))!; return { push: { ...trip(4, "r"), ...row("push"), mean: trip(4, "r").mean }, air: { ...trip(6, "f"), ...row("air"), mean: trip(6, "f").mean } }; });
+export const trips = once(() => { const say = rough(), row = (id: "push" | "air") => say.find((r) => r.covers.includes(id))!; return { push: { ...trip(4, "r"), ...row("push"), mean: trip(4, "r").mean }, air: { ...trip(7, "f"), ...row("air"), mean: trip(7, "f").mean } }; });
 const ROWS = [["kept", "用原来的"], ["says", "用起点的"], ["along", "沿路平均"], ["is", "实际"]] as const;
 export function Path() {
   const { push, air } = trips();

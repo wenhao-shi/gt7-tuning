@@ -104,6 +104,15 @@ class Seed {
 /** 一串挨着的时刻共用的起点。同一串里先问什么后问什么是固定的，所以结果不随外面读的顺序变 */
 export class Chain { readonly f = new Seed(); readonly r = new Seed(); readonly now = new Seed(); }
 
+/**
+ * 给 causes 和 assess 用：轮胎斜着，一次只关掉一半影响。
+ * - slipDrag：侧向力顺着路线往后的那一份，由一只看不见的手在重心处、贴着地面、顺着路线推回去，车轮不用为它多推。
+ *   侧偏角、车头和车轮的朝向、力的方向都照旧
+ * - slant：重心处的路线朝哪边，车身和车轮就朝哪边（束角照旧），侧向力不再歪，也没有哪一份加速度落在“往前”上。
+ *   侧偏角照旧，侧向力 × sin 侧偏角 的拖拽也照旧，由驱动轮或刹车来平衡
+ */
+export type Off = "slipDrag" | "slant";
+
 /** 车在路线上的一刻，见 wheels.ts 的 Moment */
 interface Instant { curvature: number; curvatureRate: number; v2: number; ax: number }
 /** 这根轴怎么定侧偏角：正被问，停在最好的角度；照实，刚好够用；不许动（求斜率时） */
@@ -114,12 +123,13 @@ export const ratio = (need: number, have: number) => (Math.abs(need) < 0.01 ? 0 
 /** 纵向力占用之后，一个车轮还能出多少侧向力。x、y 是摩擦椭圆的两个半轴 */
 export const left = (x: number, y: number, fx: number) => (x > 0 ? (y / x) * Math.sqrt(Math.max(x * x - fx * fx, 0)) : 0);
 
-export function solverOf(car: CarModel) {
+export function solverOf(car: CarModel, off?: Off) {
   const { body, axle, tyre, aero, drive: { wheelRadius, engineBrake, diff } } = car, { mass, brakeFront } = body, stand = bodyOf(car);
   const air = 0.5 * AIR_DENSITY * aero.areas(axle.f.rideHeight, axle.r.rideHeight).drag, half = body.track / 2;
   const a = body.wheelbase * (1 - body.frontWeight), b = body.wheelbase * body.frontWeight, { gripX, gripY, grab } = tyre;
   /** 完全滑动时的侧偏角。是 0 的假想轮胎（causes 用它）没有任何角度：力都沿着路线、垂直于路线，也不谈束角 */
   const full = tyre.slip(1), flat = !(full > 0), toeF = flat ? 0 : axle.f.toe, toeR = flat ? 0 : axle.r.toe;
+  const handed = off === "slipDrag" && !flat, straight = off === "slant" && !flat;
   const sinF = Math.sin(toeF), cosF = Math.cos(toeF), sinR = Math.sin(toeR), cosR = Math.cos(toeR);
   const camF = axle.f.camber, camR = axle.r.camber, gainF = axle.f.camberGain, gainR = axle.r.camberGain;
   const preload = diff.preload / wheelRadius, engine = engineBrake / wheelRadius, spreadPer = body.track / tyre.slipRatio;
@@ -129,6 +139,8 @@ export function solverOf(car: CarModel) {
   // 试算的中间量。放在这里而不是每次新建：求极限时要跑上万遍
   let stance!: Settled, l0 = 0, l1 = 0, l2 = 0, l3 = 0, x0 = 0, x1 = 0, x2 = 0, x3 = 0, y0 = 0, y1 = 0, y2 = 0, y3 = 0, g0 = 0, g1 = 0, g2 = 0, g3 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
   let n0 = 0, n1 = 0, n2 = 0, n3 = 0, front = 0, rl = 0, rr = 0, nose = 0, steer = 0;
+  /** 那只看不见的手此刻推多少 N */
+  let hand = 0;
   let most = 0, each = 0, softIn = 1, softOut = 1, needF = 0, needR = 0, haveF = 0, haveR = 0, s0 = 0, s1 = 0, s2 = 0, s3 = 0, missing = 0, sideF = 0;
 
   /** 一个车轮斜 angle 时抓住几成，和角度同号 */
@@ -138,7 +150,8 @@ export function solverOf(car: CarModel) {
   /** 前、后轴的侧偏角是 af、ar，一共推 push 牛，前轴侧向力是 yf 时，各轮要出多少力。判断这组数对不对，看 missing 和 sideF */
   function pass(af: number, ar: number, push: number, yf: number, near: Settled | undefined, eps: number, bestF: boolean, bestR: boolean) {
     let sin = 0, cos = 1, sinD = 0, cosD = 1;
-    if (!flat) {
+    if (straight) { d0 = -toeF; d1 = toeF; d2 = -toeR; d3 = toeR; }
+    else if (!flat) {
       nose = ar - Math.asin(b * k * Math.cos(ar)); sin = Math.sin(nose); cos = Math.cos(nose);
       // 每个车轮走的方向和它那根轴正中的差多少
       const inner = cos - half * k, outer = cos + half * k, uf = (a * k - sin) / cos, ur = (-b * k - sin) / cos;
@@ -147,7 +160,7 @@ export function solverOf(car: CarModel) {
       d0 = -toeF - turn(uf, (a * k - sin) / inner); d1 = toeF - turn(uf, (a * k - sin) / outer);
       d2 = -toeR - turn(ur, (-b * k - sin) / inner); d3 = toeR - turn(ur, (-b * k - sin) / outer);
     }
-    const axc = ax * cos + ay * sin, ayc = ay * cos - ax * sin, across = mass * ayc - wind * sin;
+    const axc = ax * cos + ay * sin, ayc = ay * cos - ax * sin, across = mass * ayc - (wind - hand) * sin;
     stance = stand(v2, axc, ayc, yf, across - yf, near, eps);
     // 车身往外倾，车轮跟着往外倒；车轮收进去，外倾角变大：外侧轮因此扳回来一些，刹车和高速时整根轴都多倒一点
     const { roll, load, travel } = stance;
@@ -178,7 +191,10 @@ export function solverOf(car: CarModel) {
     needF = (want * turnR - cosR * twist) / det; needR = (perF * twist - turnF * want) / det;
     s1 = c1 + u1 * needF; s0 = needF - s1; s3 = c3 + u3 * needR; s2 = needR - s3;
     sideF = stillF + perF * needF;
-    missing = mass * axc + wind * cos - (front * (cos0 + cos1) - s0 * sin0 - s1 * sin1 + rear * cosR + (s2 - s3) * sinR);
+    if (straight) { missing = mass * ax + wind + s0 * Math.sin(af + d0) + s1 * Math.sin(af + d1) + s2 * Math.sin(ar + d2) + s3 * Math.sin(ar + d3) - (front * (cos0 + cos1) + rear * cosR); return; }
+    // 侧向力往后歪的合计，和往弯内的合计，投到路线上，就是那只手要推的
+    if (handed) hand = (s0 * sin0 + s1 * sin1 - (s2 - s3) * sinR) * cos + (s0 * cos0 + s1 * cos1 + (s2 + s3) * cosR) * sin;
+    missing = mass * axc + (wind - hand) * cos - (front * (cos0 + cos1) - s0 * sin0 - s1 * sin1 + rear * cosR + (s2 - s3) * sinR);
   }
 
   /** 离合片是不是正要锁住或松开：两个后轮锁死要的力差，和它扛得住的差不多 */
@@ -264,7 +280,7 @@ export function solverOf(car: CarModel) {
       // 最好的角度只在开头找；挪开了，下一遍再看一次
       const look = i < 1 || (moved && i < STAY); moved = false;
       if (!flat) {
-        pullF = needF * Math.cos(z[0]); pullR = needR * Math.cos(z[1]);
+        pullF = handed ? 0 : needF * Math.cos(z[0]); pullR = handed ? 0 : needR * Math.cos(z[1]);
         if (wayF === "best" && look) { toF = best(true, signF, seed.climbF, z[0]); if (Math.abs(toF - z[0]) < eps.flat) toF = z[0]; else moved = true; }
         else if (wayF === "true") toF = exact(true, needF, seed.climbF, z[0], capF, eps.force / 4, seed.bendF);
         push0 += pullF * (toF - z[0]);
@@ -307,7 +323,7 @@ export function solverOf(car: CarModel) {
   function climb(seed: Seed, f: boolean, other: Way, capR: number, eps: typeof ROUGH): number {
     const NUDGED = eps === FINE ? NIP : NUDGE;
     const near = seed.near, from = f ? seed.af : seed.ar, to = from - (f ? signF : signR) * NUDGED;
-    push0 = seed.push; pullF = needF * Math.cos(seed.af); pullR = needR * Math.cos(seed.ar);
+    push0 = seed.push; pullF = handed ? 0 : needF * Math.cos(seed.af); pullR = handed ? 0 : needR * Math.cos(seed.ar);
     const guess = (f ? needF : needR) / haveAt(f, to, from);
     kept[0] = seed.af; kept[1] = seed.ar; kept[2] = seed.push; kept[3] = seed.yf;
     if (f) seed.af = to; else seed.ar = to;

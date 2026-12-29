@@ -8,30 +8,30 @@ import { explained } from "../../model/grow.ts";
 import { Bright, dash, Mark, type Num } from "./car.tsx";
 import { ends, ledger } from "./model.ts";
 
-/* gap：八件事一件一件打开，两根轴的极限各走到哪里 */
+/* gap：九件事一件一件打开，两根轴的极限各走到哪里 */
 
 /** 每一屏讲哪几件 */
-export const KINDS: CauseId[][] = [[], ["links", "squash", "lean"], ["camber", "push"], ["diff", "toe"], ["air"]];
-const NAME: Record<CauseId, [string, string]> = { links: ["摆臂传走", "一份"], squash: ["轮胎压扁", ""], lean: ["重心歪出", "去"], camber: ["轮子不直", ""], push: ["后轮推车", ""], diff: ["差速器", ""], air: ["下压力", ""], toe: ["束角", ""] };
+export const KINDS: CauseId[][] = [[], ["links", "squash", "lean"], ["camber", "push", "slant"], ["diff", "toe"], ["air"]];
+const NAME: Record<CauseId, [string, string]> = { links: ["摆臂传走", "一份"], squash: ["轮胎压扁", ""], lean: ["重心歪出", "去"], camber: ["轮子不直", ""], push: ["后轮推车", ""], slant: ["车头车轮", "斜着"], diff: ["差速器", ""], air: ["下压力", ""], toe: ["束角", ""] };
 const walk = once(() => { const { from, steps } = ladder(at()), book = ledger(); let last = ends(from); return { from, end: steps.at(-1)!, rows: steps.map((s, i) => { const was = last; last = ends(s); return { id: s.id, by: s.by, was, now: last, f: book[i]!.f, r: book[i]!.r }; }) }; });
 export function Ladder() {
-  const { from, end, rows } = walk(), X = (n: number) => 160 + (n - 1.325) * 2110, Y = (i: number) => 92 + i * 47, first = ends(from), last = ends(end), stage = (id: CauseId) => KINDS.findIndex((k) => k.includes(id));
+  const { from, end, rows } = walk(), X = (n: number) => 160 + (n - 1.325) * 2110, Y = (i: number) => 92 + i * 43, first = ends(from), last = ends(end), stage = (id: CauseId) => KINDS.findIndex((k) => k.includes(id));
   return (
-    <Art label={`八件事一件一件打开，两根轴的极限：${rows.map((r) => `${CAUSE[r.id]}，前轴 ${pct(r.f)}，后轴 ${pct(r.r)}，平衡 ${pts(r.by)}`).join("；")}`}>
-      <g className="axis">{[1.35, 1.4, 1.45, 1.5].map((n) => <g key={n}><path d={line([X(n), 66], [X(n), Y(9) + 20])} /><text x={X(n)} y={Y(9) + 48} textAnchor="middle">{n.toFixed(2)}</text></g>)}<text x={160} y={Y(9) + 78}>横向几个 g 时用满，越靠右越晚</text></g>
-      <text x={0} y={Y(0) + 8}>小模型</text><text x={0} y={Y(9) + 8}>完整计算</text>
+    <Art label={`九件事一件一件打开，两根轴的极限：${rows.map((r) => `${CAUSE[r.id]}，前轴 ${pct(r.f)}，后轴 ${pct(r.r)}，平衡 ${pts(r.by)}`).join("；")}`}>
+      <g className="axis">{[1.35, 1.4, 1.45, 1.5].map((n) => <g key={n}><path d={line([X(n), 66], [X(n), Y(10) + 20])} /><text x={X(n)} y={Y(10) + 48} textAnchor="middle">{n.toFixed(2)}</text></g>)}<text x={160} y={Y(10) + 78}>横向几个 g 时用满，越靠右越晚</text></g>
+      <text x={0} y={Y(0) + 8}>小模型</text><text x={0} y={Y(10) + 8}>完整计算</text>
       <Mark s="nf" at={[X(first.f), 66]} anchor="middle" before="前轴 " /><Mark s="nr" at={[X(first.r), 66]} anchor="middle" before="后轴 " />
       <Mark s="dB" at={[712, 66]} anchor="end" say="平衡动几点" />
       <Mark s="B" at={[712, Y(0) + 8]} anchor="end" after={` ${pct(from.balance)}`} />
-      <Mark s="B" at={[712, Y(9) + 8]} anchor="end" after={` ${pct(end.balance)}`} />
-      {[["f", first.f, last.f], ["r", first.r, last.r]].map(([a, x0, x1]) => <g key={a as string}>{dash([X(x1 as number), Y(8)], [X(x1 as number), Y(9)])}<Dot a={a as "f"} x={X(x0 as number)} y={Y(0)} /><Dot a={a as "f"} x={X(x1 as number)} y={Y(9)} /></g>)}
+      <Mark s="B" at={[712, Y(10) + 8]} anchor="end" after={` ${pct(end.balance)}`} />
+      {[["f", first.f, last.f], ["r", first.r, last.r]].map(([a, x0, x1]) => <g key={a as string}>{dash([X(x1 as number), Y(9)], [X(x1 as number), Y(10)])}<Dot a={a as "f"} x={X(x0 as number)} y={Y(0)} /><Dot a={a as "f"} x={X(x1 as number)} y={Y(10)} /></g>)}
       {rows.map((r, i) => {
         const y = Y(i + 1), k = stage(r.id), on: Num = (t) => during(t, k), [name, more] = NAME[r.id], mid = (a: "f" | "r") => (X(r.was[a]) + X(r.now[a])) / 2, [lo, hi] = mid("f") < mid("r") ? (["f", "r"] as const) : (["r", "f"] as const), tight = mid(hi) - mid(lo) < 92;
         return (
           <g key={r.id}>
             <Bright on={on} x={0} y={y + 8}>{name}{more && <tspan className="say-more">{more}</tspan>}</Bright><Bright on={on} x={712} y={y + 8} textAnchor="end">{pts(r.by)}</Bright>
             {(["f", "r"] as const).map((a) => { const x0 = X(r.was[a]), x1 = X(r.now[a]), far = Math.abs(x1 - x0) > 12; return (
-              <g key={a}>{dash([x0, y - 47], [x0, y])}{far && <path className="line soft" d={line([x0, y], [x1, y])} />}
+              <g key={a}>{dash([x0, y - 43], [x0, y])}{far && <path className="line soft" d={line([x0, y], [x1, y])} />}
                 <Show on={on}>{far && <Vec className="b" from={[x0, y]} to={[x1 - Math.sign(x1 - x0) * 8, y]} />}</Show>
                 <Dot a={a} x={x1} y={y} />
                 {Math.abs(r[a]) >= 0.0005 && <Show on={on}><text x={tight ? (a === lo ? Math.max(x0, x1) + 6 : Math.min(x0, x1) - 6) : mid(a)} textAnchor={tight ? (a === lo ? "end" : "start") : "middle"} y={y - 11}>{pct(r[a])}</text></Show>}
@@ -52,7 +52,7 @@ export function Gap({ terms = BOOK.terms }: { terms?: typeof BOOK.terms }) {
       <thead><tr><th scope="col">讲它的一章</th><th scope="col">小模型<wbr />变几点</th><th scope="col">完整计算<wbr />变几点</th><th scope="col">小模型<wbr />走到</th></tr></thead>
       <tbody>
         <tr><th scope="row">小模型</th><td /><td /><td><N>{pct(from)}</N></td></tr>
-        {rows.map((r) => <tr key={r.id}><th scope="row">{BOOK.has(r.id) ? <a href={`#${r.id}`}>{BOOK.page(r.id).short}</a> : r.id}</th><td><N>{pts(r.smallBy)}</N></td><td><N>{pts(r.realBy)}</N></td><td><N>{pct(r.small)}</N></td></tr>)}
+        {rows.map((r) => <tr key={r.covers.join()}><th scope="row">{BOOK.has(r.id) ? <a href={`#${r.id}`}>{BOOK.page(r.id).short}</a> : r.id}{rows.filter((x) => x.id === r.id).length > 1 && `：${r.covers.map((c) => CAUSE[c]).join("、")}`}</th><td><N>{pts(r.smallBy)}</N></td><td><N>{pts(r.realBy)}</N></td><td><N>{pct(r.small)}</N></td></tr>)}
         <tr><th scope="row">还没有<wbr />哪一章讲到的</th><td /><td><N>{pts(left)}</N></td><td /></tr>
       </tbody>
     </table>

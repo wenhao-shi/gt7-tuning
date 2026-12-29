@@ -3,7 +3,7 @@ import { buildCar } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
-import { at, type At } from "../../model/gap.ts";
+import { at, has, type At, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
 import arb, { barK, STEPS } from "../arb/index.ts";
@@ -27,6 +27,13 @@ export const brakeLoad = (car: SimpleCar = REF) => (car.mass * G * car.cgHeight)
 export const brakeOf = (car: SimpleCar = REF) => brakeLoad(car) / (cornerMass("f", car) * G);
 /** 一条轮胎当弹簧用，在一根轴上相当于多大的侧倾刚度 N·m/rad */
 export const tyreRoll = (track = REF.track) => (TYRE_RATE * track ** 2) / 2;
+/** 硬到几乎不动，和 gap.ts 里关掉“重心跟着歪出去”的办法一样 */
+const RIGID = 1e4;
+/** 一根轴的侧倾刚度，只算打开的几件事：轮胎不会被压扁，就只剩弹簧和杆；重心不歪出去，就是三样一起硬到几乎不动，互相的比例不变 */
+export function stiffnessOn(a: Axle, setup: Partial<Setup> = {}, track = REF.track, on?: readonly CauseId[]) {
+  const { both, real } = rollStiffness(a, setup, track), k = has(on, "lean") ? 1 : RIGID;
+  return { K: k * both, Kx: k * (has(on, "squash") ? real : both), wheel: k * wheelRateOf(a, setup), tyre: has(on, "squash") ? k * tyreRoll(track) : Infinity };
+}
 /** 一根轴的侧倾刚度 N·m/rad，分成弹簧和防倾杆；both 是两样加起来，real 是再串上轮胎 */
 export function rollStiffness(a: Axle, setup: Partial<Setup> = {}, track = REF.track) {
   const spring = (wheelRateOf(a, setup) * track ** 2) / 2, bar = barK(a, full(setup)[`arb.${a}`]), both = spring + bar;
@@ -44,13 +51,14 @@ export const shareOf = (setup: Partial<Setup> = {}, track = REF.track) => { cons
 /** 这一章讲细了哪两项：前轴分走几成（串上轮胎）、一共搬多少（重心跟着歪出去） */
 export const term: Term = {
   covers: ["squash", "lean"], within: 0.001,
-  replace: (before, { setup, car }) => ({ share: () => shareOf(setup, car.track), moved: (n) => before.moved(n) * extraOf(setup, car) }),
+  replace: (before, { setup, car }, on) => {
+    const f = stiffnessOn("f", setup, car.track, on).Kx, r = stiffnessOn("r", setup, car.track, on).Kx, more = extra(car.mass * G * car.cgHeight, f + r);
+    return { share: () => f / (f + r), moved: (n) => before.moved(n) * more };
+  },
 };
-/** 只补上轮胎，还没有让重心歪出去 */
-const tyreOnly: Term = { ...term, replace: (_before, { setup, car }) => ({ share: () => shareOf(setup, car.track) }) };
 /** 读到这一页为止的小模型 */
 export function simple(setup: Partial<Setup> = {}, car: SimpleCar = REF, lean = true) {
-  const where: At = at(setup, car), ends = limits(grow([arb.model!, lean ? term : tyreOnly], where));
+  const where: At = at(setup, car), ends = limits(grow([arb.model!, term], where, lean ? undefined : ["squash"]));
   return { ...ends, balance: balance(ends), limit: Math.min(ends.f, ends.r) };
 }
 

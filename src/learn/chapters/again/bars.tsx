@@ -70,16 +70,16 @@ export function RetryReads() {
 
 const parts = once(() => {
   const hard = ladder(withBars(HARD)), soft = ladder(withBars(SWING)), by = (id: CauseId) => { const i = CAUSES.indexOf(id); return hard.steps[i]!.by - soft.steps[i]!.by; }, big: CauseId[] = ["squash", "camber", "diff"], rest = CAUSES.filter((c) => !big.includes(c));
-  return { from: hard.from.balance - soft.from.balance, steps: [...big.map((c) => ({ name: CAUSE[c], by: by(c) })), { name: "另外五件加起来", by: rest.reduce((s, c) => s + by(c), 0) }], to: hard.steps.at(-1)!.balance - soft.steps.at(-1)!.balance };
+  return { from: hard.from.balance - soft.from.balance, steps: [...big.map((c) => ({ name: CAUSE[c], by: by(c) })), { name: "另外六件加起来", by: rest.reduce((s, c) => s + by(c), 0) }], to: hard.steps.at(-1)!.balance - soft.steps.at(-1)!.balance };
 });
-/** 42 种档位各动几点，三种算法。换进八件事的那一种算得慢，只算一次 */
+/** 42 种档位各动几点，三种算法。换进九件事的那一种算得慢，只算一次 */
 const swings = once(() => { const z = grown(STOCK); return all().map(({ b, small, real }) => ({ b, x: small - zero().small, g: grown(b) - z, y: real - zero().real })); });
-/** swing：两根杆从一头调到另一头，平衡动几点，八件事各改掉多少；再看长大以后的小模型 */
+/** swing：两根杆从一头调到另一头，平衡动几点，九件事各改掉多少；再看长大以后的小模型 */
 export function Swing() {
   const p = parts(), X = (v: number) => 40 + v * 100 * 98, dots = swings();
   let at = p.from; const rows = p.steps.map((s) => { const a = at; at += s.by; return { ...s, a, b: at }; }), U = (v: number) => 330 + v * 100 * 72, V = (v: number) => 290 - v * 100 * 62;
   return (
-    <Art label={`两根杆从一头调到另一头，小模型说平衡动 ${num(p.from * 100, 1)} 点；${p.steps.map((s) => `${s.name} ${pts(s.by)}`).join("，")}；完整计算 ${num(p.to * 100, 1)} 点。八件事都换进来以后的小模型，点几乎都落在斜线上`}>
+    <Art label={`两根杆从一头调到另一头，小模型说平衡动 ${num(p.from * 100, 1)} 点；${p.steps.map((s) => `${s.name} ${pts(s.by)}`).join("，")}；完整计算 ${num(p.to * 100, 1)} 点。九件事都换进来以后的小模型，点几乎都落在斜线上`}>
       <Show on={(t) => during(t, 0)}>
         <text x={X(0)} y={24} className="dim">两根杆从 {nameOf(SWING)} 到 {nameOf(HARD)}，平衡动几点</text><path className="even" d={line([X(0), 40], [X(0), 580])} />
         <text x={X(0) + 12} y={70}>小模型</text><rect className="front" x={X(0)} y={82} width={X(p.from) - X(0)} height={30} /><text x={X(p.from) + 12} y={105}>{num(p.from * 100, 1)}</text>
@@ -90,7 +90,7 @@ export function Swing() {
         <path className="even" d={line([U(0), 44], [U(0), 540])} /><path className="even" d={line([80, V(0)], [690, V(0)])} /><path className="line faint" d={line([U(-0.034), V(-0.034)], [U(0.04), V(0.04)])} />
         {dots.map(({ b, x, g, y }) => <g key={nameOf(b)}><circle className="all" cx={U(x)} cy={V(y)} r={5} /><circle className="grown" cx={U(g)} cy={V(y)} r={6} /></g>)}
         <text x={U(0) + 12} y={60}>完整计算变几点 ↑</text><text x={690} y={V(0) + 34} textAnchor="end">模型说变几点 →</text>
-        <circle className="grown" cx={92} cy={96} r={7} /><text x={108} y={104}>八件都换进来</text><circle className="all" cx={92} cy={138} r={7} /><text x={108} y={146}>最早的小模型</text><text x={690} y={576} textAnchor="end" className="dim">斜线：说多少就是多少</text>
+        <circle className="grown" cx={92} cy={96} r={7} /><text x={108} y={104}>九件都换进来</text><circle className="all" cx={92} cy={138} r={7} /><text x={108} y={146}>最早的小模型</text><text x={690} y={576} textAnchor="end" className="dim">斜线：说多少就是多少</text>
       </Show>
     </Art>
   );

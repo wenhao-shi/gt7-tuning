@@ -41,7 +41,7 @@ checkChapter("diff", {
 
 const T = REF.track, RADII = [20, 30, 40, 55, 70, 90, 130], GRID = RADII.flatMap((R) => [0.5, 0.8, 1, 1.2, 1.3].map((n) => ({ R, n })));
 /** 引擎里同一刻：只打开推车和差速器。焊死就是能扛住任意大 */
-const engineAt = (R: number, n: number, preload?: number) => { const car = carWith(at({}, REF, R), ["push", "diff"]), c = preload === undefined ? car : { ...car, drive: { ...car.drive, diff: { preload, power: 0, coast: 0 } } }; return tyresOf(c)({ curvature: 1 / R, curvatureRate: 0, v2: n * G * R, ax: 0 }).now; };
+const engineAt = (R: number, n: number, preload?: number) => { const car = carWith(at({}, REF, R), ["push", "slant", "diff"]), c = preload === undefined ? car : { ...car, drive: { ...car.drive, diff: { preload, power: 0, coast: 0 } } }; return tyresOf(c)({ curvature: 1 / R, curvatureRate: 0, v2: n * G * R, ax: 0 }).now; };
 
 describe("差速器：焊死的后轴", () => {
   test("两项加起来，就是用对半找解出来的推力差：全部弯、快慢、加速和松油门", () => {
@@ -70,7 +70,7 @@ describe("差速器：焊死的后轴", () => {
   test("松开油门，内侧总是拖得少；外侧的侧向力更大时，两项同向", () => { let both = 0; for (const R of RADII) for (const n of [0.35, 0.5, 0.7, 0.9, 1.1]) for (const a of [-0.1, -0.2, -0.3]) { const s = state({ n, R, a }, WELDED), h = halves(s, R); if (s.P >= 0) continue; expect(s.Pd).toBeGreaterThan(0); if (s.side.out > s.side.in) { both++; expect(h.path).toBeGreaterThan(0); expect(h.weight).toBeGreaterThan(0); } } expect(both).toBeGreaterThan(70); });
   test("前后和左右一样硬时，第一项小三成左右；翻过来的界线移到更急的弯，急弯和快弯的方向不变", () => {
     expect(STIFFER).toBeCloseTo(Math.tan(TYRE.full) / SPIN, 10); expect(1 - 1 / STIFFER).toBeGreaterThan(0.25); expect(1 - 1 / STIFFER).toBeLessThan(0.33);
-    const by = (R: number) => { const w = at({}, REF, R), b = grow([arb.model, tyre.model], w); return balance(limits(grow([arb.model, tyre.model, termFor(1)], w))) - balance(limits(b)); };
+    const by = (R: number) => { const w = at({}, REF, R), b = grow([arb.model, ...tyre.model], w); return balance(limits(grow([arb.model, ...tyre.model, termFor(1)], w))) - balance(limits(b)); };
     expect(by(20)).toBeGreaterThan(0.02); expect(by(130)).toBeLessThan(-0.02); expect(by(turnsOver())).toBeLessThan(0);
   });
 });
@@ -116,7 +116,7 @@ describe("差速器：坡道和离合片", () => {
   });
 });
 
-const near = (where: At, most = term.within) => expect(Math.abs(balance(limits(grow([arb.model, tyre.model, term], where))) - engine(where, ["push", "diff"]).balance)).toBeLessThanOrEqual(most);
+const near = (where: At, most = term.within) => expect(Math.abs(balance(limits(grow([arb.model, ...tyre.model, term], where))) - engine(where, ["push", "slant", "diff"]).balance)).toBeLessThanOrEqual(most);
 describe("差速器：放回整车", () => {
   test("换进小模型以后和引擎差不到 0.1 个点：七个弯、防倾杆、三个滑块的全部范围", () => {
     for (const R of RADII) { for (const b of EVERY.filter((_, i) => i % 5 === 0)) near(at({ "arb.f": b.f, "arb.r": b.r }, REF, R)); for (const key of ["diff.accel", "diff.brake", "diff.initial"] as const) for (const v of [5, 20, 40, 60]) near(at({ [key]: v }, REF, R)); }
@@ -126,11 +126,11 @@ describe("差速器：放回整车", () => {
   test("不守七成的约定，快弯里前轴撑得更久，平衡更偏转向过度", () => { const at7 = edge("f", { R: 130 }, STOCK); expect(state({ n: at7, R: 130 }, STOCK).use.f).toBeLessThan(1); });
   test("急弯往转向不足，快弯往转向过度；界线两边各只有一个方向", () => { const x = turnsOver(); for (let R = 20; R <= 135; R += 5) if (Math.abs(R - x) > 3) expect(Math.sign(effect(R))).toBe(R < x ? 1 : -1); });
   test("别的六件事不管先开哪几件，40 m 以内总往转向不足，90 m 以上总往转向过度", () => {
-    const rest = CAUSES.filter((c) => c !== "push" && c !== "diff");
-    for (const R of [20, 40, 90, 130]) for (let set = 0; set < 1 << rest.length; set++) { const on = ["push" as const, ...rest.filter((_, i) => (set >> i) & 1)], w = at({}, REF, R), by = engine(w, [...on, "diff"]).balance - engine(w, on).balance; expect(Math.sign(by)).toBe(R < 60 ? 1 : -1); }
+    const rest = CAUSES.filter((c) => c !== "push" && c !== "slant" && c !== "diff");
+    for (const R of [20, 40, 90, 130]) for (let set = 0; set < 1 << rest.length; set++) { const on = ["push" as const, "slant" as const, ...rest.filter((_, i) => (set >> i) & 1)], w = at({}, REF, R), by = engine(w, [...on, "diff"]).balance - engine(w, on).balance; expect(Math.sign(by)).toBe(R < 60 ? 1 : -1); }
   });
   test("给着油，两根轴都变好，前轴好得更多，先到头的还是后轴；和引擎同向", () => {
-    const real = (axle: "f" | "r", a: number, open: boolean) => { const car = carWith(at(), ["push", "diff"]), t = tyresOf(open ? { ...car, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } } : car); let lo = 0.5, hi = 1.6; for (let i = 0; i < 25; i++) { const n = (lo + hi) / 2; if (t({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G }).slide(axle) < 1) lo = n; else hi = n; } return lo; };
+    const real = (axle: "f" | "r", a: number, open: boolean) => { const car = carWith(at(), ["push", "slant", "diff"]), t = tyresOf(open ? { ...car, drive: { ...car.drive, diff: { preload: 0, power: 0, coast: 0 } } } : car); let lo = 0.5, hi = 1.6; for (let i = 0; i < 25; i++) { const n = (lo + hi) / 2; if (t({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G }).slide(axle) < 1) lo = n; else hi = n; } return lo; };
     for (const a of [0, 0.2, 0.4, 0.5]) for (const axle of ["f", "r"] as const) for (const open of [true, false]) expect(Math.abs(edge(axle, { R: RADIUS, a }, open ? OPEN : STOCK) / real(axle, a, open) - 1)).toBeLessThan(0.02);
     for (const a of [0.4, 0.5]) { const by = (["f", "r"] as const).map((x) => edge(x, { R: RADIUS, a }, STOCK) - edge(x, { R: RADIUS, a }, OPEN)); expect(by[1]!).toBeGreaterThan(0.02); expect(by[0]!).toBeGreaterThan(by[1]!); expect(edge("r", { R: RADIUS, a }, STOCK)).toBeLessThan(edge("f", { R: RADIUS, a }, STOCK)); }
   });

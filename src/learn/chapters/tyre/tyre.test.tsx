@@ -42,7 +42,7 @@ checkChapter("tyre", {
   done: { tyre: { push: 1297, alpha: 8, n: 1.345, ax: 0.175, nx: 1.28 } },
 });
 
-const before = (where: At) => limits(grow([arb.model], where)), cruise = tyresOf(carWith(at(), ["push"])), moment = (n: number, a = 0) => cruise({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G });
+const before = (where: At) => limits(grow([arb.model], where)), cruise = tyresOf(carWith(at(), ["push", "slant"])), moment = (n: number, a = 0) => cruise({ curvature: 1 / RADIUS, curvatureRate: 0, v2: n * G * RADIUS, ax: a * G });
 describe("轮胎：刷毛和圆", () => {
   test("把往两个方向歪的刷毛一根根加起来，就是写出来的式子；不管朝哪边，最大都一样", () => {
     const full = Math.tan(TYRE.full);
@@ -69,7 +69,7 @@ describe("轮胎：匀速要推多少", () => {
   });
   test("越接近极限涨得越陡", () => { let last = 0; for (let n = 0.4; n < 1.34; n += 0.05) { const slope = wheels(n + 0.01).P - wheels(n).P; expect(slope).toBeGreaterThan(last); last = slope; } });
   test("换进小模型以后和引擎差不到 0.1 个点：全部防倾杆、三个弯、下压力、车高、几种车", () => {
-    const near = (where: At) => expect(Math.abs(balance(limits(grow([arb.model, term], where))) - engine(where, ["push"]).balance)).toBeLessThanOrEqual(term.within);
+    const near = (where: At) => expect(Math.abs(balance(limits(grow([arb.model, term], where))) - engine(where, ["push", "slant"]).balance)).toBeLessThanOrEqual(term.within);
     for (const radius of [20, 55, 130]) {
       for (const b of EVERY) near(at({ "arb.f": b.f, "arb.r": b.r }, REF, radius));
       for (const f of [60, 140]) for (const r of [60, 140]) near(at({ "aero.f": f, "aero.r": r }, REF, radius));
@@ -81,7 +81,7 @@ describe("轮胎：匀速要推多少", () => {
     const parts = [arb.model!, spring.model!, links.model!, camber.model!], circle = { ...term, replace: (m: Terms, where: At) => term.replace({ ...m, along: undefined }, where) };
     let round = 0;
     for (const radius of [20, 55, 130]) for (const f of [0, 3, 6]) for (const r of [0, 2.5, 6]) {
-      const where = at({ "camber.f": f, "camber.r": r }, REF, radius), real = engine(where, ["squash", "lean", "links", "camber", "push"]).balance, off = (t: typeof term) => Math.abs(balance(limits(grow([...parts, t], where))) - real);
+      const where = at({ "camber.f": f, "camber.r": r }, REF, radius), real = engine(where, ["squash", "lean", "links", "camber", "push", "slant"]).balance, off = (t: typeof term) => Math.abs(balance(limits(grow([...parts, t], where))) - real);
       expect(off(term)).toBeLessThan(0.001); round = Math.max(round, off(circle));
     }
     expect(round).toBeGreaterThan(0.005);
@@ -93,7 +93,7 @@ describe("轮胎：匀速要推多少", () => {
     let orders = 0, beaten = 0;
     for (let set = 0; set < all; set++) if (!((set >> me) & 1)) expect(B[set | (1 << me)]!).toBeLessThan(B[set]!);
     const walk = (set: number, mine: number, other: number) => { if (set === all - 1) { orders++; if (other >= mine) beaten++; return; } for (let i = 0; i < n; i++) if (!((set >> i) & 1)) { const d = Math.abs(B[set | (1 << i)]! - B[set]!); if (i === me) walk(set | (1 << i), d, other); else walk(set | (1 << i), mine, Math.max(other, d)); } };
-    walk(0, 0, 0); expect([orders, beaten]).toEqual([40320, 0]);
+    walk(0, 0, 0); expect([orders, beaten]).toEqual([362880, 0]);
   });
 });
 

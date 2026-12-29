@@ -23,7 +23,7 @@ const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|p
 function importsOf(src: string): { path: string; type: boolean }[] {
   const code = src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
   return [
-    ...[...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^;]*?from\s*(["'])([^"']+)\2/gm)].map(([, type, , path]) => ({ path, type: !!type })),
+    ...[...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^;]*?from\s*(["'])([^"'\s]+)\2/gm)].map(([, type, , path]) => ({ path, type: !!type })),
     ...[...code.matchAll(/^\s*import\s*(["'])([^"']+)\1/gm)].map(([, , path]) => ({ path, type: false })),
     ...[...code.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1/g)].map(([, , path]) => ({ path, type: false })),
   ];

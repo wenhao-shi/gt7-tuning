@@ -4,7 +4,7 @@ import { DEFAULT_SETUP } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
 import { once } from "../../kit/format.ts";
 import { balance, limits } from "../../model/car.ts";
-import { at, carOf } from "../../model/gap.ts";
+import { at, carOf, carWith } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G as g, RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { axleGrip } from "../../model/tyre.ts";
@@ -38,8 +38,9 @@ export function ceiling(w: Wings = STOCK) {
  */
 export const term: Term = {
   covers: ["air"], within: 0.0055,
-  replace: (before, where) => {
-    const car = carOf(where), settle = stanceOf(car), { mass, cgHeight, wheelbase } = car.body;
+  replace: (before, where, on) => {
+    // 下压力看离地多高，离地多高看弹簧和轮胎：它们没有打开，车身就不往下坐
+    const car = on ? carWith(where, [...on, "push", "slant"]) : carOf(where), settle = stanceOf(car), { mass, cgHeight, wheelbase } = car.body;
     const press = (axle: Axle, n: number, back: number) => { const { downF, downR } = settle(n * G * where.radius, (back * wheelbase) / (mass * cgHeight), 0); return axle === "f" ? downF : downR; };
     return { weight: (axle: Axle, n: number, back = 0) => before.weight(axle, n) + press(axle, n, back) };
   },

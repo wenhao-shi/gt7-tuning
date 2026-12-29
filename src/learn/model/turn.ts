@@ -13,6 +13,11 @@ import { slipUse } from "./tyre.ts";
  * - 内侧轮离弯心近，走的方向比外侧轮斜得多，所以左右两个轮子的侧偏角不一样
  * 一根轴撑不撑得住，看它斜到最好的角度时。斜得更多，抓地多不了多少，要出的力却还在涨，所以最好的角度比整块滑动小一点。
  *
+ * 轮子斜着有两半影响，可以各开各的，和引擎里关掉它们的办法一样：
+ * - push：斜着滚的轮子往后拖，空气也往后拖，驱动轮要推回去。关掉时，由一只看不见的手顺着路线推，轮子不用推
+ * - slant：车头和车轮斜着，上面四条都来自它。关掉时，车头和车轮顺着路线，只剩束角，每个轮子拖“侧向力 × sin 侧偏角”
+ * 两半都关掉，就是轮子不用斜也有侧向力的小模型，束角也谈不上了。
+ *
  * 做法是反复代入：猜一组角度和力，算四个轮子压着多少、要出多少，再改角度，直到不变。
  */
 
@@ -28,6 +33,8 @@ export interface Ways {
   driven: "f" | "r";
   /** 一共推 P 时，内侧比外侧多推多少。不写就是左右各一半 */
   apart?: (P: number, wheels: Driven) => number;
+  /** 轮子斜着的两半影响，各开没开 */
+  push: boolean; slant: boolean;
   /** 束角 rad，内束为正 */
   toe: Record<"f" | "r", number>;
 }
@@ -40,21 +47,24 @@ const left = (most: number, along: number, fx: number) => (along > 0 ? (most / a
 const OVER = 1 + 1e-9;
 
 /** base：载荷和抓地都讲细了、还没有让轮子斜着的小模型。返回“横向 n 个 g 时，问某根轴，四个轮子是什么样” */
-export function turning(base: Terms, { car, radius: R }: At, wind: (n: number) => number, { full, driven, apart, toe }: Ways) {
+export function turning(base: Terms, { car, radius: R }: At, wind: (n: number) => number, { full, driven, apart, push, slant, toe: set }: Ways) {
+  const flat = !push && !slant, straight = !slant, toe = flat ? { f: 0, r: 0 } : set;
   const half = car.track / 2, a = WHEELBASE * (1 - car.frontWeight), b = WHEELBASE * car.frontWeight, moved: (n: number, extra?: number) => number = base.moved, share: typeof moved = base.share, weight: (axle: "f" | "r", n: number, back?: number) => number = base.weight, along = base.along ?? base.grip;
-  const rubber = { ...car.tyre, full }, bite = (x: number) => Math.sign(x) * slipUse(rubber, Math.abs(x));
+  const rubber = { ...car.tyre, full }, bite = (x: number) => (flat ? 1 : Math.sign(x) * slipUse(rubber, Math.abs(x)));
   /** 角度给定时用给定的；不给就照实：刚好够用，最多斜到 cap */
   type Fix = { f?: number; r?: number; capF?: number; capR?: number };
-  let last = { f: 0.05, r: 0.05, P: 0, Yf: 0, d: 0 };
+  let last = { f: 0.05, r: 0.05, P: 0, Yf: 0, d: 0, hand: 0 };
   function solve(n: number, fix: Fix): Now {
-    const ma = car.mass * G * n, air = wind(n);
-    let { f: af, r: ar, P, Yf, d } = last, now!: Now;
+    const ma = car.mass * G * n;
+    // hand 是那只看不见的手推多少
+    let { f: af, r: ar, P, Yf, d, hand } = last, now!: Now;
     if (fix.f !== undefined) af = fix.f; if (fix.r !== undefined) ar = fix.r;
     for (let i = 0; i < 400; i++) {
-      const nose = ar - Math.asin((b / R) * Math.cos(ar)), sin = Math.sin(nose), cos = Math.cos(nose);
+      const air = push ? wind(n) : -hand;
+      const nose = straight ? 0 : ar - Math.asin((b / R) * Math.cos(ar)), sin = Math.sin(nose), cos = Math.cos(nose);
       // 每个轮子走的方向；轮子自己的方向减去它，就是侧偏角
-      const go = (x: number, y: number) => Math.atan((x / R - sin) / (cos - y / R)), steer = go(a, 0) + af;
-      const head = { fi: steer - toe.f, fo: steer + toe.f, ri: -toe.r, ro: toe.r }, slip = { fi: head.fi - go(a, half), fo: head.fo - go(a, -half), ri: ar + head.ri - (go(-b, half) - go(-b, 0)), ro: ar + head.ro - (go(-b, -half) - go(-b, 0)) };
+      const go = (x: number, y: number) => (straight ? 0 : Math.atan((x / R - sin) / (cos - y / R))), front = go(a, 0) + af, steer = straight ? 0 : front;
+      const head = { fi: steer - toe.f, fo: steer + toe.f, ri: -toe.r, ro: toe.r }, slip = { fi: front - toe.f - go(a, half), fo: front + toe.f - go(a, -half), ri: ar + head.ri - (go(-b, half) - go(-b, 0)), ro: ar + head.ro - (go(-b, -half) - go(-b, 0)) };
       // 载荷：左右搬的只看往弯内的那一份，前后搬的看往前的那一份
       const m = n * cos, back = (ma * sin * car.cgHeight) / WHEELBASE, all = moved(m, Yf - base.demand("f", m)), Wf = weight("f", n, back) - back, Wr = weight("r", n, back) + back, Df = Math.min(Math.max(share(m, Yf - base.demand("f", m)) * all, all - Wr / 2), Wf / 2), Dr = all - Df;
       const N = { fi: Wf / 2 - Df, fo: Wf / 2 + Df, ri: Wr / 2 - Dr, ro: Wr / 2 + Dr };
@@ -63,13 +73,14 @@ export function turning(base: Terms, { car, radius: R }: At, wind: (n: number) =
       const want = apart?.(P, D) ?? 0, pull = { in: (P + d) / 2, out: (P - d) / 2 }, none = { in: 0, out: 0 }, fx = { f: rear ? none : pull, r: rear ? pull : none };
       const room = { fi: left(side.fi, long.fi, fx.f.in), fo: left(side.fo, long.fo, fx.f.out), ri: left(side.ri, long.ri, fx.r.in), ro: left(side.ro, long.ro, fx.r.out) };
       const have = { fi: room.fi * bite(slip.fi), fo: room.fo * bite(slip.fo), ri: room.ri * bite(slip.ri), ro: room.ro * bite(slip.ro) }, hf = have.fi + have.fo, hr = have.ri + have.ro;
-      // 一根轴的侧向力按两个轮子拿得出的分。每 1 N 侧向力：往弯内多少、把车头往弯里转多少、往前多少
-      const part = (x: number, i: number, o: number, sum: number, hi: number, ho: number) => { const u = i / sum, v = o / sum; return { Y: u * Math.cos(hi) + v * Math.cos(ho), M: x * (u * Math.cos(hi) + v * Math.cos(ho)) + half * (u * Math.sin(hi) - v * Math.sin(ho)), X: -u * Math.sin(hi) - v * Math.sin(ho) }; };
-      const F = part(a, have.fi, have.fo, hf, head.fi, head.fo), B = part(-b, have.ri, have.ro, hr, head.ri, head.ro);
-      const [hi, ho, x, q] = rear ? [head.ri, head.ro, -b, fx.r] : [head.fi, head.fo, a, fx.f], pushY = q.in * Math.sin(hi) + q.out * Math.sin(ho), pushM = x * pushY - half * (q.in * Math.cos(hi) - q.out * Math.cos(ho)), pushX = (q.in * Math.cos(hi) + q.out * Math.cos(ho)) / (P || 1);
+      // 一根轴的侧向力按两个轮子拿得出的分。每 1 N 侧向力：往弯内多少、把车头往弯里转多少、往前多少。
+      // 往前多少看力朝哪边歪；只算第一步时，看轮子斜着滚了多少
+      const part = (x: number, i: number, o: number, sum: number, hi: number, ho: number, ti: number, to: number) => { const u = i / sum, v = o / sum; return { Y: u * Math.cos(hi) + v * Math.cos(ho), M: x * (u * Math.cos(hi) + v * Math.cos(ho)) + half * (u * Math.sin(hi) - v * Math.sin(ho)), X: -u * Math.sin(ti) - v * Math.sin(to) }; };
+      const drag = straight && push ? slip : head, F = part(a, have.fi, have.fo, hf, head.fi, head.fo, drag.fi, drag.fo), B = part(-b, have.ri, have.ro, hr, head.ri, head.ro, drag.ri, drag.ro);
+      const [hi, ho, x, q] = rear ? [head.ri, head.ro, -b, fx.r] : [head.fi, head.fo, a, fx.f], pushY = q.in * Math.sin(hi) + q.out * Math.sin(ho), pushM = x * pushY - half * (q.in * Math.cos(hi) - q.out * Math.cos(ho)), pushX = q.in * Math.cos(hi) + q.out * Math.cos(ho);
       // 往弯内的合力、转动车头的力矩，两条凑出两根轴各要出多少
       const Y = ma * cos - air * sin - pushY, det = F.Y * B.M - B.Y * F.M, needF = (Y * B.M + pushM * B.Y) / det, needR = (-F.Y * pushM - F.M * Y) / det;
-      const toP = (ma * sin + air * cos - F.X * needF - B.X * needR) / (P ? pushX : 1), toYf = F.Y * needF + (rear ? 0 : pushY);
+      const ahead = F.X * needF + B.X * needR, toP = P + ma * sin + air * cos - ahead - pushX, toHand = push || flat ? 0 : (F.Y * needF + B.Y * needR) * sin - ahead * cos, toYf = F.Y * needF + (rear ? 0 : pushY);
       const hold = (al: number, i: number, o: number, si: number, so: number, need: number, cap: number) => {
         const h = (x: number) => i * bite(si + x - al) + o * bite(so + x - al); if (h(cap) <= need) return cap;
         // 抓地随角度只涨不落，牛顿法加区间保护。steep 是抓地随角度涨多快
@@ -79,11 +90,11 @@ export function turning(base: Terms, { car, radius: R }: At, wind: (n: number) =
       const toF = fix.f ?? hold(af, room.fi, room.fo, slip.fi, slip.fo, needF, fix.capF ?? full), toR = fix.r ?? hold(ar, room.ri, room.ro, slip.ri, slip.ro, needR, fix.capR ?? full);
       now = { nose, steer, push: P, apart: d, N, f: { slip: af, need: needF, have: hf, wheels: { in: have.fi, out: have.fo }, each: { in: slip.fi, out: slip.fo }, fx: fx.f }, r: { slip: ar, need: needR, have: hr, wheels: { in: have.ri, out: have.ro }, each: { in: slip.ri, out: slip.ro }, fx: fx.r },
         grip: (axle, s, N) => { const w = axle === "f" ? { x: s === "in" ? slip.fi : slip.fo, fx: fx.f[s] } : { x: s === "in" ? slip.ri : slip.ro, fx: fx.r[s] }; const W = axle === "f" ? Wf : Wr; return left(base.grip(axle, s, N, m, W), along(axle, s, N, m, W), w.fx) * bite(w.x); } };
-      const off = Math.abs(toP - P) + Math.abs(toYf - Yf) + Math.abs(want - d) + 1e5 * (Math.abs(toF - af) + Math.abs(toR - ar));
+      const off = Math.abs(toP - P) + Math.abs(toYf - Yf) + Math.abs(want - d) + Math.abs(toHand - hand) + 1e5 * (Math.abs(toF - af) + Math.abs(toR - ar));
       if (off < 1e-3) break;
-      const go1 = i < 40 ? 0.7 : 0.3; P += go1 * (toP - P); Yf += go1 * (toYf - Yf); d += go1 * (want - d); af += go1 * (toF - af); ar += go1 * (toR - ar);
+      const go1 = i < 40 ? 0.7 : 0.3; P += go1 * (toP - P); Yf += go1 * (toYf - Yf); d += go1 * (want - d); hand += go1 * (toHand - hand); af += go1 * (toF - af); ar += go1 * (toR - ar);
     }
-    last = { f: af, r: ar, P, Yf, d }; return now;
+    last = { f: af, r: ar, P, Yf, d, hand }; return now;
   }
   /** 用掉几成最少的那个角度，不超过整块滑动。用量在那附近是一条抛物线，取三点找顶，再在附近取一次 */
   function best(use: (al: number) => number): number {
@@ -96,6 +107,8 @@ export function turning(base: Terms, { car, radius: R }: At, wind: (n: number) =
   }
   const used = (x: AxleNow) => x.need / x.have, known = new Map<string, Now>();
   function find(n: number, ask: "f" | "r"): Now {
+    // 不用斜着就有侧向力：抓地都拿得出来，没有哪个角度更好
+    if (flat) return solve(n, { f: full, r: full });
     if (ask === "f") return solve(n, { f: best((f) => used(solve(n, { f, capR: CALM * full }).f)), capR: CALM * full });
     let f: number | undefined, capF = full, r = full;
     for (let i = 0; i < 3; i++) {

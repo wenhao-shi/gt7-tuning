@@ -55,10 +55,10 @@ describe("回到整体：一本账", () => {
     expect(sampled(fixed)).toBeLessThan(0.5); expect(sampled(next)).toBeGreaterThan(0.75);
   });
   test("下压力那一步：前轴的极限穿过后轴快用满的一段，那里内侧多推的一份掉得快，e 是负的；过了以后几乎是零", () => {
-    const next = grow(TERMS.slice(0, 7), where), from = limits(grow(TERMS.slice(0, 6), where)).f, to = limits(next).f, rear = limits(next).r;
+    const next = grow(TERMS.slice(0, 8), where), from = limits(grow(TERMS.slice(0, 7), where)).f, to = limits(next).f, rear = limits(next).r;
     expect(from).toBeLessThan(rear); expect(to).toBeGreaterThan(rear);
     expect(fades(next, "f", from)).toBeLessThan(-0.3); expect(Math.abs(fades(next, "f", to))).toBeLessThan(0.1);
-    const x = rearAxle(grow([...TERMS.slice(0, 4), TERMS[6]!], where), where); expect(x(1.43, "f").al).toBeGreaterThan(x(from, "f").al); expect(x(1.43, "f").Pd).toBeLessThan(0.6 * x(from, "f").Pd);
+    const x = rearAxle(grow([...TERMS.slice(0, 4), TERMS[7]!], where), where); expect(x(1.43, "f").al).toBeGreaterThan(x(from, "f").al); expect(x(1.43, "f").Pd).toBeLessThan(0.6 * x(from, "f").Pd);
   });
   test("四种办法的说法：谁动了，谁没动", () => {
     // 载荷守恒，亏掉的抓地不守恒：从搬得多的前轴挪走，前轴省的比后轴赔的多
@@ -81,7 +81,7 @@ describe("回到整体：先后", () => {
   test("差速器翻过来：一件不够；推车加上轮胎或者摆臂就够，别的两件都不行", () => {
     const others = CAUSES.filter((c) => c !== "diff"), over = SETS.filter((s) => !s.includes("diff") && stepAfter("diff", s) < 0);
     expect(Math.min(...over.map((s) => s.length))).toBe(2); expect(over.filter((s) => s.length === 2).map((s) => s.join())).toEqual(["links,push", "squash,push"]);
-    for (const s of over) expect(s).toContain("push"); expect(others).toHaveLength(7);
+    for (const s of over) expect(s).toContain("push"); expect(others).toHaveLength(8);
   });
   test("两项打架：载荷挪到后轴，第二项变大，第一项变小", () => {
     const [none, squash, links] = [tug([]), tug([LOADS.squash]), tug([LOADS.squash, LOADS.links])];
@@ -121,7 +121,7 @@ describe("回到整体：方向和大小", () => {
     const row = (b: Bars, id: CauseId) => ledger(withBars(b)).find((r) => r.id === id)!;
     expect(row(HARD, "camber").f).toBeGreaterThan(row(SWING, "camber").f + 0.003); expect(row(HARD, "diff").by).toBeGreaterThan(row(SWING, "diff").by + 0.015);
   });
-  test("换进八件事的小模型，42 种档位和完整计算差的几乎是同一个数", () => { const off = EVERY.map((b) => full(b).balance - grown(b)); expect(Math.max(...off) - Math.min(...off)).toBeLessThan(0.0005); expect(Math.max(...off.map(Math.abs))).toBeLessThan(0.0015); });
+  test("换进九件事的小模型，42 种档位和完整计算差的几乎是同一个数", () => { const off = EVERY.map((b) => full(b).balance - grown(b)); expect(Math.max(...off) - Math.min(...off)).toBeLessThan(0.0005); expect(Math.max(...off.map(Math.abs))).toBeLessThan(0.0015); });
   test("假设换到一头：平衡会变号；杆的方向只有挑剔的外倾那一行守不住", () => {
     const zero = simple(STOCK).balance;
     const against = DOUBTS.map(({ change }) => { const real = assess(change(carOf(at())), 1, RADIUS).balance; return EVERY.filter((b) => { const x = simple(b).balance - zero, y = assess(change(carOf(withBars(b))), 1, RADIUS).balance - real; return Math.abs(x) > 0.003 && x * y < 0; }).length; });
@@ -132,7 +132,7 @@ describe("回到整体：方向和大小", () => {
 
 const SOME: Bars[] = [STOCK, SWING, { f: STEPS.f, r: 1 }, { f: 1, r: 1 }, STEPS], walk = (bars: Bars, order: readonly CauseId[] = CAUSES) => ladder(withBars(bars), order);
 describe("回到整体：说法", () => {
-  test("八件事全关掉，完整的引擎就是小模型", () => {
+  test("九件事全关掉，完整的引擎就是小模型", () => {
     for (const bars of SOME) { const { from } = walk(bars, []), mine = simple(bars); expect(Math.abs(from.balance - mine.balance)).toBeLessThan(0.0005); expect(Math.abs(from.limit - mine.limit)).toBeLessThan(0.0005); }
   });
   test("全打开，就是实验室中速弯弯中那一格", () => {
@@ -188,7 +188,7 @@ describe("回到整体：说法", () => {
 /** 一个实验的那句话 */
 const say = (id: keyof typeof trials, set: object) => trials[id].tell({ ...start, ...set }), points = (s: string) => +s.match(/约 ([\d.]+) 个点/)![1]!;
 describe("回到整体：那句话和模型对得上", () => {
-  test("差速器：128 种开关，每一种说的方向、谁多推、动多少都和模型一样", () => {
+  test("差速器：256 种开关，每一种说的方向、谁多推、动多少都和模型一样", () => {
     for (const on of SETS.filter((s) => !s.includes("diff"))) {
       const x = behind(on), s = say("order", { on }), key = on.join();
       expect([key, s.includes("几乎不动平衡")]).toEqual([key, on.includes("push") && Math.abs(x.step) < STILL]);
