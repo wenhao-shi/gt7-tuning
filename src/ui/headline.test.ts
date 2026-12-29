@@ -39,5 +39,5 @@ test("先说这一项自己的数字；什么都没变才说几乎不变；没�
   lab().open("gears"); expect(headlineOf(lab()).title).toBe(START);
   lab().change({ "gear.top": 230 }); expect(headlineOf(lab()).title).toStartWith("最高车速"); expect(headlineOf(lab()).below).toBe("中速弯出弯几乎不变");
   lab().show(1, "exit", true); expect(headlineOf(lab())).toMatchObject({ title: "中速弯出弯几乎不变", below: expect.stringContaining("最高车速") });
-  lab().reset(); lab().open("toe"); lab().change({ "toe.f": 0.1 }); expect(headlineOf(lab())).toEqual({ title: "低速弯弯中几乎不变" });
+  lab().reset(); lab().open("toe"); lab().change({ "toe.f": 0.1 }); expect(headlineOf(lab())).toEqual({ title: "中速弯弯中几乎不变" });
 });
