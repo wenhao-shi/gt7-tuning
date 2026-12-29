@@ -36,7 +36,7 @@ export function causes(car: CarModel, corner: CornerShape, phase: Phase): Record
   const at = (c: CarModel, moment = m, off?: Off) => { const tyres = asker(c, off); return balanceOf({ f: axleMargin(tyres, moment, "f"), r: axleMargin(tyres, moment, "r") }); };
   const all = at(car), without = (k: keyof typeof OFF) => all - at(OFF[k](car));
   return {
-    slipDrag: all - at(car, m, "drag"), slant: all - at(car, m, "slant"), yaw: without("yaw"), diff: without("diff"), pedal: all - at(car, { ...m, ax: 0 }),
+    slipDrag: all - at(car, m, "slipDrag"), slant: all - at(car, m, "slant"), yaw: without("yaw"), diff: without("diff"), pedal: all - at(car, { ...m, ax: 0 }),
     airDrag: without("airDrag"), downforce: without("downforce"),
   };
 }

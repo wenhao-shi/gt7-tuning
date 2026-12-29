@@ -205,17 +205,17 @@ describe("每个车轮的力", () => {
       expect(Math.abs(f.drag - want)).toBeLessThan(1e-3);
     }
   });
-  /* causes 用的两个开关：轮胎斜着，只关掉拖拽，或者只关掉别的 */
+  /* causes 和 assess 用的两个开关：轮胎斜着，只关掉拖拽，或者只关掉别的 */
   const MOMENTS = [[0, 0], [3, -0.0008], [-6, 0.0008]].map(([ax, curvatureRate]) => ({ curvature: 1 / 50, curvatureRate, v2: 480, ax }));
   /** 四个车轮的力按各自的朝向加起来。侧向力和纵向力分开 */
-  const added = (car: CarModel, off: "drag" | "slant" | undefined, m: (typeof MOMENTS)[number]) => {
+  const added = (car: CarModel, off: "slipDrag" | "slant" | undefined, m: (typeof MOMENTS)[number]) => {
     const { nose, steer, now, load } = asker(car, off)(m), at = [0, 1, 2, 3].map((i) => nose + (i < 2 ? steer : 0)), sum = (f: (i: number) => number) => [0, 1, 2, 3].reduce((n, i) => n + f(i), 0);
     return { nose, steer, now, load, pushed: sum((i) => now.fx[i] * Math.cos(at[i])), back: sum((i) => now.side[i] * Math.sin(at[i])), across: sum((i) => now.side[i] * Math.cos(at[i]) + now.fx[i] * Math.sin(at[i])) };
   };
   const air = (car: CarModel, v2: number) => 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * v2;
   test("只关掉拖拽：车头和车轮照样斜着，侧向力照样往后歪，但车轮推的力正好只够加速和空气阻力", () => {
     for (const car of CARS) for (const m of MOMENTS) {
-      const { mass, wheelbase, frontWeight } = car.body, x = added(car, "drag", m);
+      const { mass, wheelbase, frontWeight } = car.body, x = added(car, "slipDrag", m);
       expect(Math.abs(x.pushed - mass * m.ax - air(car, m.v2))).toBeLessThan(0.05); expect(Math.abs(x.across - mass * m.v2 * m.curvature)).toBeLessThan(0.05);
       expect(x.back).toBeGreaterThan(300); expect(x.nose).toBeCloseTo(x.now.slip.r - Math.asin(wheelbase * frontWeight * m.curvature * Math.cos(x.now.slip.r)), 9);
     }

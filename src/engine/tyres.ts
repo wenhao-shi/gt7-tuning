@@ -105,13 +105,13 @@ class Seed {
 export class Chain { readonly f = new Seed(); readonly r = new Seed(); readonly now = new Seed(); }
 
 /**
- * 只给 causes 用：轮胎斜着，一次只关掉一半影响。
- * - drag：侧向力顺着路线往后的那一份，由一只看不见的手在重心处、贴着地面、顺着路线推回去，车轮不用为它多推。
+ * 给 causes 和 assess 用：轮胎斜着，一次只关掉一半影响。
+ * - slipDrag：侧向力顺着路线往后的那一份，由一只看不见的手在重心处、贴着地面、顺着路线推回去，车轮不用为它多推。
  *   侧偏角、车头和车轮的朝向、力的方向都照旧
  * - slant：重心处的路线朝哪边，车身和车轮就朝哪边（束角照旧），侧向力不再歪，也没有哪一份加速度落在“往前”上。
  *   侧偏角照旧，侧向力 × sin 侧偏角 的拖拽也照旧，由驱动轮或刹车来平衡
  */
-export type Off = "drag" | "slant";
+export type Off = "slipDrag" | "slant";
 
 /** 车在路线上的一刻，见 wheels.ts 的 Moment */
 interface Instant { curvature: number; curvatureRate: number; v2: number; ax: number }
@@ -129,7 +129,7 @@ export function solverOf(car: CarModel, off?: Off) {
   const a = body.wheelbase * (1 - body.frontWeight), b = body.wheelbase * body.frontWeight, { gripX, gripY, grab } = tyre;
   /** 完全滑动时的侧偏角。是 0 的假想轮胎（causes 用它）没有任何角度：力都沿着路线、垂直于路线，也不谈束角 */
   const full = tyre.slip(1), flat = !(full > 0), toeF = flat ? 0 : axle.f.toe, toeR = flat ? 0 : axle.r.toe;
-  const handed = off === "drag" && !flat, straight = off === "slant" && !flat;
+  const handed = off === "slipDrag" && !flat, straight = off === "slant" && !flat;
   const sinF = Math.sin(toeF), cosF = Math.cos(toeF), sinR = Math.sin(toeR), cosR = Math.cos(toeR);
   const camF = axle.f.camber, camR = axle.r.camber, gainF = axle.f.camberGain, gainR = axle.r.camberGain;
   const preload = diff.preload / wheelRadius, engine = engineBrake / wheelRadius, spreadPer = body.track / tyre.slipRatio;
@@ -192,10 +192,9 @@ export function solverOf(car: CarModel, off?: Off) {
     s1 = c1 + u1 * needF; s0 = needF - s1; s3 = c3 + u3 * needR; s2 = needR - s3;
     sideF = stillF + perF * needF;
     if (straight) { missing = mass * ax + wind + s0 * Math.sin(af + d0) + s1 * Math.sin(af + d1) + s2 * Math.sin(ar + d2) + s3 * Math.sin(ar + d3) - (front * (cos0 + cos1) + rear * cosR); return; }
-    // 侧向力往后歪的合计，和往弯内的合计，投到路线上
-    const back = s0 * sin0 + s1 * sin1 - (s2 - s3) * sinR;
-    if (handed) hand = back * cos + (s0 * cos0 + s1 * cos1 + (s2 + s3) * cosR) * sin;
-    missing = mass * axc + (wind - hand) * cos + back - (front * (cos0 + cos1) + rear * cosR);
+    // 侧向力往后歪的合计，和往弯内的合计，投到路线上，就是那只手要推的
+    if (handed) hand = (s0 * sin0 + s1 * sin1 - (s2 - s3) * sinR) * cos + (s0 * cos0 + s1 * cos1 + (s2 + s3) * cosR) * sin;
+    missing = mass * axc + (wind - hand) * cos - (front * (cos0 + cos1) - s0 * sin0 - s1 * sin1 + rear * cosR + (s2 - s3) * sinR);
   }
 
   /** 离合片是不是正要锁住或松开：两个后轮锁死要的力差，和它扛得住的差不多 */
