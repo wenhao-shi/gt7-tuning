@@ -114,7 +114,7 @@ export function Share() {
         <Lean by={lean(bars)} w={c} />
       </div>
       <p className="key"><i className="a" />原始 {nameOf(STOCK)}<i className="b box" />现在 {nameOf(bars)}<span>红的是变了的部分，箭头指着往哪边变</span></p>
-      <p className="caveat">先滑的是哪一头，是这一页的小模型算的。原始档位下，实验室的完整计算在弯中得到的正相反，是车尾先滑；差在哪里，<P id="again" />讲。</p>
+      <p className="caveat">先滑的是哪一头，是这一页的小模型算的。实验室的完整计算同意，弯中也是车头先滑；推得多重，还要看弯有多快，这里没有算。</p>
     </>
   );
 }
