@@ -43,5 +43,7 @@ export function tuned(car: CarModel, balance: number, radius = RADIUS): CarModel
   for (let i = 0; i < 13; i++) { const m = (lo + hi) / 2; if (assess(lean(m), 1, radius).balance < balance) lo = m; else hi = m; }
   return lean((lo + hi) / 2);
 }
-/** 比小模型只多一件事：后轮还要推车。平衡调到和整车一样 */
-export const pushOnly = (balance: number, radius = RADIUS) => edgeOf(tuned(carWith(at({}, undefined, radius), CAUSES.filter((c) => c === "push")), balance, radius), radius);
+/** 前弹簧放到最软，别的不动。快弯里它更快，却有一段不再自己回来：后面几屏都拿它当例子 */
+export const EASY: Partial<Setup> = { "spring.f": 160 };
+/** 比小模型只多轮子斜着的两件事：后轮还要推车，车头和车轮斜着。平衡调到和 balance 一样 */
+export const pushOnly = (balance: number, radius = RADIUS) => edgeOf(tuned(carWith(at({}, undefined, radius), CAUSES.filter((c) => c === "push" || c === "slant")), balance, radius), radius);

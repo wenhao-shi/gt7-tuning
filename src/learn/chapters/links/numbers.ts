@@ -4,11 +4,11 @@ import { degree, num, once, pct, share } from "../../kit/format.ts";
 import { G, REF } from "../../model/reference.ts";
 import { STEPS } from "../arb/index.ts";
 import { rollStiffness, shareOf as withoutArms } from "../spring/index.ts";
-import { centreAt, drawnHeight, EVEN, evenFront, full, GOAL, jackOf, pivotCentre, pivotFor, pushRolled, shareOf, simple, splitOf, squeeze, STOCK, tiltAt, type Heights } from "./model.ts";
+import { bare, centreAt, drawnHeight, EVEN, evenFront, full, GOAL, HUB, jackOf, ownOf, partOf, pivotCentre, pivotFor, pushRolled, shareOf, simple, splitOf, squeeze, STOCK, tiltAt, type Heights } from "./model.ts";
 
 const mm = (x: number, digits = 0) => num(x * 1000, digits, "mm"), O = centreAt(), deg = (rad: number, digits = 2) => `${degree(rad).toFixed(digits)}°`, both = (h: number): Heights => ({ f: h, r: h });
 const ZERO = both(0), HIGH = both(0.2), TOP = both(REF.cgHeight), kept = (a: "f" | "r") => { const { both, real } = rollStiffness(a); return real / both; };
-const jack = once(() => { const n = simple().limit; return { f: jackOf("f", n), r: jackOf("r", n) }; }), Q = (a: "f" | "r") => (kept(a) * splitOf().arms[a] * REF.track) / (REF.mass * G * REF.cgHeight);
+const jack = once(() => { const n = simple().limit; return { f: jackOf("f", n), r: jackOf("r", n) }; });
 /** 两根杆调到两头，λ 能挪动多少 */
 const swing = (hc: Heights) => num(Math.abs(splitOf(hc, { "arb.f": STEPS.f, "arb.r": 1 }).share - splitOf(hc, { "arb.f": 1, "arb.r": STEPS.r }).share), 3);
 /** 开到极限时，后轴的摆臂把车身抬高多少；车轮抬 30 mm，后面的接地点往外蹭多少 */
@@ -22,11 +22,12 @@ export const numbers = {
   xO: () => num(1 / O.tilt, 2, "m"), yO: () => num(O.push / O.tilt, 2, "m"), eta: () => num(O.push, 3), out10: () => mm(O.push * 0.01, 1), drawn: () => mm(drawnHeight()),
   // 外侧前轮
   outF: () => num(jack().f.outer, 0, "N"), by: () => num(jack().f.push * jack().f.outer, 0, "N"), outN: () => num(jack().f.load, 0, "N"), wheelKg: () => num(GT3.body.value.unsprung, 0, "kg"), wheelN: () => num(GT3.body.value.unsprung * G, 0, "N"),
+  flung: () => num((ownOf(STOCK.f) / REF.track) * simple().limit, 0, "N"),
   rcF: () => mm(STOCK.f), rcR: () => mm(STOCK.r),
   // 第一个实验
   pivot: () => num(pivotFor(GOAL), 0, "mm"), goalO: () => num(1 / pivotCentre(Math.round(pivotFor(GOAL))).tilt, 2, "m"), tiltWas: () => deg(O.tilt * 0.01), tiltNow: () => deg(pivotCentre(Math.round(pivotFor(GOAL))).tilt * 0.01),
   // 整车
-  keptF: () => share(kept("f")), keptR: () => share(kept("r")), Qf: () => num(Q("f"), 3), Qr: () => num(Q("r"), 3), lamP: () => num(withoutArms(), 3), lam: () => num(shareOf(), 3), roll: () => roll(STOCK), B: () => pct(simple().balance), weightF: () => num(REF.frontWeight, 2),
+  keptF: () => share(kept("f")), keptR: () => share(kept("r")), Qf: () => num(partOf("f").Q, 3), Qr: () => num(partOf("r").Q, 3), hub: () => num(HUB, 2, "m"), MuF: () => num(ownOf(STOCK.f), 0), MuR: () => num(ownOf(STOCK.r), 0), ownPart: () => share((ownOf(STOCK.f) + ownOf(STOCK.r)) / (REF.mass * G * REF.cgHeight)), lamOwn: () => num(bare(), 3), lamP: () => num(withoutArms(), 3), lam: () => num(shareOf(), 3), roll: () => roll(STOCK), B: () => pct(simple().balance), weightF: () => num(REF.frontWeight, 2),
   offBy: () => num(Math.abs(splitOf({ f: STOCK.f, r: STOCK.r - 0.02 }).share - shareOf()), 2),
   // 第二个实验
   even: () => num(evenFront() * 1000, 0, "mm"),

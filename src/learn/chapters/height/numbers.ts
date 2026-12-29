@@ -5,7 +5,7 @@ import { REF, WHEELBASE } from "../../model/reference.ts";
 import { hertzOf, RATIO, TYRE_RATE, wheelRateOf } from "../spring/index.ts";
 import { heightsOf, shareOf, splitOf, tiltAt } from "../links/index.ts";
 import { nearness } from "../air/index.ts";
-import { AT, atLimit, BEST, BOTH, carAt, carried, change, dive, FAST, FOUND, full, HALF_FLOOR, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, tip, withRate, WITHIN, type Ride } from "./model.ts";
+import { AT, atLimit, BEST, BOTH, carAt, carried, change, dive, FAST, FOUND, full, HALF_FLOOR, KEPT, lab, loss, gain, NOSE, part, perNewton, rated, RATE, RISE, running, setupOf, shareMoved, SLOW, STEP, STOCK, TAIL, TEN, tip, withRate, WITHIN, type Ride } from "./model.ts";
 import type { Way } from "./swap.ts";
 
 /** 不到万分之五的写成零，不留一个负号 */
@@ -37,14 +37,14 @@ export const numbers = {
   dEta: () => num(known * 100, 1), tipFast: () => pts(tip(known, FAST)), realFast: () => by(["split"], FAST), tipMid: () => pts(tip(known, MID)), realMid: () => by(["split"], MID), tipOff: () => num(WITHIN * 100, 1),
   amountSlow: () => one(["amount"], SLOW), amountMid: () => one(["amount"], MID), amountFast: () => one(["amount"], FAST), splitSlow: () => one(["split"], SLOW), splitMid: () => one(["split"], MID), splitFast: () => one(["split"], FAST),
   foundFast: () => lim({ f: FOUND, r: STOCK.r }, FAST),
-  keptMoved: () => num(carried(KEPT) * 100, 1), noseMoved: () => num(carried({ f: STOCK.f - 10, r: STOCK.r }) * 100, 1), sinkR: () => mm(STOCK.r - atLimit(FAST).H.r), sinkKept: () => mm(KEPT.r - atLimit(FAST, KEPT).H.r),
+  keptMoved: () => num(carried(KEPT) * 100, 1), noseMoved: () => num(carried(TEN) * 100, 1), sinkR: () => mm(STOCK.r - atLimit(FAST).H.r), sinkKept: () => mm(KEPT.r - atLimit(FAST, KEPT).H.r),
   // 推断的那个数
   both0: () => pct(rated(BOTH, 0, FAST).limit), both1: () => pct(rated(BOTH, 1, FAST).limit), bothMore: () => pct(rated(BOTH, 1.5, FAST).limit),
   tail0: () => pct(rated(TAIL, 0, FAST).limit), tail1: () => pct(rated(TAIL, 1, FAST).limit), tailMore: () => pct(rated(TAIL, 1.5, FAST).limit),
   eStill: () => pct(balanceTable(withRate(STOCK, 0), [TRACK[2]!])[0]!.cells.entry.balance),
   // 第二个实验
-  goal: () => share(0.002, 1), keptR: () => mm(KEPT.r), keptFast: () => lim(KEPT, FAST), keptMid: () => lim(KEPT, MID), keptSlow: () => lim(KEPT, SLOW), stopFast: () => share(-part(KEPT, ["stop"], FAST).limit, 1),
-  noseSlow: () => lim(NOSE, SLOW), noseMid: () => lim(NOSE, MID), noseFast: () => lim(NOSE, FAST), tailSlow: () => lim(TAIL, SLOW), tailMid: () => lim(TAIL, MID), tailFast: () => lim(TAIL, FAST),
+  goal: () => share(0.002, 1), keptR: () => mm(KEPT.r), keptFast: () => lim(KEPT, FAST), keptMid: () => lim(KEPT, MID), keptSlow: () => lim(KEPT, SLOW), stopFast: () => pct(part(KEPT, ["stop"], FAST).limit),
+  noseSlow: () => lim(NOSE, SLOW), noseMid: () => lim(NOSE, MID), noseFast: () => lim(NOSE, FAST), tenFast: () => lim(TEN, FAST), riseFast: () => lim(RISE, FAST), tailSlow: () => lim(TAIL, SLOW), tailMid: () => lim(TAIL, MID), tailFast: () => lim(TAIL, FAST),
   e0: () => cell(STOCK, "entry"), m0: () => cell(STOCK, "mid"), x0: () => cell(STOCK, "exit"), eBoth: () => cell(BOTH, "entry"), mBoth: () => cell(BOTH, "mid"), xBoth: () => cell(BOTH, "exit"),
   eNose: () => cell(NOSE, "entry"), mNose: () => cell(NOSE, "mid"), xNose: () => cell(NOSE, "exit"), eTail: () => cell(TAIL, "entry"), mTail: () => cell(TAIL, "mid"), xTail: () => cell(TAIL, "exit"),
   xKept: () => cell(KEPT, "exit"),

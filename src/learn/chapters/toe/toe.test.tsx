@@ -35,7 +35,7 @@ checkChapter("toe", {
 });
 
 const ALL_FINE = Array.from({ length: 51 }, (_, i) => (i - 25) / 50);
-const sum = (x: { out: number; in: number }) => x.out + x.in, ALL = [-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5], small = (setup: Partial<Setup>, car = REF) => balance(limits(grow([arb.model, tyre.model, term], at(setup, car))));
+const sum = (x: { out: number; in: number }) => x.out + x.in, ALL = [-0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5], small = (setup: Partial<Setup>, car = REF) => balance(limits(grow([arb.model, ...tyre.model, term], at(setup, car))));
 
 describe("束角：推导", () => {
   test("拉杆：全部范围里，长度的变化都是力臂乘束角", () => { for (const t of ALL) if (t) expect(shorten(t * DEG) / (ROD.arm * t * DEG)).toBeCloseTo(1, 1); });
@@ -60,7 +60,7 @@ describe("束角：放回整车", () => {
   // 两根轴几乎同时用满、又是外束时，差得最多：前轴的侧偏角在最后一刻猛增，小模型当作已经到头
   test("全部束角、几种防倾杆、两辆车，和完整计算最多差 0.2 点；内束、原始防倾杆时差不到 0.01 点", () => {
     for (const car of [REF, { ...REF, mass: 1600, cgHeight: 0.5 }]) for (const bars of [{}, { "arb.f": 1, "arb.r": 7 }, { "arb.f": 6, "arb.r": 1 }]) for (const f of [-0.5, -0.2, 0, 0.2, 0.5]) for (const r of [-0.5, -0.2, 0, 0.2, 0.5]) {
-      const setup = { ...bars, "toe.f": f, "toe.r": r }, d = Math.abs(small(setup, car) - engine(at(setup, car), ["push", "toe"]).balance);
+      const setup = { ...bars, "toe.f": f, "toe.r": r }, d = Math.abs(small(setup, car) - engine(at(setup, car), ["push", "slant", "toe"]).balance);
       expect(d).toBeLessThanOrEqual(term.within); if (car === REF && !Object.keys(bars).length && f >= 0 && r >= 0) expect(d).toBeLessThan(1e-4);
     }
   });
@@ -72,7 +72,7 @@ describe("束角：放回整车", () => {
     const slip = (on: typeof CAUSES, n: number, t: number) => tyresOf(carWith(at({ "toe.f": 0, "toe.r": t }), on))({ curvature: 1 / 55, curvatureRate: 0, v2: n * G * 55, ax: 0 }).now.slip.r;
     for (const n of [0.4, 0.6, 0.86, 1, 1.2]) {
       const r = rear(n); let lo = 0, hi = TYRE.full; for (let i = 0; i < 50; i++) { const al = (lo + hi) / 2; if (sum(each(r.most, al, 0.2 * DEG)) < n * WEIGHT.r) lo = al; else hi = al; }
-      const ours = lo - r.al, real = slip(["push", "toe"], n, 0.2) - slip(["push", "toe"], n, 0); expect(ours).toBeLessThan(0); expect(ours / real).toBeGreaterThan(0.85); expect(ours / real).toBeLessThan(1.02); expect(slip(CAUSES, n, 0.2)).toBeLessThan(slip(CAUSES, n, 0));
+      const ours = lo - r.al, real = slip(["push", "slant", "toe"], n, 0.2) - slip(["push", "slant", "toe"], n, 0); expect(ours).toBeLessThan(0); expect(ours / real).toBeGreaterThan(0.85); expect(ours / real).toBeLessThan(1.02); expect(slip(CAUSES, n, 0.2)).toBeLessThan(slip(CAUSES, n, 0));
     }
   });
 });

@@ -9,14 +9,13 @@ import type { Scrub } from "../../kit/scrub.ts";
 import { G, REF } from "../../model/reference.ts";
 import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
-import { shareOf as withoutArms } from "../spring/index.ts";
 import { Point as PointIn, WithStep } from "./axle.tsx";
-import { drawnHeight, handed, PIVOT, pivotCentre, pivotHeight, splitOf, STEP, STOCK, weight, withPivot, type Heights } from "./model.ts";
+import { bare, drawnHeight, handed, PIVOT, pivotCentre, pivotHeight, splitOf, STEP, STOCK, weight, withPivot, type Heights } from "./model.ts";
 import { ACTS, strokes, viewOf } from "./view3d.ts";
 import "./style.css";
 
 export { Centre, Work } from "./axle.tsx";
-export { Carry, Design, Even, High, Lift, Parts, Ride, Used } from "./whole.tsx";
+export { Carry, Design, Even, High, Lift, Own, Parts, Ride, Used } from "./whole.tsx";
 
 const { m, of, R } = kit("links"), { use, put } = hands("links"), Arms3d = live(() => import("./Arms.tsx")), HALF = REF.track / 2;
 const signed = (x: number, digits = 0) => { const t = x.toFixed(digits); return Number(t) === 0 ? t.replace("-", "") : t.replace("-", "−"); };
@@ -97,16 +96,16 @@ export function Height() {
   const tall = wide ? 210 : 180, base = 0.68 * tall + 2, h = base + (wide ? 26 : 38), L = wide ? 120 : 88, Xa = { f: L, r: w - L }, Y = (u: number) => base - u * tall, cg = { x: Xa.f + (Xa.r - Xa.f) * (1 - REF.frontWeight), y: Y(REF.cgHeight) };
   // 零线两边都留够：滑块能拖到的每一个数都装得下
   const left = wide ? 48 : 0, scale = (w - left - (wide ? 74 : 8)) / (2700 + 220), zero = left + 220 * scale, bar = wide ? 36 : 20, row = bar * 2 + (wide ? 34 : 48), T0 = wide ? 26 : 46;
-  const lam = (x: number) => 12 + ((x - 0.34) / 0.41) * (w - 24), none = withoutArms(), lone = weight("f") / (REF.mass * G), moved = Math.abs(now.share - was.share) > 5e-4;
+  const lam = (x: number) => 12 + ((x - 0.34) / 0.41) * (w - 24), none = bare(), lone = weight("f") / (REF.mass * G), moved = Math.abs(now.share - was.share) > 5e-4;
   return (
     <>
       <div ref={ref}>
-        <svg width={w} height={T0 + row * 2} viewBox={`0 0 ${w} ${T0 + row * 2}`} role="img" aria-label={(["f", "r"] as const).map((a) => `${AXLE[a]}：摆臂传走 ${now.arms[a].toFixed(0)} 牛，原始 ${was.arms[a].toFixed(0)}；弹簧和杆 ${(now.moved[a] - now.arms[a]).toFixed(0)} 牛，原始 ${(was.moved[a] - was.arms[a]).toFixed(0)}`).join("；")}>
+        <svg width={w} height={T0 + row * 2} viewBox={`0 0 ${w} ${T0 + row * 2}`} role="img" aria-label={(["f", "r"] as const).map((a) => `${AXLE[a]}：摆臂传走 ${now.arms[a].toFixed(0)} 牛，原始 ${was.arms[a].toFixed(0)}；车轮自己 ${now.own[a].toFixed(0)} 牛；弹簧和杆 ${(now.moved[a] - now.arms[a] - now.own[a]).toFixed(0)} 牛，原始 ${(was.moved[a] - was.arms[a] - was.own[a]).toFixed(0)}`).join("；")}>
           <text x={0} y={12} className="dim">1 g 时，每根轴的载荷转移走哪条路（N）</text>
-          {(["f", "r"] as const).map((a, i) => { const y = T0 + i * row, arm = zero + now.arms[a] * scale, end = zero + now.moved[a] * scale, blue = zero + was.arms[a] * scale, blueEnd = zero + was.moved[a] * scale, held = now.moved[a] - now.arms[a], y2 = y + bar + 4; return (
+          {(["f", "r"] as const).map((a, i) => { const y = T0 + i * row, arm = zero + now.arms[a] * scale, end = zero + now.moved[a] * scale, blue = zero + was.arms[a] * scale, blueEnd = zero + was.moved[a] * scale, mine = arm + now.own[a] * scale, held = now.moved[a] - now.arms[a] - now.own[a], y2 = y + bar + 4; return (
             <g key={a}><text x={0} y={wide ? y + bar + 6 : y - 8}>{AXLE[a]}</text><path className="mark" d={`M${zero} ${y - 4}v${bar * 2 + 12}`} />
-              <rect className="passed" x={Math.min(zero, arm)} y={y} width={Math.max(1, Math.abs(arm - zero))} height={bar} /><text x={Math.max(zero, arm, blue) + 9} y={y + bar / 2 + 5}>摆臂 {signed(now.arms[a])}</text>
-              <rect className="held" x={arm} y={y2} width={end - arm} height={bar} />{held * scale > 110 ? <text className="in" x={arm + 8} y={y2 + bar / 2 + 5}>弹簧和杆 {signed(held)}</text> : <text x={end + 9} y={y2 + bar / 2 + 5}>弹簧和杆 {signed(held)}</text>}
+              <rect className="passed" x={Math.min(zero, arm)} y={y} width={Math.max(1, Math.abs(arm - zero))} height={bar} /><text x={Math.max(zero, arm, blue) + 9} y={y + bar / 2 + 5}>摆臂 {signed(now.arms[a])}<tspan className="dim">{"\u2003"}车轮自己 {signed(now.own[a])}</tspan></text>
+              <rect className="lost" x={arm} y={y2} width={Math.max(0, mine - arm)} height={bar} /><rect className="held" x={mine} y={y2} width={end - mine} height={bar} />{held * scale > 110 ? <text className="in" x={mine + 8} y={y2 + bar / 2 + 5}>弹簧和杆 {signed(held)}</text> : <text x={end + 9} y={y2 + bar / 2 + 5}>弹簧和杆 {signed(held)}</text>}
               {wide && held * scale > 110 && <text x={Math.max(end, blueEnd) + 9} y={y2 + bar / 2 + 5} className="dim">共 {signed(now.moved[a])}</text>}
               <path className="line a" d={`M${blue} ${y - 4}V${y2 + bar + 4}M${blueEnd} ${y2 - 4}v${bar + 8}`} /></g>); })}
         </svg>
@@ -128,7 +127,7 @@ export function Height() {
               {wide && <text x={a === "f" ? 0 : w} y={h - 4} textAnchor={a === "f" ? "start" : "end"} className="dim">{AXLE[a]}</text>}</g>); })}
         </svg>
       </div>
-      <p className="key"><i className="a" />原始<i className="b box" />摆臂传走的<i className="held box" />弹簧和杆扛的<span>侧面图里，前后轮画近了</span></p>
+      <p className="key"><i className="a" />原始<i className="b box" />摆臂传走的<i className="lost box" />车轮自己的<i className="held box" />弹簧和杆扛的<span>侧面图里，前后轮画近了</span></p>
       <Source hc={hc} />
     </>
   );

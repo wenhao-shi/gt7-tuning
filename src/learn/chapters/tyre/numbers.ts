@@ -28,7 +28,7 @@ export const full = once(() => {
   const n = after().r, m = grow([arb.model], at()), p = pushNeeded(m, at())(n), { most } = wheels(n), each = total(p) / 2, lost = (g: number) => g - sideLeft(g, each);
   return { ...p, n, P: total(p), each, most, inner: lost(most.ri), outer: lost(most.ro) };
 });
-export const real = once(() => honest(RADIUS)), mu = (mu0: number) => at({}, { ...REF, tyre: { ...TYRE, mu0 } }), step = once(() => ladder(at()).steps.find((s) => s.id === "push")!.by);
+export const real = once(() => honest(RADIUS)), mu = (mu0: number) => at({}, { ...REF, tyre: { ...TYRE, mu0 } }), /** 按“回到整体”的次序打开时，推车和斜着两步加起来 */ step = once(() => ladder(at()).steps.reduce((sum, s) => sum + (s.id === "push" || s.id === "slant" ? s.by : 0), 0));
 /** 圆里面，捷径和刷毛最多差几成。推力到 fx 为止 */
 export const apart = (fx: number) => { let d = 0; for (let x = 0; x <= fx + 1e-9; x += fx / 12) for (let a = 0.2; a <= 9; a += 0.2) d = Math.max(d, Math.abs(both(rad(a), x).y - shortcut(rad(a), x))); return d; };
 /** 二次方程里，左右压得不均让后轴亏了多少（第一页的 2bΔ²） */
@@ -52,7 +52,7 @@ export const numbers = {
   nTenth: () => num(nTenth(), 3), 
   nr0: () => num(before().r, 3), nr1: () => num(after().r, 3), nf: () => num(after().f, 3), P: () => num(full().P, 0, "N"), frontPart: () => share(full().front / full().P), each: () => num(full().each, 0, "N"),
   lostIn: () => num(full().inner, 0, "N"), lostOut: () => num(full().outer, 0, "N"), lost: () => num(full().inner + full().outer, 0, "N"), uneven: () => num(uneven(), 0, "N"),
-  B1: () => pct(balance(after())), real1: () => pct(engine(at(), ["push"]).balance), by: () => pts(balance(after()) - balance(before())), step: () => pts(step()),
+  B1: () => pct(balance(after())), real1: () => pct(engine(at(), ["push", "slant"]).balance), by: () => pts(balance(after()) - balance(before())), step: () => pts(step()),
   honestR: () => num(real().r, 3), honestB: () => pct(real().r / real().f - 1), honestA: () => `${real().angle.toFixed(0)}°`,
   P5: () => num(total(pushNeeded(grow([arb.model], at()), at(), rad(5))(small(termFor(rad(5))).r)), 0, "N"), by5: () => pts(byAngle(5)), by9: () => pts(byAngle(9)),
   fwd: () => pct(balance(small(termFor(TYRE.full, "f")))), softB: () => pts(balance(softer()) - balance(after())),

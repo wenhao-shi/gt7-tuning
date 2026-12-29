@@ -21,12 +21,12 @@ import { trials } from "./trials.ts";
 
 checkChapter("spring", {
   said: {
-    B: "+4.1%", KF: "330", KR: "197", KbF: "93", KbHard: "176", KsF: "237", KsSoft: "153", Kt: "491", KxF: "197", KxR: "140", a130: "−6.8%", a20: "+2.8%", a55: "−2.5%", b130: "−11.2%", b20: "−0.9%", b55: "−5.7%",
-    barHigh: "+6.6%", barLow: "+2.2%", bothRoll: "0.95°", swing: "6 mm", oneSide: "20%", c130: "−8.0%", c20: "+2.8%", c55: "−2.6%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
-    few: "764 MPa", fewKg: "1.4 kg", fixB: "+4.1%", goal: "3.0 Hz", goalK: "202 N/mm", hzF: "3.72 Hz", hzHigh: "4.11 Hz", hzLow: "2.67 Hz", hzR: "2.63 Hz", i: "1.375", i2: "1.89", inner: "60 mm", kHigh: "380 N/mm", kLow: "160 N/mm",
-    ksF: "310 N/mm", ksR: "170 N/mm", kt: "340 N/mm", kwF: "164 N/mm", la130: "1.60", la20: "1.35", la55: "1.46", lamX: "0.584", lb130: "1.58", lb20: "1.38", lb55: "1.44", lc130: "1.60", lc20: "1.35", lc55: "1.46",
-    brake: "0.39", brakeSag: "7 mm", brakeTyre: "3 mm", leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "332 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "451 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
-    roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+3.1%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
+    B: "+4.1%", KF: "330", KR: "197", KbF: "93", KbHard: "176", KsF: "237", KsSoft: "153", Kt: "491", KxF: "197", KxR: "140", a130: "+4.0%", a20: "+14.5%", a55: "+10.6%", b130: "−0.4%", b20: "+11.9%", b55: "+6.3%",
+    barHigh: "+6.6%", barLow: "+2.2%", bothRoll: "0.95°", swing: "6 mm", oneSide: "20%", c130: "+2.7%", c20: "+14.5%", c55: "+10.4%", diveHigh: "9 mm", diveLow: "17 mm", diveNow: "10 mm", extra: "1.8%",
+    few: "746 MPa", fewKg: "1.4 kg", fixB: "+4.1%", goal: "3.0 Hz", goalK: "202 N/mm", hzF: "3.72 Hz", hzHigh: "4.11 Hz", hzLow: "2.67 Hz", hzR: "2.63 Hz", i: "1.375", i2: "1.89", inner: "60 mm", kHigh: "380 N/mm", kLow: "160 N/mm",
+    ksF: "310 N/mm", ksR: "170 N/mm", kt: "340 N/mm", kwF: "164 N/mm", la130: "1.63", la20: "1.28", la55: "1.39", lamX: "0.584", lb130: "1.67", lb20: "1.29", lb55: "1.42", ld130: "1.66", ld20: "1.29", ld55: "1.44",
+    brake: "0.39", brakeSag: "7 mm", brakeTyre: "3 mm", leanBy: "+0.15", leanRef: "1.5%", leanSuv: "16%", leftF: "60%", leftR: "71%", lift: "6.1", many: "324 MPa", manyKg: "6.5 kg", msF: "301 kg", need: "177", now: "441 MPa", nowKg: "3.6 kg", other: "0.52", otherUp: "0.46",
+    roll1: "1.05°", sagF: "18 mm", shakeHigh: "19%", shakeLow: "15%", shakeNow: "18%", sinkHigh: "11 mm", sinkLow: "22 mm", sinkNow: "12 mm", slowHard: "+15.8%", softB: "+1.6%", softK: "200 N/mm", softLam: "0.538", splitHz: "0.65",
     springHigh: "+5.6%", springLow: "−2.9%", square: "0.65", squash: "+3.9%", stiffer: "1.8", sumX: "338", thicker: "20%", twist: "2.4°", wireR: "15.6 mm",
   },
   given: ["0.5 到 1.5 Hz", "1.5 到 2 Hz", "3 到 5 Hz", "GT7", "GT3", "45 kg", "1 g", "只走 1", "2.2", "2.6 Hz", "2.9 Hz", "0.7 米", "1.6 米", "1.3 Hz", "D6", "0.1 个点", "没拧时是 0", "从 0 量起", "前 380、后 210 N"],
@@ -71,7 +71,7 @@ describe("弹簧：推导", () => {
   });
   test("车身歪多少、多搬多少，和只打开轮胎和重心的引擎一样", () => {
     for (const setup of [{}, toSetup(FIXED), { "spring.f": 380, "spring.r": 280 }]) {
-      const c = carOf(at(setup)), off = { ...c, axle: { f: { ...c.axle.f, rollCenter: 0 }, r: { ...c.axle.r, rollCenter: 0 } }, aero: { ...c.aero, areas: () => ({ ...c.aero.areas(0.06, 0.09), f: 0, r: 0 }) } }, s = stanceOf(off)(1, 0, G);
+      const c = carOf(at(setup)), off = { ...c, body: { ...c.body, unsprung: 0 }, axle: { f: { ...c.axle.f, rollCenter: 0 }, r: { ...c.axle.r, rollCenter: 0 } }, aero: { ...c.aero, areas: () => ({ ...c.aero.areas(0.06, 0.09), f: 0, r: 0 }) } }, s = stanceOf(off)(1, 0, G);
       expect(s.roll / rollAngle(1, setup)).toBeCloseTo(1, 4); expect((s.load[1] - s.load[0] + s.load[3] - s.load[2]) / 2 / ((REF.mass * G * REF.cgHeight * extraOf(setup)) / REF.track)).toBeCloseTo(1, 4);
     }
   });
@@ -99,17 +99,20 @@ describe("弹簧：放回整车", () => {
   });
   test("放软前弹簧再拧硬前杆：慢弯和中速弯回来了，快弯差的那一点来自下压力", () => {
     const soft = toSetup({ ...STOCK, f: SOFT }), fixed = toSetup(FIXED), off = (s: object, R: number, on: readonly CauseId[] = CAUSES) => engine(at(s, REF, R), on).balance - engine(at({}, REF, R), on).balance, still = CAUSES.filter((c) => c !== "air");
-    for (const R of RADII) expect(off(soft, R)).toBeLessThan(-0.03);
+    for (const R of RADII) expect(off(soft, R)).toBeLessThan(-0.025);
     const [slow, mid, fast] = RADII.map((R) => Math.abs(off(fixed, R))) as [number, number, number]; expect(slow).toBeLessThan(0.0025); expect(mid).toBeLessThan(0.0025); expect(fast).toBeGreaterThan(0.01);
     expect(slow).toBeLessThan(mid); expect(mid).toBeLessThan(fast); expect(Math.abs(off(fixed, 130, still))).toBeLessThan(0.0005);
     const nose = (s: object) => { const { downF, downR, zf } = atLimit(at(s, REF, 130)); return { zf, share: downF / (downF + downR) }; }; expect(nose(fixed).zf).toBeLessThan(nose({}).zf); expect(nose(fixed).share).toBeGreaterThan(nose({}).share);
   });
-  test("前弹簧放软：慢弯更快，快弯更慢；原始设定慢弯前轴先用满，快弯后轴先", () => {
-    const top = (s: object, R: number) => engine(at(s, REF, R)).limit, soft = { "spring.f": SOFT };
-    expect(top(soft, 20)).toBeGreaterThan(top({}, 20) + 0.02); expect(top(soft, 130)).toBeLessThan(top({}, 130) - 0.02); expect(engine(at({}, REF, 20)).balance).toBeGreaterThan(0); expect(engine(at({}, REF, 130)).balance).toBeLessThan(0);
+  test("前弹簧放软：三种弯都更快。慢弯和中速弯一路快到最软；快弯到 200 就到头，再软后轴先滑，慢了回来，还是比原始快", () => {
+    const down = FRONT.filter((k) => k <= STOCK.f + 10).reverse(), at_ = (k: number, R: number) => engine(at({ "spring.f": k }, REF, R)), tops = (R: number) => list(REACH.f, REACH.step).map((k) => ({ k, ...at_(k, R) }));
+    for (const R of [20, 55]) { const row = down.map((k) => at_(k, R)); row.slice(1).forEach((x, i) => { expect(x.limit).toBeGreaterThan(row[i]!.limit); expect(x.balance).toBeGreaterThan(0.03); }); }
+    const fast = tops(130), best = fast.reduce((a, b) => (b.limit > a.limit ? b : a)); expect(Math.abs(best.k - SOFT)).toBeLessThanOrEqual(10); expect(Math.abs(at_(SOFT, 130).balance)).toBeLessThan(0.005);
+    expect(at_(REACH.f[0], 130).balance).toBeLessThan(-0.02); expect(at_(REACH.f[0], 130).limit).toBeLessThan(best.limit - 0.01); expect(at_(REACH.f[0], 130).limit).toBeGreaterThan(at_(STOCK.f, 130).limit);
+    for (const R of RADII) expect(at_(STOCK.f, R).balance).toBeGreaterThan(0);
   });
   test("前后按同样的比例变，平衡几乎不动，三个弯都是；实验室的表说的是同一回事", () => {
-    const both = { "spring.f": 380, "spring.r": 210 }; for (const R of RADII) expect(Math.abs(engine(at(both, REF, R)).balance - engine(at({}, REF, R)).balance)).toBeLessThan(0.0015);
+    const both = { "spring.f": 380, "spring.r": 210 }; for (const R of RADII) expect(Math.abs(engine(at(both, REF, R)).balance - engine(at({}, REF, R)).balance)).toBeLessThan(0.002);
     solve({ ...DEFAULT_SETUP, ...both }).table.forEach((row, i) => expect(row.cells.mid.balance).toBeCloseTo(engine(at(both, REF, RADII[i]!)).balance, 3));
   });
   test("车头沉多少、刹车沉多少，弹簧管，防倾杆一点不管；越硬，路面上压得越不稳", () => {
@@ -211,6 +214,7 @@ describe("弹簧：画面", () => {
   });
   test("图 pair 里的平衡和那句话是同一个意思；写明先滑的是哪一头来自小模型", async () => {
     const show = (pick: typeof STOCK) => render("spring", reader({ spring: { pick } })), soft = await show({ ...STOCK, f: SOFT }), hard = await show({ ...STOCK, f: 380 }), fixed = await show(FIXED);
-    expect([soft.includes("，往甩尾走</text>"), hard.includes("，往推头走</text>"), fixed.includes("，几乎不动</text>")]).toEqual([true, true, true]); expect(soft).toContain("完整计算在中速弯里是车尾先滑"); expect(engine(at()).balance).toBeLessThan(0);
+    expect([soft.includes("，往甩尾走</text>"), hard.includes("，往推头走</text>"), fixed.includes("，几乎不动</text>")]).toEqual([true, true, true]); expect(soft).toContain("慢弯还是车头先滑，中速弯两头差不多同时滑，快弯才是车尾先滑");
+    const split = trials.pair.presets.find((p) => p.name === "前软后硬")!.set.pick!, [slow, mid, fast] = RADII.map((R) => engine(at(toSetup(split), REF, R)).balance); expect(slow).toBeGreaterThan(0.02); expect(Math.abs(mid!)).toBeLessThan(0.01); expect(fast).toBeLessThan(-0.02);
   });
 });

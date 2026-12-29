@@ -97,10 +97,10 @@ export function StrangerReads() {
 }
 
 const groups = once(() => [grouped(REF), grouped(COUPE)] as const);
-/** groups：同一个改动，八件事分三组打开，两辆车各走到哪里 */
+/** groups：同一个改动，九件事分三组打开，两辆车各走到哪里 */
 export function Groups() {
-  const [a, b] = groups(), X = (v: number) => 610 + v * 100 * 108, ra = [{ name: "八件全关", from: 0, to: a.from }, ...walk(a), { name: "完整计算", from: 0, to: a.to }], rb = [{ name: "", from: 0, to: b.from }, ...walk(b), { name: "", from: 0, to: b.to }];
-  const NAME = ["八件全关", "分载荷和外倾的四件", "推车和差速器", "下压力和束角", "完整计算"];
+  const [a, b] = groups(), X = (v: number) => 610 + v * 100 * 108, ra = [{ name: "九件全关", from: 0, to: a.from }, ...walk(a), { name: "完整计算", from: 0, to: a.to }], rb = [{ name: "", from: 0, to: b.from }, ...walk(b), { name: "", from: 0, to: b.to }];
+  const NAME = ["九件全关", "分载荷和外倾的四件", "推车、斜着和差速器", "下压力和束角", "完整计算"];
   return (
     <Art label={`前杆调到最软，后杆调到最硬，平衡动几点。${NAME.map((n, i) => `${n}：参考车 ${pts(ra[i]!.to - ra[i]!.from)}，轿跑 ${pts(rb[i]!.to - rb[i]!.from)}`).join("；")}`}>
       <text x={X(0)} y={22} textAnchor="end" className="dim">← 平衡往甩尾动几点</text><path className="even" d={line([X(0), 34], [X(0), 584])} />

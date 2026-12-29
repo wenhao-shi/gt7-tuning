@@ -1,18 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { tyresOf } from "../../../engine/index.ts";
+import { balanceTable, tyresOf } from "../../../engine/index.ts";
 import { buildCar } from "../../../assembly/index.ts";
-import { DEFAULT_SETUP } from "../../../library/index.ts";
-import { limits, plain, balance } from "../../model/car.ts";
+import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
+import { limits, plain, balance, type Terms } from "../../model/car.ts";
+import { at as place } from "../../model/gap.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
-import { axleGrip, slipUse } from "../../model/tyre.ts";
+import { axleGrip, grip, slipUse } from "../../model/tyre.ts";
 import { checkChapter, mixed, render } from "../../testing.tsx";
 import { barK, EVERY, STOCK } from "../arb/index.ts";
+import { airDrag, dragArea, pushTerm, sideLeft, slantTerm, slipFor } from "../tyre/index.ts";
 import { ARM, LUMP, YAW } from "../ballast/index.ts";
 import { eigen, rollDamping } from "../damper/index.ts";
 import { drive, ninety, reachIn, rollK, ROLL, springRoll, when } from "./drive.ts";
 import { Bracket, Late, Relay, Rod, Soft, Toe } from "./figures.tsx";
-import { edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
-import { after, CALM, critical, fineEdge, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf, UNSEEN } from "./model.ts";
+import { EASY, edgeWith, growth, pushOnly, slipsAt } from "./lab.ts";
+import { after, CALM, comeback, critical, fineEdge, grips, joint, lag, left, matrix, need, roots, smallEdge, speedAt, step, stiff, topOf, UNSEEN, type Pair } from "./model.ts";
 import { HARD, flick, LIMP, topBalance } from "./numbers.ts";
 import { holding, loss, runs, turnings } from "./late.tsx";
 import { BENDS, grow, HELD_OFF, HUMAN, pulls, STEADY, steerAt, turning } from "./nudge.tsx";
@@ -20,11 +22,11 @@ import { POSE } from "./rod.tsx";
 import { ASK, FLOOR, HELD, REST, start } from "./start.ts";
 import { EVEN, firstOf, nineTenths, reached, rest, STILL, trials } from "./trials.ts";
 import { chase, FLIP } from "./turn.tsx";
-import { cloud, ratio, smallLost } from "./whole.tsx";
+import { back, cloud, PAIRS, ratio, smallLost } from "./whole.tsx";
 
 checkChapter("transient", {
-  said: { kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeEven: "1.394 g", evenLost: "0.1%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+2.8%", topS: "1.35 g", edgeS: "一直回得来", stiffBS: "+4.1%", stiffTopS: "1.34 g", stiffEdgeS: "一直回得来", BM: "−2.5%", topM: "1.46 g", edgeM: "1.40 g", stiffBM: "+0.3%", stiffTopM: "1.47 g", stiffEdgeM: "1.46 g", BF: "−6.8%", topF: "1.60 g", edgeF: "1.42 g", stiffBF: "−3.7%", stiffTopF: "1.62 g", stiffEdgeF: "1.51 g", lostM: "4.3%", lostF: "11.8%", lostSmall: "7.5%", lostPush: "3.9%", double95: "0.38 秒", double98: "0.25 秒", wait: "2.3 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.35 g", eStiff: "1.46 g", eFi: "1.41 g", eFo: "1.39 g", eRi: "1.40 g", eRo: "1.37 g" },
-  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "0.51", "0.46", "130 m", "1.25 g", "1.30 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "+1.5%", "0.3%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "57°", "方向在 0 秒", "从 100 到", "大 6 倍", "大 14 倍", "从 0 到 1", "1.2°", "1/s"],
+  said: { springSoft: "160 N/mm", springF: "310", lostEasy: "10.1%", easyTopS: "1.29 g", easyTopM: "1.44 g", easyTopF: "1.66 g", easyEdgeS: "一直回得来", easyEdgeM: "一直回得来", easyEdgeF: "1.49 g", easyBS: "+10.7%", easyBM: "+4.1%", easyBF: "−2.6%", backS: "0.19 秒", backM: "0.38 秒", backF: "0.80 秒", kap: "0.97", cF: "318", cR: "314", c: "315", tau: "88 ms", nine: "0.20 秒", nineFast: "0.41 秒", way: "6 m", wayFast: "23 m", rearNine: "0.34 秒", whole: "0.21 秒", ease: "1.4 秒", relax: "18%", odd: "878 km/h", top0: "1.395", top1: "1.377", bal: "−2.6%", askF: "54.3", askR: "41.1", askV: "76 km/h", car: "95 km/h", edge: "1.27 g", edgeLost: "7.7%", edgeEven: "1.394 g", evenLost: "0.1%", edgeFast: "1.20 g", vSlow: "93 km/h", vFast: "144 km/h", hold: "108 km/h", rest: "3.0", own: "73.6", other: "4.4", full6: "1.29 g", full10: "1.26 g", BS: "+14.5%", topS: "1.28 g", edgeS: "一直回得来", BM: "+10.6%", topM: "1.39 g", edgeM: "一直回得来", BF: "+4.0%", topF: "1.63 g", edgeF: "一直回得来", lostSmall: "13.4%", lostPush: "9.4%", double95: "0.53 秒", double98: "0.30 秒", wait: "2.0 倍", shareA: "77%", shareB: "42%", lateEnd: "1.16 g", asideGap: "5 cm", aside: "4.0 m", turnGap: "1.3%", slipIn: "1.7°", slipOut: "2.1°", soft: "D1 / D7", stiff: "D6 / D1", tStock: "247 ms", tSoft: "258 ms", tStiff: "233 ms", tFi: "322 ms", tFo: "205 ms", tRi: "228 ms", tRo: "281 ms", tDa: "250 ms", tDb: "244 ms", tYa: "213 ms", tYb: "281 ms", eSoft: "1.39 g", eStiff: "一直回得来", eFi: "1.48 g", eFo: "1.50 g", eRi: "1.52 g", eRo: "1.38 g" },
+  given: ["当成 1，", "1 弧度", "100 km/h", "200 km/h", "0.51", "0.46", "130 m", "1.25 g", "1.30 g", "1 个 g", "0.19 到 0.34 秒", "0.3 秒", "42 种", "42 对", "+1%", "负 1 个百分点", "0.3%", "150%", "10%", "0.05 秒", "2.5°", "0.1 秒", "0.2 秒", "0.8 g", "0.5°", "15%", "GT7", "GT3", "8°", "6°", "10°", "0.12 到 0.45 m", "1°", "57°", "方向在 0 秒", "从 100 到", "大 6 倍", "大 14 倍", "从 0 到 1", "1.2°", "1/s"],
   done: {},
 });
 
@@ -70,13 +72,14 @@ describe("瞬态：方程", () => {
     const car = buildCar(DEFAULT_SETUP); for (const radius of [20, 55, 130]) for (const part of [0.6, 0.9, 0.95]) { const n = edgeWith({}, radius).limit * part, s = slipsAt(car, speedAt(n, radius)); same(joint(s, n, 2e-3), grips((x) => s(x, x), n, 2e-3)); }
   });
   test("整车：偏差开始变大的地方，正好是临界车速给出的那个 g；两边一边在回来，一边在变大", () => {
-    for (const b of [{ f: 3, r: 4 }, { f: 1, r: 7 }, { f: 6, r: 1 }]) for (const radius of [55, 130]) {
-      const setup = { "arb.f": b.f, "arb.r": b.r }, car = buildCar({ ...DEFAULT_SETUP, ...setup }), { edge, limit } = edgeWith(setup, radius), rate = (n: number) => growth(car, radius, n / limit);
+    for (const setup of [EASY, { ...EASY, "arb.f": 1, "arb.r": 7 }, { "spring.f": 160, "spring.r": 240 }]) for (const radius of [130]) {
+      const car = buildCar({ ...DEFAULT_SETUP, ...setup }), { edge, limit } = edgeWith(setup, radius), rate = (n: number) => growth(car, radius, n / limit);
       expect(rate(edge! - 5e-4)).toBeLessThan(0); expect(rate(edge! + 5e-4)).toBeGreaterThan(0);
     }
   });
-  test("整车：一步一步按时间走，长得和 J 说的一样快", () => {
-    const radius = 130, n0 = edgeWith({}, radius).limit * 0.95, v = speedAt(n0, radius), slips = slipsAt(buildCar(DEFAULT_SETUP), v), still = slips(n0, n0), J = joint(slips, n0, 2e-3), wheel = (WHEELBASE * G * n0) / v ** 2 + still.f - still.r, kick = 1e-4, dt = 2e-3;
+  test("整车：一步一步按时间走，回来和长大都和 J 说的一样快", () => {
+    for (const setup of [{}, EASY]) {
+    const radius = 130, n0 = edgeWith(setup, radius).limit * 0.95, v = speedAt(n0, radius), slips = slipsAt(buildCar({ ...DEFAULT_SETUP, ...setup }), v), still = slips(n0, n0), J = joint(slips, n0, 2e-3), wheel = (WHEELBASE * G * n0) / v ** 2 + still.f - still.r, kick = 1e-4, dt = 1e-3;
     let f = still.f + kick, r = still.r + kick, a = n0, b = n0;
     for (let i = 0; i < 0.5 / dt; i++) {
       // 找出此刻两头各几个 g，让整车的侧偏角正好是 f、r
@@ -84,6 +87,7 @@ describe("瞬态：方程", () => {
       const turn = (v * (wheel - f + r)) / WHEELBASE; f += (turn - (G * a) / v) * dt; r += (turn - (G * b) / v) * dt;
     }
     near((r - still.r) / kick, after(matrix(J, v), { f: 1, r: 1 }, 0.5).r, 0.03);
+    }
   });
   test("和教科书的写法是同一组特征值，用的是参考车真正的横摆惯量", () => {
     const c = at(0.46, 1.2), Cf = c.f * REF.mass * REF.frontWeight, Cr = c.r * REF.mass * (1 - REF.frontWeight), M = Cr * ARM.r - Cf * ARM.f;
@@ -121,24 +125,59 @@ describe("瞬态：回不回得来", () => {
     const at = fineEdge(0.51, 55)!; expect(at).toBeGreaterThan(topOf(0.51) * (1 - UNSEEN)); expect(at).toBeLessThan(topOf(0.51));
     for (const lam of [0.52, 0.56, 0.6]) expect(fineEdge(lam, 55)).toBeNull();
   });
-  test("整车：平衡在 +1.5% 以上的，查到离极限 0.3% 的地方都回得来；再往上，有的就不回来了", () => {
+  test("整车：平衡在 +1% 以上的，查到离极限 0.3% 的地方都回得来", () => {
     const stays = (setup: object, radius: number, part: number) => { const car = buildCar({ ...DEFAULT_SETUP, ...setup }), n = edgeWith(setup, radius).limit * part, tyres = tyresOf(car), v2 = n * G * radius; return critical(grips((x) => tyres({ curvature: (x * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip, n, 5e-4)) > Math.sqrt(v2); };
-    let last = 0;
-    for (const radius of [20, 55, 130]) for (const b of EVERY) { const setup = { "arb.f": b.f, "arb.r": b.r }; if (edgeWith(setup, radius).balance < 0.015) continue; for (const part of [0.99, 0.994, 0.997]) expect([b, radius, part, stays(setup, radius, part)]).toEqual([b, radius, part, true]); if (!stays(setup, radius, 0.9992)) last++; }
-    expect(last).toBeGreaterThan(0);
+    for (const radius of [20, 55, 130]) for (const b of PAIRS) { const setup = { "spring.f": b.f, "spring.r": b.r }; if (edgeWith(setup, radius).balance < 0.01) continue; for (const part of [0.99, 0.994, 0.997]) expect([b, radius, part, stays(setup, radius, part)]).toEqual([b, radius, part, true]); }
   });
-  test("整车也一样：42 种防倾杆，平衡负一个半点以上的，要退它的一倍半到两倍；到 +1.5% 以上才一直回得来，只是为正还不够", () => {
-    const most = Math.max(...[20, 55, 130].flatMap((radius) => EVERY.map((b) => edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius)).filter((e) => e.edge !== null).map((e) => e.balance)));
-    expect(most).toBeGreaterThan(0.012); expect(most).toBeLessThan(0.015); expect(edgeWith({ "arb.f": 6, "arb.r": 1 }).balance).toBeGreaterThan(0); expect(edgeWith({ "arb.f": 6, "arb.r": 1 }).edge).not.toBeNull();
-    for (const radius of [20, 55, 130]) for (const b of EVERY) {
-      const e = edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius), times = -e.lost / e.balance;
-      if (e.balance > 0.015) expect(e.edge).toBeNull(); else if (e.balance > -0.002) expect(e.lost).toBeLessThan(0.022);
-      if (radius > 20 && e.balance < -0.015) { expect(times).toBeGreaterThan(1.4); expect(times).toBeLessThan(2.05); }
+  test("默认设定和 42 种防倾杆，三个弯都是前轴先满，都回得来；弯越快，平衡越小，回得越慢", () => {
+    for (const radius of [20, 55, 130]) for (const b of EVERY) { const e = edgeWith({ "arb.f": b.f, "arb.r": b.r }, radius); expect([b, radius, e.edge]).toEqual([b, radius, null]); expect(e.balance).toBeGreaterThan(0); }
+    const car = buildCar(DEFAULT_SETUP), [a, b, c] = [20, 55, 130].map((r) => ({ B: edgeWith({}, r).balance, rate: growth(car, r, 0.98) })) as [{ B: number; rate: number }, { B: number; rate: number }, { B: number; rate: number }];
+    expect(a.B).toBeGreaterThan(b.B); expect(b.B).toBeGreaterThan(c.B); expect(a.rate).toBeLessThan(b.rate); expect(b.rate).toBeLessThan(c.rate); expect(c.rate).toBeLessThan(0);
+  });
+  test("前弹簧放到最软：三个弯的极限都高了，只有快弯不再一直回得来，敢用的反而比原来少", () => {
+    for (const radius of [20, 55, 130]) { const was = edgeWith({}, radius), now = edgeWith(EASY, radius); expect(now.limit).toBeGreaterThan(was.limit); expect(now.edge === null).toBe(radius !== 130); }
+    expect(edgeWith(EASY, 130).edge!).toBeLessThan(edgeWith({}, 130).limit - 0.1); expect(EASY["spring.f"]).toBe(Math.min(...PAIRS.map((p) => p.f)));
+  });
+  test("42 对弹簧：平衡在 +1% 以上都回得来；负的都回不来，要退的大约是三四个百分点，再加平衡的两倍多；这样的几乎全在快弯", () => {
+    const all = cloud(), gone = all.filter((e) => e.edge !== null); for (const e of all) { if (e.balance > 0.01) expect(e.edge).toBeNull(); if (e.balance < 0) { expect(e.edge).not.toBeNull(); expect(Math.abs(e.lost * 100 - back(e.balance * 100))).toBeLessThan(1.6); } }
+    expect(gone.some((e) => e.balance > 0)).toBe(true); expect(gone.filter((e) => e.radius === 130).length).toBeGreaterThan(gone.length * 0.8); expect(gone.some((e) => e.radius === 20)).toBe(false);
+    const wide = (list: number[]) => Math.max(...list) - Math.min(...list); expect(wide(all.filter((e) => e.radius === 130).map((e) => e.balance))).toBeGreaterThan(wide(EVERY.map((b) => edgeWith({ "arb.f": b.f, "arb.r": b.r }, 130).balance)));
+  });
+  test("用的那几条：快弯里后翼减到头、后弹簧加硬，都让后轴先满；收回来，或者前杆最硬后杆最软，又一直回得来", () => {
+    for (const setup of [{ "aero.r": 0 }, { "spring.f": 160, "spring.r": 240 }]) expect(edgeWith(setup, 130).edge).not.toBeNull();
+    for (const setup of [{ ...EASY, "arb.f": 6, "arb.r": 1 }, { "spring.f": 260 }]) expect(edgeWith(setup, 130).edge).toBeNull();
+    for (const row of balanceTable(buildCar(DEFAULT_SETUP), CORNERS)) expect(row.cells.exit.balance).toBeLessThan(0);
+  });
+  test("差距几乎都来自轮子斜着的两件事：后轮还要推车，车头和车轮斜着", () => { const all = edgeWith(EASY, 130), one = pushOnly(all.balance, 130); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.01); });
+  test("推车让警告来得晚，车头和车轮斜着让它来得早，合起来推车占上风：页面上的车，和旁边三对弹簧", () => {
+    const R = 130, where = place({}, REF, R), W = REF.mass * G, a = WHEELBASE * (1 - REF.frontWeight), b = WHEELBASE - a, area = dragArea(where);
+    // Term 问的是每根轴停在最好的角度时，看不出一路上怎么变软。这里照实解：匀速过弯，两根轴各斜多少。push、slant 各开各的，关掉的办法和 turn.ts 一样
+    const angles = (lam: number, n: number, push: boolean, slant: boolean): Pair => {
+      const air = airDrag(area, n * G * R); let f = 0.05, r = 0.05, P = 0, Ff = (W * n * b) / WHEELBASE, Fr = (W * n * a) / WHEELBASE;
+      for (let i = 0; i < 300; i++) {
+        const nose = slant ? r - b / R : 0, steer = slant ? f + a / R - nose : 0, m = n * Math.cos(nose), all = (W * m * REF.cgHeight) / REF.track, back = (W * n * Math.sin(nose) * REF.cgHeight) / WHEELBASE;
+        const pair = (each: number, D: number) => [grip(TYRE, each + D), grip(TYRE, Math.max(each - D, 0))] as const, [fo, fi] = pair(((W * b) / WHEELBASE - back) / 2, lam * all), [ro, ri] = pair(((W * a) / WHEELBASE + back) / 2, (1 - lam) * all);
+        const drag = Ff * Math.sin(f) + Fr * Math.sin(r), Y = W * m - (push ? air : -drag) * Math.sin(nose), twist = (REF.track / 2) * ((fo - fi) / (fo + fi)) * Math.sin(steer), c = Math.cos(steer);
+        Ff = (Y * b) / (WHEELBASE * c - twist); Fr = Y - Ff * c;
+        const toP = !push ? 0 : slant ? W * n * Math.sin(nose) + air * Math.cos(nose) + Ff * Math.sin(steer) : air + drag, toF = slipFor(Ff / (fo + fi)), toR = slipFor(Fr / (sideLeft(ro, P / 2) + sideLeft(ri, P / 2))), off = Math.abs(toF - f) + Math.abs(toR - r);
+        f += (toF - f) / 2; r += (toR - r) / 2; P += (toP - P) / 2; if (off < 1e-10) break;
+      }
+      return { f, r };
+    };
+    /** 平衡调到 want 以后，从极限前几成起不再自己回来 */
+    const lost = (want: number, push: boolean, slant: boolean) => {
+      const on = [...(push ? [pushTerm()] : []), ...(slant ? [slantTerm] : [])], ends = (lam: number) => limits(on.reduce<Terms>((m, t) => ({ ...m, ...t.replace(m, where) }), plain(REF, lam)));
+      let lo = 0.1, hi = 0.8; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (balance(ends(m)) < want) lo = m; else hi = m; }
+      const l = ends(lo), top = Math.min(l.f, l.r); expect(Math.abs(balance(l) - want)).toBeLessThan(0.001); return 1 - comeback((n) => angles(lo, n, push, slant), top, R, 1e-3)! / top;
+    };
+    for (const setup of [EASY, { "spring.f": 180 }, { "spring.f": 160, "spring.r": 190 }, { "spring.f": 200, "spring.r": 210 }]) {
+      const want = edgeWith(setup, R).balance, none = lost(want, false, false), push = lost(want, true, false), slant = lost(want, false, true), both = lost(want, true, true);
+      expect(push).toBeLessThan(none - 0.03); expect(slant).toBeGreaterThan(none + 0.03); expect(both).toBeGreaterThan(push + 0.02); expect(both).toBeLessThan(none - 0.01);
+      expect(Math.abs(both - pushOnly(want, R).lost)).toBeLessThan(0.015); // 照实解的，和引擎只打开这两件事对得上
     }
   });
-  test("差距几乎都来自后轮推车", () => { const all = edgeWith(), one = pushOnly(all.balance); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.007); });
   test("救车的延迟和偏差翻倍的时间差不多长：等完以后偏差是原来的两倍上下，所以只拿来比，不下结论", async () => {
-    const rate = growth(buildCar(DEFAULT_SETUP), 130, 0.98); for (const wait of [0.19, 0.34]) { expect(Math.exp(rate * wait)).toBeGreaterThan(1.5); expect(Math.exp(rate * wait)).toBeLessThan(3); }
+    const rate = growth(buildCar({ ...DEFAULT_SETUP, ...EASY }), 130, 0.98); for (const wait of [0.19, 0.34]) { expect(Math.exp(rate * wait)).toBeGreaterThan(1.5); expect(Math.exp(rate * wait)).toBeLessThan(3); }
     expect(await render("transient")).not.toMatch(/来不及|比人的反应/);
   });
   test("同样的 g，临界车速和弯没有关系；poke 的答案只在一小段里", () => {
@@ -162,10 +201,9 @@ describe("瞬态：每样东西管多少", () => {
     const slip = (f: number) => { const v2 = V ** 2; return tyresOf(buildCar({ ...DEFAULT_SETUP, "toe.f": f }))({ curvature: (0.8 * G) / v2, curvatureRate: 0, v2, ax: 0 }).now.slip.f; };
     expect(slip(0.5)).toBeLessThan(slip(0)); expect(slip(0)).toBeLessThan(slip(-0.5));
   });
-  test("前轮束角对临界点的作用很小，中速弯和快弯方向相反；后轮外束总是让它提前", () => {
-    const edge = (key: "toe.f" | "toe.r", x: number, radius: number) => edgeWith({ [key]: x }, radius).edge!;
-    expect(edge("toe.f", 0.5, 55)).toBeGreaterThan(edge("toe.f", -0.5, 55)); expect(edge("toe.f", 0.5, 130)).toBeLessThan(edge("toe.f", -0.5, 130));
-    for (const radius of [55, 130]) { expect(Math.abs(edge("toe.f", 0.5, radius) - edge("toe.f", -0.5, radius))).toBeLessThan(0.02); expect(edge("toe.r", -0.5, radius)).toBeLessThan(edge("toe.r", 0.5, radius) - 0.02); }
+  test("前弹簧最软的车，快弯：前轮束角对临界点的作用很小；后轮外束总是让它提前", () => {
+    const edge = (key: "toe.f" | "toe.r", x: number) => edgeWith({ ...EASY, [key]: x }, 130).edge!;
+    expect(Math.abs(edge("toe.f", 0.5) - edge("toe.f", -0.5))).toBeLessThan(0.02); expect(edge("toe.r", -0.5)).toBeLessThan(edge("toe.r", 0.5) - 0.02);
   });
   test("车身歪过去要时间，减振器推到两头：开始回不来的车速一点没动，动的只是长得多快，不到一成", () => {
     // 四个未知数：前后轴各多斜多少，车身多歪了多少、歪得多快。每根轴搬走的载荷按 [transient/late] 由弹簧、杆和减振器一起定
@@ -208,13 +246,13 @@ describe("瞬态：图和代码同一个方向", () => {
     const early = holding(0.03), late = holding(0.6); expect(early.moving).toBeGreaterThan(3 * early.still); expect(Math.abs(late.moving)).toBeLessThan(0.1 * late.sum);
   });
   test("开头亏掉的抓地很少，怎么分都差不多；歪到底才多", () => { const end = loss(runs().was.at(-1)!), at = [runs().a, runs().b, runs().was].map((r) => loss(when(r, 0.1))); for (const x of at) expect(x).toBeLessThan(end * 0.35); });
-  test("整车的后轴到最后才变软，小模型早就软了", () => {
-    const all = ratio(), at = (x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); expect(at(0.91).whole).toBeGreaterThan(1); expect(at(0.91).small).toBeLessThan(0.85); for (const p of all.filter((p) => p.x < 0.99)) expect(p.whole).toBeGreaterThan(p.small);
-    expect(smallLost()).toBeGreaterThan(edgeWith().lost * 1.5);
+  test("整车的后轴软得晚、掉得快：前面一直比小模型硬，到极限跟前反而更软", () => {
+    const all = ratio(), at = (x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); expect(at(0.86).whole).toBeGreaterThan(at(0.86).small + 0.03); for (const p of all.filter((p) => p.x < 0.95)) expect(p.whole).toBeGreaterThan(p.small); for (const p of all.filter((p) => p.x > 0.965)) expect(p.whole).toBeLessThan(p.small);
+    expect(smallLost()).toBeGreaterThan(edgeWith(EASY, 130).lost * 1.25);
   });
   test("外束斜得多、到位早；图里三条线的次序", () => { const t = turnings().map(ninety); expect(t[2]!).toBeLessThan(t[1]!); expect(t[1]!).toBeLessThan(t[0]!); });
   test("延迟那一段和偏差翻倍的时间，画在同一段里", () => { const [a, b] = grow().map((g) => Math.LN2 / g) as [number, number]; expect(b).toBeGreaterThan(HUMAN[0]); expect(b).toBeLessThan(HUMAN[1]); expect(a).toBeLessThan(2 * HUMAN[1]); });
-  test("点图里就是那 42 种，三个弯各一个", () => expect(cloud().length).toBe(EVERY.length * 3));
+  test("点图里就是那 42 对弹簧，三个弯各一个", () => { expect(PAIRS.length).toBe(42); expect(cloud().length).toBe(PAIRS.length * 3); });
 });
 
 describe("瞬态：跟着变的那句话", () => {

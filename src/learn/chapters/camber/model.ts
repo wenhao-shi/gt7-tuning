@@ -5,13 +5,13 @@ import { tyre } from "../../../parts/index.ts";
 import type { Term } from "../../chapter.ts";
 import { once } from "../../kit/format.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
-import { at, carOf } from "../../model/gap.ts";
+import { at, carOf, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
 import links, { heightsOf, raisedBy, splitOf, tiltAt, weight } from "../links/index.ts";
-import spring, { tyreRoll, wheelRateOf } from "../spring/index.ts";
+import spring, { stiffnessOn, wheelRateOf } from "../spring/index.ts";
 import { bestSet, leans, lost, times, timesLong, type Lean } from "./lean.ts";
 
 export const DEG = Math.PI / 180;
@@ -23,8 +23,8 @@ export const RANGE = { min: 0, max: 6, step: 0.1 } as const;
 const settingOf = (a: Axle, setup: Partial<Setup>) => ((setup[`camber.${a}`] ?? SET[a]) as number) * DEG;
 
 /** 横向 n 个 g：车身歪多少，其中轮胎压扁的是多少，车轮因此少倒多少 rad。tilt 可以自己给 */
-export function rollOf(a: Axle, n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF, tilt = tiltAt(raisedBy(a, setup))) {
-  const { roll, moved } = splitOf(heightsOf(setup), setup, car), phi = n * roll, flat = (n * moved[a] * car.track) / tyreRoll(car.track);
+export function rollOf(a: Axle, n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF, tilt = tiltAt(raisedBy(a, setup)), on?: readonly CauseId[]) {
+  const { roll, moved } = splitOf(heightsOf(setup), setup, car, on), phi = n * roll, flat = (n * moved[a] * car.track) / stiffnessOn(a, setup, car.track, on).tyre;
   return { roll: phi, flat, lost: lost(phi, flat, tilt, car.track / 2) };
 }
 /** 横向 n 个 g：这根轴的外侧轮、内侧轮朝弯内倒多少 rad */
@@ -36,10 +36,10 @@ export function againstBody(a: Axle, n: number, setup: Partial<Setup> = {}) { co
 /** 这一章讲细了哪一项：每个轮子最多能出的侧向力，和最多能往前推的力，各乘上倾斜带来的倍数 */
 export const termWith = (law: Lean): Term => ({
   covers: ["camber"], needs: ["squash", "lean", "links"], within: 0.0015,
-  replace: (before, { setup, car }) => {
-    const unit = { f: rollOf("f", 1, setup, car).lost, r: rollOf("r", 1, setup, car).lost };
+  replace: (before, { setup, car }, on) => {
+    const one = (a: Axle) => rollOf(a, 1, setup, car, undefined, on).lost, unit = { f: one("f"), r: one("r") };
     // 整根轴比停着时多压着多少（下压力，和过弯时从前轴搬到后轴的），两边弹簧一起多缩一点，两个车轮都往里多倒一点
-    const sunk = { f: tiltAt(raisedBy("f", setup)) / (2 * wheelRateOf("f", setup)), r: tiltAt(raisedBy("r", setup)) / (2 * wheelRateOf("r", setup)) }, more = (a: Axle, W?: number) => (W === undefined ? 0 : (W - weight(a, car)) * sunk[a]);
+    const soft = (a: Axle) => tiltAt(raisedBy(a, setup)) / (2 * stiffnessOn(a, setup, car.track, on).wheel), sunk = { f: soft("f"), r: soft("r") }, more = (a: Axle, W?: number) => (W === undefined ? 0 : (W - weight(a, car)) * sunk[a]);
     const lean = (a: Axle, side: "in" | "out", n: number, W?: number) => leans(settingOf(a, setup) + more(a, W), n * unit[a])[side], along = before.along ?? before.grip;
     return { grip: (a, side, N, n, W) => before.grip(a, side, N, n, W) * times(law, lean(a, side, n, W)), along: (a, side, N, n, W) => along(a, side, N, n, W) * timesLong(law, lean(a, side, n, W)) };
   },

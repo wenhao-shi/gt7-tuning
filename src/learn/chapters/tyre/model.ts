@@ -31,12 +31,21 @@ export const wider = (most: number, along = most) => (along > 0 ? most / along :
 
 /** 在斜着的轮子上再加几样，重新解一遍，换掉小模型的各项。后面的章（差速器、束角）也用它 */
 export function turnWith(before: Terms, at: At, more: Partial<Ways>): Partial<Terms> {
-  const { base, ways } = before.turn ?? { base: before, ways: { full: TYRE.full, driven: "r" as const, toe: { f: 0, r: 0 } } }, all = { ...ways, ...more }, area = dragArea(at);
+  const { base, ways } = before.turn ?? { base: before, ways: { full: TYRE.full, driven: "r" as const, push: false, slant: false, toe: { f: 0, r: 0 } } }, all = { ...ways, ...more }, area = dragArea(at);
   return { ...turned(base, turning(base, at, (n) => airDrag(area, n * G * at.radius), all)), turn: { base, ways: all } };
 }
-/** 这一章讲细了哪几项：轮子斜着才有侧向力，所以力歪了、车头也斜了；后轮还要拿出一份抓地去推车。左右各推一半。driven 是哪根轴在推 */
-export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
+/** 第一步，后轮还要推车：轮子斜着滚，把车往后拖，空气也往后拖，后轮要拿出一份抓地推回去。车头和车轮还当作顺着路线。左右各推一半。driven 是哪根轴在推 */
+export const pushTerm = (full = TYRE.full, driven: Axle = "r"): Term => ({
   covers: ["push"], within: 0.001,
-  replace: (before, at) => turnWith({ ...before, turn: { base: before, ways: { full, driven, toe: { f: 0, r: 0 } } } }, at, {}),
+  replace: (before, at) => turnWith(before, at, { full, driven, push: true }),
+});
+/** 第二步，车头和车轮斜着：侧向力跟着歪，外侧前轮把车头往弯外拽，过弯的加速度也有一份落在“往前”上 */
+export const slantTerm: Term = { covers: ["slant"], needs: ["push"], within: 0.001, replace: (before, at) => turnWith(before, at, { slant: true }) };
+/** 两步，按讲的先后 */
+export const terms = [pushTerm(), slantTerm] as const;
+/** 两步并成一步 */
+export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
+  covers: ["push", "slant"], within: 0.001,
+  replace: (before, at) => turnWith(before, at, { full, driven, push: true, slant: true }),
 });
 export const term = termFor();

@@ -109,7 +109,8 @@ describe("动力：后轮", () => {
     expect(labEdge(1, ["air"])).toBeGreaterThan(labEdge(1) * 1.15); expect(labEdge(1, ["air"])).toBeGreaterThan(mine);
     const some = (on: CauseId[]) => labEdge(1, [], carWith(at(), on)), bare = some([]); expect(some(["air"])).toBeLessThan(mine);
     // 别的几样单独加上去，都没有下压力拉得多；差速器加上去，离“各尽全力”近一些；轮子立不直，后轮接得更少
-    for (const c of CAUSES) if (c !== "air") expect(Math.abs(some([c]) - bare)).toBeLessThan(0.7 * Math.abs(some(["air"]) - bare)); expect(bare).toBeGreaterThan(mine); expect(some(["diff"])).toBeLessThan(bare); expect(some(["diff"])).toBeGreaterThan(mine); expect(some(["camber"])).toBeGreaterThan(bare);
+    // 推车和斜着是同一个角度的两半，造车时只能一起开
+    for (const c of CAUSES) if (c !== "air" && c !== "slant") expect(Math.abs(some(c === "push" ? ["push", "slant"] : [c]) - bare)).toBeLessThan(0.7 * Math.abs(some(["air"]) - bare)); expect(bare).toBeGreaterThan(mine); expect(some(["diff"])).toBeLessThan(bare); expect(some(["diff"])).toBeGreaterThan(mine); expect(some(["camber"])).toBeGreaterThan(bare);
   });
   test("弯中的极限和平衡不随功率变，出弯那一格也只动两三个点", () => {
     const was = balanceTable(OUT(100), CORNERS); for (const c of [OUT(70), RES(70)]) { balanceTable(c, CORNERS).forEach((r, i) => { expect(r.cells.mid.balance).toBeCloseTo(was[i]!.cells.mid.balance, 6); expect(Math.abs(r.cells.exit.balance - was[i]!.cells.exit.balance)).toBeLessThan(0.03); }); for (const { radius } of CORNERS) expect(assess(c, 1, radius).limit).toBeCloseTo(assess(OUT(100), 1, radius).limit, 6); }
@@ -191,15 +192,15 @@ describe("动力：跟着滑块走的那句话", () => {
     }
     expect(bad).toEqual([]); expect(front).toBeLessThan(0.97); expect([...rear]).toEqual(["full"]);
   });
-  test("edge：为什么停在 1.05 g：再高，小模型说前轴先不够用；完整计算只有低速贴着极限才换成前轴，差的是下压力、差速器和后轮还要推车", () => {
+  test("edge：为什么停在 1.05 g：再高，小模型说前轴先不够用；完整计算只有低速贴着极限才换成前轴，差的是下压力、差速器和轮胎斜着的两件事", () => {
     const top = (n: number, v: number) => Math.min(pushAt(WHEEL, kmh(v)), hookAt(n, kmh(v))); expect(stand(1.1, kmh(50), top(1.1, 50)).front).toBeGreaterThan(1);
     for (const v of [50, 80, 110, 150, 187]) for (const n of [1.25, 1.3]) expect(stand(n, kmh(v), top(n, v)).front).toBeGreaterThan(1);
     const first = (car: ReturnType<typeof labCar>, n: number, v: number) => { const v2 = kmh(v) ** 2, at = (a: number) => tyresOf(car)({ curvature: (n * G) / v2, curvatureRate: 0, v2, ax: a * G }); let lo = 0, hi = 1.5; for (let i = 0; i < 25; i++) { const a = (lo + hi) / 2; if (Math.max(at(a).use("f"), at(a).use("r")) < 1) lo = a; else hi = a; } return at(lo).use("r") > at(lo).use("f") ? "r" : "f"; };
     for (let v = 50; v <= 240; v += 19) for (const n of [1.05, 1.1, 1.2]) expect([v, n, first(labCar(), n, v)]).toEqual([v, n, "r"]);
     for (const v of [80, 110, 150, 187]) expect([v, first(labCar(), 1.3, v)]).toEqual([v, "r"]); expect(first(labCar(), 1.25, 50)).toBe("f");
     // 三样单独补，1.2 g、80 km/h 都还是前轴；一起补上，除了最慢的地方都换成后轴
-    const three = carWith(at(), ["push", "diff", "air"]); for (const v of [80, 110, 150, 187]) expect([v, first(three, 1.2, v)]).toEqual([v, "r"]);
-    for (const on of [[], ["push"], ["diff"], ["air"]] as CauseId[][]) expect([on, first(carWith(at(), on), 1.2, 80)]).toEqual([on, "f"]);
+    const three = carWith(at(), ["push", "slant", "diff", "air"]); for (const v of [80, 110, 150, 187]) expect([v, first(three, 1.2, v)]).toEqual([v, "r"]);
+    for (const on of [[], ["push", "slant"], ["diff"], ["air"]] as CauseId[][]) expect([on, first(carWith(at(), on), 1.2, 80)]).toEqual([on, "f"]);
   });
   test("map：白线画到的地方，前轴都还够用", () => { for (let n = 0; n <= LINE_TOP + 1e-9; n += 0.05) { const v = edgeAt(n); expect(holds(stand(n, v, hookAt(n, v)))).toBe(true); } expect(drawAt(<F.Map2 noAir="124 km/h" />, 0)).toContain("workarea"); });
   test("以前存下来的横向太高，拉回滑块的尽头；别的不动", () => { expect(tidy({ ...start, n: 1.3, cut: 70 })).toEqual({ ...start, n: N_MAX, cut: 70 }); expect(tidy({ ...start, n: 0.5 })).toEqual({ ...start, n: 0.5 }); });

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { DEFAULT_SETUP } from "../../../library/index.ts";
+import { assess } from "../../../engine/index.ts";
+import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
 import { checkChapter, drawAt, mixed } from "../../testing.tsx";
 import { byCorner, Whose } from "./cells.tsx";
 import { Carry, Loop, twice, wideOf } from "./laps.tsx";
@@ -52,6 +53,9 @@ describe("先动哪一个：假设的数错了会怎样", () => {
   });
   test.each(names)("小跑车的答案带得走，%s：两种车手都快，每次都比照搬快", (_, { by }) => {
     const good = lostIf(by, GOOD, "light", AWAY); expect(good).toBeLessThan(-100); expect(good).toBeLessThan(lostIf(by, RECIPE, "light", AWAY) - 50); expect(lostIf(by, GOOD, "light", AWAY, "limit")).toBeLessThan(-50);
+  });
+  test("轮胎斜着的两件事，弯中方向相反：后轮还要推车往甩尾，车头和车轮斜着往推头，互相抵消掉三成以上", () => {
+    for (const { radius } of CORNERS) { const b = (off?: "slipDrag" | "slant") => assess(ref, 1, radius, off).balance * 100, push = b() - b("slipDrag"), slant = b() - b("slant"); expect(push).toBeLessThan(-3); expect(slant).toBeGreaterThan(8); expect(Math.abs(push + slant)).toBeLessThan(0.7 * Math.max(-push, slant)); }
   });
   test("小跑车照搬参考车的配方：十九种假设里有两种反而慢", () => { expect(each.filter(({ by }) => lostIf(by, RECIPE, "light", AWAY) > 0)).toHaveLength(2); });
   test("原始设定就是默认设定", () => { for (const [k, v] of Object.entries(start.set)) expect(v).toBe(DEFAULT_SETUP[k as keyof typeof DEFAULT_SETUP]); });
