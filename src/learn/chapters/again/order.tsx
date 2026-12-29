@@ -17,7 +17,7 @@ export function Order() {
   const on = use((s) => s.on), now = behind(on), was = behind(start.on), same = !on.length, X = 210, Y = 262, K = 104, ry = Y + LR * K, k = 116 / 2112;
   const sides = [{ s: "Fxi" as const, x: X - HT * K, f: now.in, f0: was.in, name: "内侧后轮", tx: 0, anchor: "start" as const }, { s: "Fxo" as const, x: X + HT * K, f: now.out, f0: was.out, name: "外侧后轮", tx: 420, anchor: "end" as const }];
   // 车头被往哪边拧：内侧多推就往弯外（右），画成一段弧
-  const swing = (Pd: number) => Math.PI / 2 - Math.max(-1.2, Math.min(1.2, Pd / 520)), Z = 210, F = (v: number) => Z + v / 11.5, G = (v: number) => Z + v * 7600;
+  const swing = (Pd: number) => Math.PI / 2 - Math.max(-1.2, Math.min(1.2, Pd / 520)), Z = 210, F = (v: number) => Z + v / 16, G = (v: number) => Z + v * 4000;
   const push = on.includes("push"), rows = [
     { name: push ? "路不一样长，内侧多推" : "初始扭矩，内侧多推", from: 0, to: now.path, c: "front", say: num(now.path, 0, "N"), old: was.path },
     { name: "压得不一样重，还给外侧", from: now.path, to: now.path + now.weight, c: "rear", say: num(-now.weight, 0, "N"), old: undefined },
@@ -35,7 +35,7 @@ export function Order() {
         </Art></Cell>
         <Cell wide={0.48} tall={540}><Art w={420} h={560} label={`${rows.map((r) => `${r.name} ${r.say}`).join("；")}；${ends.map((r) => `${r.name} ${pct(r.v)}`).join("；")}；平衡 ${pts(now.step)}`}>
           <text x={Z - 8} y={20} textAnchor="end" className="dim">← 外侧多推</text><text x={Z + 8} y={20} className="dim">内侧多推 →</text>
-          {rows.map((r, i) => { const y = 44 + i * 68; return <g key={i}><text x={0} y={y + 14}>{r.name}</text><text x={420} y={y + 14} textAnchor="end">{r.say}</text>{r.old !== undefined && <path className="line a" d={box(F(0), F(r.old), y + 20, 30)} />}{r.from !== r.to && !(same && i === rows.length - 1) && <Bar a={F(r.from)} b={F(r.to)} y={y + 24} h={22} c={r.c} />}{i < rows.length - 2 && !same && dash([F(r.to), y + 46], [F(r.to), y + 92])}</g>; })}
+          {rows.map((r, i) => { const y = 44 + i * 90; return <g key={i}><text x={0} y={y + 14}>{r.name}</text><text x={420} y={y + 14} textAnchor="end">{r.say}</text>{r.old !== undefined && <path className="line a" d={box(F(0), F(r.old), y + 20, 30)} />}{r.from !== r.to && !(same && i === rows.length - 1) && <Bar a={F(r.from)} b={F(r.to)} y={y + 24} h={22} c={r.c} />}{i < rows.length - 2 && !same && dash([F(r.to), y + 46], [F(r.to), y + 114])}</g>; })}
           <path className="mark" d={line([Z, 28], [Z, 314])} /><path className="thin" d={line([0, 326], [420, 326])} />
           <text x={Z - 8} y={top + 6} textAnchor="end" className="dim">← 降低</text><text x={Z + 8} y={top + 6} className="dim">升高 →</text>
           {ends.map((r, i) => { const y = 358 + i * 62; return <g key={r.name}><text x={0} y={y + 14}>{r.name}</text><text x={420} y={y + 14} textAnchor="end">{pct(r.v)}</text><path className="line a" d={box(G(0), G(r.v0), y + 20, 30)} />{!same && <Bar a={G(0)} b={G(r.v)} y={y + 24} h={22} c="more" />}</g>; })}
