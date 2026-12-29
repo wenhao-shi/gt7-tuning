@@ -162,7 +162,10 @@ describe("制动平衡：带着刹车入弯", () => {
     for (const rain of [STOCK, wet]) { expect(all({ ...start, rain })).toBe(false); expect(all({ ...start, rain, turn: safe })).toBe(true); }
     expect(entry(safe)[2]).toBeGreaterThanOrEqual(-0.0205); expect(entry(safe - 1)[2]).toBeLessThan(-0.0205);
   });
-  test("高速弯入弯的减速度比低速弯大一半，搬走的重量也是", () => { const [slow, , fast] = [0, 1, 2].map((i) => moment(STOCK, i).d); expect(fast! / slow!).toBeGreaterThan(1.4); expect(fast! / slow!).toBeLessThan(1.6); });
+  test("高速弯入弯的减速度比低速弯大一半多，后轴被搬走的重量多四成：两个后轮压着的，比车重和下压力该给的少多少", () => {
+    const [slow, , fast] = [0, 1, 2].map((i) => { const { d, frame: f } = moment(STOCK, i), { mass, frontWeight } = carAt(STOCK).body; return { d, moved: mass * g * (1 - frontWeight) + f.downforce.r - f.floor.r - f.wheels[2].load - f.wheels[3].load }; });
+    expect(fast!.d / slow!.d).toBeGreaterThan(1.5); expect(fast!.d / slow!.d).toBeLessThan(1.6); expect(fast!.moved / slow!.moved).toBeGreaterThan(1.35); expect(fast!.moved / slow!.moved).toBeLessThan(1.45);
+  });
   test("小模型在中速弯多估六成左右，三个弯几乎一样", () => {
     const mine = (f: number, i: number) => { const { d, n } = moment(f, i); return turnBalance(f / 100, d, n); };
     const ratio = (mine(85, 1) - mine(50, 1)) / (entry(85)[1]! - entry(50)[1]!); expect(ratio).toBeGreaterThan(1.5); expect(ratio).toBeLessThan(1.7);

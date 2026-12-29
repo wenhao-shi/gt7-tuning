@@ -1,25 +1,26 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { assess } from "../../../engine/index.ts";
+import { assess, buildPath } from "../../../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP } from "../../../library/index.ts";
-import { checkChapter, drawAt, mixed } from "../../testing.tsx";
+import { BOOK } from "../../book.ts";
+import { checkChapter, drawAt, mixed, reader, render } from "../../testing.tsx";
 import { byCorner, Whose } from "./cells.tsx";
 import { Carry, Loop, twice, wideOf } from "./laps.tsx";
 import { Price } from "./limits.tsx";
 import { sections } from "./map.tsx";
-import { BACK, Both } from "./open.tsx";
+import { Both, GONE } from "./open.tsx";
 import { Copied, Habits, offBy } from "./other.tsx";
 import { AERO, BAR, Collinear, FAMILY, FIELD, ONE, TALL, WIDE, X0, Y0 } from "./plane.tsx";
 import { lines, LOOSE, pairNow, trials } from "./trials.ts";
 import { LEAN, lostIf, shifted, SHIFTS } from "./doubt.ts";
 import { throttle } from "./driver.ts";
-import { AWAY, road, TRACK } from "./lap.ts";
+import { AWAY, cornerOf, road, TRACK } from "./lap.ts";
 import { BETTER, carOf, cellsOf, column, corner as only, ends, FAST_IN, FAST_MID, FAST_OUT, GOOD, lapOf, MOVES, pair, PAIR, predict, RECIPE, SLOW_IN, solution, trial, WAYS, worth, type Set } from "./model.ts";
 import { mainStraight } from "./numbers.ts";
 import { start, type Hands } from "./start.ts";
 
 checkChapter("choose", {
   said: {
-    lap: "66.5 秒", v0: "115 km/h", a: "6.8 m/s²", peak: "245 km/h", hand: "21.7 毫秒", full: "21.6 毫秒", gripAll: "209 毫秒", powerAll: "86 毫秒", dragAll: "13 毫秒", fast5: "48 毫秒", after6: "24 毫秒", only1: "22 毫秒", only2: "27 毫秒", only5: "40 毫秒", only6: "33 毫秒", exit6: "8 毫秒", B0: "+22.2%", B1: "+14.5%", B2: "−15.4%", B3: "+13.0%", B4: "+10.6%", B5: "−10.4%", B6: "+3.2%", B7: "+4.0%", B8: "−5.7%", w0: "36", w1: "7", w2: "27", w3: "22", w4: "17", w5: "24", w6: "12", w7: "25", w8: "39", frontMs: "223 毫秒", rearMs: "慢 13 毫秒", outF: "15 毫秒", outR: "13 毫秒", slowF: "57 毫秒", slowR: "13 毫秒", midF: "75 毫秒", midR: "慢 12 毫秒", fastF: "91 毫秒", fastR: "慢 14 毫秒", shy: "213 毫秒", lightF: "162 毫秒", lightR: "慢 13 毫秒", lam0: "0.55", lam1: "0.53", helpPer: "0.92", shiftPer: "0.63", weakenPer: "0.24", helpUp: "+2.7%", shiftUp: "+1.9%", weakenUp: "+0.7%", helpB: "+1.1%", shiftOut: "−17.8%", helpT: "快 266 毫秒", shiftT: "快 269 毫秒", barT: "快 47 毫秒", airT: "快 443 毫秒", airIn: "−4.1%", brakeT: "快 57 毫秒", brakeLimit: "快 58 毫秒", diffT: "快 102 毫秒", diffStep: "快 16 毫秒", recipeT: "快 159 毫秒", diffLimit: "快 41 毫秒", asks: "0.3 m/s²", most36: "3.8 m/s²", most5: "3.3", diffSlow: "+11.8%", diffOut: "−12.2%", airX: "+0.481", airY: "+2.841", barX3: "−0.553", barY3: "−0.701", barX: "−0.55", barY: "−0.70", frontX: "+0.55", frontY: "+0.78", want: "+3.7", detBars: "0.04", detPair: "1.23", ratio: "0.870", left: "2.23", x: "1.7", y: "1.5", pairSlow: "+22.1%", pairFast: "−1.5%", pairMid: "+8.1%", pairT: "慢 126 毫秒", pairTop: "7 km/h", allT: "快 64 毫秒", step3: "−4.9", step3add: "−3.4", brake0: "+0.2", brake1: "+0.9", brake2: "+1.4", rear0: "−3.0", rear1: "−1.5", rear2: "−1.2", gas0: "+2.3", gas1: "−3.2", gas2: "−2.9", rush0: "+4.8", rush1: "+2.6", rush2: "+1.6", bar0: "+0.6", bar1: "+0.7", bar2: "+0.7", mid0: "+0.6", mid1: "+1.0", mid2: "+1.0", lightB0: "+25.3%", lightB3: "+33.3%", lightB6: "+48.1%", lightB7: "+19.9%", copyB7: "+20.2%", goodB7: "+19.6%", recipeHome: "快 86 毫秒", recipeAway: "快 68 毫秒", looseAway: "快 41 毫秒", goodT: "快 177 毫秒", leanFront: "快 39 毫秒", goodLeast: "快 107 毫秒", copyLimit: "慢 24 毫秒", goodLimit: "快 156 毫秒",
+    lap: "66.5 秒", v0: "115 km/h", a: "6.8 m/s²", peak: "245 km/h", hand: "21.7 毫秒", full: "21.6 毫秒", gripAll: "209 毫秒", powerAll: "86 毫秒", dragAll: "13 毫秒", fast5: "48 毫秒", after6: "24 毫秒", only1: "22 毫秒", only2: "27 毫秒", only5: "40 毫秒", only6: "33 毫秒", exit6: "8 毫秒", B0: "+22.2%", B1: "+14.5%", B2: "−15.4%", B3: "+13.0%", B4: "+10.6%", B5: "−10.4%", B6: "+3.2%", B7: "+4.0%", B8: "−5.7%", w0: "36", w1: "7", w2: "27", w3: "22", w4: "17", w5: "24", w6: "12", w7: "25", w8: "39", frontMs: "223 毫秒", rearMs: "慢 13 毫秒", outF: "15 毫秒", outR: "13 毫秒", slowF: "57 毫秒", slowR: "13 毫秒", midF: "75 毫秒", midR: "慢 12 毫秒", fastF: "91 毫秒", fastR: "慢 14 毫秒", shy: "213 毫秒", lightF: "162 毫秒", lightR: "慢 13 毫秒", lam0: "0.55", lam1: "0.53", helpPer: "0.92", shiftPer: "0.63", weakenPer: "0.24", helpUp: "+2.7%", shiftUp: "+1.9%", weakenUp: "+0.7%", helpB: "+1.1%", shiftOut: "−17.8%", helpT: "快 267 毫秒", shiftT: "快 269 毫秒", barT: "快 47 毫秒", airT: "快 443 毫秒", airIn: "−4.1%", brakeT: "快 57 毫秒", brakeLimit: "快 58 毫秒", diffT: "快 102 毫秒", diffStep: "快 16 毫秒", recipeT: "快 159 毫秒", diffLimit: "快 41 毫秒", asks: "0.3 m/s²", most36: "3.8 m/s²", most5: "3.3", diffSlow: "+11.8%", diffOut: "−12.2%", airX: "+0.481", airY: "+2.841", barX3: "−0.553", barY3: "−0.701", barX: "−0.55", barY: "−0.70", frontX: "+0.55", frontY: "+0.78", want: "+3.7", detBars: "0.04", detPair: "1.23", ratio: "0.870", left: "2.23", x: "1.7", y: "1.5", pairSlow: "+22.1%", pairFast: "−1.5%", pairMid: "+8.1%", pairT: "慢 126 毫秒", pairTop: "7 km/h", allT: "快 64 毫秒", step3: "−4.9", step3add: "−3.4", brake0: "+0.2", brake1: "+0.9", brake2: "+1.4", rear0: "−3.0", rear1: "−1.5", rear2: "−1.2", gas0: "+2.3", gas1: "−3.2", gas2: "−2.9", rush0: "+4.8", rush1: "+2.6", rush2: "+1.6", bar0: "+0.6", bar1: "+0.7", bar2: "+0.7", mid0: "+0.6", mid1: "+1.0", mid2: "+1.0", lightB0: "+25.3%", lightB3: "+33.3%", lightB6: "+48.1%", lightB7: "+19.9%", copyB7: "+20.2%", goodB7: "+19.6%", recipeHome: "快 86 毫秒", recipeAway: "快 68 毫秒", looseAway: "快 41 毫秒", goodT: "快 177 毫秒", leanFront: "快 39 毫秒", goodLeast: "快 107 毫秒", copyLimit: "慢 24 毫秒", goodLimit: "快 156 毫秒",
   },
   given: ["中速 1", "中速 2", "高速 2", "低速 1", "90°", "150 m", "180 m", "800 m", "0.1 秒", "10 毫秒", "1%", "1 km/h", "0.1 g", "+10%", "+1 档", "−2%", "70% → 68%", "从 70% 退到 63%", "前轴制动力 68%", "36 → 5", "36 减到 5", "加速灵敏度 5", "0.15 秒", "减到 66%", "D3", "D4", "D1", "D2", "D6", "从 36 减到 30", "减到 5", "1.5°", "10%", "GT7", "1.5 g", "1.55 g", "100% 减到 60%", "100% 加到 140%", "0.3 点", "0.1 点", "D7", "67% 上下", "真的 GT3", "+1% 以上"],
   done: {},
@@ -41,9 +42,9 @@ describe("先动哪一个：假设的数错了会怎样", () => {
     const front = worth(car, "front").all, rear = worth(car, "rear").all, [help, shift, weaken] = [per(WAYS.help.set), per(WAYS.shift.set), per(WAYS.weaken.set)];
     expect(front > rear).toBe(by !== LEAN); expect(help! > shift! && shift! > weaken!).toBe(true); expect(help! > 0.75 && shift! > 0.4 && Math.abs(weaken!) < 0.35).toBe(by !== LEAN);
   });
-  test("只有那种轮胎能推翻：防倾杆那支箭头斜着，下压力那支竖着；中速弯弯中先用满的是前轴", () => {
-    for (const { col, was } of usual) { const bar = angle(col({ "arb.f": 4 })), air = angle(col({ "aero.r": 110 })); expect(bar).toBeGreaterThan(35); expect(bar).toBeLessThan(75); expect(air).toBeGreaterThan(74); expect(air).toBeLessThan(86); expect(was[4]!).toBeGreaterThan(1); }
-    const odd = angle(lean.col({ "arb.f": 4 })); expect(odd > 35 && odd < 75).toBe(false); expect(lean.was[4]!).toBeLessThan(-1);
+  test("只有那种轮胎能推翻：防倾杆那支箭头斜着，下压力那支竖着；慢弯和中速弯，入弯和弯中先用满的都是前轴", () => {
+    for (const { col, was } of usual) { const bar = angle(col({ "arb.f": 4 })), air = angle(col({ "aero.r": 110 })); expect(bar).toBeGreaterThan(35); expect(bar).toBeLessThan(75); expect(air).toBeGreaterThan(74); expect(air).toBeLessThan(86); for (const i of [0, 1, 3, 4]) expect(was[i]!).toBeGreaterThan(1); }
+    const odd = angle(lean.col({ "arb.f": 4 })); expect(odd > 35 && odd < 75).toBe(false); expect(lean.was[4]!).toBeLessThan(-1); for (const i of [0, 1, 3]) expect(lean.was[i]!).toBeGreaterThan(1);
   });
   for (const { by } of each) for (const set of [{ "brake.front": 68 }, { "diff.accel": 5 }] as Set[]) beforeAll(() => { lostIf(by, set); });
   test("站不住：现在的平衡；高速弯的入弯、弯中有时贴着零，换成那种轮胎就反过来；所以前轴制动力 68% 有时帮倒忙，松开差速器有时几乎白松，两个抱怨的解从几乎不用加到三成都有", () => {
@@ -142,5 +143,11 @@ describe("先动哪一个：图", () => {
   test("cross：两个箭头走完正好停在圈心", () => { const html = drawAt(<Collinear />, 1), aim = html.match(/class="aim" cx="([\d.]+)" cy="([\d.]+)"/)!, y = html.split('data-s="choose/y"')[1]!, tip = y.match(/class="tip" d="M([\d.]+) ([\d.]+)/)!; expect(Number(tip[1])).toBeCloseTo(Number(aim[1]), 0); expect(Number(tip[2])).toBeCloseTo(Number(aim[2]), 0);
     // 第二个箭头从第一个的头上出发，长短就是 y 步后防倾杆，一点画多长和第一个箭头一样
     const [, x1, y1] = html.split('data-s="choose/x"')[1]!.match(/class="tip" d="M([\d.]+) ([\d.]+)/)!, one = (Number(html.match(/class="was" cx="[\d.]+" cy="([\d.]+)"/)![1]) - Number(aim[2])) / (-2 - cellsOf(ref)[FAST_OUT]!), s = solution(), rod = column("arb.r"); expect((Number(tip[1]) - Number(x1)) / one).toBeCloseTo(s.y * rod[SLOW_IN]!, 1); expect((Number(y1) - Number(tip[2])) / one).toBeCloseTo(s.y * rod[FAST_OUT]!, 1); });
-  test("both：画着的每一刻，车手要的都在接得住的下面，松开以后接得住的更少", () => { for (const d of BACK) { const a = throttle("slow", d), b = throttle("slow", d, carOf({ "diff.accel": 5 })); expect(a.asks).toBeLessThan(b.most); expect(b.most).toBeLessThan(a.most); } });
+  test("both：画着的每一刻，车手要的都在接得住的下面，松开以后接得住的更少", () => { for (const d of GONE) { const a = throttle("slow", d), b = throttle("slow", d, carOf({ "diff.accel": 5 })); expect(a.asks).toBeLessThan(b.most); expect(b.most).toBeLessThan(a.most); } });
+  test("both：横轴、说明和正文说的都是走了几成路；正文那几个数就是一成路的那一刻，画的点也落在那里；那时弯才松开不到半成", async () => {
+    const { marks, curvature, step } = buildPath(cornerOf("slow")), at = Math.round((marks.exit + 0.1 * (marks.end - marks.exit)) / step), done = (at * step - marks.exit) / (marks.end - marks.exit), loose = 1 - curvature[at]! * cornerOf("slow").radius; expect(done).toBeCloseTo(0.1, 2); expect(loose).toBeGreaterThan(0); expect(loose).toBeLessThan(0.05);
+    for (const [name, car, k] of [["most36", ref, "most"], ["most5", carOf({ "diff.accel": 5 }), "most"], ["asks", ref, "asks"]] as const) expect(BOOK.quote(`choose/${name}`)).toStartWith(throttle("slow", 0.1, car)[k].toFixed(1));
+    expect(Math.min(...GONE.map((d) => Math.abs(d - 0.1)))).toBeLessThan(0.005); expect(drawAt(<Both />, 1)).toContain("低速弯出弯，这段路走了几成");
+    const page = await render("choose", reader(), true); expect(page).toContain("横着是出弯这段路走了几成"); expect(page).toContain("出弯这段路走了一成，原来后轮还接得住"); expect(page).not.toMatch(/方向盘已经回了几成|方向回了一成/);
+  });
 });

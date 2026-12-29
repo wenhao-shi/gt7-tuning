@@ -23,7 +23,7 @@ export function abrupt(times: number, car: CarModel = carOf()): number[] {
   const was = cells(1);
   return cells(times).map((b, i) => b - was[i]!);
 }
-/** 出弯时方向回到 done 成的那一刻：实验室的车手想加多快，轮胎、差速器和发动机最多接得住多快，m/s² */
+/** 出弯这段路走了 done 的那一刻，0 是刚开始出弯，1 是走直了：实验室的车手想加多快，轮胎、差速器和发动机最多接得住多快，m/s² */
 export function throttle(corner: CornerId, done: number, car: CarModel = carOf()) {
   const shape = cornerOf(corner), { marks, curvature, curvatureRate, step } = buildPath(shape), s = marks.exit + done * (marks.end - marks.exit), i = Math.round(s / step), v = drive(car, shape, 1).find("s", s).speed;
   const { frames } = straight(car), full = frames.find((f) => f.speed >= v)!.ax;

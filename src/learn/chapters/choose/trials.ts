@@ -1,6 +1,6 @@
 import type { Trial } from "../../chapter.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
-import { firsts, known, tip, type Tip } from "./advice.ts";
+import { even, firsts, known, tip, type Tip } from "./advice.ts";
 import { carOf, cellsOf, FAST_OUT, GOAL, GOOD, PAIR, RECIPE, SLOW_IN, type Set } from "./model.ts";
 import { start, type Hands } from "./start.ts";
 
@@ -64,7 +64,7 @@ const stranger: Trial<Hands> = {
     const cells = cellsOf(carOf(h.set, h.who)), [entry, mid] = firsts(cells), axle = { f: "前轴", r: "后轴" }, ms = known(h), same = Object.entries(h.set).every(([k, v]) => v === DEFAULT_SETUP[k as keyof Set]);
     const first = entry === mid ? `高速 2 最值钱，那里${axle[mid!]}先用满` : `高速 2 最值钱，入弯${axle[entry!]}先用满，弯中${axle[mid!]}先用满`;
     const next = tip(h.who, h.set), why = next === "b+" ? (entry === "f" ? "；可是直着刹车时，后轴先用满" : "，直着刹车时也是后轴先用满") : ""; // 挪前轴制动力往前，为的是直着刹车那一段
-    return `${first}${why}，${SAY[next]}。${same || ms === undefined ? "" : `${quick(ms)}。`}${looser(h) ? "代价在出弯，车尾更容易甩。" : ""}`;
+    return `${first}${why}，${SAY[next]}${even(h.who, h.set) ? "，头一步快慢差不多，再往下才省" : ""}。${same || ms === undefined ? "" : `${quick(ms)}。`}${looser(h) ? "代价在出弯，车尾更容易甩。" : ""}`;
   },
 };
 export const trials = { where, single, plane, pair, trust, stranger };

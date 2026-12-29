@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { buildPath, drive, tyresOf } from "../../../engine/index.ts";
 import { CORNERS } from "../../../library/index.ts";
 import { COUPE as AGAIN } from "../again/model.ts";
-import { BEST, follow, known, pieces, tip, TRACKS } from "./advice.ts";
+import { BEST, even, follow, known, pieces, tip, TRACKS } from "./advice.ts";
 import { AWAY, cornerOf, TRACK } from "./lap.ts";
 import { carOf, cellsOf, change, corner as only, FAST_IN, FAST_MID, GOOD, LIGHT, lost, RECIPE, saved, SLOW_IN, worth, type Set } from "./model.ts";
 import { start, type Hands, type Place } from "./start.ts";
@@ -58,6 +58,14 @@ describe("先动哪一个：换车换赛道的那句话", () => {
     expect(text).toContain("高速 2 最值钱"); expect(text).toContain(entry === mid ? `那里${mid}先用满` : `入弯${entry}先用满，弯中${mid}先用满`); expect(text).toContain(SAY[t]);
     expect([...at, text.includes("车尾更容易甩")]).toEqual([...at, [2, 5, 8].some((i) => c[i]! < -0.5 && c[i]! < stock[i]! - 1)]); expect(looser({ who, set })).toBe(text.includes("车尾更容易甩"));
     if (t !== "none") { expect([...at, JSON.stringify(follow(set, t)) !== JSON.stringify(set)]).toEqual([...at, true]); expect([...at, lost(follow(set, t), who, TRACKS[place]) - lost(set, who, TRACKS[place]) <= 0.5]).toEqual([...at, true]); }
+    expect([...at, text.includes("头一步快慢差不多")]).toEqual([...at, even(who, set)]);
+  });
+  const took = (who: Hands["who"], place: Place, b: number, d: number) => { const set: Set = { "brake.front": b, "arb.f": 1, "arb.r": 7, "diff.accel": d }; expect(tip(who, set)).toBe("d-"); return { ms: lost(follow(set, "d-"), who, TRACKS[place]) - lost(set, who, TRACKS[place]), said: say(who, place, set).includes("头一步快慢差不多") }; };
+  test.each((["home", "away"] as const).flatMap((place) => [65, 66, 68].map((b) => [place, b] as const)))("小跑车的差速器，55 以上减一步是平手，差不到 6 毫秒，也说成平手；再减一步就真的省：%s，制动 %i%", (place, b) => {
+    for (let d = 55; d <= 60; d++) { const one = took("light", place, b, d); expect([d, one.said, Math.abs(one.ms) < 6]).toEqual([d, true, true]); expect(took("light", place, b, d - 10).ms).toBeLessThan(-5); }
+  });
+  test.each([["light", "home"], ["light", "away"], ["ref", "home"], ["ref", "away"]] as const)("差速器别的地方不是平手，减一步都省：%s，%s", (who, place) => {
+    for (const d of who === "light" ? [54, 50, 40, 20, 6] : [60, 55, 40, 26]) { const one = took(who, place, 66, d); expect([d, one.said, one.ms < 0]).toEqual([d, false, true]); }
   });
   test("从原始设定一路照着动，走得完，而且比原来快得多", () => {
     for (const [who, place] of cases) { let set: Set = start.set, n = 0; for (let t = tip(who, set); t !== "none" && n < 40; t = tip(who, set), n++) set = follow(set, t); expect(n).toBeLessThan(40); expect(lost(set, who, TRACKS[place])).toBeLessThan(who === "light" ? lost(GOOD, who, TRACKS[place]) : -250); }

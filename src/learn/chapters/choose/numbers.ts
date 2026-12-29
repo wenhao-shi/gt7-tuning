@@ -22,7 +22,7 @@ const share = (set: Set = {}) => { const car = carOf(set), e = ends(car, "fast")
 const cell = (i: number) => at(cellsOf(ref())[i]!), w = (i: number) => num(grip().cells[i]!, 0), aw = (i: number) => at(cellsOf(light())[i]!), top = (set: Set) => straight(carOf(set)).topSpeed;
 const base = once(() => ends(ref(), "fast")), way = once(() => Object.fromEntries(Object.entries(WAYS).map(([k, { set }]) => { const e = ends(carOf(set), "fast"), gain = (Math.min(e.f, e.r) / Math.min(base().f, base().r) - 1) * 100; return [k, { B: e.B, up: gain, per: gain / Math.abs(e.B - base().B) }]; })) as Record<keyof typeof WAYS, { B: number; up: number; per: number }>);
 const slower = (x: number) => `${x > 0 ? "慢" : "快"} ${Math.abs(x).toFixed(0)} 毫秒`, more = (c: "slow" | "medium" | "fast", phase: "entry" | "mid", by: number, car = ref()) => p(habit(c, phase, by, car) - habit(c, phase, 0, car)), REAR: Set = { "brake.front": 60 };
-/** 低速弯出弯，方向才回了一成 */
+/** 低速弯出弯，这段路才走了一成 */
 const foot = (set: Set = {}) => throttle("slow", 0.1, carOf(set));
 const rush = once(() => abrupt(0.8));
 

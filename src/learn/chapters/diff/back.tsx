@@ -15,11 +15,11 @@ export function Where() {
   const X = (R: number) => 90 + (R - 15) * 5.1, Y = (b: number) => 330 - b * 4400;
   return (
     <Art h={600} label={`车宽 ${REF.track} m。急弯往转向不足走，快弯往转向过度走`}>
-      <rect className="zone" x={X(40)} y={Y(0.06)} width={X(110) - X(40)} height={Y(-0.04) - Y(0.06)} />
+      <rect className="zone" x={X(40)} y={Y(0.06)} width={X(115) - X(40)} height={Y(-0.04) - Y(0.06)} />
       <g className="axis">{[-0.04, -0.02, 0, 0.02, 0.04, 0.06].map((b) => <g key={b}><path d={line([X(15), Y(b)], [X(135), Y(b)])} /><text x={X(15) - 10} y={Y(b) + 6} textAnchor="end">{pts(b, 0)}</text></g>)}{[20, 40, 60, 80, 100, 120].map((R) => <text key={R} x={X(R)} y={Y(-0.04) + 32} textAnchor="middle">{R}</text>)}<text x={X(15)} y={Y(0.06) - 22}>装上离合片，平衡变几个百分点</text><text x={X(135)} y={Y(-0.04) + 62} textAnchor="end">弯的半径（m）</text></g>
       <path className="even" d={line([X(15), Y(0)], [X(135), Y(0)])} /><path className="line b" d={line(...effects().line.map(([R, b]): [number, number] => [X(R), Y(b)]))} />{effects().dots.map(([R, b]) => <circle key={R} className="here" cx={X(R)} cy={Y(b)} r={6} />)}
       <text x={X(134)} y={Y(0.045)} textAnchor="end">↑ 往转向不足</text><text x={X(17)} y={Y(-0.027)}>↓ 往转向过度</text>
-      <text x={X(75)} y={Y(-0.025)} textAnchor="middle" className="dim">界线会移</text><text x={X(75)} y={Y(-0.033)} textAnchor="middle" className="dim">40 到 110 m</text>
+      <text x={X(75)} y={Y(-0.025)} textAnchor="middle" className="dim">界线会移</text><text x={X(75)} y={Y(-0.033)} textAnchor="middle" className="dim">40 到 115 m</text>
     </Art>
   );
 }

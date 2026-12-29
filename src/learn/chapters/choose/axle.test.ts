@@ -82,7 +82,7 @@ describe("先动哪一个：列", () => {
     const now = cellsOf(carOf(PAIR)); expect(Math.abs(now[SLOW_IN]! - was[SLOW_IN]!)).toBeLessThan(0.2); expect(now[FAST_OUT]!).toBeGreaterThan(GOAL); expect(now[FAST_OUT]!).toBeLessThan(GOAL + 1); expect(now[FAST_MID]!).toBeGreaterThan(was[FAST_MID]! + 3); expect(lost(PAIR)).toBeGreaterThan(80);
     expect(Math.abs(pair([1, 1], [2, 2.001], [1, 1]).det)).toBeLessThan(0.01);
   });
-  test("治好出弯的一套和参考车的配方一起上：还是比原来快，和各自相加差不到四成", () => { const both = lost({ ...PAIR, ...RECIPE }); expect(both).toBeLessThan(-40); expect(Math.abs(both - lost(PAIR) - lost(RECIPE))).toBeLessThan(0.3 * lost(PAIR)); });
+  test("治好出弯的一套和参考车的配方一起上：还是比原来快，但省得比单用配方少", () => { const both = lost({ ...PAIR, ...RECIPE }); expect(both).toBeLessThan(-40); expect(both).toBeGreaterThan(lost(RECIPE) + 50); });
   test("照列相加：一成以内，十个点里九个差不到 0.12 点；四成就有差几点的；幅度越大差得越多", () => {
     const off = (size: number) => Array.from({ length: 30 }, (_, no) => { const set = trial(no, size), p = predict(set), now = cellsOf(carOf(set)); return [SLOW_IN, FAST_OUT].map((i) => Math.abs(p[i]! - (now[i]! - cellsOf(ref)[i]!))); }).flat().sort((a, b) => a - b), [a, b, c] = [off(0.1), off(0.2), off(0.4)];
     expect(a[53]!).toBeLessThan(0.12); expect(c.at(-1)!).toBeGreaterThan(3); expect(a[30]!).toBeLessThan(b[30]!); expect(b[30]!).toBeLessThan(c[30]!);

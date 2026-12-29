@@ -20,12 +20,14 @@ export type Tip = "b+" | "b-" | "d+" | "d-" | "r+" | "f-" | "none";
 /**
  * 先动哪一个：两辆车最值钱的弯里都是前轴先用满，所以都在帮前轴，一步省得多的先动：后杆调硬，前杆调软，制动往后，松开差速器。
  * 制动退得太多（参考车不到 66%，小跑车不到 65%），直着刹车时不管多快都是后轴先锁，先挪回来。参考车的高速弯这时已经治得差不多，差速器再松就只剩坏处，停在一半；小跑车可以松到底。
- * 每一条都由完整的一圈核对过：往那边动一步，圈速不会变慢
+ * 每一条都由完整的一圈核对过：往那边动一步，圈速不会变慢。只有一处是平手，见 even
  */
 export function tip(who: Who, set: Set): Tip {
   const b = set["brake.front"]!, d = set["diff.accel"]!, tight = who === "ref" ? 25 : 5;
   return b < (who === "ref" ? 66 : 65) ? "b+" : set["arb.r"]! < 7 ? "r+" : set["arb.f"]! > 1 ? "f-" : b > 68 ? "b-" : d > tight ? "d-" : who === "ref" && d < 12 ? "d+" : "none";
 }
+/** 平手：小跑车的加速灵敏度从 55 以上往下减，头一步快慢差不到 6 毫秒，有时还慢一点点，再往下才省 */
+export const even = (who: Who, set: Set) => who === "light" && tip(who, set) === "d-" && set["diff.accel"]! >= 55;
 /** 照 tip 动一步以后是哪一套 */
 export function follow(set: Set, t: Tip): Set {
   const by: Record<Tip, [keyof Set, number]> = { "b+": ["brake.front", 1], "b-": ["brake.front", -1], "d+": ["diff.accel", 10], "d-": ["diff.accel", -10], "r+": ["arb.r", 1], "f-": ["arb.f", -1], none: ["arb.r", 0] }, [k, n] = by[t];
