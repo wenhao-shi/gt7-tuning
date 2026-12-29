@@ -43,21 +43,28 @@ function holding<T>(state: Learn, f: () => T): T {
   Object.assign(now, state);
   try { return f(); } finally { Object.assign(now, before); }
 }
-/** 每张钉住的图的每一屏、每个实验的每个设定，在两种屏幕上，有没有字相碰或者出画面。返回哪里不对 */
-export function labelsOf(id: ChapterId, Body: ComponentType): string[] {
-  const { trials, figures } = BOOK.page(id), bad = new Set<string>(), reasons = new Set<string>(), used = new Set<string>(), seen = new Set<string>();
-  for (const { name: screen, size } of SCREENS) {
+/**
+ * 每张钉住的图的每一屏、每个实验的每个设定，有没有字相碰或者出画面。看完一种屏幕，返回哪里不对；
+ * rest 等每种屏幕都看过再问（没看过的它自己补看）：每张图都得查到，例外要写清楚理由，用不上了就删掉
+ */
+export function labelsOf(id: ChapterId, Body: ComponentType) {
+  const { trials, figures } = BOOK.page(id), found = new Map<string, string[]>(), reasons = new Set<string>(), used = new Set<string>(), seen = new Set<string>();
+  const on = (screen: string): string[] => {
+    const had = found.get(screen); if (had) return had;
+    const bad = new Set<string>(), { size } = SCREENS.find((s) => s.name === screen)!;
     const look = (state: Learn, only: string | undefined, preset: string) => { for (const { fig, step, html } of holding(state, () => shots(Body, { ...size, only }))) {
       seen.add(fig); for (const [, why] of html.matchAll(/data-overlap="([^"]*)"/g)) reasons.add(why!);
       for (const x of clashes(html, used)) bad.add(`${screen} ${fig} ${preset || `第 ${step} 屏`}：${x}`);
     } };
     look(reader(), undefined, "");
     for (const [fig, { presets }] of Object.entries(trials)) for (const { name, set } of presets) look(reader({ [id]: set } as SomeHands), fig, name);
-  }
-  // 每张图都得查到；例外要写清楚理由，用不上了就删掉
-  for (const f of Object.keys(figures)) if (!seen.has(f)) bad.add(`${f} 没有查到`);
-  for (const why of reasons) { if (why.length < 6) bad.add(`例外“${why}”没有写清楚理由`); if (!used.has(why)) bad.add(`例外“${why}”用不上了`); }
-  return [...bad];
+    found.set(screen, [...bad]); return [...bad];
+  };
+  const rest = (): string[] => {
+    for (const { name } of SCREENS) on(name);
+    return [...Object.keys(figures).filter((f) => !seen.has(f)).map((f) => `${f} 没有查到`), ...[...reasons].flatMap((why) => [...(why.length < 6 ? [`例外“${why}”没有写清楚理由`] : []), ...(used.has(why) ? [] : [`例外“${why}”用不上了`])])];
+  };
+  return { on, rest };
 }
 
 /** 每一章都要过的检查。它们是给写的人用的：哪里不对就指到哪里 */
@@ -138,7 +145,10 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
       expect(missing).toEqual([]);
       const knobs = first.match(/<div class="range"[^>]*>/g) ?? []; expect(knobs.filter((k) => !(k.match(/data-of="\w+\/(\w+)"/)?.[1]! in drawn))).toEqual([]);
     });
-    test("图里的字不相碰，也不出画面：宽屏和手机，每一屏，每个设定", async () => { expect(labelsOf(id, (await c.page()).default as ComponentType)).toEqual([]); });
+    let labels!: ReturnType<typeof labelsOf>;
+    beforeAll(async () => { labels = labelsOf(id, (await c.page()).default as ComponentType); });
+    test.each(SCREENS.map((x) => x.name))("图里的字不相碰，也不出画面：%s，每一屏，每个设定", (screen) => { expect(labels.on(screen)).toEqual([]); });
+    test("每张图都查过字，允许相碰的例外都有理由，也都用得上", () => { expect(labels.rest()).toEqual([]); });
     test("不说“显然”“可以证明”，也不考读者", () => { expect(sources).not.toMatch(/显然|易得|可以证明|不难看出|众所周知/); expect(sources).not.toMatch(/先猜|猜一猜|猜对|猜错|答对|答错|填对|想一想|试试能不能/); });
   });
 

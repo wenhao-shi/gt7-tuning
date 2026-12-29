@@ -209,10 +209,10 @@ describe("下压力：跟着滑块走的那句话", () => {
       const times = sum(speed) / sum(start.speed), said = s.match(/原来的(?:约|不到) ([\d.]+) 倍。/)!; expect(n(/原来的 ([\d.]+) 倍/)).toBeCloseTo(speed / 100, 6); if (s.includes("不到 0.1")) expect(times).toBeLessThan(0.1); else expect(Math.abs(+said[1]! - times)).toBeLessThan(0.0501);
     }
   });
-  const FRONTS = Array.from({ length: 9 }, (_, i) => 60 + i * 9);
-  test.each(FRONTS)("split：前下压力从 %i 起的九格，后面走遍每一格，每半句都和完整计算一样", (from) => {
+  const FRONTS = Array.from({ length: 27 }, (_, i) => 60 + i * 3);
+  test.each(FRONTS)("split：前下压力从 %i 起的三格，后面走遍每一格，每半句都和完整计算一样", (from) => {
     const stock = top(STOCK), was = full(STOCK, FAST);
-    for (let f = from; f < from + 9; f++) for (let r = 60; r <= 140; r++) {
+    for (let f = from; f < from + 3; f++) for (let r = 60; r <= 140; r++) {
       const w = { f, r }, s = trials.split.tell({ ...start, front: f, rear: r }), mid = full(w).balance, quick = full(w, FAST), apart = quick.balance - mid;
       expect([f, r, s.includes("几乎一样，"), s.includes("越快越往甩尾"), s.includes("越快越往推头")]).toEqual([f, r, Math.abs(apart) <= 0.01, apart < -0.01, apart > 0.01]);
       expect([f, r, s.includes("车尾先滑"), s.includes("车头先滑"), s.includes("差不多一起滑")]).toEqual([f, r, quick.balance < -STILL.balance, quick.balance > STILL.balance, Math.abs(quick.balance) <= STILL.balance]);

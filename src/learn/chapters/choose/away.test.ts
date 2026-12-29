@@ -29,7 +29,7 @@ describe("先动哪一个：没见过的车", () => {
     const good = saved(light, carOf(GOOD, "light"), AWAY); expect((row(good.cells, 3) + row(good.cells, 6)) / good.all).toBeGreaterThan(0.75); expect(row(good.cells, 6)).toBeGreaterThan(3 * row(saved(light, carOf(RECIPE, "light"), AWAY).cells, 6));
   });
   const range = (a: number, b: number, step = 1) => Array.from({ length: (b - a) / step + 1 }, (_, i) => a + i * step);
-  test.each([["brake.front", range(60, 80)], ["arb.f", range(1, 6)], ["arb.r", range(1, 7)], ["diff.accel", range(5, 60, 5)]] as const)("只动一个滑块，从头到尾哪一档都过不了：%s", (key, all) => { expect(Math.min(...all.map((v) => by({ [key]: v })))).toBeGreaterThan(-ENOUGH + 15); });
+  test.each([["brake.front", range(60, 70)], ["brake.front", range(71, 80)], ["arb.f", range(1, 6)], ["arb.r", range(1, 7)], ["diff.accel", range(5, 60, 5)]] as const)("只动一个滑块，从头到尾哪一档都过不了：%s", (key, all) => { expect(Math.min(...all.map((v) => by({ [key]: v })))).toBeGreaterThan(-ENOUGH + 15); });
   test("两三个往对的方向动就过", () => { for (const set of [GOOD, { "brake.front": 66, "arb.r": 7 }, { "arb.f": 1, "arb.r": 7 }] as Set[]) expect(by(set)).toBeLessThan(-ENOUGH); expect(by(GOOD, "limit")).toBeLessThan(by({ "arb.r": 7 }, "limit") - 20); });
   test("内侧前轮在弯中离地或者快要离地，所以后杆硬两档主要推入弯，低速弯的弯中和出弯几乎不动", () => {
     for (const { id } of CORNERS) { const { wheels } = drive(light, cornerOf(id), 1).find("s", buildPath(cornerOf(id)).read.mid); expect(wheels[0]!.load).toBeLessThan(0.05 * wheels[1]!.load); }
