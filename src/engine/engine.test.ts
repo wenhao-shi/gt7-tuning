@@ -6,7 +6,7 @@ import {
 import { lockedShift, type DiffModel } from "./diff.ts";
 import { buildPath } from "./path.ts";
 import { fullThrottle, steadyLimit2 } from "./profile.ts";
-import { axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
+import { asker, axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
 
 /** 只有几个数字的假车：引擎的测试不需要零件库和资料库 */
 interface Spec {
@@ -203,6 +203,30 @@ describe("每个车轮的力", () => {
       const nose = f.heading - roadAt(c, f.s); let want = 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * f.speed ** 2;
       f.wheels.forEach((w, i) => { const at = nose + (i < 2 ? f.steer : 0); want += w.fy * Math.sin(at) + w.fx * (1 - Math.cos(at)); });
       expect(Math.abs(f.drag - want)).toBeLessThan(1e-3);
+    }
+  });
+  /* causes 用的两个开关：轮胎斜着，只关掉拖拽，或者只关掉别的 */
+  const MOMENTS = [[0, 0], [3, -0.0008], [-6, 0.0008]].map(([ax, curvatureRate]) => ({ curvature: 1 / 50, curvatureRate, v2: 480, ax }));
+  /** 四个车轮的力按各自的朝向加起来。侧向力和纵向力分开 */
+  const added = (car: CarModel, off: "drag" | "slant" | undefined, m: (typeof MOMENTS)[number]) => {
+    const { nose, steer, now, load } = asker(car, off)(m), at = [0, 1, 2, 3].map((i) => nose + (i < 2 ? steer : 0)), sum = (f: (i: number) => number) => [0, 1, 2, 3].reduce((n, i) => n + f(i), 0);
+    return { nose, steer, now, load, pushed: sum((i) => now.fx[i] * Math.cos(at[i])), back: sum((i) => now.side[i] * Math.sin(at[i])), across: sum((i) => now.side[i] * Math.cos(at[i]) + now.fx[i] * Math.sin(at[i])) };
+  };
+  const air = (car: CarModel, v2: number) => 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * v2;
+  test("只关掉拖拽：车头和车轮照样斜着，侧向力照样往后歪，但车轮推的力正好只够加速和空气阻力", () => {
+    for (const car of CARS) for (const m of MOMENTS) {
+      const { mass, wheelbase, frontWeight } = car.body, x = added(car, "drag", m);
+      expect(Math.abs(x.pushed - mass * m.ax - air(car, m.v2))).toBeLessThan(0.05); expect(Math.abs(x.across - mass * m.v2 * m.curvature)).toBeLessThan(0.05);
+      expect(x.back).toBeGreaterThan(300); expect(x.nose).toBeCloseTo(x.now.slip.r - Math.asin(wheelbase * frontWeight * m.curvature * Math.cos(x.now.slip.r)), 9);
+    }
+  });
+  test("只关掉斜着：车头和车轮顺着路线，载荷和没有角度时一样；拖拽还是侧向力 × sin 侧偏角，照样要推", () => {
+    for (const barF of [120e3, 230e3]) for (const m of MOMENTS) {
+      const car = make({ barF }), { mass } = car.body, x = added(car, "slant", m), flat = added(make({ barF, slipPeak: 0 }), undefined, m), { slip, side } = x.now;
+      expect([x.nose, x.steer]).toEqual([0, 0]); expect(Math.min(slip.f, slip.r)).toBeGreaterThan(0.03);
+      const drag = (side[0] + side[1]) * Math.sin(slip.f) + (side[2] + side[3]) * Math.sin(slip.r);
+      expect(Math.abs(x.pushed - mass * m.ax - air(car, m.v2) - drag)).toBeLessThan(0.05); expect(Math.abs(x.across - mass * m.v2 * m.curvature)).toBeLessThan(0.05);
+      x.load.forEach((n, i) => expect(Math.abs(n - flat.load[i])).toBeLessThan(0.05));
     }
   });
   test("刹车左右相同，前后按制动比例；驱动只在后轮。差速器三项都是 0 时，左右后轮永远相同；否则力差不超过离合片扛得住的", () => {
