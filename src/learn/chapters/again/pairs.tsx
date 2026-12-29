@@ -23,7 +23,7 @@ function useOrders(near: boolean) {
 /** 带子两头的数。会压到零线的，挪到零线另一边 */
 const WIDE = 92, left = (x: number, zero: number) => (x > zero && x - WIDE < zero ? zero - 10 : x - 8), right = (x: number, zero: number) => (x < zero && x + WIDE > zero ? zero + 10 : x + 8);
 export function Pairs() {
-  const [ref, near] = useSeen("4000px"), all = useOrders(near), book = ledger(), one: Num = (t) => during(t, 0), X = (v: number) => 505 + v * 100 * 32, P = (v: number) => 470 + v * 100 * 74;
+  const [ref, near] = useSeen("4000px"), all = useOrders(near), book = ledger(), one: Num = (t) => during(t, 0), X = (v: number) => 380 + v * 100 * 17.4, P = (v: number) => 440 + v * 100 * 58;
   return (
     <div className="fillup" ref={ref}><Art label={all ? `所有先后里，每一步最小和最大动几点：${all.spans.map((s) => `${SHORT[s.id]} ${pts(s.lo)} 到 ${pts(s.hi)}`).join("，")}。互相牵得最紧的：${PAIRS.map(([x, y], i) => `${SHORT[x]}和${SHORT[y]}平均 ${pts(all.pairs[i]!.mean)}`).join("，")}` : "九件事各自动几点"}>
       <Show on={one}>
