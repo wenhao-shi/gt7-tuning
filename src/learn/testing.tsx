@@ -143,17 +143,18 @@ export function checkChapter(id: ChapterId, { said, given, done }: {
   });
 
   describe(`${c.short}：实验`, () => {
-    test("一进来就能动；设定点下去就停在那里，第一个是一进来的样子", async () => {
-      const own = Object.entries(c.trials), at = (set: object) => render(id, reader({ [id]: set } as SomeHands)), text = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const own = Object.entries(c.trials), at = (set: object) => render(id, reader({ [id]: set } as SomeHands)), text = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    test("每个实验都有自己的图", () => {
       expect(own.map(([name]) => name).filter((name) => !(name in c.figures))).toEqual([]); expect(first.split('class="fig explore"').length - 1).toBe(own.length);
-      for (const [name, { presets, tell }] of own) {
-        expect([name, isAt(c.start, presets[0]!.set)]).toEqual([name, true]); expect(new Set(presets.map((p) => p.name)).size).toBe(presets.length);
-        const keys = Object.keys(presets[0]!.set).sort();
-        for (const [i, { name: label, set }] of presets.entries()) {
-          expect([label, Object.keys(set).sort()]).toEqual([label, keys]); for (const k of keys) expect(k in c.start).toBe(true);
-          const page = await at(set), mine = page.slice(page.indexOf(`id="${id}/fig-${name}"`)), hands = { ...c.start, ...set };
-          expect([...mine.slice(0, mine.indexOf('class="tell"')).matchAll(/aria-pressed="(\w+)"/g)].map((x) => x[1])).toEqual(presets.map((_, k) => String(k === i))); expect(mine).toContain(`<output class="tell">${text(tell(hands))}</output>`);
-        }
+    });
+    // 每点一个设定都要把整页画一遍，所以一个实验一个测试
+    for (const [name, { presets, tell }] of own) test(`${name}：一进来就能动；设定点下去就停在那里，第一个是一进来的样子`, async () => {
+      expect([name, isAt(c.start, presets[0]!.set)]).toEqual([name, true]); expect(new Set(presets.map((p) => p.name)).size).toBe(presets.length);
+      const keys = Object.keys(presets[0]!.set).sort();
+      for (const [i, { name: label, set }] of presets.entries()) {
+        expect([label, Object.keys(set).sort()]).toEqual([label, keys]); for (const k of keys) expect(k in c.start).toBe(true);
+        const page = await at(set), mine = page.slice(page.indexOf(`id="${id}/fig-${name}"`)), hands = { ...c.start, ...set };
+        expect([...mine.slice(0, mine.indexOf('class="tell"')).matchAll(/aria-pressed="(\w+)"/g)].map((x) => x[1])).toEqual(presets.map((_, k) => String(k === i))); expect(mine).toContain(`<output class="tell">${text(tell(hands))}</output>`);
       }
     });
   });
