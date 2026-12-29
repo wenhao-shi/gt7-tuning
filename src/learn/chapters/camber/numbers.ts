@@ -26,6 +26,7 @@ export const numbers = {
   // 假设换一个数
   pMid: () => pair("mid"), pLow: () => pair("low"), pHigh: () => pair("high"), pFlat: () => pair("flat"), pSteep: () => pair("steep"), pWorst: () => pair("worst"),
   zMid: () => lose("mid", 0, 0), zLow: () => lose("low", 0, 0), zHigh: () => lose("high", 0, 0), zFlat: () => lose("flat", 0, 0), zSteep: () => lose("steep", 0, 0), zWorst: () => lose("worst", 0, 0),
+  fLow: () => d(found.low().f), fHigh: () => d(found.high().f), rough: () => share(Math.max(...(Object.keys(found) as LawId[]).map((k) => short(k, 3, 2))), 1),
   sMid: () => lose("mid", SET.f, SET.r), sLow: () => lose("low", SET.f, SET.r), sHigh: () => lose("high", SET.f, SET.r), sFlat: () => lose("flat", SET.f, SET.r), sSteep: () => lose("steep", SET.f, SET.r), sWorst: () => lose("worst", SET.f, SET.r),
   // 设计
   xO: () => num(centreAt().tilt ** -1, 1, "m"), xHalf: () => num(1 / half, 1, "m"), xNone: () => num(1 / none(), 2, "m"),
