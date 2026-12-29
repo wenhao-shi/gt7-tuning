@@ -146,7 +146,7 @@ describe("瞬态：回不回得来", () => {
     for (const setup of [{ ...EASY, "arb.f": 6, "arb.r": 1 }, { "spring.f": 260 }]) expect(edgeWith(setup, 130).edge).toBeNull();
     for (const row of balanceTable(buildCar(DEFAULT_SETUP), CORNERS)) expect(row.cells.exit.balance).toBeLessThan(0);
   });
-  test("差距几乎都来自后轮推车", () => { const all = edgeWith(EASY, 130), one = pushOnly(all.balance, 130); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.01); });
+  test("差距几乎都来自轮子斜着的两件事：后轮还要推车，车头和车轮斜着", () => { const all = edgeWith(EASY, 130), one = pushOnly(all.balance, 130); expect(Math.abs(one.balance - all.balance)).toBeLessThan(0.001); expect(Math.abs(one.lost - all.lost)).toBeLessThan(0.01); });
   test("救车的延迟和偏差翻倍的时间差不多长：等完以后偏差是原来的两倍上下，所以只拿来比，不下结论", async () => {
     const rate = growth(buildCar({ ...DEFAULT_SETUP, ...EASY }), 130, 0.98); for (const wait of [0.19, 0.34]) { expect(Math.exp(rate * wait)).toBeGreaterThan(1.5); expect(Math.exp(rate * wait)).toBeLessThan(3); }
     expect(await render("transient")).not.toMatch(/来不及|比人的反应/);

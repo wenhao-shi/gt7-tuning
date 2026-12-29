@@ -59,7 +59,7 @@ export const smallLost = () => 1 - smallEdge(alike(), FAST)! / topOf(alike());
 export function Longer() {
   const c = chart([78, 690], [390, 80], [0.8, 1], [0, 1.2]), all = ratio(), path = (k: "whole" | "small") => line(...all.map((p): P2 => [c.X(p.x), c.Y(p[k])])), at = (k: "whole" | "small", x: number) => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a))[k];
   const small = 1 - smallLost(), whole = 1 - edgeWith(EASY, FAST).lost;
-  const rows = [["小模型", small, quote("lostSmall")], ["＋后轮推车", 1 - pushed().lost, quote("lostPush")], ["整车", whole, quote("lostEasy")]] as const;
+  const rows = [["小模型", small, quote("lostSmall")], ["＋轮子斜着", 1 - pushed().lost, quote("lostPush")], ["整车", whole, quote("lostEasy")]] as const;
   return (
     <Art label="越接近极限，后轴比前轴软得越多。小模型的后轴早早就软了，整车的后轴软得晚、最后掉得快，所以不再自己回来的那一段短一些">
       <Grid c={c} xs={[]} ys={[[0.5, "一半"], [1, "一样"]]} side="后轴有多硬，和前轴比" />
