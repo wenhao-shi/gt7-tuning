@@ -86,6 +86,8 @@ describe("配重：弯中", () => {
     const none = fullSwing(55, []); expect(none).toBeCloseTo(smallSwing(), 3);
     const air = RADII.map((r) => fullSwing(r, ["air"]) - none); expect(air[0]).toBeGreaterThan(0); expect(rising(air)).toBe(true);
     const first = GROUPS[0]!.on, both = [...first, ...GROUPS[1]!.on], chore = RADII.map((r) => fullSwing(r, both) - fullSwing(r, first)); expect(Math.max(...chore)).toBeLessThan(-0.02);
+    // 这一组的根子是推车：拿掉它，差速器和斜着的车轮几乎不起作用
+    for (const r of RADII) expect(Math.abs(fullSwing(r, [...first, "slant", "diff"]) - fullSwing(r, first))).toBeLessThan(0.005);
     expect(GROUPS.flatMap((g) => g.on)).toEqual(CAUSES);
     // 正文里的表：和图一样的次序，活都是负的，帮忙越来越大。慢弯抵掉大部分，中速弯抵过头
     const by = (i: number) => RADII.map((r) => { const { from, to } = steps(r).rows[i]!; return to - from; }); expect(Math.max(...by(1))).toBeLessThan(0); const [slow, middle] = [20, 55].map((r) => { const { rows } = steps(r); return (rows[1]!.from - rows[1]!.to) / rows[0]!.to; }); expect(slow).toBeGreaterThan(0.5); expect(slow).toBeLessThan(1); expect(middle).toBeGreaterThan(1); expect(middle).toBeLessThan(1.6); expect(steps(55).to).toBeGreaterThan(0); expect(rising(by(2))).toBe(true); expect(by(2)[0]).toBeGreaterThan(0);

@@ -51,7 +51,7 @@ export function Rest() {
   const one: Num = (t) => until(t, 0), two: Num = (t) => since(t, 1), X = (v: number) => 70 + v * 9200, said = [quote("fullSlow"), quote("fullMid"), quote("fullFast")], s = steps(55), W = (v: number) => 235 + v * 10500;
   const rows = [{ name: "小模型：只有橡胶", from: 0, to: s.from, c: "front" }, ...s.rows.map((r) => ({ ...r, name: r.name, c: "front" })), { name: "完整计算：合起来", from: 0, to: s.to, c: "more" }];
   return (
-    <Art label="100 公斤从最后推到最前，平衡变几个百分点。小模型每个弯都一样，完整计算弯越快越大。中速弯里，推车把橡胶的作用全抵掉还多，下压力又把它拉了回来">
+    <Art label="100 公斤从最后推到最前，平衡变几个百分点。小模型每个弯都一样，完整计算弯越快越大。中速弯里，后轮推车那一组把橡胶的作用全抵掉还多，下压力又把它拉了回来">
       <text className="dim" x={70} y={28}>推到最前，平衡变几个百分点</text><text className="dim" x={690} y={62} textAnchor="end">车头更容易先滑 →</text>
       <Show on={one}>
         {BENDS.map(({ r, name }, i) => { const y = 128 + i * 142, now = fullSwing(r); return <g key={r}><text x={82} y={y - 14}>{name}</text><rect className="front" x={70} y={y} width={X(smallSwing()) - 70} height={30} /><text x={X(smallSwing()) + 12} y={y + 22}>小模型 {quote("smallBy")}</text><rect className="more" x={70} y={y + 38} width={X(now) - 70} height={30} /><text x={now > 0.05 ? X(now) - 12 : X(now) + 12} y={y + 60} textAnchor={now > 0.05 ? "end" : "start"} className={now > 0.05 ? "in" : undefined}>完整计算 {said[i]}</text></g>; })}
