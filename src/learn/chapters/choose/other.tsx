@@ -10,7 +10,7 @@ import { Nine, Pushes, say, signed } from "./cells.tsx";
 import { SHIFTS, lostIf } from "./doubt.ts";
 import { AWAY } from "./lap.ts";
 import { Axes, Band, first, HOME, lean, Mini, only, OUT, place, Road, Tags } from "./map.tsx";
-import { carOf, cellsOf, GOOD, LIGHT, lapOf, predict, RECIPE, saved, SLOW_IN, FAST_MID, trial, worth, type Set } from "./model.ts";
+import { carOf, cellsOf, GOOD, LIGHT, lapOf, predict, RECIPE, saved, FAST_IN, SLOW_IN, FAST_OUT, trial, worth, type Set } from "./model.ts";
 import { soon, useSoon } from "./soon.tsx";
 import type { Place } from "./start.ts";
 import { trials } from "./trials.ts";
@@ -21,7 +21,7 @@ const { quote } = kit("choose"), { use, put } = hands("choose");
 const MANY = 30, SIZES = [0.1, 0.2, 0.4];
 const dots = new Map<string, P2[]>();
 /** 第 no 次随手调：两格各是照列加出来的和真的 */
-const dotOf = (no: number, size: number) => { const key = `${no} ${size}`; let d = dots.get(key); if (!d) { const set = trial(no, size), guess = predict(set), was = cellsOf(carOf()), now = cellsOf(carOf(set)); dots.set(key, (d = [SLOW_IN, FAST_MID].map((i): P2 => [guess[i]!, now[i]! - was[i]!]))); } return d; };
+const dotOf = (no: number, size: number) => { const key = `${no} ${size}`; let d = dots.get(key); if (!d) { const set = trial(no, size), guess = predict(set), was = cellsOf(carOf()), now = cellsOf(carOf(set)); dots.set(key, (d = [SLOW_IN, FAST_OUT].map((i): P2 => [guess[i]!, now[i]! - was[i]!]))); } return d; };
 export const cloud = (size: number) => Array.from({ length: MANY }, (_, i) => dotOf(i, size)).flat();
 export const offBy = (size: number) => { const off = cloud(size).map(([a, b]) => Math.abs(a - b)).sort((a, b) => a - b); return { half: off[Math.floor(off.length / 2)]!, most: off.at(-1)! }; };
 /** trust：随手调三个滑块，照列加出来的和真正算出来的。红的一截是差了多少 */
@@ -126,17 +126,17 @@ export function StrangerKnobs() {
   );
 }
 
-/** copied：同一个改动，两辆车；然后是帮前轴的那三样，和换掉假设以后还剩多少 */
+/** copied：小跑车上，照搬的一套和自己找的一套；然后是帮前轴的那三样，和换掉假设以后还剩多少 */
 export function Copied() {
-  const loose: Set = { "diff.accel": 5 }, ref = saved(carOf(), carOf(loose), AWAY), light = saved(carOf({}, "light"), carOf(loose, "light"), AWAY), px = usePx(), low = Math.max(24, 18 * px), cars = [{ name: "参考车", s: ref, was: quote("B7"), now: quote("diffFast"), x: 0 }, { name: "小跑车", s: light, was: quote("lightB7"), now: quote("looseB7"), x: 376 }];
-  const shifts = Object.values(SHIFTS), n = useSoon(shifts.length, (i) => lostIf(shifts[i]!, GOOD, "light", AWAY)), won = useMemo(() => shifts.slice(0, n).map((s) => -lostIf(s, GOOD, "light", AWAY)), [n]), S = (ms: number) => 40 + ms * 1.95, most = Math.max(...[...ref.cells, ...light.cells].map(Math.abs));
+  const gain = (set: Set) => saved(carOf({}, "light"), carOf(set, "light"), AWAY), copy = gain(RECIPE), own = gain(GOOD), px = usePx(), low = Math.max(24, 18 * px), cars = [{ name: "照搬参考车", s: copy, was: quote("lightB7"), now: quote("copyB7"), x: 0 }, { name: "自己找的", s: own, was: quote("lightB7"), now: quote("goodB7"), x: 376 }];
+  const shifts = Object.values(SHIFTS), n = useSoon(shifts.length, (i) => lostIf(shifts[i]!, GOOD, "light", AWAY)), won = useMemo(() => shifts.slice(0, n).map((s) => -lostIf(s, GOOD, "light", AWAY)), [n]), S = (ms: number) => 40 + ms * 1.95, most = Math.max(...[...copy.cells, ...own.cells].map(Math.abs));
   const three: { name: string; set: Set }[] = [{ name: "制动 70→66%", set: { "brake.front": 66 } }, { name: "前杆 D3→D2", set: { "arb.f": 2 } }, { name: "后杆 D4→D6", set: { "arb.r": 6 } }];
   return (
-    <Art h={600} label={`加速灵敏度 36 减到 5，九格各省几毫秒。参考车一共 ${signed(ref.all)}，小跑车一共 ${signed(light.all)}。帮前轴的三样合起来，换掉十九种假设，每次都快`}>
+    <Art h={600} label={`小跑车，九格各省几毫秒。照搬参考车一共 ${signed(copy.all)}，自己找的一共 ${signed(own.all)}。帮前轴的三样合起来，换掉十九种假设，每次都快`}>
       <Show on={only(0)}>{cars.map((c) => <g key={c.name}>
         <text x={c.x} y={34}>{c.name}</text><text x={c.x + 344} y={34} textAnchor="end">一圈{c.s.all > 0 ? "快" : "慢"} {Math.abs(c.s.all).toFixed(0)} 毫秒</text>
-        <Mini x={c.x + 60} y={132} long={118} warn={first(value(c.now.slice(0, -1)))} turn={lean(value(c.now.slice(0, -1)))} /><text className="dim" x={c.x + 128} y={112}>高速弯弯中</text><text x={c.x + 128} y={112 + low * 1.15}>{c.was} → {c.now}</text>
-        <Nine x={c.x} y={268} w={344} h={92} side={84} bend={false}>{(i, x, y, w) => { const ms = c.s.cells[i]!, k = (w / 2 - 6) / most; return <g><path className="mark" d={line([x, y + 2], [x, y + 26])} /><rect className={i === FAST_MID ? "more" : "quietbar"} x={ms < 0 ? x + ms * k : x} y={y + 7} width={Math.max(1.5, Math.abs(ms) * k)} height={14} /><text className={i === FAST_MID ? "" : "dim"} x={x} y={y - 8} textAnchor="middle">{signed(ms)}</text></g>; }}</Nine>
+        <Mini x={c.x + 60} y={132} long={118} warn={first(value(c.now.slice(0, -1)))} turn={lean(value(c.now.slice(0, -1)))} /><text className="dim" x={c.x + 106} y={112}>高速弯弯中</text><text x={c.x + 106} y={112 + low * 1.15}>{c.was} → {c.now}</text>
+        <Nine x={c.x} y={268} w={344} h={92} side={84} bend={false}>{(i, x, y, w) => { const ms = c.s.cells[i]!, k = (w / 2 - 6) / most; return <g><path className="mark" d={line([x, y + 2], [x, y + 26])} /><rect className={i >= FAST_IN ? "more" : "quietbar"} x={ms < 0 ? x + ms * k : x} y={y + 7} width={Math.max(1.5, Math.abs(ms) * k)} height={14} /><text className={i >= FAST_IN ? "" : "dim"} x={x} y={y - 8} textAnchor="middle">{signed(ms)}</text></g>; }}</Nine>
       </g>)}<text className="dim" x={0} y={584}>九格各省几毫秒：右边快了，左边慢了</text></Show>
       <Show on={only(1)}>{three.map((t, i) => <Pushes key={t.name} x={i * 246} y={92} w={226} h={54} k={9} set={t.set} who="light" title={t.name} />)}
         <text className="dim" x={0} y={92 + 162 + low}>← 往甩尾　　往推头 →</text>
@@ -150,11 +150,11 @@ export function Copied() {
 export function Ask() {
   const P = HOME.P, two = HOME.parts[4]!, c = P(two.from + two.long / 2), px = usePx(), low = Math.max(28, 20 * px);
   return (
-    <Art h={600} label="三句问话：时间在哪里，在高速 2；那里哪根轴先用满，后轴；哪个滑块只帮那根轴">
+    <Art h={600} label="三句问话：时间在哪里，在高速 2；那里哪根轴先用满，前轴；哪个滑块只帮那根轴">
       <Road at={HOME} /><Band at={HOME} from={two.from} to={two.from + two.long} width={12} />
       <text x={c[0] + 34} y={c[1] + 46}>① 时间在这里</text>
-      <Mini x={190} y={376} long={130} warn="r" turn={lean(-7)} /><text x={276} y={372}>② 后轴先用满</text>
-      <Vec className="b" from={[276, 396]} to={[364, 396]} /><text x={276} y={408 + low}>③ 找往这边推的滑块</text>
+      <Mini x={190} y={376} long={130} warn="f" turn={lean(4)} /><text x={276} y={372}>② 前轴先用满</text>
+      <Vec className="b" from={[364, 396]} to={[276, 396]} /><text x={276} y={408 + low}>③ 找往这边推的滑块</text>
     </Art>
   );
 }

@@ -1,7 +1,7 @@
 import "./style.css";
 
 export { Account } from "./account.tsx";
-export { Gap, Ladder, Owner } from "./ladder.tsx";
+export { Gap, Ladder, Owner, Two } from "./ladder.tsx";
 export { Path } from "./path.tsx";
 export { Order, OrderReads, Switches } from "./order.tsx";
 export { Pairs } from "./pairs.tsx";

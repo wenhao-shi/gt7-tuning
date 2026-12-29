@@ -1,8 +1,7 @@
 import { GT3 } from "../../../library/index.ts";
 import { num, once, pct, pts, share } from "../../kit/format.ts";
-import { engine } from "../../model/gap.ts";
 import { G, REF, WHEELBASE } from "../../model/reference.ts";
-import { backOf, brakeFollows, byHand, full, fullSwing, HEIGHT, KG, labCar, LAM, LUMP, pull, put, small, smallSwing, steps, table, withYaw, YAW, yawPart } from "./lab.ts";
+import { backOf, bars, brakeFollows, byHand, full, fullSwing, HEIGHT, KG, labCar, LAM, LUMP, pull, put, small, smallSwing, steps, table, withYaw, YAW, yawPart } from "./lab.ts";
 import { ARM, laden, loss, yawOf } from "./model.ts";
 
 const under = (height: number, kg = KG) => laden(REF, { kg, back: 0, height }), FLOOR = 0.1, R = { slow: 20, mid: 55, fast: 130 };
@@ -13,8 +12,10 @@ const back = (f: (c: typeof REF) => number) => share((f(floor) - f(alike)) / (f(
 const tables = once(() => { const [none, mid, fore, aft] = [labCar(0), labCar(KG), labCar(KG, -50), labCar(KG, 50)]; return { none: table(none), mid: table(mid), fore: table(fore), aft: table(aft), foreB: table(brakeFollows(fore)), aftB: table(brakeFollows(aft)), foreI: table(withYaw(mid, fore.body.yawInertia)) }; });
 /** 一组一组打开时，第 i 组让“推到最前”多值多少平衡，和 ballast/rest 那张图一样 */
 const part = (radius: number, i: number) => { const { from, to } = steps(radius).rows[i]!; return pts(to - from); };
-/** 实验室里加 200 kg，推到最前 */
-const heavy = () => engine({ setup: {}, car: put(-50, 200, REF.cgHeight), radius: R.mid });
+/** 实验室里加 200 kg，推到最后 */
+const heavy = () => full(put(50, 200, REF.cgHeight), R.mid);
+/** 100 kg 放在最前或者最后，快弯里能到几个 g */
+const ends = (position: number) => num(full(put(position, KG, REF.cgHeight), R.fast).limit, 2);
 /** 国际汽联图 257A-1 的钢板：一块多大 m²，四个角各切掉一个小三角 */
 const PLATE = 0.25 * 0.18 - 2 * 0.015 ** 2;
 export const thick = (kg: number, density: number) => kg / (density * PLATE);
@@ -48,11 +49,13 @@ export const numbers = {
   iSlow: () => pts(tables().foreI[0]!.entry - tables().mid[0]!.entry),
   /* 入弯 */
   split: () => share(labCar(0).body.brakeFront), foreIn: () => pct(tables().fore[1]!.entry), aftIn: () => pct(tables().aft[1]!.entry), foreMid: () => pct(tables().fore[1]!.mid), aftMid: () => pct(tables().aft[1]!.mid),
+  foreInB: () => pct(tables().foreB[1]!.entry), aftInB: () => pct(tables().aftB[1]!.entry),
   inGapB: () => num(Math.abs(tables().aftB[1]!.entry - tables().foreB[1]!.entry) * 100, 1),
   /* 为什么做成这样 */
   one: () => num(thick(10, STEEL) * 1000, 0, "mm"), midS: () => num((thick(KG, STEEL) / 2) * 100, 0, "cm"), midW: () => num((thick(KG, TUNGSTEN) / 2) * 100, 0, "cm"),
   shove: () => num(KG * G * full(under(REF.cgHeight)).limit, 0, "N"),
   /* 用 */
-  lim200: () => num(heavy().limit, 3), lim0: () => num(full(REF).limit, 3),
+  lim200: () => num(heavy().limit, 3), lim0: () => num(full(REF).limit, 3), limBars: () => num(bars().limit, 3), b0: () => pct(full(REF).balance), b200: () => pct(heavy().balance), bBars: () => pct(bars().balance),
+  fastFore: () => ends(-50), fastAft: () => ends(50),
   reach: () => num(GT3.ballast.value.reach, 1, "m"),
 };

@@ -1,27 +1,25 @@
 import { Art, line, Show, Span, Vec } from "../../kit/draw.tsx";
 import { during, since, until } from "../../kit/scrub.ts";
-import { engine } from "../../model/gap.ts";
 import { WHEELBASE as L } from "../../model/reference.ts";
 import { once } from "../../kit/format.ts";
-import { EVERY, withBars } from "../arb/index.ts";
 import { at, CG, Four, quote, Side, Steel, Top, type Num, type Spot } from "./car.tsx";
 import { backOf, brakeFollows, HEIGHT, KG, labCar, table } from "./lab.ts";
 import { STEEL, thick, TUNGSTEN } from "./numbers.ts";
 
 /** 中速弯的平衡：放最前、放最后，弯中和入弯，还有刹车跟着挪的入弯 */
 export const flips = once(() => { const [f, a] = [-50, 50].map((p) => labCar(KG, p)) as [ReturnType<typeof labCar>, ReturnType<typeof labCar>], row = (c: typeof f) => table(c)[1]!; return { mid: [row(f).mid, row(a).mid], entry: [row(f).entry, row(a).entry], follow: [row(brakeFollows(f)).entry, row(brakeFollows(a)).entry] } as const; });
-/** entry：弯中和入弯反过来；刹车的比例跟着挪，差别就没了 */
+/** entry：弯中和入弯反过来；刹车的比例跟着挪，就不反了 */
 export function Entry() {
-  const s: Spot = { x: 230, k: 92, side: 150, top: 0 }, r = at(s, L), one: Num = (t) => until(t, 0), two: Num = (t) => since(t, 1), X = (v: number) => 190 + (v + 0.04) * 3700, all = flips(), y = [300, 400, 500];
-  const Row = ({ i, name, v }: { i: number; name: string; v: readonly number[] }) => { const [f, a] = v as [number, number], c = Math.abs(X(f) - X(a)) < 60; return <g><text x={40} y={y[i]! + 6}>{name}</text><path className="line soft" d={line([X(f), y[i]!], [X(a), y[i]!])} /><circle className="now" cx={X(f)} cy={y[i]!} r={9} /><circle className="ring" cx={X(a)} cy={y[i]!} r={8} />{c ? <text x={Math.max(X(f), X(a)) + 18} y={y[i]! + 6}>只差 {quote("inGapB")}</text> : <><text x={X(f)} y={y[i]! - 18} textAnchor="middle">{i ? quote("foreIn") : quote("foreMid")}</text><text x={X(a) + (a > f ? 24 : -24)} y={y[i]! - 18} textAnchor="middle">{i ? quote("aftIn") : quote("aftMid")}</text></>}</g>; };
+  const s: Spot = { x: 230, k: 92, side: 150, top: 0 }, r = at(s, L), one: Num = (t) => until(t, 0), two: Num = (t) => since(t, 1), X = (v: number) => 165 + v * 3000, all = flips(), y = [300, 400, 500];
+  const Row = ({ i, name, v, says }: { i: number; name: string; v: readonly number[]; says: readonly [string, string] }) => { const [f, a] = v as [number, number], end = (x: number, other: number, say: string) => <text x={X(x) + (x > other ? 16 : -16)} y={y[i]! + 6} textAnchor={x > other ? "start" : "end"}>{say}</text>; return <g><text x={14} y={y[i]! + 6}>{name}</text><path className="line soft" d={line([X(f), y[i]!], [X(a), y[i]!])} /><circle className="now" cx={X(f)} cy={y[i]!} r={9} /><circle className="ring" cx={X(a)} cy={y[i]!} r={8} />{end(f, a, says[0])}{end(a, f, says[1])}</g>; };
   return (
-    <Art label="中速弯的平衡。弯中：放在最前更偏转向不足；入弯：放在最后更偏转向不足。刹车的比例跟着前轴的重量挪，入弯的差别几乎没有了">
+    <Art label="中速弯的平衡。弯中：放在最前更偏转向不足；入弯：放在最后更偏转向不足。刹车的比例跟着前轴的重量挪，入弯也变成放在最前更偏转向不足，和弯中一样">
       <Side s={s} /><Steel x={at(s, CG + backOf(-50))} y={s.side - 24} /><rect className="steelring" x={at(s, CG + backOf(50)) - 17} y={s.side - 32} width={34} height={16} rx={2} />
       <Show on={one}><text x={at(s, CG + backOf(-50)) - 6} y={190} textAnchor="middle">最前</text><text x={at(s, CG + backOf(50)) + 6} y={190} textAnchor="middle">最后</text></Show>
       <Show on={two}><Vec from={[s.x, s.side + 14]} to={[s.x + 126, s.side + 14]} /><Vec from={[r, s.side + 14]} to={[r + 54, s.side + 14]} /><text x={s.x - 44} y={s.side + 52}>前轮刹 {quote("split")}，定死的</text><text x={r + 14} y={s.side + 52}>后轮</text></Show>
       <text className="dim" x={X(0) - 8} y={246} textAnchor="end">← 转向过度</text><text className="dim" x={X(0) + 8} y={246}>转向不足 →</text><path className="mark" d={line([X(0), 262], [X(0), 530])} />
-      <Row i={0} name="弯中" v={all.mid} /><Row i={1} name="入弯" v={all.entry} />
-      <Show on={two}><Row i={2} name="刹车跟着挪" v={all.follow} /></Show>
+      <Row i={0} name="弯中" v={all.mid} says={[quote("foreMid"), quote("aftMid")]} /><Row i={1} name="入弯" v={all.entry} says={[quote("foreIn"), quote("aftIn")]} />
+      <Show on={two}><Row i={2} name="刹车跟着挪" v={all.follow} says={[quote("foreInB"), quote("aftInB")]} /></Show>
       <text className="dim" x={40} y={552}>红点：放最前　空圈：放最后</text><Four on={[[1], [1]]} />
     </Art>
   );
@@ -50,13 +48,11 @@ export function Plates() {
   );
 }
 
-/** 只动两根防倾杆也调到中性的那几种里，极限最高的 */
-export const bars = once(() => Math.max(...EVERY.map((b) => engine(withBars(b))).filter((x) => Math.abs(x.balance) < 0.0025).map((x) => x.limit)));
-/** use：往哪边挪；两种调到中性的办法 */
+/** use：往哪边挪；两种减轻推头的办法 */
 export function Use() {
-  const s: Spot = { x: 190, k: 112, side: 210, top: 450 }, one: Num = (t) => during(t, 0), two: Num = (t) => since(t, 1), mid = at(s, L / 2), X = (v: number) => 60 + ((v - 1.38) / 0.1) * 600, rows = [["原来：车尾先滑一点", Number(quote("lim0")), "rear"], ["加 200 kg 推到最前：中性", Number(quote("lim200")), "more"], ["只动两根防倾杆：中性", bars(), "front"]] as const;
+  const s: Spot = { x: 190, k: 112, side: 210, top: 450 }, one: Num = (t) => during(t, 0), two: Num = (t) => since(t, 1), mid = at(s, L / 2), X = (v: number) => 60 + ((v - 1.3) / 0.12) * 560, rows = [[`原来，平衡 ${quote("b0")}`, Number(quote("lim0")), "rear"], [`200 kg 推到最后，平衡 ${quote("b200")}`, Number(quote("lim200")), "more"], [`只动两根防倾杆，平衡 ${quote("bBars")}`, Number(quote("limBars")), "front"]] as const;
   return (
-    <Art label="先放在正中。弯中车尾先滑就往前放，车头推就往后放。为了平衡去加配重，极限要掉一大截；只动防倾杆不用">
+    <Art label="先放在正中。弯中车尾先滑就往前放，车头推就往后放。为了减轻推头去加配重，平衡只动一点，极限要掉一大截；只动防倾杆，平衡动得更多，极限还涨">
       <Show on={one}>
         <Side s={s} /><Top s={s} /><Steel x={mid} y={s.side - 24} /><Steel x={mid} y={s.top} w={34} h={48} />
         <Vec from={[mid - 26, s.side - 24]} to={[at(s, 0.1), s.side - 24]} /><Vec from={[mid + 26, s.side - 24]} to={[at(s, L - 0.1), s.side - 24]} /><Vec from={[mid - 26, s.top]} to={[at(s, 0.1), s.top]} /><Vec from={[mid + 26, s.top]} to={[at(s, L - 0.1), s.top]} />
@@ -64,7 +60,7 @@ export function Use() {
         <text className="dim" x={at(s, 0)} y={304} textAnchor="middle">−50</text><text className="dim" x={mid} y={304} textAnchor="middle">0</text><text className="dim" x={at(s, L)} y={304} textAnchor="middle">50</text>
       </Show>
       <Show on={two}>
-        <text className="dim" x={60} y={36}>中速弯的极限（g），从 1.38 画起</text>
+        <text className="dim" x={60} y={36}>中速弯的极限（g），从 1.30 画起</text>
         {rows.map(([name, v, c], i) => { const y = 120 + i * 140; return <g key={name}><text x={60} y={y - 16}>{name}</text><rect className={c} x={60} y={y} width={X(v) - 60} height={44} /><text x={X(v) + 14} y={y + 29}>{v.toFixed(3)}</text></g>; })}
         <path className="line a" d={line([X(rows[0][1]), 108], [X(rows[0][1]), 456])} />
       </Show>

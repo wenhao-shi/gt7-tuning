@@ -1,9 +1,10 @@
-import { AIR_DENSITY, assess, downforce, G, type Axle, type CarModel } from "../../../engine/index.ts";
+import { AIR_DENSITY, assess, downforce, G, stanceOf, type Axle, type CarModel } from "../../../engine/index.ts";
 import { solve } from "../../../assembly/index.ts";
 import { DEFAULT_SETUP } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
+import { once } from "../../kit/format.ts";
 import { balance, limits } from "../../model/car.ts";
-import { at, carOf } from "../../model/gap.ts";
+import { at, carOf, carWith } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G as g, RADIUS, REF, TYRE } from "../../model/reference.ts";
 import { axleGrip } from "../../model/tyre.ts";
@@ -31,12 +32,17 @@ export function ceiling(w: Wings = STOCK) {
   return lo;
 }
 
-/** 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项。车速由几个 g 和弯的半径决定 */
+/**
+ * 轮子压得更重了，要出的侧向力没有变，所以只换 weight 这一项。车速由几个 g 和弯的半径决定。
+ * 过弯时车头斜着，有 back 牛从前轴搬到后轴，车头抬起、车尾坐下，前后离地的高度变了，下压力也跟着往后挪
+ */
 export const term: Term = {
   covers: ["air"], within: 0.0055,
-  replace: (before, where) => {
-    const car = carOf(where), press = (axle: Axle, n: number) => downforce(car, Math.sqrt(n * G * where.radius))[axle];
-    return { weight: (axle, n) => before.weight(axle, n) + press(axle, n) };
+  replace: (before, where, on) => {
+    // 下压力看离地多高，离地多高看弹簧和轮胎：它们没有打开，车身就不往下坐
+    const car = on ? carWith(where, [...on, "push", "slant"]) : carOf(where), settle = stanceOf(car), { mass, cgHeight, wheelbase } = car.body;
+    const press = (axle: Axle, n: number, back: number) => { const { downF, downR } = settle(n * G * where.radius, (back * wheelbase) / (mass * cgHeight), 0); return axle === "f" ? downF : downR; };
+    return { weight: (axle: Axle, n: number, back = 0) => before.weight(axle, n) + press(axle, n, back) };
   },
 };
 /** 小模型加上下压力，还没有阻力 */
@@ -64,11 +70,13 @@ export const top = (w: Wings) => solve({ ...DEFAULT_SETUP, ...setupOf(w) }).stra
 export const perG = (A: number, W: number, radius: number) => (AIR_DENSITY * A * g * radius) / (2 * W);
 /** 慢、中、快三个弯的半径，和实验室的一样 */
 export const SLOW = 20, FAST = 130;
-/** split 要同时成立的三件事：快弯和中速弯的平衡最多差几个点；快弯的极限不比原始低；最高车速 */
-export const GOAL = { apart: 0.01, top: 268 };
+/** split 要同时成立的三件事：快弯里先滑的不是后轴；快弯的极限比原始高百分之二；最高车速 */
+export const GOAL = { balance: 0, more: 1.02, top: 268 };
+/** 原始那一档，快弯 */
+const stockFast = once(() => full(STOCK, FAST));
 export function standing(w: Wings) {
-  const mid = full(w).balance, fast = full(w, FAST), was = full(STOCK, FAST), speed = top(w), apart = fast.balance - mid;
-  return { mid, fast: fast.balance, apart, limit: fast.limit, was: was.limit, top: speed, holds: { apart: Math.abs(apart) <= GOAL.apart, limit: +fast.limit.toFixed(3) >= +was.limit.toFixed(3), top: speed >= GOAL.top } };
+  const mid = full(w).balance, fast = full(w, FAST), was = stockFast(), speed = top(w), need = was.limit * GOAL.more;
+  return { apart: fast.balance - mid, fast: fast.balance, limit: fast.limit, was: was.limit, need, top: speed, holds: { rear: fast.balance >= GOAL.balance, limit: fast.limit >= need, top: speed >= GOAL.top } };
 }
 
 const flat = (Z: Wings) => axleGrip(TYRE, WEIGHT.f + Z.f, 0) + axleGrip(TYRE, WEIGHT.r + Z.r, 0);

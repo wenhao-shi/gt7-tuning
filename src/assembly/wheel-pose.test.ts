@@ -35,10 +35,10 @@ test("过弯时，画面上每个车轮倒的角度就是算出来的角度，�
   }
   expect(most).toBeCloseTo(4, 6);
 });
-test("外倾角 1.5°、中速弯弯中：外侧前轮算出来朝里倒 0.5°，画面上也朝里倒", () => {
+test("外倾角 1.5°、中速弯弯中：外侧前轮算出来朝里倒 0.6°，画面上也朝里倒", () => {
   const setup = { ...DEFAULT_SETUP, ...both("camber", 1.5) }, x = solve(setup), f = x.run(1).find("s", x.table[1].cells.mid.at);
-  expect(f.wheels[1].lean / DEG).toBeCloseTo(0.545, 2);
-  expect(drawn(setup, f, magnify(setup))[1].lean).toBeCloseTo(0.545, 2);
+  expect(f.wheels[1].lean / DEG).toBeCloseTo(0.648, 2);
+  expect(drawn(setup, f, magnify(setup))[1].lean).toBeCloseTo(0.648, 2);
 });
 test("过颠簸时起伏放大，车轮倒的角度不放大，方向也不反", () => {
   const x = solve(DEFAULT_SETUP), by = magnify(DEFAULT_SETUP), gain = { f: x.car.axle.f.camberGain, r: x.car.axle.r.camberGain };
@@ -73,6 +73,6 @@ test("打着方向时，前束加在转向角上：内束让外侧前轮多转�
 test("只降车头、高速弯入弯：画出来的底板边低于路面，计算只看轴正中，所以画面要用字标出来；默认车高时不会", () => {
   const edge = (p: Partial<Setup>) => { const setup = { ...DEFAULT_SETUP, ...p }, x = solve(setup), f = x.run(2).find("s", x.table[2].cells.entry.at); return { low: floorEdge(stance(f, setup, { roll: 1, bounce: 1 })), f }; };
   const { low, f } = edge({ "ride.f": 45 });
-  expect(low.y * 1000).toBeCloseTo(-2.35, 1); expect(f.ride.f).toBeGreaterThan(0.02); expect(low.x).toBeGreaterThan(0);
+  expect(low.y * 1000).toBeCloseTo(-0.78, 1); expect(f.ride.f).toBeGreaterThan(0.02); expect(low.x).toBeGreaterThan(0);
   expect(edge({}).low.y).toBeGreaterThan(0);
 });

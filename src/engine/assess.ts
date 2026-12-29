@@ -1,7 +1,8 @@
 import { G, type Axle, type CarModel } from "./model.ts";
 import { steadyLimit2 } from "./profile.ts";
 import { rates } from "./rates.ts";
-import { axleMargin, balanceOf, tyresOf, verdictOf, type AxleLoad, type Moment, type Verdict } from "./wheels.ts";
+import type { Off } from "./tyres.ts";
+import { axleMargin, balanceOf, asker, verdictOf, type AxleLoad, type Moment, type Verdict } from "./wheels.ts";
 
 /** 一辆车稳定过一个弯时的全部结论：不加速、不减速，方向不动 */
 interface Assessment {
@@ -26,19 +27,20 @@ interface Assessment {
 }
 /**
  * 横向加速度单位 g，弯道半径单位 m。
- * 两者一起决定车速，也就决定下压力，所以不用另外给车速。侧倾和载荷按给定的横向加速度算，极限和平衡按这个弯的极限车速算
+ * 两者一起决定车速，也就决定下压力，所以不用另外给车速。侧倾和载荷按给定的横向加速度算，极限和平衡按这个弯的极限车速算。
+ * off：轮胎斜着的两半影响，只关掉一半再算，和 causes 里同名的两件是同一回事
  */
-export function assess(car: CarModel, lateralG: number, radius: number): Assessment {
-  const tyres = tyresOf(car), r = rates(car);
+export function assess(car: CarModel, lateralG: number, radius: number, off?: Off): Assessment {
+  const tyres = asker(car, off), r = rates(car);
   const steady = (v2: number): Moment => ({ curvature: 1 / radius, curvatureRate: 0, v2, ax: 0 });
   const v2 = lateralG * G * radius, { roll, load: [fi, fo, ri, ro], gripY: grip } = tyres(steady(v2));
-  const most = steady(steadyLimit2(car, tyres, 1 / radius)), at = tyres(most);
-  const balance = balanceOf({ f: axleMargin(tyres, most, at, "f"), r: axleMargin(tyres, most, at, "r") });
+  const most = steady(steadyLimit2(car, tyres, 1 / radius));
+  const balance = balanceOf({ f: axleMargin(tyres, most, "f"), r: axleMargin(tyres, most, "r") });
   return {
     speed: Math.sqrt(v2), roll, frontRollShare: r.frontRollShare, rideFrequency: r.rideFrequency,
     load: { f: { inner: fi, outer: fo }, r: { inner: ri, outer: ro } },
     transfer: { f: (fo - fi) / 2, r: (ro - ri) / 2 },
     capacity: { f: grip[0] + grip[1], r: grip[2] + grip[3] },
-    limit: at.ay / G, balance, verdict: verdictOf(balance),
+    limit: (most.v2 * most.curvature) / G, balance, verdict: verdictOf(balance),
   };
 }

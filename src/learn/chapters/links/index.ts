@@ -18,9 +18,10 @@ export default chapter({
     centre: fig("侧倾中心在哪里", "从车后面看一根轴：载荷转移分成两份；接地点到 O 的连线走到车的中线时有多高；这个高度把重心高分成两截。"),
     pivot: fig("实验：摆臂往哪边斜，侧倾中心就去哪里", "从车后面看一根轴。上摆臂的车身端可以上下挪，看 O 和侧倾中心跟着去哪里。"),
     used: fig("画出来的高度，和实验室用的高度", "同一把尺子上，这套摆臂画出来的侧倾中心，和前后轴计算时用的；再看车身歪了以后它降多少。"),
-    carry: fig("两份载荷，都压在轮胎上", "外侧车轮的两条路：一份顺着摆臂，一份经过弹簧和杆，最后都压扁轮胎。再看摆臂那一份留住几成。"),
+    own: fig("车轮自己也往外甩", "从车后面看一根轴：两个车轮的重心有多高，离心力往哪边，比侧倾中心高多少。"),
+    carry: fig("几份载荷，都压在轮胎上", "外侧车轮的几条路：一份顺着摆臂，一份经过弹簧和杆，一份是车轮自己的，最后都压扁轮胎。再看不经过弹簧的留住几成。"),
     parts: fig("侧倾角和 λ，重新算一遍", "车身绕着侧倾中心歪过去，重心的力臂短了一截；两根轴的载荷转移各由哪几份拼成。"),
-    height: fig("实验：侧倾中心放多高，谁来扛", "从侧面看两个侧倾中心和重心；每根轴的载荷转移里，摆臂传走多少，弹簧和杆扛多少；前轴因此分走几成。"),
+    height: fig("实验：侧倾中心放多高，谁来扛", "从侧面看两个侧倾中心和重心；每根轴的载荷转移里，摆臂传走多少，车轮自己多少，弹簧和杆扛多少；前轴因此分走几成。"),
     even: fig("三种弯里，摆臂把平衡推到哪里", "完整计算给出的弯中平衡：摆臂不传、这辆车、前轴的侧倾中心抬到算出来的高度。"),
     high: fig("一起抬高，换来什么，丢掉什么", "前后侧倾中心一起抬高时，1 g 车身歪多少；两根防倾杆能调出的 λ 的范围。"),
     lift: fig("抬升和横着蹭", "从车后面看：两侧摆臂推车身的力不一样大，把车身往上抬；车轮跳起时，接地点横着挪多少。"),
@@ -30,5 +31,5 @@ export default chapter({
   page: () => import("./page.tsx"),
 });
 export { centreOf, rollCentre, type Arm, type Centre } from "./arms.ts";
-export { armsAt, centreAt, drawnHeight, full, heightsOf, jackOf, pushRolled, raisedBy, rollAngle, shareOf, sidesOf, simple, splitOf, STOCK, tiltAt, type Heights } from "./model.ts";
+export { armsAt, centreAt, drawnHeight, full, heightsOf, jackOf, pushRolled, raisedBy, rollAngle, shareOf, sidesOf, simple, splitOf, STOCK, tiltAt, weight, type Heights } from "./model.ts";
 export { moment, rollPerG, shareWithArms } from "./split.ts";

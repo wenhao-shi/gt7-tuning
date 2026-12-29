@@ -41,17 +41,17 @@ export function byCorner(cells: Uint8Array, each: ArrayLike<number>, at = HOME) 
   return out;
 }
 /** 一根轴的一条：数写在条的后面 */
-const Pole = ({ x, y, ms, axle, k }: { x: number; y: number; ms: number; axle: "f" | "r"; k: number }) => <g><rect className={axle === "f" ? "front" : "rear"} x={x} y={y - 7} width={Math.max(2, ms * k)} height={14} /><text x={x + Math.max(2, ms * k) + 8} y={y + 6}>{ms.toFixed(0)}</text></g>;
+const Pole = ({ x, y, ms, axle, k }: { x: number; y: number; ms: number; axle: "f" | "r"; k: number }) => <g><rect className={axle === "f" ? "front" : "rear"} x={Math.min(x, x + ms * k)} y={y - 7} width={Math.max(2, Math.abs(ms) * k)} height={14} /><text x={x + Math.max(2, ms * k) + 8} y={y + 6}>{Math.round(ms) < 0 ? signed(ms) : ms.toFixed(0)}</text></g>;
 const POLES: P2[] = [[546, 424], [446, 424], [330, 330], [330, 215], [140, 215], [140, 424]];
 /** whose：每次只让一根轴的抓地多 1%；然后拿一格讲 g 和 w */
 export function Whose() {
   const f = byWhich("front"), r = byWhich("rear"), P = HOME.P, fast = HOME.parts[4]!, a = fast.from + 92, b = fast.from + fast.long - 92, c = P((a + b) / 2), px = usePx();
   return (
-    <Art h={600} label={`只让一根轴的抓地多 1%。整圈：前轴 ${f.all.toFixed(0)} 毫秒，后轴 ${r.all.toFixed(0)} 毫秒。每个弯：${HOME.parts.map((p, i) => `${p.name} 前 ${f.at[i]!.toFixed(0)}、后 ${r.at[i]!.toFixed(0)}`).join("，")}`}>
+    <Art h={600} label={`只让一根轴的抓地多 1%。整圈：前轴 ${f.all.toFixed(0)} 毫秒，后轴 ${signed(r.all)} 毫秒。每个弯：${HOME.parts.map((p, i) => `${p.name} 前 ${f.at[i]!.toFixed(0)}、后 ${signed(r.at[i]!)}`).join("，")}`}>
       <Road at={HOME} /><Show on={only(0)}><Pairs f={f.at} r={r.at} /></Show>
       <Show on={only(1)}><Tags at={HOME} lit={[4]} small />{[3, 4].map((k) => { const p = HOME.parts[k]!; return <Band key={k} at={HOME} from={p.from + 92} to={p.from + p.long - 92} width={12} />; })}<text className="dim" x={c[0] + 62} y={c[1] + 34}>一格：高速弯弯中</text></Show>
-      <Mark s="ga" on={only(1)} at={[186, 318]}><rect className="rear" x={130} y={300} width={40} height={100} /><rect className="more" x={130} y={286} width={40} height={14} /><Span from={[178, 286]} to={[178, 300]} /></Mark>
-      <Show on={only(1)}><text x={150} y={400 + 24 * Math.max(1, px * 0.8)} textAnchor="middle">后轴的极限</text><Vec from={[236, 394]} to={[300, 394]} /></Show>
+      <Mark s="ga" on={only(1)} at={[186, 318]}><rect className="front" x={130} y={300} width={40} height={100} /><rect className="more" x={130} y={286} width={40} height={14} /><Span from={[178, 286]} to={[178, 300]} /></Mark>
+      <Show on={only(1)}><text x={150} y={400 + 24 * Math.max(1, px * 0.8)} textAnchor="middle">前轴的极限</text><Vec from={[236, 394]} to={[300, 394]} /></Show>
       <Show on={only(1)}><path className="line a" d={line([316, 384], [570, 384])} /><path className="line b" d={line([316, 400], [532, 400])} /><text className="dim" x={316} y={370}>跑一圈的时间</text></Show>
       <Mark s="wi" on={only(1)} at={[316, 422 + 14 * Math.max(1, px * 0.8)]} before="短了 " after={<> · <Letter s={of("ga")} /> 毫秒</>}><Span from={[532, 412]} to={[570, 412]} /></Mark>
     </Art>
@@ -70,9 +70,9 @@ const Gain = ({ ms, x, y, k, text = true }: { ms: number; x: number; y: number; 
 export function Twist() {
   const c = saved(carOf(), carOf(WAYS.shift.set)).cells;
   return (
-    <Art h={600} label={`前杆 D6、后杆 D1，和原来比，九格各省几毫秒：${CORNERS3.map((n, r) => PHASE.map((p, i) => `${n}${p} ${signed(c[3 * r + i]!)}`).join("，")).join("；")}`}>
+    <Art h={600} label={`前杆 D1、后杆 D7，和原来比，九格各省几毫秒：${CORNERS3.map((n, r) => PHASE.map((p, i) => `${n}${p} ${signed(c[3 * r + i]!)}`).join("，")).join("；")}`}>
       <text className="dim" x={0} y={560}>← 慢了</text><text className="dim" x={720} y={560} textAnchor="end">快了 →</text>
-      <Nine y={90} h={140}>{(i, x, y, w) => <Gain ms={c[i]!} x={x} y={y} k={(w / 2 - 12) / 48} />}</Nine>
+      <Nine y={90} h={140}>{(i, x, y, w) => <Gain ms={c[i]!} x={x} y={y} k={(w / 2 - 12) / 80} />}</Nine>
     </Art>
   );
 }
@@ -85,7 +85,7 @@ export function Pushes({ x, y, w, h, set, who = "ref", title, under, k = 13 }: {
   return <g><text x={x} y={y - 42}>{title}</text>{under && <text className="dim" x={x + w} y={y - 42} textAnchor="end">{under}</text>}<Nine x={x} y={y} w={w} h={h} side={0} names={false}>{(i, cx, cy, wide) => <Push by={now[i]! - was[i]!} x={cx} y={cy} k={k} most={wide - 12} />}</Nine>
     {PHASE.map((p, i) => <text key={p} className="dim" x={x + (w / 3) * (i + 0.5)} y={y - 10} textAnchor="middle">{p}</text>)}</g>;
 }
-export const FOUR: { name: string; set: Set }[] = [{ name: "前杆硬一档", set: { "arb.f": 4 } }, { name: "制动 70→68%", set: { "brake.front": 68 } }, { name: "后下压力 +10%", set: { "aero.r": 110 } }, { name: "加速灵敏 36→5", set: { "diff.accel": 5 } }];
+export const FOUR: { name: string; set: Set }[] = [{ name: "前下压力 +10%", set: { "aero.f": 110 } }, { name: "加速灵敏 36→5", set: { "diff.accel": 5 } }, { name: "制动 70→68%", set: { "brake.front": 68 } }, { name: "前杆软一档", set: { "arb.f": 2 } }];
 /** pushes：四个滑块，各推哪几格 */
 export function Four() {
   return (

@@ -6,28 +6,30 @@ import {
 import { lockedShift, type DiffModel } from "./diff.ts";
 import { buildPath } from "./path.ts";
 import { fullThrottle, steadyLimit2 } from "./profile.ts";
-import { axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
+import { asker, axleMargin, balanceOf, downforce, FACTOR_MAX, tyresOf, verdictOf } from "./wheels.ts";
 
 /** 只有几个数字的假车：引擎的测试不需要零件库和资料库 */
 interface Spec {
   barF?: number; barR?: number; spring?: number; downforceArea?: number; dragArea?: number;
   frontShare?: number; brakeFront?: number; power?: number;
-  /** 完全滑动时的侧偏角 rad。0 = 没有侧偏角，也就没有侧偏拖拽 */
+  /** 完全滑动时的侧偏角 rad。0 = 没有任何角度：车头正对路线，车轮不斜，也就没有侧偏拖拽 */
   slipPeak?: number;
   /** 轮胎上下压缩的刚度 N/m */
   tyreRate?: number;
+  /** 每个车轮的簧下质量 kg */
+  unsprung?: number;
   diff?: DiffModel;
 }
 const EFFICIENCY = 0.9, circle = (n: number) => (n <= 0 ? 0 : 1.5 * (1 - 0.14 * (n / 3433 - 1)) * n);
 const OPEN: DiffModel = { preload: 0, power: 0, coast: 0 }, LSD: DiffModel = { preload: 200, power: 0.4, coast: 0.5 };
 const make = ({
-  barF = 120e3, barR = 80e3, spring = 200e3, downforceArea = 3, dragArea = 1, frontShare = 0.45, brakeFront = 0.7, power = 370e3, slipPeak = 0.14, tyreRate = 340e3, diff = OPEN,
+  barF = 120e3, barR = 80e3, spring = 200e3, downforceArea = 3, dragArea = 1, frontShare = 0.45, brakeFront = 0.7, power = 370e3, slipPeak = 0.14, tyreRate = 340e3, unsprung = 45, diff = OPEN,
 }: Spec = {}): CarModel => {
   const axle = (k: number, rollCenter: number): AxleModel =>
     ({ rollCenter, motionRatio: 1.4, barTravel: 0.6, spring: (x) => spring * x, bar: (x) => k * x,
       damper: (v) => 6000 * v, bumpStop: (x) => 4e5 * Math.max(x - 0.03, 0), rideHeight: 0.07, camber: 0, camberGain: 0, toe: 0 });
   return {
-    body: { mass: 1400, wheelbase: 2.6, track: 1.7, frontWeight: 0.48, cgHeight: 0.43, unsprung: 45, yawInertia: 2000, pitchInertia: 1700, rollInertia: 480, brakeFront },
+    body: { mass: 1400, wheelbase: 2.6, track: 1.7, frontWeight: 0.48, cgHeight: 0.43, unsprung, yawInertia: 2000, pitchInertia: 1700, rollInertia: 480, brakeFront },
     aero: { areas: () => ({ f: downforceArea * frontShare, r: downforceArea * (1 - frontShare), drag: dragArea }) },
     drive: { push: (v) => (power * EFFICIENCY) / v, gearAt: () => ({ gear: 1, rpm: 6000 }), wheelRadius: 0.35, engineBrake: 1000, diff },
     axle: { f: axle(barF, 0.05), r: axle(barR, 0.08) },
@@ -47,63 +49,66 @@ const CORNERS = [slow, medium, fast];
 const total = (f: Frame, k: "load" | "fx" | "fy") => f.wheels.reduce((n, w) => n + w[k], 0);
 /** 正好在极限上时，用量会因为计算误差超出 1 这么多：求极限时侧偏拖拽和车速都只算到一定精度 */
 const FULL = 2e-4;
-/** 每辆车、每个弯、每种回放比例的全部帧 */
-const everyFrame = (see: (f: Frame, car: CarModel, pace: number) => void) => {
-  for (const car of CARS) for (const c of CORNERS) for (const pace of [0.7, 0.85, 1]) for (const f of drive(car, c, pace).frames) see(f, car, pace);
-};
+/** 每辆车、每个弯、每种回放比例的全部帧。一个弯一个测试，机器忙的时候也不会超时 */
+const everyFrame = (name: string, see: (f: Frame, car: CarModel, pace: number) => void) => test.each([["低速弯", slow], ["中速弯", medium], ["高速弯", fast]] as const)(`%s：${name}`, (_, c) => {
+  for (const car of CARS) for (const pace of [0.7, 0.85, 1]) for (const f of drive(car, c, pace).frames) see(f, car, pace);
+});
 
 /*
- * 手算一个弯中状态：半径 50 m，车速² = 600（88 km/h），不加速不减速。
+ * 手算一个弯中状态：半径 50 m，车速² = 600（88 km/h），不加速不减速，所有角度都当作 0。
  *   横向加速度 = 600 ÷ 50 = 12 m/s²
  * 侧倾刚度（N·m/rad）：
  *   车轮处弹簧刚度 = 200000 ÷ 1.4² = 102041 N/m，换成侧倾刚度 ½ × 102041 × 1.7² = 147449
  *   加上防倾杆 2 × k × 0.6²：前 147449 + 86400 = 233849，后 147449 + 57600 = 205049
  *   轮胎 ½ × 340000 × 1.7² = 491300，和悬挂串联：前 233849 × 491300 ÷ 725149 = 158436，后 144670
+ * 不经过弹簧、直接压到外侧车轮上的力矩：
+ *   沿摆臂：前 672 × 12 × 0.05 = 403.2，后 728 × 12 × 0.08 = 698.9 N·m
+ *   车轮、轮毂自己的离心力，每根轴 2 × 45 × 12 = 1080 N，离地 0.35 m，其中侧倾中心以下的已经算在上一行：前 1080 × 0.30 = 324，后 1080 × 0.27 = 291.6
+ *   合起来 前 727.2，后 990.5 N·m
  * 侧倾角：
- *   重心到侧倾轴 = 0.43 −（0.05 × 0.48 + 0.08 × 0.52）= 0.3644 m，离心力的力矩 1400 × 12 × 0.3644 = 6121.9 N·m
- *   沿摆臂直接传给轮胎的力矩 前 672 × 12 × 0.05 = 403.2，后 728 × 12 × 0.08 = 698.9。它不压弹簧，但也压扁轮胎，
- *   让车身多倾：158436 × 403.2 ÷ 491300 + 144670 × 698.9 ÷ 491300 = 335.8 N·m
- *   侧倾角 =（6121.9 + 335.8）÷（303106 − 1400 × 9.81 × 0.3644）= 6457.7 ÷ 298101 = 0.021663 rad
+ *   弹簧和防倾杆要扛的 = 1400 × 12 × 0.43 − 727.2 − 990.5 = 5506.3 N·m
+ *   直接传走的也压扁轮胎，让车身多倾：158436 × 727.2 ÷ 491300 + 144670 × 990.5 ÷ 491300 = 526.2 N·m
+ *   重心到侧倾轴 = 0.43 −（0.05 × 0.48 + 0.08 × 0.52）= 0.3644 m
+ *   侧倾角 =（5506.3 + 526.2）÷（303106 − 1400 × 9.81 × 0.3644）= 6032.5 ÷ 298101 = 0.020236 rad
  * 载荷：
- *   悬挂的力矩 前 158436 ×（0.021663 − 403.2 ÷ 491300）= 3302.2，后 144670 ×（0.021663 − 698.9 ÷ 491300）= 2928.2
- *   转移 前 =（3302.2 + 403.2）÷ 1.7 = 2179.6 N，后 =（2928.2 + 698.9）÷ 1.7 = 2133.6 N
+ *   悬挂的力矩 前 158436 ×（0.020236 − 727.2 ÷ 491300）= 2971.7，后 144670 ×（0.020236 − 990.5 ÷ 491300）= 2635.9
+ *   转移 前 =（2971.7 + 727.2）÷ 1.7 = 2175.8 N，后 =（2635.9 + 990.5）÷ 1.7 = 2133.2 N
  *   下压力 = 0.5 × 1.225 × 3 × 600 = 1102.5 N，前 45%
  *   轴荷 前 = 672 × 9.81 + 496.1 = 7088.4 N，后 = 728 × 9.81 + 606.4 = 7748.1 N
- *   四轮 = 1364.6 / 5723.8 / 1740.5 / 6007.6 N
- * 圆的大小 = 1.5 ×（1 − 0.14 ×（载荷 ÷ 3433 − 1））× 载荷 = 2219.6 / 7783.7 / 2790.9 / 8065.2 N
+ *   四轮 = 1368.4 / 5720.0 / 1740.8 / 6007.2 N
+ * 圆的大小 = 1.5 ×（1 − 0.14 ×（载荷 ÷ 3433 − 1））× 载荷 = 2225.4 / 7779.8 / 2791.5 / 8064.9 N
  * 侧向：车身匀速转动，所以前后按重量分，前 1400 × 12 × 0.48 = 8064 N，后 8736 N
- *   前轴用掉 8064 ÷（2219.6 + 7783.7）= 0.80614
- *   前轮侧偏角 = 0.14 ×（1 − ∛(1 − 0.80614)）= 0.058974 rad，拖拽 = 8064 × sin 0.058974 = 475.29 N
- * 纵向：后轮要抵消空气阻力 0.5 × 1.225 × 1 × 600 = 367.5 N，加上前后轮的侧偏拖拽。后轮的拖拽又取决于后轮出多少力，反复代入：
- *   先当后轮没有拖拽，左右各（367.5 + 475.29）÷ 2 …… 代到不再变化，后轮拖拽 = 523.63 N，左右各 683.21 N
- *   剩下的侧向能力 √(圆² − 683.21²)：后内 2706.0，后外 8036.3 N
- *   后轴用掉 8736 ÷（2706.0 + 8036.3）= 0.81324，侧偏角 0.059975 rad，8736 × sin 0.059975 = 523.63 N，对上了
+ *   前轴用掉 8064 ÷（2225.4 + 7779.8）= 0.80598
+ * 纵向：后轮只要抵消空气阻力 0.5 × 1.225 × 1 × 600 = 367.5 N，左右各 183.75 N
+ *   剩下的侧向能力 √(圆² − 183.75²)：后内 2785.4，后外 8062.8 N
+ *   后轴用掉 8736 ÷（2785.4 + 8062.8）= 0.80530
+ * 有角度时没有这样一步步算得出来的例子，由下面“四个车轮的力”那一组把画出来的力加起来核对
  */
 test("和手算的弯中状态一致", () => {
-  const t = tyresOf(A)({ curvature: 1 / 50, curvatureRate: 0, v2: 600, ax: 0 });
+  const t = tyresOf(make({ slipPeak: 0 }))({ curvature: 1 / 50, curvatureRate: 0, v2: 600, ax: 0 });
   const near = (got: number[], want: number[], digits: number) => got.forEach((x, i) => expect(x).toBeCloseTo(want[i], digits));
-  expect(t.ay).toBeCloseTo(12, 9); expect(t.roll).toBeCloseTo(0.021663, 6);
-  near(t.load, [1364.6, 5723.8, 1740.5, 6007.6], 0);
-  near(t.gripX, [2219.6, 7783.7, 2790.9, 8065.2], 0);
+  expect(t.ay).toBeCloseTo(12, 9); expect(t.roll).toBeCloseTo(0.020236, 6);
+  near(t.load, [1368.42, 5720.03, 1740.85, 6007.21], 1);
+  near(t.gripX, [2225.45, 7779.81, 2791.46, 8064.88], 1);
   const { fx, fy, room, slip, drag } = t.now;
-  near(fx, [0, 0, 683.21, 683.21], 2);
+  near(fx, [0, 0, 183.75, 183.75], 6);
   near([fy.f, fy.r], [8064, 8736], 6);
-  near([fy.f / room.f, fy.r / room.r], [0.80614, 0.81324], 5);
-  near([slip.f, slip.r], [0.058974, 0.059975], 6);
-  expect(drag).toBeCloseTo(367.5 + 475.29 + 523.63, 1);
+  near([fy.f / room.f, fy.r / room.r], [0.80598, 0.80530], 5);
+  near([slip.f, slip.r, t.nose, t.steer], [0, 0, 0, 0], 12);
+  expect(drag).toBeCloseTo(367.5, 6);
 });
 
 describe("稳定过弯", () => {
   /*
    * 参考值来自改写前的 limit(car, "mid", 0)：每根轴一个圆，没有下压力和阻力。
-   * 关掉侧偏拖拽后没有任何纵向力；旧算法里轮胎压不扁，所以这里把轮胎调到极硬。两种算法是同一件事，应当完全相同。
+   * 所有角度当作 0，就没有任何纵向力；旧算法里轮胎压不扁，车轮也不单算离心力，所以这里把轮胎调到极硬、簧下质量调成 0。两种算法是同一件事，应当完全相同。
    */
   test.each([
     ["默认", {}, 1.392465, [816.83, 5775.49, 1165.61, 5976.07], "r"],
     ["前杆硬", { barF: 230e3 }, 1.370355, [569.10, 6023.22, 1498.08, 5643.60], "f"],
     ["后杆硬", { barR: 160e3 }, 1.373723, [1105.64, 5486.68, 948.02, 6193.66], "r"],
-  ] as [string, Spec, number, number[], "f" | "r"][])("关掉侧偏拖拽后，和旧算法的弯中极限一致：%s", (_, spec, g, loads, first) => {
-    const car = make({ ...spec, ...still, slipPeak: 0, tyreRate: 1e12 }), tyres = tyresOf(car), v2 = steadyLimit2(car, tyres, 1 / 40);
+  ] as [string, Spec, number, number[], "f" | "r"][])("所有角度当作 0，和旧算法的弯中极限一致：%s", (_, spec, g, loads, first) => {
+    const car = make({ ...spec, ...still, slipPeak: 0, tyreRate: 1e12, unsprung: 0 }), tyres = tyresOf(car), v2 = steadyLimit2(car, tyres, 1 / 40);
     const t = tyres({ curvature: 1 / 40, curvatureRate: 0, v2, ax: 0 });
     // 求极限算到车速平方的十万分之一
     expect(Math.abs(t.ay / G / g - 1)).toBeLessThan(1.5e-5);
@@ -111,32 +116,33 @@ describe("稳定过弯", () => {
     expect(t.use(first)).toBeCloseTo(1, 4); expect(t.use(first === "f" ? "r" : "f")).toBeLessThan(1);
   });
   /*
-   * 加上侧偏拖拽，差别只有一个来源：匀速过弯也要给油，后轮要分出抓地来抵消拖拽。所以
-   * 前轴先用满的车，极限不变；后轴先用满的车，极限变低；三辆车都往甩尾走。
-   * 极限处的拖拽可以手算：先用满的那根轴侧偏角是 0.14 rad，另一根轴稍小
+   * 有了角度，弯中往推头走，极限也变低，三辆车都一样：
+   * - 前轮打着方向，侧向力往后歪；外侧前轮出力大，还把车头往弯外拽，前轴要多出力
+   * - 过弯的加速度有一小份落在车身的“往前”上，把载荷从前轴搬到后轴
+   * - 后轮要给油抵消拖拽，这一份往甩尾走，但比不过前两份
    */
   test.each([
     ["默认", {}], ["前杆硬", { barF: 230e3 }], ["后杆硬", { barR: 160e3 }],
-  ] as [string, Spec][])("加上侧偏拖拽，和旧算法只差在后轮要给油抵消它：%s", (_, spec) => {
+  ] as [string, Spec][])("有了角度，弯中往推头走、极限变低；后轮给的油正好抵消拖拽：%s", (_, spec) => {
     const car = make({ ...spec, ...still }), off = assess(make({ ...spec, ...still, slipPeak: 0 }), 1, 40), on = assess(car, 1, 40);
     const v2 = on.limit * G * 40, t = tyresOf(car)({ curvature: 1 / 40, curvatureRate: 0, v2, ax: 0 }).now;
-    expect(on.balance).toBeLessThan(off.balance);
-    if (off.balance > 0 && on.balance > 0) expect(on.limit).toBeCloseTo(off.limit, 4); else expect(on.limit).toBeLessThan(off.limit);
+    expect(on.balance).toBeGreaterThan(off.balance + 0.02); expect(on.limit).toBeLessThan(off.limit * 0.99);
     expect(t.fx[2] + t.fx[3]).toBeCloseTo(t.drag, 6); expect(t.fx[0] + t.fx[1]).toBe(0);
+    // 拖拽 = 每根轴的侧向力 × 侧偏角的正弦，两根轴最多都斜 0.14 rad
     const most = (Math.abs(t.fy.f) + Math.abs(t.fy.r)) * Math.sin(0.14);
     expect(t.drag).toBeLessThan(most * (1 + 1e-9)); expect(t.drag).toBeGreaterThan(most * 0.6);
   });
-  test("侧偏角越大的轮胎，拖拽越大，弯中越往甩尾走", () => {
-    const at = [0, 0.09, 0.14, 0.16].map((slipPeak) => assess(make({ slipPeak }), 1, 55).balance);
-    for (let i = 1; i < at.length; i++) expect(at[i]).toBeLessThan(at[i - 1]);
+  test("侧偏角越大的轮胎，拖拽越大，弯中越往推头走，极限越低", () => {
+    const at = [0, 0.09, 0.14, 0.16].map((slipPeak) => assess(make({ slipPeak }), 1, 55));
+    for (let i = 1; i < at.length; i++) { expect(at[i].balance).toBeGreaterThan(at[i - 1].balance); expect(at[i].limit).toBeLessThan(at[i - 1].limit); }
   });
   test("前杆越硬越推头，后杆越硬越容易甩尾；任何一处加硬都减少侧倾", () => {
     const base = assess(A, 1, 55);
     expect(assess(hardF, 1, 55).balance).toBeGreaterThan(base.balance); expect(assess(hardR, 1, 55).balance).toBeLessThan(base.balance);
     for (const c of [hardF, hardR, make({ spring: 300e3 })]) expect(assess(c, 1, 55).roll).toBeLessThan(base.roll);
   });
-  test("有下压力，弯越快极限越高；没有下压力和阻力，所有弯速的极限和平衡都相同", () => {
-    const at = (c: CarModel) => [15, 30, 60, 120, 180].map((r) => assess(c, 1, r)), up = at(A), flat = at(make(still));
+  test("有下压力，弯越快极限越高；没有下压力、阻力和角度，所有弯速的极限和平衡都相同", () => {
+    const at = (c: CarModel) => [15, 30, 60, 120, 180].map((r) => assess(c, 1, r)), up = at(A), flat = at(make({ ...still, slipPeak: 0 }));
     for (let i = 1; i < up.length; i++) {
       expect(up[i].limit).toBeGreaterThan(up[i - 1].limit);
       expect(flat[i].limit).toBeCloseTo(flat[0].limit, 4); expect(flat[i].balance).toBeCloseTo(flat[0].balance, 4);
@@ -156,12 +162,10 @@ describe("稳定过弯", () => {
 });
 
 describe("每个车轮的力", () => {
-  test("四轮载荷之和等于车重加下压力，没有负数；极限和回放里没有轮胎超出摩擦圆", () => {
-    everyFrame((f, car, pace) => {
-      const air = downforce(car, f.speed);
-      expect(total(f, "load")).toBeCloseTo(1400 * G + air.f + air.r, 6);
-      for (const w of f.wheels) { expect(w.load).toBeGreaterThanOrEqual(0); expect(w.use).toBeLessThan(1 + FULL); if (pace < 1) expect(w.use).toBeLessThan(0.999); }
-    });
+  everyFrame("四轮载荷之和等于车重加下压力，没有负数；极限和回放里没有轮胎超出摩擦圆", (f, car, pace) => {
+    const air = downforce(car, f.speed);
+    expect(total(f, "load")).toBeCloseTo(1400 * G + air.f + air.r, 6);
+    for (const w of f.wheels) { expect(w.load).toBeGreaterThanOrEqual(0); expect(w.use).toBeLessThan(1 + FULL); if (pace < 1) expect(w.use).toBeLessThan(0.999); }
   });
   test("内侧轮离地时载荷为零，总和不变", () => {
     let lifted = 0;
@@ -172,36 +176,63 @@ describe("每个车轮的力", () => {
     }
     expect(lifted).toBeGreaterThan(0);
   });
-  test("四个车轮的力合起来，正好是车要的纵向、横向和转动的加速度", () => {
-    everyFrame((f, car) => {
-      const { mass, wheelbase, frontWeight, track, yawInertia } = car.body, [fl, fr, rl, rr] = f.wheels;
+  /** 从上面看这辆车，按画面上的朝向摆好四个车轮，把每个车轮的力加起来。沿路线、往弯内、绕重心 */
+  const onRoad = (f: Frame, car: CarModel, road: number) => {
+    const { wheelbase: L, frontWeight: w, track: T } = car.body, turn = ([x, y]: number[], by: number) => [x * Math.cos(by) - y * Math.sin(by), x * Math.sin(by) + y * Math.cos(by)];
+    let along = 0, across = 0, twist = 0;
+    f.wheels.forEach((wheel, i) => {
+      const arm = turn([i < 2 ? L * (1 - w) : -L * w, i % 2 ? -T / 2 : T / 2], f.heading - road), force = turn([wheel.fx, wheel.fy], f.heading - road + (i < 2 ? f.steer : 0));
+      along += force[0]; across += force[1]; twist += arm[0] * force[1] - arm[1] * force[0];
+    });
+    return { along, across, twist };
+  };
+  /** 路线在这里朝哪 */
+  const roadAt = (c: typeof slow, s: number) => { const { heading, step } = buildPath(c), i = Math.min(Math.floor(s / step), heading.length - 2); return heading[i] + (heading[i + 1] - heading[i]) * (s / step - i); };
+  test("四个车轮的力按各自的朝向加起来，正好是车要的纵向、横向和转动的加速度；空气阻力贴着路线往后", () => {
+    for (const car of CARS) for (const c of CORNERS) for (const pace of [0.7, 0.85, 1]) for (const f of drive(car, c, pace).frames) {
+      const { mass, yawInertia } = car.body, sum = onRoad(f, car, roadAt(c, f.s)), air = 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * f.speed ** 2;
+      expect(Math.abs(sum.along - mass * f.ax - air)).toBeLessThan(0.05); expect(Math.abs(sum.across - mass * f.ay)).toBeLessThan(0.05);
+      expect(Math.abs(sum.twist - yawInertia * f.yawAccel)).toBeLessThan(1e-3);
       expect(total(f, "fx") - f.drag).toBeCloseTo(mass * f.ax, 5);
-      expect(total(f, "fy")).toBeCloseTo(mass * f.ay, 5);
-      const moment = wheelbase * ((1 - frontWeight) * (fl.fy + fr.fy) - frontWeight * (rl.fy + rr.fy))
-        + (track / 2) * (fr.fx - fl.fx + rr.fx - rl.fx);
-      expect(moment).toBeCloseTo(yawInertia * f.yawAccel, 5);
-    });
+    }
   });
-  test("阻力 = 空气阻力 + 每根轴的侧向力 × 侧偏角的正弦，不论刹车、滑行还是给油", () => {
-    everyFrame((f, car, pace) => {
-      let want = 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * f.speed ** 2;
-      for (const i of [0, 2]) {
-        const [a, b] = [f.wheels[i], f.wheels[i + 1]], fy = Math.abs(a.fy + b.fy);
-        const left = (w: typeof a) => Math.sqrt(Math.max(w.gripX ** 2 - w.fx ** 2, 0)), room = left(a) + left(b);
-        want += fy * Math.sin(0.14 * (1 - Math.cbrt(1 - Math.min(fy / room, 1))));
-      }
-      // 正好在极限上时，用量差十万分之一，侧偏角就差 2%，所以放宽
-      expect(Math.abs(f.drag - want)).toBeLessThan(0.011 + (pace < 1 ? 0 : 0.02 * f.drag));
-    });
+  test("阻力 = 空气阻力 + 每个车轮的侧向力往后歪的那一份，不论刹车、滑行还是给油", () => {
+    for (const car of CARS) for (const c of CORNERS) for (const f of drive(car, c).frames) {
+      const nose = f.heading - roadAt(c, f.s); let want = 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * f.speed ** 2;
+      f.wheels.forEach((w, i) => { const at = nose + (i < 2 ? f.steer : 0); want += w.fy * Math.sin(at) + w.fx * (1 - Math.cos(at)); });
+      expect(Math.abs(f.drag - want)).toBeLessThan(1e-3);
+    }
   });
-  test("刹车左右相同，前后按制动比例；驱动只在后轮。差速器三项都是 0 时，左右后轮永远相同；否则力差不超过离合片扛得住的", () => {
-    everyFrame((f, car) => {
-      const [fl, fr, rl, rr] = f.wheels.map((w) => w.fx), sum = fl + fr + rl + rr, { diff: { preload, power, coast }, wheelRadius, engineBrake } = car.drive;
-      const hold = preload + (sum > 0 ? power * sum * wheelRadius : coast * Math.min(-(rl + rr) * wheelRadius, engineBrake));
-      expect(fl).toBe(fr); expect(Math.abs(rl - rr) * wheelRadius).toBeLessThanOrEqual(hold + 1e-6);
-      if (car.drive.diff === OPEN) expect(rl).toBe(rr);
-      if (sum < -1) expect((fl + fr) / sum).toBeCloseTo(car.body.brakeFront, 9); else if (sum > 1) expect(fl + fr).toBe(0);
-    });
+  /* causes 和 assess 用的两个开关：轮胎斜着，只关掉拖拽，或者只关掉别的 */
+  const MOMENTS = [[0, 0], [3, -0.0008], [-6, 0.0008]].map(([ax, curvatureRate]) => ({ curvature: 1 / 50, curvatureRate, v2: 480, ax }));
+  /** 四个车轮的力按各自的朝向加起来。侧向力和纵向力分开 */
+  const added = (car: CarModel, off: "slipDrag" | "slant" | undefined, m: (typeof MOMENTS)[number]) => {
+    const { nose, steer, now, load } = asker(car, off)(m), at = [0, 1, 2, 3].map((i) => nose + (i < 2 ? steer : 0)), sum = (f: (i: number) => number) => [0, 1, 2, 3].reduce((n, i) => n + f(i), 0);
+    return { nose, steer, now, load, pushed: sum((i) => now.fx[i] * Math.cos(at[i])), back: sum((i) => now.side[i] * Math.sin(at[i])), across: sum((i) => now.side[i] * Math.cos(at[i]) + now.fx[i] * Math.sin(at[i])) };
+  };
+  const air = (car: CarModel, v2: number) => 0.5 * AIR_DENSITY * car.aero.areas(0, 0).drag * v2;
+  test("只关掉拖拽：车头和车轮照样斜着，侧向力照样往后歪，但车轮推的力正好只够加速和空气阻力", () => {
+    for (const car of CARS) for (const m of MOMENTS) {
+      const { mass, wheelbase, frontWeight } = car.body, x = added(car, "slipDrag", m);
+      expect(Math.abs(x.pushed - mass * m.ax - air(car, m.v2))).toBeLessThan(0.05); expect(Math.abs(x.across - mass * m.v2 * m.curvature)).toBeLessThan(0.05);
+      expect(x.back).toBeGreaterThan(300); expect(x.nose).toBeCloseTo(x.now.slip.r - Math.asin(wheelbase * frontWeight * m.curvature * Math.cos(x.now.slip.r)), 9);
+    }
+  });
+  test("只关掉斜着：车头和车轮顺着路线，载荷和没有角度时一样；拖拽还是侧向力 × sin 侧偏角，照样要推", () => {
+    for (const barF of [120e3, 230e3]) for (const m of MOMENTS) {
+      const car = make({ barF }), { mass } = car.body, x = added(car, "slant", m), flat = added(make({ barF, slipPeak: 0 }), undefined, m), { slip, side } = x.now;
+      expect([x.nose, x.steer]).toEqual([0, 0]); expect(Math.min(slip.f, slip.r)).toBeGreaterThan(0.03);
+      const drag = (side[0] + side[1]) * Math.sin(slip.f) + (side[2] + side[3]) * Math.sin(slip.r);
+      expect(Math.abs(x.pushed - mass * m.ax - air(car, m.v2) - drag)).toBeLessThan(0.05); expect(Math.abs(x.across - mass * m.v2 * m.curvature)).toBeLessThan(0.05);
+      x.load.forEach((n, i) => expect(Math.abs(n - flat.load[i])).toBeLessThan(0.05));
+    }
+  });
+  everyFrame("刹车左右相同，前后按制动比例；驱动只在后轮。差速器三项都是 0 时，左右后轮永远相同；否则力差不超过离合片扛得住的", (f, car) => {
+    const [fl, fr, rl, rr] = f.wheels.map((w) => w.fx), sum = fl + fr + rl + rr, { diff: { preload, power, coast }, wheelRadius, engineBrake } = car.drive;
+    const hold = preload + (sum > 0 ? power * sum * wheelRadius : coast * Math.min(-(rl + rr) * wheelRadius, engineBrake));
+    expect(fl).toBe(fr); expect(Math.abs(rl - rr) * wheelRadius).toBeLessThanOrEqual(hold + 1e-6);
+    if (car.drive.diff === OPEN) expect(rl).toBe(rr);
+    if (sum < -1) expect((fl + fr) / sum).toBeCloseTo(car.body.brakeFront, 9); else if (sum > 1) expect(fl + fr).toBe(0);
   });
   test("开放式差速器在弯里给油给到极限，先空转的是内侧后轮", () => {
     let seen = 0;
@@ -392,7 +423,10 @@ describe("平衡", () => {
           const { factor, reason, wheel } = f.margin[a];
           const t = tyres({ curvature: at(curvature), curvatureRate: at(curvatureRate), v2: f.speed ** 2 * factor, ax: f.ax * factor });
           // 找倍数时，用到 99.9% 就算用满
-          expect(reason === "slide" ? t.slide(a) : Math.abs(t.now.fx[wheel]) / t.gripX[wheel]).toBeCloseTo(0.999, 4);
+          const used = reason === "slide" ? t.slide(a) : Math.abs(t.now.fx[wheel]) / t.gripX[wheel];
+          // 另一根轴已经撑不住时，它停在最好的角度；那个角度附近几乎一样好，从不同的地方算起会差百分之几度，拖拽跟着变，这根轴的用量就差一两个万分点
+          const gone = t.now, b = a === "f" ? "r" : "f", other = Math.abs(gone.fy[b]) > gone.room[b] * 0.999;
+          expect(Math.abs(used - 0.999)).toBeLessThan(other ? 2e-4 : 5e-5);
         }
       }
     }
@@ -403,14 +437,12 @@ describe("平衡", () => {
       for (const p of PHASES) {
         const f = sampleAt(drive(make({ diff }), c, 1), read[p]), i = Math.round(read[p] / step);
         const m = { curvature: curvature[i], curvatureRate: curvatureRate[i], v2: f.speed ** 2, ax: f.ax };
-        const at = (spec: Spec) => { const tyres = tyresOf(make({ diff, ...spec })), t = tyres(m); return balanceOf({ f: axleMargin(tyres, m, t, "f"), r: axleMargin(tyres, m, t, "r") }); };
+        const at = (spec: Spec) => { const tyres = tyresOf(make({ diff, ...spec })); return balanceOf({ f: axleMargin(tyres, m, "f"), r: axleMargin(tyres, m, "r") }); };
         expect(at({ barF: 150e3 })).toBeGreaterThan(at({})); expect(at({ barR: 105e3 })).toBeLessThan(at({}));
       }
     }
   });
-  test("没有用到的轴，倍数停在上限，不会变成无穷大", () => {
-    everyFrame((f) => { for (const a of ["f", "r"] as const) expect(f.margin[a].factor).toBeLessThanOrEqual(FACTOR_MAX); expect(Number.isFinite(f.balance)).toBe(true); });
-  });
+  everyFrame("没有用到的轴，倍数停在上限，不会变成无穷大", (f) => { for (const a of ["f", "r"] as const) expect(f.margin[a].factor).toBeLessThanOrEqual(FACTOR_MAX); expect(Number.isFinite(f.balance)).toBe(true); });
   test("制动太靠前，入弯写的是抱死或推头；太靠后，后轴先用满", () => {
     const entry = (brakeFront: number) => balanceTable(make({ brakeFront }), [slow])[0].cells.entry;
     expect(entry(0.85).verdict).toBe("understeer"); expect(entry(0.5).verdict).toBe("oversteer");

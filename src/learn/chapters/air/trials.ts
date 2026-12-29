@@ -1,5 +1,5 @@
 import type { Trial } from "../../chapter.ts";
-import { share } from "../../kit/format.ts";
+import { once, share } from "../../kit/format.ts";
 import { bestGap, narrowing } from "./floor.ts";
 import { gripTimes, loadTimes, pressed, relative, standing, STOCK, top } from "./model.ts";
 import { start, type Hands } from "./start.ts";
@@ -33,16 +33,18 @@ const press: Trial<Hands> = {
 
 /** 差这么多以内，就说几乎没变：极限按几成算，车速按 km/h，平衡按几成 */
 export const STILL = { limit: 0.005, top: 1, balance: 0.01 };
+/** 原始那一档的最高车速 */
+const stockTop = once(() => top(STOCK));
 const split: Trial<Hands> = {
   presets: [
-    { name: "原始", set: { front: STOCK.f, rear: STOCK.r } }, { name: "加前 122", set: { front: 122, rear: 100 } }, { name: "减前 60", set: { front: 60, rear: 100 } },
-    { name: "加后 140", set: { front: 100, rear: 140 } }, { name: "减前加后", set: { front: 80, rear: 120 } },
+    { name: "原始", set: { front: STOCK.f, rear: STOCK.r } }, { name: "加前 110", set: { front: 110, rear: 100 } }, { name: "加前 140", set: { front: 140, rear: 100 } },
+    { name: "加后 140", set: { front: 100, rear: 140 } }, { name: "都加 120", set: { front: 120, rear: 120 } },
   ],
   tell: ({ front, rear }) => {
-    const w = { f: front, r: rear }, { apart, holds, fast, limit, was, top: speed } = standing(w), first = fast < -STILL.balance ? "快弯里车尾先滑" : fast > STILL.balance ? "快弯里车头先滑" : "快弯里两头差不多一起滑";
-    const way = holds.apart ? "快弯和中速弯的平衡几乎一样" : apart < 0 ? "弯越快越往甩尾走" : "弯越快越往推头走";
-    if (front === STOCK.f && rear === STOCK.r) return `${way}，${first}。这就是要修的毛病。`;
-    const by = limit / was - 1, more = speed - top(STOCK), corner = Math.abs(by) <= STILL.limit ? "快弯能开多快几乎没变" : by > 0 ? "快弯能开得更快" : "快弯只能开得更慢", line = Math.abs(more) < STILL.top ? "直道几乎一样快" : `直道${more > 0 ? "快" : "慢"}约 ${Math.round(Math.abs(more))} km/h`;
+    const w = { f: front, r: rear }, { apart, fast, limit, was, top: speed } = standing(w), first = fast < -STILL.balance ? "快弯里车尾先滑" : fast > STILL.balance ? "快弯里车头先滑" : "快弯里两头差不多一起滑";
+    const way = Math.abs(apart) <= STILL.balance ? "快弯和中速弯的平衡几乎一样" : apart < 0 ? "弯越快越往甩尾走" : "弯越快越往推头走";
+    if (front === STOCK.f && rear === STOCK.r) return `${way}，${first}。想更快，要帮的是前轴。`;
+    const by = limit / was - 1, more = speed - stockTop(), corner = Math.abs(by) <= STILL.limit ? "快弯能开多快几乎没变" : by > 0 ? "快弯能开得更快" : "快弯只能开得更慢", line = Math.abs(more) < STILL.top ? "直道几乎一样快" : `直道${more > 0 ? "快" : "慢"}约 ${Math.round(Math.abs(more))} km/h`;
     return `${way}，${first}。${corner}，${line}。`;
   },
 };

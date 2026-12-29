@@ -2,22 +2,25 @@ import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Aside, Checks, Step } from "../../kit/Prose.tsx";
 import { CAUSE } from "../../model/gap.ts";
-import { Bristles, Circle, CircleKnobs, CircleReads, Coast, Exit, Jobs, Knobs, Leave, Other, Pitch, Product, Rear, Round, Scrub, Soft, Steady, SteadyKnob, SteadyReads, Throttle, ThrottleKnobs, ThrottleReads, Trade } from "./figures.tsx";
+import { Bristles, Circle, CircleKnobs, CircleReads, Coast, Exit, Jobs, Knobs, Leave, Nose, Other, Pitch, Product, Rear, Round, Scrub, Slant, SlantKnobs, SlantReads, Soft, Steady, SteadyKnob, SteadyReads, Sum, Throttle, ThrottleKnobs, ThrottleReads, Tip, Trade, Tug } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("tyre");
 
 /** 每个实验背后正在跑的代码 */
-const PULL = codeOf("learn/chapters/tyre/bristle.ts", "pull", "both"), DRIVE = codeOf("learn/chapters/tyre/drive.ts", "asked", "wheels"), REACH = codeOf("learn/chapters/tyre/reach.ts", "Asked", "reach");
+const PULL = codeOf("learn/chapters/tyre/bristle.ts", "pull", "both"), DRIVE = codeOf("learn/chapters/tyre/drive.ts", "asked", "wheels"), STAIRS = codeOf("learn/chapters/tyre/tilt.ts", "tug", "lift", "stairs"), NEED = codeOf("learn/chapters/tyre/tilt.ts", "moment", "need", "spare");
 
 export default function Tyre() {
   return (
     <>
       <p className="lead"><P id="whole" />一直说过弯时“快慢不变”。可是真的在弯里把油门松开，一下刹车都不踩，车也会自己慢下来，快到极限时，相当于 <V id="coast" /> 的减速。</p>
       <p>所以快慢不变是有人在出力：后轮得一直往前推。同一块接地面，既要把车往弯心拉，又要把车往前推。<strong>推掉一份以后，拐弯还剩多少？</strong>前轮不用推车，这笔账只记在后轮头上，它会不会改变哪一头先滑？</p>
+      <p>还有一件事跟着来：轮子要<strong>斜着</strong>才有侧向力，整辆车也就斜着过弯。斜着，又会帮哪一头？</p>
 
       <Beside id="jobs" picture={<Jobs />} notes={[<>箭头是地面推轮胎的力，只画方向，长短不按比例。红的是往前推的那一份，只有后轮有，左右一样多。</>]}>
         <Block id="jobs" big title="先说清楚省掉了什么">
+          <p>分两步算。第一步只看<strong>{CAUSE.push}</strong>，第二步再看<strong>{CAUSE.slant}</strong>。</p>
           <ul>
+            <li>轮子斜着，第一步只算它拖慢车的那一份，力还当作正对着弯心。</li>
             <li>发动机只推后轮，左右推得一样多。后轴中间的一组齿轮会把扭矩平分给两边；把两边锁在一起的装置叫<strong>差速器锁止</strong>，留给<P id="diff" />。</li>
             <li>刷毛往前歪和往旁边歪一样硬，路面朝哪个方向的摩擦系数都一样。</li>
             <li>轮子笔直地踩在地上，<P id="camber" />的倾斜先放下。空气只往后拖，先不算它往下压。</li>
@@ -83,7 +86,7 @@ export default function Tyre() {
         <>{m`\vFa`} 是整辆车的，朝后是正，单位 N，停着是 0。{m`\vv`} 是车速，单位 m/s。{m`\vAd`} 在风洞里量：吹风，测往后的力，再除以 {m`\tfrac12\vra\vv^2`}，单位 m²。</>,
         <>{m`\vFf`}、{m`\vFr`}、{m`\vP`} 都是左右两个轮子加起来的，单位 N。{m`\valf`}、{m`\valr`} 从真正走的方向量到轮子朝着的方向，画大了。红的是每个力朝后的那一份。</>,
       ]}>
-        <Block id="scrub" big title="斜着滚，就会被往后拖">
+        <Block id="scrub" big title="第一步，后轮还要推车：斜着滚，就会被往后拖">
           <p>后轮到底要推多少？先找出是什么在拖车。</p>
           <Step kind="derive">看一个不推车的前轮。毛根只往旁边错开，所以力 {m`\vF`} 垂直于轮子朝着的方向。可是轮子真正走的方向差着 {m`\val`}，力就有一份正对着来路：</Step>
           <Eq id="scrub" />
@@ -122,7 +125,7 @@ export default function Tyre() {
         <>上面是两个后轮一共推的，下面是它们侧面一共亏掉的，单位都是 N。上下两组的比例尺不一样。</>,
       ]}>
         <Block id="rear" big title="后轴还剩多少">
-          <Step kind="derive">后轴正好用满时，后轮斜到 {m`\vas`}。左右各推 {m`\vP/2`}，每个后轮能出的侧向力由 <R eq="side" /> 给出。{m`\vFi`} 和 {m`\vFo`} 是内侧和外侧后轮不推车时各自最多能出的，由 <R eq="whole/grip" /> 算。后轴的极限从 <R eq="whole/limit" /> 换成：</Step>
+          <Step kind="approx">后轮斜到 <V id="best" />，后轴就到头了：再斜，多换来的侧向力不到百分之一，拖拽却照样涨。这时抓地几乎全用上，就当作全用上。左右各推 {m`\vP/2`}，每个后轮能出的侧向力由 <R eq="side" /> 给出。{m`\vFi`} 和 {m`\vFo`} 是内侧和外侧后轮不推车时各自最多能出的，由 <R eq="whole/grip" /> 算。后轴的极限从 <R eq="whole/limit" /> 换成：</Step>
           <Eq id="rear" />
           <Checks>
             <li>{m`\vP = 0`}：两个根号就是两个轮子各自的极限，回到原来的后轴。</li>
@@ -132,6 +135,7 @@ export default function Tyre() {
         <Block id="neutral" title="推头几乎没有了">
           <p>前轴不变，还是 {m`\vnf = ${q("nf")}`}。后轴从 {m`\vnr = ${q("nr0")}`} 掉到 {m`${q("nr1")}`}，两根轴差不多同时用满。</p>
           <p>{m`\vB`} 从 <V id="arb/B" /> 变成 <V id="B1" />：<strong>一个明显推头的模型，只因为后轮要推车，就几乎变成了中性。</strong>实验室里只打开“{CAUSE.push}”这一件，得到的也是 <V id="real1" />。</p>
+          <p>不过这只是一半。轮子斜着，还有第二步没有算。</p>
         </Block>
         <Block id="why" title="为什么后轴亏得这么重">
           <p>那一刻两个后轮一共推 <V id="P" />，三个原因凑在一起：</p>
@@ -144,82 +148,154 @@ export default function Tyre() {
         </Block>
       </Beside>
 
-      <Beside id="soft" picture={<Soft />} notes={[
-        <>{m`\vas`} 是接地面刚好全部在滑时的侧偏角，单位度。纵轴是推车前后的平衡之差，单位是百分点。</>,
-        <>{m`\vB`} 是后轴的极限比前轴的高几成，写成 %。0 是两头一起用满，正的是车头先滑。</>,
+      <Beside id="nose" picture={<Nose />} notes={[
+        <>{m`\vbe`} 从重心走的方向量到车头，往弯里是正，车头正对着走的方向时是 0，单位度。{m`\valr`} 从后轴走的方向量到车身。{m`\vR`} 是重心离弯心多远，{m`\vlr`} 是重心到后轴，单位 m。弯画急了，角度画大了。</>,
+        <>{m`\vde`} 从车身量到前轮，往弯里是正，方向盘回正时是 0，单位度。{m`\valf`} 从前轴走的方向量到前轮。</>,
       ]}>
-        <Block id="rubber" title="轮胎越硬，要推的越少">
-          <p>由 <R eq="whole/sliding" />，{m`\tan\vas = 6\vmu\vN/(\vk\vell^2)`}：胎面越难拉歪，{m`\vk`} 越大，用满抓地时斜得越少，拖拽就越小。赛车光头胎的胎面薄，也不刻花纹：高高的花纹块就是又长又软的刷毛。假如这辆车的轮胎斜 5° 就用满，后轮只要推 <V id="P5" />。</p>
-          <p>8° 是假设的，GT3 轮胎没有公开的实测，合理的范围大约是 5° 到 9°。这个范围里，推车让平衡变 <V id="by5" /> 到 <V id="by9" /> 点。<strong>大小说不准，方向不变。</strong></p>
+        <Block id="nose" big title="第二步，车头和车轮都斜着">
+          <p>第一步算完，两头几乎一样。可是实验室里，这辆车在三个弯的弯中都推头。差的是同一件事的另一半：轮子斜着，<strong>力也跟着歪</strong>。先看车斜成什么样。</p>
+          <p>前轮有方向盘。后轮固定在车身上，它要斜 {m`\valr`} 才出得了力，只能<strong>整辆车斜过去</strong>：车头朝弯里，比重心走的方向多指 {m`\vbe`}。</p>
+          <Step kind="approx">绕着弯走时，后轴在重心后面 {m`\vlr`}，它走的方向比重心往弯外偏 {m`\vlr/\vR`}。角度都只有几度，直接相减：</Step>
+          <Eq id="nose" />
+          <p>中速弯开到极限，后轮斜 <V id="alr" />，减去 <V id="back" />，车头斜 <V id="be" />。</p>
         </Block>
-        <Block id="honest" title="角度全带进去，少一个点">
-          <Step kind="approx">还有两处省略。车头朝弯里歪着走，前轮又打着方向，严格说每个力都要再按几度的角分一次；后轮也不必真的斜到 8°，最后一度几乎换不来侧向力，拖拽却照样增加。</Step>
-          <p>全部老实带进去，后轴斜到 <V id="honestA" /> 左右就到了极限，{m`\vnr`} 是 <V id="honestR" />，{m`\vB`} 是 <V id="honestB" />。实验室做了和我们一样的省略，所以两边对得上，<strong>但对得上不等于都对：推车这一项，大约多算了 1 个点。</strong></p>
-          <p>这一项值多少，还要看先后。这里它第一个打开，是 <V id="by" /> 点；按<P id="again" />的次序，前面几件事已经打开，它是 <V id="step" />。八件事不管怎么排，它总是最大的，也总是往转向过度走。</p>
+        <Block id="steer" title="前轮还要再斜一点">
+          <Step kind="approx">前轮也要斜 {m`\valf`}。前轴在重心前面 {m`\vlf`}，它走的方向比重心往弯里偏 {m`\vlf/\vR`}，前轮要指到 {m`\vlf/\vR+\valf`}。车身已经替它转了 {m`\vbe`}，剩下的靠方向盘：</Step>
+          <Eq id="steer" />
+          <p>中速弯开到极限，是 <V id="round" /> 加 <V id="alf" /> 减 <V id="alr" />，前轮比车身再斜 <V id="de" />。</p>
+          <Checks>
+            <li>慢慢开，两个侧偏角都是零，{m`\vde = \vL/\vR`}：只是绕过这个弯要打的方向。</li>
+            <li><strong>弯越急，前轮斜得越多</strong>：极限时，慢弯的 {m`\vde`} 是 <V id="de20" />，快弯只有 <V id="de130" />。</li>
+            <li><strong>弯越缓，车头斜得越多</strong>：{m`\vlr/\vR`} 小了，慢弯的 {m`\vbe`} 是 <V id="be20" />，快弯是 <V id="be130" />。</li>
+          </Checks>
         </Block>
       </Beside>
 
-      <Beside id="pitch" picture={<Pitch />} notes={[<>{m`\vDx`} 是一整根轴的，和匀速时比，单位 N，加速时是正。{m`\vax`} 朝前是正，单位 m/s²。{m`\vh`} 从地面量到重心，{m`\vL`} 从前轮中心量到后轮中心，单位 m。</>]}>
-        <Block id="pitch" big title="出弯：再加一脚油门">
-          <p>匀速已经这样，出弯还要加速。加速 {m`\vax`} 要再推 {m`\vm\vax`}，全部加进 {m`\vP`}。不过它也帮后轮一点忙。</p>
-          <Step kind="derive">把 <R eq="whole/transfer" /> 转 90°：推车的力在地面，重心在 {m`\vh`} 那么高，车头想抬起来，只能由前轴少压、后轴多压来顶住，这次相隔的是轴距 {m`\vL`}：</Step>
+      <Beside id="tug" picture={<Tug />} notes={[
+        <>跟着车身看，车头朝上。{m`\vFfo`}、{m`\vFfi`} 是外侧和内侧前轮的侧向力，单位 N；红的是它们往后拽的那一份。{m`\vFe`} 是前轴要补的，这时才画出来。动作只是示意，真的车前轴一直补着，车头不会这样甩。</>,
+        <>{m`\vFe`} 是前轴多出、后轴少出的侧向力，两头一样大，单位 N。{m`\vT/2`} 从车身中线量到外侧轮，{m`\vL`} 从前轴量到后轴，单位 m。</>,
+      ]}>
+        <Block id="swing" big title="斜着的前轮，把车头往弯外拽">
+          <p>侧向力垂直于轮子。前轮比车身多转了 {m`\vde`}，它的力就不再正对着车的侧面，有一份<strong>往后拽</strong>。</p>
+          <p>两个前轮都往后拽，可是外侧的压得重，力大得多。像划船时只在右边把桨插进水里往后拖，船头就往右转。车左转，外侧是右边，所以车头被拽向<strong>弯外</strong>。</p>
+          <p>车还要照着弯走，前轴就得多出一份力，把车头拉回来。<strong>前轮的活变多了。</strong></p>
+        </Block>
+        <Block id="lever" title="前轴要多出多少">
+          <Step kind="derive">外侧前轮往后拽 {m`\vFfo\sin\vde`}，内侧拽 {m`\vFfi\sin\vde`}，离车身中线都是半个轮距，两边转车头的方向相反。前轴多出 {m`\vFe`}、后轴少出 {m`\vFe`}，隔着轴距，正好把它转回来：</Step>
+          <Eq id="tug" />
+          <Checks>
+            <li>心里算一遍：外侧比内侧多 <V id="more" />。<V id="de" /> 的正弦约是十分之一，多拽 <V id="tug" />。轴距大约是半个轮距的三倍，所以前轴要多出它的三分之一左右，算出来是 <V id="Fe" />。</li>
+            <li>这是前轴本来要出的 <V id="FeShare" />。看着不多，前轴的极限却差不多也少这么多。</li>
+            <li>后轴少出一样多，它反而轻松了。</li>
+            <li>左右压得一样重，或者前轮不打方向，就没有这一份。</li>
+          </Checks>
+        </Block>
+      </Beside>
+
+      <Beside id="tip" picture={<Tip />} notes={[<>跟着车身看，车头朝上。{m`\vn\vg`} 是过弯的加速度，指着弯心；{m`\vab`} 是它朝着车头的那一份，往前是正，单位 m/s²，车头不斜时是 0。角度画大了。</>]}>
+        <Block id="tip" big title="斜着的车头，让弯心偏到前面一点">
+          <p>过弯的加速度永远指着弯心。车头往弯里斜了 {m`\vbe`}，从车里看，弯心就不在正侧面，而是<strong>偏前一点</strong>。</p>
+          <p>所以坐在车里，人往弯外甩，也往椅背上靠一点。车也一样：载荷搬向外侧，也搬向<strong>后轮</strong>。</p>
+          <Step kind="derive">把加速度按车身的方向分成两份，朝着车头的一份是：</Step>
+          <Eq id="ahead" />
+          <p>没有多踩油门，车速也没变，车却像在轻轻加速。中速弯开到极限，相当于 <V id="ahead" />。</p>
+        </Block>
+      </Beside>
+      <Beside id="pitch" picture={<Pitch />} notes={[<>{m`\vDx`} 是一整根轴的，单位 N，往前加速时是正。{m`\vax`} 朝前是正，单位 m/s²。{m`\vh`} 从地面量到重心，{m`\vL`} 从前轮中心量到后轮中心，单位 m。</>]}>
+        <Block id="pitch" title="像在加速，前轴就变轻">
+          <Step kind="derive">把 <R eq="whole/transfer" /> 转 90°：推着车往前的力在地面，重心在 {m`\vh`} 那么高，车头想抬起来，只能由前轴少压、后轴多压来顶住，这次相隔的是轴距 {m`\vL`}：</Step>
           <Eq id="shift" />
-          <p>前轴变轻；后轴变重，却要推车。两头的极限都往下掉。</p>
-        </Block>
-      </Beside>
-      <Explore id="throttle" code={REACH} controls={<ThrottleKnobs />} reads={<ThrottleReads />} notes={<>
-        <p>“能出的”，是一根轴的侧面最多能出多少。后轴按斜到最合适的角度算：再斜，拖拽占掉的就比多换来的还多。前面的 {m`\vnr`} 按斜到 {m`\vas`} 算，所以低一点点。</p>
-        <p>在这一页的算法里，不加速时这辆车最多到 {m`${q("nf")}\,\mathrm g`}，前轴先用满。原始停在它的 95%，匀速。</p>
-        <p>两条线一开始几乎贴着走：前轴变轻亏掉的，和后轴推车亏掉的差不多。过了大约 0.2 g，后轴掉得快得多，这时踩重了就是车尾先走。</p>
-      </>}><Throttle /></Explore>
-      <Beside id="trade" picture={<Trade />} notes={[<>从蓝圈往下走，是少拐一点；再往右走到线上，是多出来的加速。两次往下走得一样多，都是极限的 5%。</>]}>
-        <Block id="trade" title="先回方向，再加油">
-          <p>已经在极限上，横向让出 5%，也就是 <V id="naive" />，换来 <V id="gain" /> 的加速，两倍还多。道理还是<R fig="round" />：在圆的最左边，往回缩一点点，就能往上走很远。</p>
-          <p>再让 5%，只多换来 <V id="gain2" />。<strong>最先让出的那一点最值钱。</strong></p>
-          <p>坐进车里就是：方向还打满时踩下去，后轮没有东西可给。油门跟着方向一起慢慢来。</p>
+          <p>踩油门加速用它，过弯时朝着车头的那一份也用它，把 {m`\vab`} 放进 {m`\vax`} 就行。</p>
+          <Checks>
+            <li>心里算一遍：往前每 1 g 搬 <V id="perG" />，<V id="ahead" /> 就是 <V id="lift" />。前轴轻了 <V id="liftShare" />，后轴重了同样多牛。</li>
+            <li>再快一点，后轮斜得更多，车头也斜得更多。到后轴自己用满时，{m`\vbe`} 已经是 <V id="beLate" />，搬走 <V id="liftLate" />。</li>
+            <li>车头不斜，就没有这一份。</li>
+          </Checks>
+          <p>前轮压得轻，抓得就少；后轮压得重，抓得就多。</p>
         </Block>
       </Beside>
 
-      <Beside id="exit" picture={<Exit />} notes={[<>每件事在的时候，把平衡推向哪边、推几个百分点。红的三条都要后轮多推，是这一页讲的；灰的是别的事。几件事互相影响，加起来不等于那一格的数。</>]}>
-        <Block id="exit" title="出弯那一格为什么偏得这么多">
-          <p>实验室的中速弯出弯，平衡是 <V id="mid" />，明显的转向过度。想知道每件事各出了多少力，就在那一格单独关掉它，看平衡差多少。</p>
-          <p>不全是推车的错。方向回正时，正在转的车头要停下来，得靠后轮多出侧向力，这一件就有 <V id="yaw" /> 点；差速器把推力搬到外侧，又是一份。它们各有自己的一章。</p>
+      <Explore id="slant" code={STAIRS} controls={<SlantKnobs />} reads={<SlantReads />} notes={<>
+        <p>前轮斜着，车头总是被往外拽，前轮先不够用。车头斜着，要看朝哪边：<strong>朝弯里，前轴变轻；朝弯外，前轴变重。</strong></p>
+        <p>急弯里前轮打得多，主要靠拽车头；缓弯里车头往里斜得多，主要靠载荷往后搬。弯又急、轮胎又硬，前轴用满时车头还朝着弯外，载荷往前搬了一点，车头斜着的这一份就更小。</p>
+      </>}><Slant /></Explore>
+      <Beside id="sum" picture={<Sum />} notes={[<>每一行从小灰线开始，那是推车之前的平衡。白箭头是第一步，红箭头是第二步，红线停在最后的平衡，单位 %，写在箭头旁边的是走了几个百分点。</>]}>
+        <Block id="corners" big title="两步加起来，车头先滑">
+          <p>第一步把平衡拉向转向过度，第二步推向转向不足。图上这三个弯，都是<strong>第二步更大</strong>。</p>
+          <p>中速弯里，前轴的极限从 {m`${q("nf")}`} 掉到 {m`${q("nf2")}`}，后轴从 {m`${q("nr1")}`} 升到 {m`${q("nr2")}`}。平衡从 <V id="B1" /> 变成 <V id="B2" />。</p>
+          <p>实验室把别的几件事也算上，三个弯的弯中是 <V id="mid20" />、<V id="stockMid" /> 和 <V id="mid130" />，都是车头先滑。快弯离中性最近：下压力让车快了很多，后轮要推得更多，第一步追上来，甚至更大。那里换一套假设就可能变。</p>
+          <p>用一句话说给别人听：<strong>车要斜着才过得了弯；斜着的前轮把车头往外拽，斜着的车头让前轮变轻，所以推头。</strong></p>
         </Block>
       </Beside>
-      <Beside id="leave" picture={<Leave />} notes={[<>同一套完整计算，都是后轴正好用满的那一刻，两个后轮加起来，单位 N。四条用同一把尺子。</>]}>
+
+      <Beside id="soft" picture={<Soft />} notes={[...[0, 1].map(() => <>{m`\vas`} 是接地面刚好全部在滑时的侧偏角，单位度。纵轴是每一步前后的平衡之差，单位是百分点，0 是没有影响。</>)]}>
+        <Block id="rubber" title="轮胎越硬，要推的越少">
+          <p>由 <R eq="whole/sliding" />，{m`\tan\vas = 6\vmu\vN/(\vk\vell^2)`}：胎面越难拉歪，{m`\vk`} 越大，用满抓地时斜得越少，拖拽就越小。赛车光头胎的胎面薄，也不刻花纹：高高的花纹块就是又长又软的刷毛。假如这辆车的轮胎斜 5° 就用满，后轮只要推 <V id="P5" />，第一步从 <V id="by9" /> 点减到 <V id="by5" /> 点。</p>
+        </Block>
+        <Block id="honest" title="大小说不准，方向站得住">
+          <p>车斜得少，第二步也跟着变小：轮胎斜 9° 才用满，它值 <V id="slant9" /> 点；斜 5° 就用满，值 <V id="slant5" /> 点。</p>
+          <p>8° 是假设的，GT3 轮胎没有公开的实测，合理的范围大约是 5° 到 9°。重心高度和抓地随载荷怎么变，也是假设。<strong>这两步在真的 GT3 上各有多大，没有确认过。</strong></p>
+          <p>方向不一样。它来自几何：后轮要推车，斜着的力会歪，车头往弯里斜，载荷会往后搬。这个范围里，第一步总往转向过度，第二步总往转向不足，方向都不变。</p>
+        </Block>
+      </Beside>
+
+      <Explore id="throttle" code={NEED} controls={<ThrottleKnobs />} reads={<ThrottleReads />} notes={<>
+        <p>出弯还要加速。加速 {m`\vax`} 要再推 {m`\vm\vax`}，全部加进 {m`\vP`}；按 <R eq="shift" />，前轴也更轻。两头的极限都往下掉。</p>
+        <p>“能出的”，是一根轴的侧面最多能出多少，按斜到最合适的角度算。两步都算进来，不加速时这辆车最多到 {m`${q("nf2")}\,\mathrm g`}，前轴先用满。原始停在它的 95%，匀速。</p>
+        <p>前轴的线几乎是直的。后轴起初高得多，可是推得越狠掉得越陡，大约加速到 <V id="cross" /> 时两条线相交。所以油门轻，先是车头往外推；<strong>油门重，就换成车尾先走</strong>。</p>
+      </>}><Throttle /></Explore>
+      <Beside id="trade" picture={<Trade />} notes={[<>从蓝圈往下走，是少拐一点；再往右走到线上，是多出来的加速。三次往下走得一样多，都是极限的 5%。</>]}>
+        <Block id="trade" title="先回方向，再加油">
+          <p>已经在极限上，横向让出 5%，也就是 <V id="naive" />，换来 <V id="gain" /> 的加速，三倍还多。再让 5%，又换来 <V id="gain2" />。</p>
+          <p>第三次只换来 <V id="gain3" />。前面是前轴定的；从这里起轮到后轴，道理还是<R fig="round" />：推得越狠，圆弯得越厉害，侧面再让，也换不来多少推力了。</p>
+          <p>坐进车里就是：方向还打满时踩下去，前轮没有东西可给，车头往外推；踩得再重，车尾甩出去。油门跟着方向一起慢慢来。</p>
+        </Block>
+      </Beside>
+
+      <Beside id="exit" picture={<Exit />} notes={[<>每件事在的时候，把平衡推向哪边、推几个百分点。红的四条是这一页讲的，灰的是别的事。几件事互相影响，加起来不等于那一格的数。</>]}>
+        <Block id="exit" title="出弯那一格，为什么是车尾先滑">
+          <p>实验室的中速弯出弯只加速 <V id="exitAx" />，平衡已经是 <V id="mid" />，明显的转向过度。想知道每件事各出了多少力，就在那一格单独关掉它，看平衡差多少。</p>
+          <p>后轮要推的三份，轮胎拖拽、加速、空气，都往甩尾走。车头和车轮斜着还在帮忙，往回拉了 <V id="slantOut" /> 点，可是拉不住。</p>
+          <p>因为还有两件不是这一页的事。方向回正时，正在转的车头要停下来，得靠后轮多出侧向力，这一件就有 <V id="yaw" /> 点；差速器把推力搬到外侧，又是一份。它们各有自己的一章。</p>
+        </Block>
+      </Beside>
+      <Beside id="leave" picture={<Leave />} notes={[<>同一套完整计算，中速弯，两个后轮加起来，单位 N。匀速是开到极限那一刻，前轴先用满；出弯是后轴用满那一刻。四条用同一把尺子。</>]}>
         <Block id="leave" title="最先该少的，是加速那一份">
-          <p>加速度不变，车速再高一点，后轴就用满了。那一刻后轮要推的，是匀速走到后轴极限时的 <V id="exitTimes" /> 倍，侧面因此少掉的是 <V id="exitLoss" /> 倍。</p>
-          <p>涨得比推力快，却不到平方那么多：多出来的推力有 <V id="exitOuter" /> 落在压得重的外侧后轮上，内侧后轮也比匀速时压得重。</p>
+          <p>加速度不变，车速再高一点，后轴就用满了。那一刻后轮要推的，是匀速开到极限时的 <V id="exitTimes" /> 倍，侧面因此少掉的是 <V id="exitLoss" /> 倍。</p>
+          <p>只比推力涨得快一点，远不到平方那么多：多出来的推力有 <V id="exitOuter" /> 落在压得重的外侧后轮上，内侧后轮也比匀速时压得重。</p>
           <p>加速占了要推的 <V id="exitShare" />；拿掉它，侧面少掉的能省回 <V id="exitSaved" />。它又是唯一自己能管的，<strong>最先该少的就是它</strong>。</p>
         </Block>
       </Beside>
 
-      <Beside id="coast" picture={<Coast />} notes={[<>{m`\vnf`}、{m`\vnr`} 是一整根轴正好用满时的横向加速度，单位是几个 g。</>]}>
-        <Block id="coast" big title="坐进 GT7：车尾要甩，先看右脚">
-          <p>GT7 里没有一个滑块叫“推车占多少”。这一页管的是右脚，和看清哪些滑块帮得上忙。</p>
-          <p><strong>弯里车尾要甩，先看是不是在给油。</strong>油门收到刚好维持车速，后轮少推一点，侧面就多出一截，代价只是晚一点加速。</p>
-          <p>但是不要整脚松开：车一减速，载荷搬去前轴，后轮省下的几乎全被变轻抵消，前轮却抓得更牢，平衡反而走到 <V id="coastB" />。这还没算发动机往回拖后轮。</p>
+      <Beside id="coast" picture={<Coast />} notes={[<>{m`\vnf`}、{m`\vnr`} 是一整根轴正好用满时的横向加速度，单位是几个 g。画的是这一页的小模型，中速弯，车在极限上。</>]}>
+        <Block id="coast" big title="坐进 GT7：先看右脚">
+          <p>GT7 里没有滑块叫“推车占多少”，也没有叫“车头斜多少”。这一页管的是右脚，和看清哪些滑块帮得上忙。</p>
+          <p><strong>弯中车头往外推，收一点油门。</strong>后轮少推，载荷也往前搬，前轴抓得更牢。油门全松时，平衡从 <V id="B2" /> 走到 <V id="coastB" />。</p>
+          <p><strong>出弯车尾要甩，把油门收到刚好维持车速。</strong>后轮少推一份，侧面就多出一截：实验室的中速弯里，后轴从用满退到 <V id="easedTo" />。</p>
+          <p>这时不用整脚松开。车一减速，后轴也变轻，省下的又还了回去：中速弯只再退到 <V id="easedOff" />，慢弯里反而更差。这还没算发动机往回拖后轮。</p>
         </Block>
       </Beside>
       <Beside id="knobs" picture={<Knobs />} notes={[...[0, 1].map(() => <>中速弯的平衡。零线以上推头，以下甩尾，单位 %。百分数都属于这辆虚构的参考车，方向可以带走。</>)]}>
-        <Block id="springs" title="弹簧和防倾杆：要拿入弯来换">
-          <p>它们从入弯到出弯一直在改左右压得均不均。两样都往转向不足的方向调到头，出弯从 <V id="mid" /> 好到 <V id="bestOut" />，入弯推头也从 <V id="stockIn" /> 多到 <V id="bestIn" />。</p>
-          <p>整条线一起往上搬，<strong>治好出弯，就弄钝入弯</strong>。</p>
+        <Block id="springs" title="弹簧和防倾杆：要拿入弯和弯中来换">
+          <p>它们从入弯到出弯一直在改左右压得均不均。两样都往转向不足的方向调到头，出弯从 <V id="mid" /> 好到 <V id="bestOut" />。可是入弯和弯中本来就推头，入弯从 <V id="stockIn" /> 多到 <V id="bestIn" />，弯中从 <V id="stockMid" /> 多到 <V id="bestMid" />。</p>
+          <p>整条线一起往上搬，<strong>治好出弯，就弄钝入弯和弯中</strong>。反过来也一样：想让弯中少推头，出弯就更容易甩尾。</p>
         </Block>
-        <Block id="late" title="先动差速器，再想下压力">
-          <p><strong>加速灵敏度</strong>只改左右两个后轮怎么分推力，在后轮用力推的时候才起作用。中速弯里减到最小，出弯好得一样多，到 <V id="lockOut" />，这个弯的入弯和弯中不动；慢弯的弯中会跟着动，见<P id="diff" />。它靠的是让车头钝一点，后轮并没有多抓住多少，所以车更听话，不会更快。</p>
-          <p>也可以<strong>把后轮压重</strong>，后下压力加到最大，出弯到 <V id="wingOut" />。弯越快越管用，代价是入弯推头，直道变慢。这两样各有自己的一章。</p>
+        <Block id="late" title="出弯甩尾，先动差速器">
+          <p><strong>加速灵敏度</strong>只改左右两个后轮怎么分推力，在后轮用力推的时候才起作用。中速弯里减到最小，出弯好得一样多，到 <V id="lockOut" />，这个弯的入弯和弯中几乎不动；慢弯的弯中会跟着动，见<P id="diff" />。</p>
+          <p>也可以<strong>把后轮压重</strong>，后下压力加到最大，出弯到 <V id="wingOut" />。代价是入弯和弯中更推头，而弯中先不够用的正是前轮，所以过弯反而慢一点，直道也慢。这两样各有自己的一章。</p>
         </Block>
       </Beside>
       <Beside id="other" picture={<Other />} notes={[<>都是匀速过中速弯，小模型的平衡，单位 %。红的那一条只换了驱动轮，别的都没变。</>]}>
         <Block id="other" title="没见过的车，先看哪根轴在推">
-          <p>同一辆车假如改成前轮推，还是这几个式子，{m`\vB`} 会变成 <V id="fwd" />，匀速就严重推头。四个轮子分着推，每个只推一半，前后压得差不多重时，两根轴加起来最多亏原来的一半，推得越狠省得越多。</p>
+          <p>同一辆车假如改成前轮推，还是这几个式子，{m`\vB`} 会变成 <V id="fwd" />，推头严重得多：前轮斜着要拽车头，现在又要推车。四个轮子分着推，每个只推一半，前后压得差不多重时，两根轴加起来最多亏原来的一半，推得越狠省得越多。</p>
           <p><strong>别指望换更软的轮胎。</strong>抓地变大，拖拽也一起变大，两头一起变快，平衡只动 <V id="softB" /> 点。</p>
         </Block>
       </Beside>
 
       <Block id="rule" big title="带走一条规则">
-        <p>查一辆车为什么慢，先问一句：<strong>这时候后轮在推多少？</strong>同一块接地面，朝前推得轻，侧面几乎不亏；往后至少按推力的平方亏（<R eq="side" />），推得越狠，再多推一点就亏得越多。</p>
+        <p>弯里哪一头先滑，先问两句：<strong>后轮在推多少？车头和前轮斜了多少？</strong></p>
+        <p>后轮推得多，侧面至少按推力的平方亏（<R eq="side" />），车尾先滑。车斜得多，外侧前轮把车头往外拽（<R eq="tug" />），前轴又变轻（<R eq="shift" />），车头先滑。匀速过慢弯和中速弯，第二样更大；快弯里两样差不多，第一样还可能更大。油门越重，第一样涨得越快。</p>
+        <p>两样各有多大，靠假设的轮胎数据；往哪边走，在合理的范围里换掉这些数也不变。</p>
         <p><strong>还欠着的</strong>有这几样：</p>
         <ul>
           <li>左右各推一半不是唯一的办法。内侧后轮亏得最多，让外侧多推一点会怎样？这是<P id="diff" />差速器的问题，它也要用到刷毛的 {m`\vsx`}：推得越多，轮子转得越快。</li>

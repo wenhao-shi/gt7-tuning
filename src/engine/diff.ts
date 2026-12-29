@@ -19,10 +19,13 @@ interface RearAxle {
   inner: number;
   outer: number;
   /**
-   * 两个后轮锁在一起转时，内侧轮比外侧轮多打滑多少，换算到 纵向力 ÷ 剩余侧向力 的差。
+   * 两个后轮锁在一起转时，内侧轮比外侧轮多打滑多少，占完全打滑的几倍。
    * 外侧轮走的路更长，同样的转速下就转得不够快，被拖着往后拉；内侧轮转得太快，往前推
    */
   gap: number;
+  /** 内侧、外侧轮的 打滑 = soft × 纵向力 ÷ 剩余侧向力，各看自己的侧偏角：斜得越多，同样的打滑换来的纵向力越小 */
+  softIn?: number;
+  softOut?: number;
   /** 离合片能扛住的左右纵向力之差 N */
   hold: number;
 }
@@ -42,26 +45,28 @@ function lean(share: number): number {
  *
  * 方向会反过来：弯急、力小时外侧轮被拖住，正数，阻碍转弯；内侧轮压得轻、力大时内侧轮先打滑，负数，帮助转弯。
  *
- * 打滑和力的关系：同一根轴的两个车轮侧偏角相同，轮胎的合力正对着滑动的方向，
- * 所以 打滑 ÷ 侧偏 = 纵向力 ÷ 侧向力。侧偏角和完全滑动时的侧偏角、滑移率由轮胎给出，见 wheels.ts
+ * 打滑和力的关系：轮胎的合力正对着滑动的方向，所以 打滑 ÷ 侧偏 = 纵向力 ÷ 侧向力。这是假设，两个方向的力都先除以各自的最大值。
+ * 换一种同样说得通的写法，平衡会差约 1 个百分点。侧偏角和完全滑动时的侧偏角、滑移率由轮胎给出，见 wheels.ts
  */
-export function lockedShift({ each, inner, outer, gap, hold }: RearAxle): number {
+export function lockedShift({ each, inner, outer, gap, softIn = 1, softOut = 1, hold }: RearAxle): number {
   if (!(hold > 0)) return 0;
   const most = hold / 2, a = Math.max(inner, 1e-9), b = Math.max(outer, 1e-9);
-  if (lean((each + most) / a) - lean((each - most) / b) <= gap) return hold;
-  if (lean((each - most) / a) - lean((each + most) / b) >= gap) return -hold;
+  if (softIn * lean((each + most) / a) - softOut * lean((each - most) / b) <= gap) return hold;
+  if (softIn * lean((each - most) / a) - softOut * lean((each + most) / b) >= gap) return -hold;
   // 锁死：找外侧轮的 lean，使两轮合力等于 2 × each。函数单调，牛顿法加区间保护
   const total = Math.min(Math.max((2 * each) / (a + b), -EDGE), EDGE);
-  let hi = lean(total), lo = hi - gap, y = hi - (gap * a) / (a + b);
+  // 外侧轮的 lean 是 y 时，内侧轮的是 (gap + softOut × y) ÷ softIn。两轮一样时就是 even，所以 y 在 even 和 even 减去差距之间
+  const k = softOut / softIn, g = gap / softIn, even = lean(total), other = (even - g) / k;
+  let hi = Math.max(even, other), lo = Math.min(even, other), y = even + ((other - even) * a * k) / (a * k + b);
   let far = 0;
   for (let i = 0; i < 50; i++) {
     // lean 是 y 时，纵向力占圆的比例 = y ÷ √(1 + y²)，它对 y 的变化率 = (1 + y²) 的 −3/2 次方
-    const x = y + gap, p = 1 / Math.sqrt(1 + x * x), q = 1 / Math.sqrt(1 + y * y);
+    const x = g + k * y, p = 1 / Math.sqrt(1 + x * x), q = 1 / Math.sqrt(1 + y * y);
     far = b * y * q;
     const off = a * x * p + far - 2 * each;
     if (Math.abs(off) < 1e-3) break;
     if (off > 0) hi = y; else lo = y;
-    y -= off / (a * p * p * p + b * q * q * q);
+    y -= off / (a * k * p * p * p + b * q * q * q);
     if (!(y > lo && y < hi)) y = (lo + hi) / 2;
   }
   return Math.min(Math.max(2 * (each - far), -hold), hold);

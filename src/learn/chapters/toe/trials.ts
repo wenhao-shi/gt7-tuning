@@ -1,8 +1,8 @@
 import type { Trial } from "../../chapter.ts";
 import { share } from "../../kit/format.ts";
 import { course } from "./back.ts";
-import { extra, rearLimit } from "./pair.ts";
-import { PEAK, STOCK, type Hands } from "./start.ts";
+import { extra } from "./pair.ts";
+import { END, PEAK, STOCK, type Hands } from "./start.ts";
 
 /** 不到这么多牛，就是几乎没有 */
 export const NONE = 10;
@@ -11,7 +11,7 @@ const tops = new Map<number, { n: number; all: number }>();
 export function top(toe: number) {
   const key = Math.round(toe * 100);
   let best = tops.get(key);
-  if (!best) { best = { n: 0, all: 0 }; for (let n = 0; n <= rearLimit(); n += 0.01) { const { all } = extra(n, toe); if (all * Math.sign(toe) > best.all * Math.sign(toe)) best = { n, all }; } tops.set(key, best); }
+  if (!best) { best = { n: 0, all: 0 }; for (let i = 0; i <= Math.round(100 * END); i++) { const n = i / 100; const { all } = extra(n, toe); if (all * Math.sign(toe) > best.all * Math.sign(toe)) best = { n, all }; } tops.set(key, best); }
   return best;
 }
 /** 两位有效数字，那句话里用 */
@@ -19,7 +19,7 @@ const about = (x: number) => { const k = Math.abs(x) < 99.5 ? 5 : 10; return `�
 
 const pair: Trial<Hands> = {
   presets: [
-    { name: "最管用的地方", set: { toe: STOCK.r, n: PEAK } }, { name: "直着开", set: { toe: STOCK.r, n: 0 } }, { name: "到极限", set: { toe: STOCK.r, n: 1.43 } },
+    { name: "最管用的地方", set: { toe: STOCK.r, n: PEAK } }, { name: "直着开", set: { toe: STOCK.r, n: 0 } }, { name: "到极限", set: { toe: STOCK.r, n: END } },
     { name: "加到 0.5°", set: { toe: 0.5, n: PEAK } }, { name: "改成外束", set: { toe: -STOCK.r, n: PEAK } },
   ],
   tell: ({ toe, n }) => {
@@ -27,10 +27,10 @@ const pair: Trial<Hands> = {
     if (Math.abs(toe) < 0.005) return "两个后轮平行，谁也不多出力。车尾稳不稳，和束角无关。";
     if (Math.abs(all) < NONE) {
       if (Math.abs(best.all) < 1.5 * NONE) return "束角太小，后轴只差几牛。车尾感觉不到。";
-      return n < best.n ? "左右两个轮子差不多抵消，合起来几乎是零。弯太缓，束角还影响不到车尾。" : "后轴快用满了，再斜也换不来力。车尾会不会滑，束角已经管不着。";
+      return "左右两个轮子差不多抵消，合起来几乎是零。弯太缓，束角还影响不到车尾。";
     }
     if (toe > 0 && all < 0) return `弯太缓，内束又太大，后轴合起来反而少出${about(all)}。车尾要多斜一点才撑得住。`;
-    const more = Math.abs(all) >= 0.97 * Math.abs(best.all) ? "正是作用最大的地方" : n < best.n ? "再快一点，作用还会变大" : "再快，作用就越来越小";
+    const more = n >= END - 0.005 ? "可是前轴已经用满，车快不了了" : Math.abs(all) >= 0.97 * Math.abs(best.all) ? "正是作用最大的地方" : n < best.n ? "再快一点，作用还会变大" : "再快，作用就越来越小";
     return toe > 0 ? `外侧后轮多出的比内侧少出的多，后轴多出${about(all)}，${more}。车尾少斜一点，更稳。` : `外侧后轮少斜，它压得又重，后轴少出${about(all)}，${more}。车尾要多斜一点，更飘。`;
   },
 };

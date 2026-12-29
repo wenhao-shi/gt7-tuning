@@ -10,13 +10,13 @@ const only = (i: number, to = i): Num => (t) => during(t, i, to);
 
 /** dial：往前挪、往后挪各得到什么；然后在直道上试一次方向 */
 export function Dial() {
-  const X = (p: number) => 60 + ((p - MIN) / (MAX - MIN)) * 600, y = 250, ticks = [["雨天", bestShare(WET).beta * 100, "middle", 0], ["默认", STOCK, "end", 10], ["干地守住三个弯", safeShare(), "start", -10]] as const;
+  const X = (p: number) => 60 + ((p - MIN) / (MAX - MIN)) * 600, y = 250, ticks = [["雨天", bestShare(WET).beta * 100, "end", 10], ["默认", STOCK, "start", -10], ["干地入弯最多退到这里", safeShare(), "start", -10]] as const;
   return (
     <Art h={560} label="前轴出几成，从 50% 到 85%。往后挪车头更肯进弯，过头了车尾先失守；往前挪车尾更稳，过头了推头。只管带着刹车入弯这一段">
       <Show on={only(0)}>
-        <path className="beam" d={line([X(MIN), y], [X(MAX), y])} />{ticks.map(([name, p, anchor, by]) => <g key={name}><path className="tickmark" d={line([X(p), y - 18], [X(p), y + 18])} /><text x={X(p) + by} y={y - 34} textAnchor={anchor}>{name}</text><text x={X(p) + by} y={y + 48} textAnchor={anchor} className="dim">{p.toFixed(0)}%</text></g>)}
+        <path className="beam" d={line([X(MIN), y], [X(MAX), y])} />{ticks.map(([name, p, anchor, by]) => <g key={name}><path className="tickmark" d={line([X(p), y - 18], [X(p), y + 18])} /><text x={X(p) + by} y={y + (name.length > 2 ? 84 : -34)} textAnchor={anchor}>{name}</text><text x={X(p) + by} y={y + 48} textAnchor={anchor} className="dim">{p.toFixed(0)}%</text></g>)}
         <Vec from={[330, 120]} to={[70, 120]} /><Vec from={[390, 120]} to={[650, 120]} /><text x={70} y={64}>往后挪</text><text x={70} y={96} className="dim">车头更肯进弯</text><text x={650} y={64} textAnchor="end">往前挪</text><text x={650} y={96} textAnchor="end" className="dim">车尾更稳</text>
-        <text x={60} y={352}>过头：后轮锁，掉头</text><text x={660} y={352} textAnchor="end">过头：前轮锁，推头</text>
+        <text x={60} y={382}>过头：后轮锁，掉头</text><text x={660} y={382} textAnchor="end">过头：前轮锁，推头</text>
         {[["入弯", "管用", true], ["弯中", "不管", false], ["出弯", "不管", false]].map(([name, does, on], i) => <g key={i}><circle className={on ? "here" : "hollow"} cx={110 + i * 220} cy={470} r={10} /><text x={132 + i * 220} y={477}>{name}<tspan className="dim">{` ${does}`}</tspan></text></g>)}<path className="thin" d={line([60, 412], [660, 412])} />
       </Show>
       <Show on={only(1)}>

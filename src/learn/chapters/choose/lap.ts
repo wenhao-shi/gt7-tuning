@@ -52,6 +52,8 @@ export function hook(car: CarModel, at: { curvature: number; curvatureRate: numb
   for (let i = 0; i < 11; i++) { const a = (lo + hi) / 2; if (ok(a)) lo = a; else hi = a; }
   return lo;
 }
+/** 没有哪套轮胎刹得这么狠，m/s²；油门只推后轮，最多算一半 */
+const WILD = 40;
 /** 弯里一小步一小步地走，每一步的正中，用得最多的那根轴用掉几成。a、b 是这一步两头车速的平方 */
 export function strain(car: CarModel, shape: Corner, ds: number, tyres = tyresOf(car)) {
   const { marks, curvature, curvatureRate, step } = buildPath(shape);
@@ -60,13 +62,17 @@ export function strain(car: CarModel, shape: Corner, ds: number, tyres = tyresOf
   let last = { curvature: NaN, curvatureRate: NaN, a: NaN, b: NaN, used: 0 };
   const use = (i: number, a: number, b: number) => {
     const on = road(i); if (on.curvature === last.curvature && on.curvatureRate === last.curvatureRate && a === last.a && b === last.b) return last.used;
-    const now = tyres({ ...on, v2: (a + b) / 2, ax: (b - a) / (2 * ds) }); last = { ...on, a, b, used: Math.max(now.use("f"), now.use("r")) };
+    // 直着刹车最多也到不了 WILD（见 brakes）。两头的车速还没有压好时会问到这么荒唐的，不用解四个轮子就知道越过了
+    const ax = (b - a) / (2 * ds); if (ax < -WILD || ax > WILD / 2) return 1 + Math.abs(ax) / WILD;
+    const now = tyres({ ...on, v2: (a + b) / 2, ax }); last = { ...on, a, b, used: Math.max(now.use("f"), now.use("r")) };
     return last.used;
   };
   return { road, use };
 }
 /** 用量超过这么多才算越过极限 */
 const OVER = 1 + 1e-4;
+/** 往下找车速时分成多少格，2 的幂 */
+const GRID = 2 ** 14;
 /** 怎么走这一圈。不写就照平常 */
 export interface How {
   /** 每隔多少米算一个点 */
@@ -84,8 +90,20 @@ export interface How {
 function ceiling(car: CarModel, shape: Corner, foot: Foot, { ds: want = DS, from: high = 1 }: How) {
   const run = drive(car, shape, 1), { marks, curvature, step } = buildPath(shape), n = Math.round((marks.end - marks.turnIn) / want), ds = (marks.end - marks.turnIn) / n, tyres = tyresOf(car), { road, use } = strain(car, shape, ds, tyres);
   const w = Array.from({ length: n + 1 }, (_, i) => (high * run.find("s", marks.turnIn + i * ds).speed) ** 2), a = Array<number | undefined>(n + 1).fill(undefined);
-  /** 从 top 往下，找到不越过极限的最快的一个 */
-  const under = (f: (x: number) => number, low: number, top: number) => { if (f(top) <= OVER) return top; let lo = low, hi = top; for (let k = 0; k < 14; k++) { const x = (lo + hi) / 2; if (f(x) > 1) hi = x; else lo = x; } return lo; };
+  /** 从 top 往下，找到不越过极限的最快的一个。low 到 top 分成 GRID 格，停在格子上，所以算得快慢都是同一个答案 */
+  const under = (f: (x: number) => number, low: number, top: number) => {
+    let over = f(top) - 1; if (over <= OVER - 1) return top;
+    const at = (k: number) => low + ((top - low) * k) / GRID;
+    // 先对半退到不越过的地方：轻轻带一点刹车，前轴反而更有余地，所以从 low 往上找会停早了
+    let lo = 0, hi = GRID, room = 1, side = 0;
+    while (room > 0 && hi > 1) { const k = hi / 2, left = f(at(k)) - 1; if (left > 0) { hi = k; over = left; } else { lo = k; room = left; } }
+    // 再往下，用量差不多是直线，按两头的用量猜在哪一格，几次就到；同一头连着不动，就把另一头的分量减半，免得卡住
+    while (hi - lo > 1) {
+      const k = Math.min(Math.max(Math.round(hi - (over * (hi - lo)) / (over - room)), lo + 1), hi - 1), left = f(at(k)) - 1;
+      if (left > 0) { hi = k; over = left; if (side > 0) room /= 2; side = 1; } else { lo = k; room = left; if (side < 0) over /= 2; side = -1; }
+    }
+    return at(lo);
+  };
   const known = w.slice(1).map((next, i) => ({ a: w[i]!, b: next, over: use(i, w[i]!, next) > OVER })), over = (i: number) => { const k = known[i]!; if (k.a !== w[i] || k.b !== w[i + 1]) known[i] = { a: w[i]!, b: w[i + 1]!, over: use(i, w[i]!, w[i + 1]!) > OVER }; return known[i]!.over; };
   for (let i = 0; i < n; i++) if (over(i)) { const x = Math.min(w[i]!, w[i + 1]!), y = under((z) => use(i, z, z), 0.7 * x, x); if (y < x) { w[i] = Math.min(w[i]!, y); w[i + 1] = Math.min(w[i + 1]!, y); } }
   for (let i = n - 1; i >= 0; i--) if (w[i]! > w[i + 1]! && over(i)) w[i] = under((z) => use(i, z, w[i + 1]!), w[i + 1]!, w[i]!);
@@ -95,16 +113,16 @@ function ceiling(car: CarModel, shape: Corner, foot: Foot, { ds: want = DS, from
   for (let i = out; i < n; i++) { a[i] = hook(car, { ...road(i), v2: w[i]! }, ds, tyres); w[i + 1] = w[i]! + 2 * ds * a[i]!; }
   return w.map((x, i) => ({ v: Math.sqrt(x), bend: curvature[Math.round((marks.turnIn + i * ds) / step)]! * shape.radius, ds, a: a[i] }));
 }
-/** 照平常走时，一辆车在一种弯里的极限车速。算过的记住：一圈里同一种弯有两个，换赛道也还是它 */
-const ceilings = { share: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>(), limit: new WeakMap<CarModel, Map<CornerId, ReturnType<typeof ceiling>>>() };
-export function ceilingOf(car: CarModel, id: CornerId, foot: Foot = "share") {
-  let known = ceilings[foot].get(car); if (!known) ceilings[foot].set(car, (known = new Map()));
-  let c = known.get(id); if (!c) known.set(id, (c = ceiling(car, cornerOf(id), foot, {})));
+/** 一辆车在一种弯里的极限车速。算过的记住：一圈里同一种弯有两个，换赛道也还是它 */
+const ceilings = new WeakMap<CarModel, Map<string, ReturnType<typeof ceiling>>>();
+export function ceilingOf(car: CarModel, id: CornerId, foot: Foot = "share", { ds, from }: Pick<How, "ds" | "from"> = {}) {
+  let known = ceilings.get(car); if (!known) ceilings.set(car, (known = new Map()));
+  const key = [id, foot, ds, from].join(); let c = known.get(key); if (!c) known.set(key, (c = ceiling(car, cornerOf(id), foot, { ds, from })));
   return c;
 }
 /** 一圈：从每个弯的极限车速出发，往前按能加多快算，往后按能刹多快算，每个点取最慢的 */
 export function lap(car: CarModel, track: readonly Piece[] = TRACK, foot: Foot = "share", how: How = {}): Lap {
-  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, usual = how.ds === undefined && how.from === undefined, top = (car: CarModel, id: CornerId) => (usual ? ceilingOf(car, id, foot) : ceiling(car, cornerOf(id), foot, how)), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, top(car, c.id)]));
+  const up = pull(car), down = brakes(car), ds = how.ds ?? DS, top = (car: CarModel, id: CornerId) => ceilingOf(car, id, foot, how), ceil = Object.fromEntries(CORNERS.map((c) => [c.id, top(car, c.id)]));
   // 一个点：最快能有多快，方向打了几成，到下一个点多远，是不是直道
   const at: { v: number; bend: number; ds: number; a: number | undefined; line: boolean; cell: number }[] = [], spans: [number, number, number][] = [];
   track.forEach(({ corner, after }, k) => {

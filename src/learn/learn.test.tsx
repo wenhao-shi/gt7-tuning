@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { solve } from "../assembly/index.ts";
 import { downforce } from "../engine/index.ts";
+import { DEFAULT_SETUP } from "../library/index.ts";
 import { BOOK, makeBook } from "./book.ts";
 import { chapter, eq, fig, type Term } from "./chapter.ts";
 import * as ALL from "./chapters.ts";
@@ -65,11 +67,11 @@ describe("小模型一章一章长大", () => {
   test("每一章换上去的那一项，都和完整计算里对应的几件事对得上", () => { BOOK.terms.forEach((_, i) => checkTerm(BOOK.terms, i)); });
   test("各章叠在一起，每加一章都还和完整计算对得上：慢弯、中速弯、快弯，几对防倾杆", () => {
     const far: string[] = [];
-    // 束角放宽到 0.35 个点。它把多出来的拖拽左右平分着推，没有再过一遍差速器的离合片；慢弯里前轴用掉几成的曲线快到顶时几乎是平的，
-    // 极限差 0.002 g，平衡就差 0.3 个点。七种防倾杆、七个弯一共 49 种情况，最多差 0.31。别的章还是 0.25，谁走样都看得出来
-    const most = (id: string) => (id === "toe" ? 0.0035 : 0.0025);
-    for (const R of [20, 55, 130]) for (const bars of [{}, { "arb.f": 1 }, { "arb.r": 7 }]) for (const x of explained(BOOK.terms, at(bars, REF, R)).rows) if (Math.abs(x.small - x.real) > most(x.id)) far.push(`${R} ${JSON.stringify(bars)} ${x.id} ${(x.small * 100).toFixed(2)} ${(x.real * 100).toFixed(2)}`);
+    for (const R of [20, 55, 130]) for (const bars of [{}, { "arb.f": 1 }, { "arb.r": 7 }]) for (const x of explained(BOOK.terms, at(bars, REF, R)).rows) if (Math.abs(x.small - x.real) > 0.0025) far.push(`${R} ${JSON.stringify(bars)} ${x.id} ${(x.small * 100).toFixed(2)} ${(x.real * 100).toFixed(2)}`);
     expect(far).toEqual([]);
+  });
+  test("全部的章都换进来，原始设定的三个弯，小模型的弯中和实验室的平衡表差不到 0.2 个点", () => {
+    for (const row of solve(DEFAULT_SETUP).table) { expect(Math.abs(balance(limits(grow(BOOK.terms, at({}, REF, row.corner.radius)))) - row.cells.mid.balance)).toBeLessThan(0.002); }
   });
   test("一件事只由一章来讲", () => { const all = BOOK.terms.flatMap((t) => t.covers); expect(new Set(all).size).toBe(all.length); expect(all.filter((c) => !CAUSES.includes(c))).toEqual([]); });
   test("加一章下压力：不改别的章，图里就多出它解释的一格", () => {

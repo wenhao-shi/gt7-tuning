@@ -9,7 +9,7 @@ import { Centre, COG, FRONT, Side, spot, TYRE } from "./car.tsx";
 import { labEdge, OUT, topKmh } from "./lab.ts";
 import { AREA, cornerG, edgeAt, gain, hookAt, K, pushAt, topOf, WHEEL } from "./model.ts";
 import { hookMu } from "./numbers.ts";
-import { LINE_TOP } from "./start.ts";
+import { LINE_TOP, start } from "./start.ts";
 
 /* 路上的三样阻拦：空气、质量、后轮 */
 const { Mark } = kit("power");
@@ -141,7 +141,7 @@ export function Meet() {
 
 /* ---------- triangle：侧面用掉一些，往前就少一些 ---------- */
 export function Triangle() {
-  const v = 110 / 3.6, side = REF.mass * G * (1 - REF.frontWeight), ahead = hookAt(1, v), all = Math.hypot(side, ahead), k = 300 / all, O: P2 = [230, 430], tip: P2 = [O[0] + side * k, O[1] - ahead * k], R = 300;
+  const v = start.v / 3.6, side = REF.mass * G * (1 - REF.frontWeight), ahead = hookAt(1, v), all = Math.hypot(side, ahead), k = 300 / all, O: P2 = [230, 430], tip: P2 = [O[0] + side * k, O[1] - ahead * k], R = 300;
   return (
     <Art label="从上面看后轴。侧向力和往前的推力拼成直角三角形，斜边是后轴这一刻一共能出的力。侧向用掉越多，往前剩得越少">
       <path className="limitarc" d={`M${O[0]} ${O[1] - R}A${R} ${R} 0 0 1 ${O[0] + R} ${O[1]}`} />
@@ -171,10 +171,10 @@ export function Map2({ noAir }: { noAir: string }) {
       <text x={f.X(43)} y={f.Y(0.64)}>后轮说了算</text><text x={f.X(43)} y={f.Y(0.52)} className="dim">减功率不亏</text><text x={f.X(162)} y={f.Y(0.42)}>发动机说了算</text><text x={f.X(162)} y={f.Y(0.3)} className="dim">减一点亏一点</text>
       <Show on={first}>
         {[20, 55, 130].map((r) => { const most = Math.sqrt(cornerG(0) * G * r) * 3.6, p: P2[] = []; for (let k = 40; k < most; k += 2) p.push([k, (k / 3.6) ** 2 / (G * r)]); p.push([most, cornerG(0)]); return <g key={r}><path className="road" d={go(p)} /><text x={f.X(most)} y={f.Y(cornerG(0)) - 12} textAnchor="middle" className="dim">{r} m 弯</text></g>; })}
-        <Vec from={[f.X(110), f.Y(1)]} to={[f.X(110), f.Y(0.3)]} /><circle className="here" cx={f.X(110)} cy={f.Y(1)} r={7} /><text x={f.X(110) - 14} y={f.Y(1) - 14} textAnchor="end">110 km/h，1 g</text><text x={f.X(110) + 14} y={f.Y(0.22)}>方向回正</text>
+        <Vec from={[f.X(start.v), f.Y(1)]} to={[f.X(start.v), f.Y(0.3)]} /><circle className="here" cx={f.X(start.v)} cy={f.Y(1)} r={7} /><text x={f.X(start.v) - 14} y={f.Y(1) - 14} textAnchor="end">{start.v} km/h</text><text x={f.X(start.v) + 14} y={f.Y(0.22)}>方向回正</text>
       </Show>
       <Show on={second}><path className="line faint" d={go(inLab())} />
-        <path className="mark" d={go([[40, 1], [240, 1]])} />{([[lab, "完整计算", 1.13, "end"], [none, "拿掉下压力", 1.08, "start"]] as const).map(([k, name, y, anchor]) => <g key={name}><circle className="ghost" cx={f.X(k)} cy={f.Y(1)} r={7} /><text x={f.X(k) + (anchor === "end" ? -8 : 0)} y={f.Y(y)} textAnchor={anchor}>{name} {k.toFixed(0)}</text></g>)}
+        <path className="mark" d={go([[40, 1], [240, 1]])} />{([[lab, "完整计算", 1.13, "end"], [none, "拿掉下压力", 1.03, "start"]] as const).map(([k, name, y, anchor]) => <g key={name}><circle className="ghost" cx={f.X(k)} cy={f.Y(1)} r={7} /><text x={f.X(k) + (anchor === "end" ? -8 : 24)} y={f.Y(y)} textAnchor={anchor}>{name} {k.toFixed(0)}</text></g>)}
         <circle className="here" cx={f.X(vc)} cy={f.Y(1)} r={7} /><text x={f.X(vc) + 10} y={f.Y(0.89)}>这一页 {vc.toFixed(0)}</text></Show>
     </Art>
   );

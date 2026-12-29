@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Range, Read, Reads } from "../../kit/controls.tsx";
 import { Art, line, Show, Span, Vec, type P2 } from "../../kit/draw.tsx";
-import { num, once, pct, pts } from "../../kit/format.ts";
+import { num, once, pct, pts, share } from "../../kit/format.ts";
 import { kit } from "../../kit/kit.tsx";
 import { Plot } from "../../kit/plot.tsx";
 import { Cell } from "../../kit/room.tsx";
@@ -97,10 +97,10 @@ export function StrangerReads() {
 }
 
 const groups = once(() => [grouped(REF), grouped(COUPE)] as const);
-/** groups：同一个改动，八件事分三组打开，两辆车各走到哪里 */
+/** groups：同一个改动，九件事分三组打开，两辆车各走到哪里 */
 export function Groups() {
-  const [a, b] = groups(), X = (v: number) => 610 + v * 100 * 108, ra = [{ name: "八件全关", from: 0, to: a.from }, ...walk(a), { name: "完整计算", from: 0, to: a.to }], rb = [{ name: "", from: 0, to: b.from }, ...walk(b), { name: "", from: 0, to: b.to }];
-  const NAME = ["八件全关", "分载荷和外倾的四件", "推车和差速器", "下压力和束角", "完整计算"];
+  const [a, b] = groups(), X = (v: number) => 610 + v * 100 * 108, ra = [{ name: "九件全关", from: 0, to: a.from }, ...walk(a), { name: "完整计算", from: 0, to: a.to }], rb = [{ name: "", from: 0, to: b.from }, ...walk(b), { name: "", from: 0, to: b.to }];
+  const NAME = ["九件全关", "分载荷和外倾的四件", "推车、斜着和差速器", "下压力和束角", "完整计算"];
   return (
     <Art label={`前杆调到最软，后杆调到最硬，平衡动几点。${NAME.map((n, i) => `${n}：参考车 ${pts(ra[i]!.to - ra[i]!.from)}，轿跑 ${pts(rb[i]!.to - rb[i]!.from)}`).join("；")}`}>
       <text x={X(0)} y={22} textAnchor="end" className="dim">← 平衡往甩尾动几点</text><path className="even" d={line([X(0), 34], [X(0), 584])} />
@@ -115,7 +115,7 @@ const walk = (x: ReturnType<typeof grouped>) => { let at = x.from; return x.by.m
 const HS = Array.from({ length: 21 }, (_, i) => Math.round((0.46 + i * 0.01) * 100) / 100), LIFT = 12;
 const lifts = new Map<number, number>(), reached = (h: number) => { let x = lifts.get(h); if (x === undefined) lifts.set(h, (x = reach(h))); return x; };
 export const TallerKnob = () => <Range name={<>轿跑的重心高 {m`\vh`}</>} of={of("h")} value={use((s) => s.cg)} from={start.cg} min={0.46} max={0.66} step={0.01} show={(x) => `${x.toFixed(2)} m`} onChange={(cg) => put({ cg })} />;
-/** taller：同一根前轴，前杆最软和最硬；下面是前杆从头调到尾能动几点 */
+/** taller：同一根前轴，前杆最软和最硬；下面是前杆从头调到尾，前轴的极限降几成 */
 export function Taller() {
   const cg = use((s) => s.cg), by = reached(cg), car = { ...COUPE, cgHeight: cg }, two = [1, STEPS.f].map((step) => ({ step, ...frontWheels(cg, step) })), c = 200, k = 128, g = 262, half = (COUPE.track / 2) * k, len = (N: number) => N * 0.0135;
   return (
@@ -139,9 +139,9 @@ function Curve({ cg, by }: { cg: number; by: number }) {
   const [n, setN] = useState(typeof document === "undefined" ? HS.length : 0), was = reached(start.cg);
   useEffect(() => { if (n >= HS.length) return; const t = setTimeout(() => { reached(HS[n]!); setN(n + 1); }, 12); return () => clearTimeout(t); }, [n]);
   return (
-    <Plot label={`重心高 ${cg.toFixed(2)} 米时，前杆从最软到最硬能让平衡动 ${(by * 100).toFixed(1)} 点`} height={250} x={{ min: 0.45, max: 0.67, ticks: [0.46, 0.5, 0.54, 0.58, 0.62, 0.66], name: "重心高（m）", show: (x) => x.toFixed(2) }} y={{ min: 0, max: 4.5, ticks: [0, 1, 2, 3, 4], name: `前杆从 D1 到 D${STEPS.f}，平衡动几点` }}>
+    <Plot label={`重心高 ${cg.toFixed(2)} 米时，前杆从最软到最硬，前轴的极限降 ${share(by, 1)}`} height={250} x={{ min: 0.45, max: 0.67, ticks: [0.46, 0.5, 0.54, 0.58, 0.62, 0.66], name: "重心高（m）", show: (x) => x.toFixed(2) }} y={{ min: 0, max: 3.5, ticks: [0, 1, 2, 3], name: `前杆从 D1 到 D${STEPS.f}，前轴的极限降 %` }}>
       {({ X, Y }) => <><path className="line" d={HS.slice(0, n).map((h, i) => `${i ? "L" : "M"}${X(h).toFixed(1)} ${Y(reached(h) * 100).toFixed(1)}`).join("")} /><path className="line a" d={`M${X(0.45)} ${Y(was * 100)}H${X(0.67)}`} /><circle className="was" cx={X(start.cg)} cy={Y(was * 100)} r={6} /><circle className="now" cx={X(cg)} cy={Y(by * 100)} r={6} /></>}
     </Plot>
   );
 }
-export function TallerReads() { const cg = use((s) => s.cg), hard = frontWheels(cg, STEPS.f); return <Reads><Read name="前杆能让平衡动" was={`原来 ${(reached(start.cg) * 100).toFixed(1)}`}>{(reached(cg) * 100).toFixed(1)} 点</Read><Read name={`D${STEPS.f} 时，内侧前轮`} was={`原来 ${frontWheels(start.cg, STEPS.f).inner.toFixed(0)} N`}>{hard.inner > 0 ? num(hard.inner, 0, "N") : `离地 ${Math.max(1, Math.round(hard.gap * 1000))} mm`}</Read></Reads>; }
+export function TallerReads() { const cg = use((s) => s.cg), hard = frontWheels(cg, STEPS.f); return <Reads><Read name="前轴的极限降" was={`原来 ${share(reached(start.cg), 1)}`}>{share(reached(cg), 1)}</Read><Read name={`D${STEPS.f} 时，内侧前轮`} was={`原来 ${frontWheels(start.cg, STEPS.f).inner.toFixed(0)} N`}>{hard.inner > 0 ? num(hard.inner, 0, "N") : `离地 ${Math.max(1, Math.round(hard.gap * 1000))} mm`}</Read></Reads>; }

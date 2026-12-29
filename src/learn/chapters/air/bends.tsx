@@ -86,7 +86,7 @@ export function Price() {
 const steps = once(() => [[RADIUS, "中速弯"], [FAST, "快弯"]].map(([R, name]) => { const r = R as number; return { name: name as string, none: full(STOCK, r, ["down", "drag"]).balance, down: full(STOCK, r, ["drag"]).balance, all: full(STOCK, r).balance }; }));
 /** both：阻力由后轮付；再看两样各把平衡推多远 */
 export function Both() {
-  const car: P2 = [190, 290], k = 78, rear = WHEELBASE * REF.frontWeight * k, h = (REF.track / 2) * k, c: P2 = [560, 330], r = 130, push = 78, left = Math.sqrt(r * r - push * push), X = (b: number) => 400 + b * 100 * 34;
+  const car: P2 = [190, 290], k = 78, rear = WHEELBASE * REF.frontWeight * k, h = (REF.track / 2) * k, c: P2 = [560, 330], r = 130, push = 78, left = Math.sqrt(r * r - push * push), X = (b: number) => 170 + b * 100 * 29;
   return (
     <Art label="从上面看，空气往后拖，后轮往前推；后轮的摩擦圆里，往前推掉一份，侧向的就少一份。中速弯和快弯里，下压力把平衡往推头推，阻力往甩尾推">
       <Show on={at(0)}>
@@ -109,25 +109,26 @@ export function Both() {
 }
 
 const WAYS: { name: string; w: Wings; says: () => string[] }[] = [
-  { name: "后 140%", w: { f: 100, r: 140 }, says: () => [quote("rearB"), quote("rearLim"), quote("rearTop")] }, { name: "前 60%", w: { f: 60, r: 100 }, says: () => [quote("lessB"), quote("lessLim"), quote("lessTop")] },
-  { name: "前 140%", w: { f: 140, r: 100 }, says: () => [quote("noseB"), quote("noseLim"), quote("noseTop")] }, { name: "都 140%", w: { f: 140, r: 140 }, says: () => [quote("bothB"), quote("bothLim"), quote("bothTop")] },
+  { name: "前 122%", w: { f: 122, r: 100 }, says: () => [quote("evenB"), quote("evenLim"), quote("evenTop")] }, { name: "前 140%", w: { f: 140, r: 100 }, says: () => [quote("noseB"), quote("noseLim"), quote("noseTop")] },
+  { name: "后 80%", w: { f: 100, r: 80 }, says: () => [quote("offB"), quote("offLim"), quote("offTop")] }, { name: "后 140%", w: { f: 100, r: 140 }, says: () => [quote("rearB"), quote("rearLim"), quote("rearTop")] },
+  { name: "都 140%", w: { f: 140, r: 140 }, says: () => [quote("bothB"), quote("bothLim"), quote("bothTop")] },
 ];
 const COLS = [
-  { name: "快弯的平衡", of: (w: Wings) => full(w, FAST).balance, min: -0.18, max: 0.04, was: () => quote("BFast") },
-  { name: "快弯几个 g", of: (w: Wings) => full(w, FAST).limit, min: 1.55, max: 1.75, was: () => quote("limFast") },
-  { name: "最高车速", of: top, min: 255, max: 281, was: () => quote("top") },
+  { name: "快弯的平衡", of: (w: Wings) => full(w, FAST).balance, min: -0.09, max: 0.17, was: () => quote("BFast") },
+  { name: "快弯几个 g", of: (w: Wings) => full(w, FAST).limit, min: 1.57, max: 1.78, was: () => quote("limFast") },
+  { name: "最高车速", of: top, min: 256, max: 285, was: () => quote("top") },
 ];
 const bare = (x: string) => x.replace(" km/h", "");
-/** use：四种调法，和原始比 */
+/** use：五种调法，和原始比 */
 export function Use() {
   const X = (c: number, x: number) => { const { min, max } = COLS[c]!; return 150 + c * 192 + ((x - min) / (max - min)) * 168; };
   /** 数写在变的那一侧，不压在竖线上 */
-  const beside = (c: number, a: number, b: number) => (c === 1 ? { x: a + 8 } : b <= a ? { x: a - 8, textAnchor: "end" as const } : { x: (c ? a : X(0, 0)) + 8 });
+  const beside = (c: number, a: number, b: number) => (c === 1 || b > a - 3 ? { x: a + 8 } : { x: (c ? a : X(0, 0)) - 8, textAnchor: "end" as const });
   return (
     <Art label={WAYS.map(({ name, says }) => `${name}：${says().map((x, i) => `${COLS[i]!.name} ${x}`).join("，")}`).join("；")}>
       {COLS.map((c, i) => { const was = c.of(STOCK); return <g key={c.name}><text x={150 + i * 192} y={50} className="dim">{c.name}</text><path className="line a" d={line([X(i, was), 104], [X(i, was), 540])} /><text x={X(i, was)} y={92} textAnchor="middle" className="blue">{bare(c.was())}</text>{!i && <path className="span dash" d={line([X(0, 0), 112], [X(0, 0), 540])} />}
-        {WAYS.map(({ name, w, says }, j) => { const y = 160 + j * 104, now = c.of(w), a = X(i, was), b = X(i, now); return <g key={name}><path className="base" d={line([150 + i * 192, y + 11], [318 + i * 192, y + 11])} />{Math.abs(b - a) > 3 ? <rect className="more" x={Math.min(a, b)} y={y} width={Math.abs(b - a)} height={22} /> : <circle className="now" cx={b} cy={y + 11} r={7} />}<text {...beside(i, a, b)} y={y + 52}>{bare(says()[i]!)}</text></g>; })}</g>; })}
-      {WAYS.map(({ name }, j) => <text key={name} x={14} y={177 + j * 104}>{name}</text>)}
+        {WAYS.map(({ name, w, says }, j) => { const y = 130 + j * 86, now = c.of(w), a = X(i, was), b = X(i, now); return <g key={name}><path className="base" d={line([150 + i * 192, y + 11], [318 + i * 192, y + 11])} />{Math.abs(b - a) > 3 ? <rect className="more" x={Math.min(a, b)} y={y} width={Math.abs(b - a)} height={22} /> : <circle className="now" cx={b} cy={y + 11} r={7} />}<text {...beside(i, a, b)} y={y + 52}>{bare(says()[i]!)}</text></g>; })}</g>; })}
+      {WAYS.map(({ name }, j) => <text key={name} x={14} y={147 + j * 86}>{name}</text>)}
       <text x={X(0, 0)} y={568} textAnchor="middle" className="dim">0</text>
     </Art>
   );

@@ -1,9 +1,9 @@
-import { assess, stanceOf, type CarModel } from "../../../engine/index.ts";
+import { assess, type CarModel } from "../../../engine/index.ts";
 import { GT3 } from "../../../library/index.ts";
 import { tyre } from "../../../parts/index.ts";
 import { balance, limits, used, type SimpleCar, type Terms } from "../../model/car.ts";
-import { at, carOf, CAUSES, engine, ladder, type Answer, type At, type CauseId } from "../../model/gap.ts";
-import { grow } from "../../model/grow.ts";
+import { at, carOf, CAUSES, engine, ladder, steady, type Answer, type At, type CauseId } from "../../model/gap.ts";
+import { grow, partly } from "../../model/grow.ts";
 import { G, RADIUS, REF } from "../../model/reference.ts";
 import air from "../air/index.ts";
 import arb, { simple, STEPS, STOCK, SWING, withBars, type Bars } from "../arb/index.ts";
@@ -20,8 +20,6 @@ export const full = (b: Bars, car = REF) => engine(withBars(b, car));
 export const COUPE: SimpleCar = { ...REF, mass: 1600, frontWeight: 0.54, cgHeight: 0.5, track: 1.6 };
 /** 重心高到这里，防倾杆就不灵了 */
 export const TALL: SimpleCar = { ...COUPE, cgHeight: 0.62 };
-/** 完整模型里，两根轴差不多同时用满 */
-export const level = (b: Bars) => Math.abs(full(b).balance) <= 0.0025;
 /** 前杆最硬、后杆最软：和 SWING 正好是两头 */
 export const HARD: Bars = { f: STEPS.f, r: 1 };
 
@@ -35,8 +33,8 @@ export function ledger(where: At = at()) {
   return steps.map((s) => { const now = ends(s), row = { id: s.id, by: s.by, f: now.f / last.f - 1, r: now.r / last.r - 1 }; last = now; return row; });
 }
 
-/** 八件事都换进来以后的小模型，按各章的先后 */
-export const TERMS = [arb.model!, spring.model!, links.model!, camber.model!, push.model!, diff.model!, air.model!, toe.model!];
+/** 九件事都换进来以后的小模型，按各章的先后 */
+export const TERMS = [arb.model!, spring.model!, links.model!, camber.model!, ...push.model, diff.model!, air.model!, toe.model!];
 export const grown = (b: Bars, car = REF) => balance(limits(grow(TERMS, withBars(b, car))));
 
 type E = (a: "f" | "r", n: number) => number;
@@ -67,52 +65,41 @@ export const stepAfter = (id: CauseId, on: readonly CauseId[], where = at()) => 
 /** 两件事一起动的，比各自单独动的加起来多多少 */
 export const extra = (x: CauseId, y: CauseId, on: readonly CauseId[] = [], where = at()) => stepAfter(x, [...on, y], where) - stepAfter(x, on, where);
 const subsets = (ids: readonly CauseId[]) => Array.from({ length: 2 ** ids.length }, (_, i) => ids.filter((_, k) => (i >> k) & 1));
-/** 八件事开和关的全部组合 */
+/** 九件事开和关的全部组合 */
 export const SETS = subsets(CAUSES);
 const without = (...ids: CauseId[]) => subsets(CAUSES.filter((c) => !ids.includes(c)));
 /** 不管先后怎么排，这一步最小和最大各是多少。这一步只看前面打开了哪些，不看它们自己的先后，所以不必真的排队 */
 export function span(id: CauseId, where = at()) { const all = without(id).map((on) => stepAfter(id, on, where)); return { id, lo: Math.min(...all), hi: Math.max(...all) }; }
-/** 这两件事互相牵几点：别的六件事开和关的各种情况取平均，和最小、最大 */
+/** 这两件事互相牵几点：别的七件事开和关的各种情况取平均，和最小、最大 */
 export function pull(x: CauseId, y: CauseId, where = at()) { const all = without(x, y).map((on) => extra(x, y, on, where)); return { mean: all.reduce((s, v) => s + v, 0) / all.length, lo: Math.min(...all), hi: Math.max(...all) }; }
-
-/** 只有推车和差速器时，前轴用满那一刻 [diff/apart] 的两项各是多少 N。before 是载荷先由哪几章算细 */
-export function tug(before: (typeof TERMS)[number][]) {
-  const where = at(), base = grow([arb.model!, ...before], where), n = limits(grow([arb.model!, ...before, push.model!], where)).f;
-  return halves(rearAxle(base, where)(n, "f"), RADIUS);
-}
-export const LOADS = { squash: spring.model!, links: links.model! };
 
 export interface Rears {
   /** 差速器这一步让平衡、前轴的极限、后轴的极限各变多少 */
   step: number; f: number; r: number;
   /** 装上它以前和以后，两根轴各在几个 g 用满 */
   before: Record<"f" | "r", number>; after: Record<"f" | "r", number>;
-  /** [diff/apart] 的两项 N，正是内侧多推；lean 是轮子斜着时再差的那一点；Pd 是加起来，内侧比外侧多推多少 */
-  path: number; weight: number; lean: number; Pd: number;
+  /** [diff/apart] 的两项 N，正是内侧多推；Pd 是加起来，内侧比外侧多推多少 */
+  path: number; weight: number; Pd: number;
   /** 内侧、外侧后轮各推多少 N */
   in: number; out: number;
 }
 const rears = new Map<string, Rears>();
 /** 先打开 on 里的几件，再装上差速器：前轴快用满时，两个后轮各推多少，两根轴的极限各变几成。
- *  平衡和极限来自完整计算；推力的两项用小模型算，载荷的分法取自完整计算，因为各章的 Term 不能只打开半件 */
+ *  平衡和极限来自完整计算，推力的两项来自同样只打开这几件的小模型 */
 export function behind(on: readonly CauseId[]): Rears {
   const key = CAUSES.filter((c) => on.includes(c)).join(); let known = rears.get(key); if (known) return known;
   const where = at(), was = engine(where, on), now = engine(where, [...on, "diff"]), before = ends(was), after = ends(now), has = (id: CauseId) => on.includes(id);
   const moved = { step: now.balance - was.balance, f: after.f / before.f - 1, r: after.r / before.r - 1, before, after };
-  if (!has("push")) { const most = holdOf(where)(0); known = { ...moved, path: most, weight: 0, lean: 0, Pd: most, in: most / 2, out: -most / 2 }; }
+  if (!has("push")) { const most = holdOf(where)(0); known = { ...moved, path: most, weight: 0, Pd: most, in: most / 2, out: -most / 2 }; }
   else {
-    let m: Terms = { ...grow([arb.model!, ...(has("air") ? [air.model!] : [])], where), share: () => was.share };
-    if (has("lean")) m = { ...m, ...pick(spring.model!.replace(m, where), "moved") };
-    if (has("camber")) m = { ...m, ...camber.model!.replace(m, where) };
-    const { along } = m, x = rearAxle(m, where, { circle: (N, side, n) => m.grip("r", side, N, n), along: along && ((N, side, n) => along("r", side, N, n)) })(before.f, "f"), two = halves(x, RADIUS);
-    known = { ...moved, ...two, lean: x.Pd - two.path - two.weight, Pd: x.Pd, in: (x.P + x.Pd) / 2, out: (x.P - x.Pd) / 2 };
+    const x = rearAxle(partly(TERMS, where, on), where)(before.f, "f"), two = halves(x);
+    known = { ...moved, ...two, Pd: x.Pd, in: (x.P + x.Pd) / 2, out: (x.P - x.Pd) / 2 };
   }
   rears.set(key, known); return known;
 }
-const pick = <T extends object, K extends keyof T>(x: T, k: K) => ({ [k]: x[k]! }) as Record<K, NonNullable<T[K]>>;
 
-/** 八件事分成三组。同一个改动（从 STOCK 到 SWING），每组让平衡多动或者少动多少 */
-export const GROUPS: { name: string; ids: CauseId[] }[] = [{ name: "分载荷和外倾的四件", ids: ["links", "squash", "lean", "camber"] }, { name: "推车和差速器", ids: ["push", "diff"] }, { name: "下压力和束角", ids: ["air", "toe"] }];
+/** 九件事分成三组。同一个改动（从 STOCK 到 SWING），每组让平衡多动或者少动多少 */
+export const GROUPS: { name: string; ids: CauseId[] }[] = [{ name: "分载荷和外倾的四件", ids: ["links", "squash", "lean", "camber"] }, { name: "推车、斜着和差速器", ids: ["push", "slant", "diff"] }, { name: "下压力和束角", ids: ["air", "toe"] }];
 export function grouped(car = REF, order = GROUPS) {
   const move = (on: readonly CauseId[]) => engine(withBars(SWING, car), on).balance - engine(withBars(STOCK, car), on).balance, on: CauseId[] = [], from = move([]);
   let last = from;
@@ -122,7 +109,7 @@ export function grouped(car = REF, order = GROUPS) {
 
 /* ---------- 没见过的车 ---------- */
 /** 开到 n 个 g，内侧前轮、内侧后轮还压着多少 N，两个里轻的那个 */
-const lightest = (b: Bars, car: SimpleCar, n: Record<"f" | "r", number>) => { const at = stanceOf(carOf(withBars(b, car))), load = (g: number) => at(g * G * RADIUS, 0, g * G).load; return Math.min(load(n.f)[0], load(n.r)[2]); };
+const lightest = (b: Bars, car: SimpleCar, n: Record<"f" | "r", number>) => { const own = carOf(withBars(b, car)), load = (g: number) => steady(own, RADIUS, g).load; return Math.min(load(n.f)[0], load(n.r)[2]); };
 /** 同一个改动（从 STOCK 到 SWING）放到这辆车上：完整计算里两根轴的极限各变几成，平衡变多少；小模型说多少 */
 export function swung(car = REF) {
   const was = full(STOCK, car), now = full(SWING, car), a = ends(was), b = ends(now);
@@ -132,13 +119,13 @@ export function swung(car = REF) {
 export const worthTimes = (car: SimpleCar) => (car.mass / REF.mass) * ((car.cgHeight / car.track) / (REF.cgHeight / REF.track)) ** 2;
 /** 轿跑的重心高 h 时，前杆在某一档，开到极限：前轴两个轮子各压着多少 N；内侧轮离地多高 m，没有离地是 0 */
 export function frontWheels(h: number, step: number) {
-  const car = { ...COUPE, cgHeight: h }, where = withBars({ f: step, r: STOCK.r }, car), c = carOf(where), { limit } = engine(where), { load: [inner, outer], zf, roll, travel } = stanceOf(c)(limit * G * RADIUS, 0, limit * G);
+  const car = { ...COUPE, cgHeight: h }, where = withBars({ f: step, r: STOCK.r }, car), c = carOf(where), { limit } = engine(where), { load: [inner, outer], zf, roll, travel } = steady(c, RADIUS, limit);
   // 轮子比停着时高了多少；比轮胎本来被压扁的还多，就是离了地
   const up = zf + (roll * car.track) / 2 + travel[0], flat = (car.mass * G * car.frontWeight) / 2 / c.tyre.verticalRate;
   return { inner, outer, gap: inner > 0 ? 0 : Math.max(0, up - flat) };
 }
-/** 前杆从最软到最硬，能让平衡动多少 */
-export const reach = (h: number) => { const car = { ...COUPE, cgHeight: h }; return full({ f: STEPS.f, r: STOCK.r }, car).balance - full({ f: 1, r: STOCK.r }, car).balance; };
+/** 前杆从最软到最硬，前轴的极限降几成 */
+export const reach = (h: number) => { const car = { ...COUPE, cgHeight: h }, front = (f: number) => ends(full({ f, r: STOCK.r }, car)).f; return 1 - front(STEPS.f) / front(1); };
 
 /* ---------- 假设换一换 ---------- */
 const stock = carOf(at()), DEG = Math.PI / 180;

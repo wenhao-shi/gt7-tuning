@@ -95,8 +95,8 @@ export const MOVES: readonly Move[] = [
   { id: "aero.f", name: "前下压力", step: 10, unit: "%" }, { id: "aero.r", name: "后下压力", step: 10, unit: "%" },
   { id: "brake.front", name: "前轴制动力", step: 3, unit: "%" }, { id: "diff.brake", name: "减速灵敏度", step: 5, unit: "" },
 ];
-/** 两个抱怨在九格里的位置：低速弯入弯，高速弯弯中 */
-export const SLOW_IN = 0, FAST_MID = 7, FAST_IN = 6;
+/** 两个抱怨在九格里的位置：低速弯入弯，高速弯出弯。FAST_IN、FAST_MID 是最值钱的那个弯的入弯和弯中 */
+export const SLOW_IN = 0, FAST_OUT = 8, FAST_MID = 7, FAST_IN = 6;
 /** 滑块动 k 步以后，九格各变几点 */
 export function change(id: keyof Setup, by: number, who: Who = "ref") {
   const was = cellsOf(carOf({}, who)), now = cellsOf(carOf({ [id]: DEFAULT_SETUP[id] + by }, who));
@@ -110,21 +110,23 @@ export function pair(a: readonly number[], b: readonly number[], want: readonly 
   const det = a[0]! * b[1]! - b[0]! * a[1]!;
   return { x: (want[0] * b[1]! - b[0]! * want[1]) / det, y: (a[0]! * want[1] - want[0] * a[1]!) / det, det };
 }
-/** 高速弯弯中要从现在调到 GOAL %，低速弯入弯一点不动 */
+/** 高速弯出弯要从现在调到 GOAL %，低速弯入弯一点不动 */
 export const GOAL = -2;
-export const wanted = () => GOAL - cellsOf(carOf())[FAST_MID]!;
-export const solution = () => pair([column("aero.r")[SLOW_IN]!, column("aero.r")[FAST_MID]!], [column("arb.r")[SLOW_IN]!, column("arb.r")[FAST_MID]!], [0, wanted()]);
+export const wanted = () => GOAL - cellsOf(carOf())[FAST_OUT]!;
+export const solution = () => pair([column("aero.r")[SLOW_IN]!, column("aero.r")[FAST_OUT]!], [column("arb.r")[SLOW_IN]!, column("arb.r")[FAST_OUT]!], [0, wanted()]);
 
-/** 参考车的配方。制动只动入弯；加速灵敏度主要动弯中，低速弯和高速弯正负相反 */
+/** 参考车的配方：不花下压力，出弯也不比原来更甩。制动只动入弯；加速灵敏度帮的是低速弯弯中的前轴 */
 export const RECIPE: Set = { "brake.front": 68, "diff.accel": 5 };
 /** 照这一页的办法，小跑车该怎么调。加速灵敏度不动 */
 export const GOOD: Set = { "brake.front": 66, "arb.f": 2, "arb.r": 6, "diff.accel": 36 };
-/** 三种办法治同一个毛病：高速弯弯中后轴先用满 */
+/** 三种办法治同一个毛病：高速弯弯中前轴先用满。三种都治到差不多同一个平衡，才比得出价钱 */
 export const WAYS = {
-  help: { name: "帮后轴", set: { "aero.r": 120 }, path: [100, 110, 120, 126, 130, 135, 140].map((r): Set => ({ "aero.r": r })) },
-  shift: { name: "从前轴挪给后轴", set: { "arb.f": 6, "arb.r": 1 }, path: [[3, 4], [4, 4], [5, 4], [6, 4], [6, 3], [6, 2], [6, 1]].map(([f, r]): Set => ({ "arb.f": f!, "arb.r": r! })) },
-  weaken: { name: "削弱前轴", set: { "aero.f": 80 }, path: [100, 90, 80, 70, 65, 60].map((f): Set => ({ "aero.f": f })) },
+  help: { name: "帮前轴", set: { "aero.f": 110 }, path: [100, 105, 110, 115, 120, 130, 140].map((f): Set => ({ "aero.f": f })) },
+  shift: { name: "从后轴挪给前轴", set: { "arb.f": 1, "arb.r": 7 }, path: [[3, 4], [2, 4], [1, 4], [1, 5], [1, 6], [1, 7]].map(([f, r]): Set => ({ "arb.f": f!, "arb.r": r! })) },
+  weaken: { name: "削弱后轴", set: { "aero.r": 90 }, path: [100, 95, 90, 85, 80, 70, 60].map((r): Set => ({ "aero.r": r })) },
 } as const;
+/** 治后面那对抱怨的一套：后下压力加两成，后杆硬两档 */
+export const PAIR: Set = { "aero.r": 120, "arb.r": 6 };
 
 /** 几个滑块一起动，照列加起来，九格各变几点 [choose/add] */
 export const predict = (set: Set) => Object.entries(set).reduce((sum, [k, v]) => { const id = k as keyof Setup, c = column(id), steps = (v - DEFAULT_SETUP[id]) / MOVES.find((m) => m.id === id)!.step; return sum.map((b, i) => b + c[i]! * steps); }, Array<number>(9).fill(0));

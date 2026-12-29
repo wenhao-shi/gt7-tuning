@@ -132,7 +132,7 @@ export function Leg() {
 /* ---------- even：三种弯，三种直道 ---------- */
 const NAME = ["低速弯", "中速弯", "高速弯"], evens = once(() => CORNERS.map(({ radius }) => ({ radius, mine: evenLength(radius), lab: labEven(radius) }))), LENGTHS = [300, 600, 1000, 1500], prices = once(() => LENGTHS.map((straight) => kgPerPercent({ radius: 55, straight })));
 export function Even() {
-  const Z = (m: number) => 150 + (m / 1500) * 480, f = frame({ x: [76, 680], y: [500, 110], xs: [200, 1600], ys: [0, 25] }), tens = (x: number) => num(Math.round(x / 10) * 10);
+  const Z = (m: number) => 150 + (m / 1500) * 450, f = frame({ x: [76, 680], y: [500, 110], xs: [200, 1600], ys: [0, 25] }), tens = (x: number) => num(Math.round(x / 10) * 10);
   return (
     <Art label="三种弯后面，两种办法一样亏的直道有多长，小模型和实验室。直道越长，百分之一的功率值越多公斤">
       <Show on={first}>

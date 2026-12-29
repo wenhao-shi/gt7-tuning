@@ -1,8 +1,13 @@
 import { DEG } from "../../../engine/index.ts";
+import { once } from "../../kit/format.ts";
+import { limits } from "../../model/car.ts";
+import { at } from "../../model/gap.ts";
+import { grow } from "../../model/grow.ts";
 import { grip, slipUse } from "../../model/tyre.ts";
 import { G, REF, TYRE, WHEELBASE } from "../../model/reference.ts";
-import { shareOf, STOCK } from "../arb/index.ts";
-import { slipFor } from "../tyre/index.ts";
+import { turning } from "../../model/turn.ts";
+import arb, { shareOf, STOCK } from "../arb/index.ts";
+import tyre, { airDrag, dragArea, slipFor } from "../tyre/index.ts";
 
 export const lr = WHEELBASE * REF.frontWeight, lf = WHEELBASE - lr;
 /** 两根轴停着时压着多少 N */
@@ -25,18 +30,19 @@ export function gain(m: { out: number; in: number }, al: number, toe: number) {
   return { load: 3 * x * (1 - t) ** 2 * (m.out - m.in), bend: -3 * x ** 2 * (1 - t) * (m.out + m.in) };
 }
 
-/** 稳稳地过弯，横向 n 个 g：后轴斜多少，两个后轮最多能出多少 */
+/** 四个轮子都平行的小模型，讲到车头和车轮斜着为止：后轮要推车，还没有差速器和下压力 */
+const parallel = once(() => { const where = at({ "toe.f": 0, "toe.r": 0 }), m = grow([arb.model, ...tyre.model], where), area = dragArea(where); return { limits: limits(m), now: turning(m.turn!.base, where, (n) => airDrag(area, n * G * where.radius), m.turn!.ways) }; });
+
+/** 稳稳地过弯，横向 n 个 g：后轴斜多少，两个后轮推着车还能往侧面出多少。算 now 时两个轮子斜得差一点点，这里取成一样 */
 export function rear(n: number) {
-  const m = most(WEIGHT.r, moved("r", n));
-  return { most: m, al: slipFor((n * WEIGHT.r) / (m.out + m.in)) };
+  const { need, wheels, each } = parallel().now(Math.max(n, 0.001), "now").r, m = { out: wheels.out / bite(each.out), in: wheels.in / bite(each.in) };
+  return { most: m, al: n ? slipFor(need / (m.out + m.in)) : 0 };
 }
 
-/** 后轴在几个 g 时用满 */
-export function rearLimit() {
-  let lo = 0, hi = 2;
-  for (let i = 0; i < 40; i++) { const n = (lo + hi) / 2, m = most(WEIGHT.r, moved("r", n)); if (n * WEIGHT.r < m.out + m.in) lo = n; else hi = n; }
-  return lo;
-}
+/** 后轴自己在几个 g 时用满 */
+export const rearLimit = () => parallel().limits.r;
+/** 前轴在几个 g 时用满。它比后轴早，所以车最多只能到这里 */
+export const carLimit = () => parallel().limits.f;
 
 /** 稳稳地过弯，横向 n 个 g，后束角 toe 度：每个轮子、整根轴比两轮平行时多出多少 N */
 export function extra(n: number, toe: number) {

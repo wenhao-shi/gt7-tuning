@@ -185,7 +185,7 @@ export default function Whole() {
         </Block>
         <Block id="yaw" title="前后两股力，谁也不能让车头越转越快">
           <Step kind="derive">再从上面看。前轴离重心 {m`\vlf`}，后轴离重心 {m`\vlr`}，加起来是轴距 {m`\vL`}。车头转动的快慢也不变，所以前后侧向力绕重心的力矩相等：{m`\vFf\,\vlf = \vFr\,\vlr`}。它们加起来又是 {m`\vm\vay`}，于是 {m`\vFf = \vm\vay\,\vlr/\vL`}。</Step>
-          <p>前轮打着方向，力会偏一点点，这里不计。</p>
+          <p>前轮打着方向，力会偏一些，左右两个轮子出的力又不一样大。这一页先不计，讲到<P id="tyre" />再补上。</p>
         </Block>
         <Block id="demand" title="压着多少，就要出多少">
           <Step kind="derive">车停着的时候，绕后轴取力矩，前轴压着的重量是 {m`\vWf = \vm\vg\,\vlr/\vL`}，比例和侧向力的一模一样。两式相除：</Step>

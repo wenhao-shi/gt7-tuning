@@ -5,11 +5,11 @@ import { num, once, pct } from "../../kit/format.ts";
 import { during, path, since, until } from "../../kit/scrub.ts";
 import { TYRE } from "../../model/reference.ts";
 import { back, course, KNOCK, steerFor, turnIn } from "./back.ts";
-import { price, table } from "./lab.ts";
+import { limitOf, price, rears, table } from "./lab.ts";
 import { arm } from "./model.ts";
-import { bite, each, gain, lf, lr, rear } from "./pair.ts";
+import { bite, carLimit, each, gain, lf, lr, rear, rearLimit } from "./pair.ts";
 import { PEAK, STOCK } from "./start.ts";
-import { go, Mark, type Num } from "./wheels.tsx";
+import { go, Mark, Tyre, type Num } from "./wheels.tsx";
 
 /* 画在画布里的坐标图，和被推歪的车 */
 const N = (x: number) => num(x, 0, "N"), up = Math.PI / 2;
@@ -57,7 +57,7 @@ export function Curve() {
 /* peak ———— 载荷转移，乘剩下的坡度 */
 export function Peak() {
   const x: Scale = { from: 0, to: 1, at: [70, 650] }, y: Scale = { from: 0, to: 1, at: [500, 80] }, X = on(x), Y = on(y), slope = (u: number) => (1 - u) ** (2 / 3), hump = (u: number) => u * slope(u);
-  const area = `${plot((u) => [X(u), Y(hump(u) * 2)], 0, 1, 100)}Z`;
+  const area = `${plot((u) => [X(u), Y(hump(u) * 2)], 0, 1, 100)}Z`, full = carLimit() / rearLimit();
   return (
     <Art label="横轴是横向加速度占后轴极限的几成。载荷转移直线上升，曲线剩下的坡度下降，乘起来在六成处最大">
       <Axes x={x} y={y} xs={[[0, "0"], [0.2, "0.2"], [0.4, "0.4"], [0.6, "0.6"], [0.8, "0.8"], [1, "1"]]} ys={[]} side="各自占最大值的几成" name="横向加速度占后轴极限的几成" />
@@ -65,19 +65,64 @@ export function Peak() {
       <path className="line" d={line([X(0), Y(0)], [X(1), Y(1)])} /><path className="line soft" d={plot((u) => [X(u), Y(slope(u))], 0, 1, 100)} />
       <text x={X(0.84)} y={Y(0.93)} textAnchor="end">载荷转移</text><text x={X(0.03)} y={Y(0.68)}>剩下的坡度</text><text x={X(0.4)} y={Y(0.22)} textAnchor="middle">两个乘起来</text>
       <Mark s="n" at={[X(0.6) + 12, Y(0.08)]} say="最管用的地方"><path className="mark" d={line([X(0.6), Y(0)], [X(0.6), Y(hump(0.6) * 2)])} /></Mark><circle className="now" cx={X(0.6)} cy={Y(hump(0.6) * 2)} r={7} />
+      <path className="mark" d={line([X(full), Y(0)], [X(full), Y(1.02)])} /><text x={X(full) - 8} y={Y(1.03)} textAnchor="end">前轴先用满，车到这里为止</text>
       <Mark s="nr" anchor="end" at={[X(1) + 34, Y(0.5)]}><path className="mark" d={line([X(1), Y(0)], [X(1), Y(1)])} /></Mark>
     </Art>
   );
 }
 
-/* limit ———— 完整计算的弯中平衡，三种弯，束角推到两头 */
-export function Limit() {
-  const [out, was, inn] = [-0.5, STOCK.r, 0.5].map((r) => table(r).map((b) => b * 100)) as [number[], number[], number[]], y: Scale = { from: -8, to: 4, at: [530, 80] }, Y = on(y), xs = [190, 390, 590];
+/* lock ———— 锁住的差速器。先看一个轮子的毛往哪边歪，再看三个弯里推力怎么换边 */
+/** 第一屏的束角画大几倍，正文里写着 */
+export const TWIST = 4;
+/** 毛往旁边错开、往前错开，画成几格：快弯，后轮平行时往旁边算 100 格。往前错开多少由那一刻的力定，束角变了也不变，因为两个轮子一样快 */
+export const legs = once(() => ["in", "out"].map((k) => { const side = k as "in" | "out", s = rears(0, 2), more = (side === "out" ? 1 : -1) * SHOWN * DEG * TWIST; return { side, was: 100, now: (100 * (s.slip + more)) / s.slip, up: (100 * s.push[side]) / s.side[side] }; }));
+const BENDS = ["慢弯", "中速弯", "快弯"], BARS = [190, 390, 590], signed = (v: number, d = 0) => `${+v.toFixed(d) > 0 ? "+" : ""}${num(v, d)}`;
+export function Lock() {
+  const one = (t: number) => until(t, 0), two = (t: number) => since(t, 1), e = SHOWN * DEG * TWIST * 3, y0 = 170, ARROW = 190;
+  const y: Scale = { from: -1000, to: 1500, at: [530, 80] }, Y = on(y), all = [-SHOWN, STOCK.r, SHOWN].map((r) => BENDS.map((_, i) => rears(r, i).apart)) as [number[], number[], number[]], [out, was, inn] = all;
   return (
-    <Art label={`弯中的平衡：${["慢弯", "中速弯", "快弯"].map((c, i) => `${c}外束 ${pct(out[i]! / 100)}，原始 ${pct(was[i]! / 100)}，内束 ${pct(inn[i]! / 100)}`).join("；")}`}>
-      <g className="axis">{[-8, -6, -4, -2, 0, 2, 4].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([80, Y(v)], [700, Y(v)])} /><text x={68} y={Y(v) + 6} textAnchor="end">{v > 0 ? `+${v}` : `${v}`.replace("-", "−")}</text></g>)}<text x={24} y={50}>弯中的平衡（%）</text></g>
-      <text x={700} y={Y(3.4)} textAnchor="end" className="dim">车头先滑</text><text x={96} y={Y(-7.6)} className="dim">车尾先滑</text>
-      {xs.map((x, i) => <g key={x}><rect className="total" x={x - 42} width={84} y={Y(inn[i]!)} height={Y(out[i]!) - Y(inn[i]!)} /><path className="line a" d={line([x - 58, Y(was[i]!)], [x + 58, Y(was[i]!)])} /><text x={x} y={Y(out[i]!) + 30} textAnchor="middle">只挪 {num(inn[i]! - out[i]!, 1)}</text><text x={x} y={572} textAnchor="middle">{["慢弯", "中速弯", "快弯"][i]}</text></g>)}
+    <Art label={`从上面看两个后轮，左转。内束让外侧轮往旁边错开得更多，力更偏向侧面，推得少；内侧轮反过来，推得多。内侧比外侧多推的力，从外束 0.5° 到内束 0.5°：${BENDS.map((c, i) => `${c} ${num(out[i]!)} 到 ${num(inn[i]!, 0, "N")}`).join("；")}`}>
+      <Show on={one}>
+        <text x={24} y={34} className="dim">← 弯心</text>
+        <path className="frame" d={line([190, y0], [550, y0])} />
+        {legs().map(({ side, was, now, up: ahead }, i) => {
+          const x = i ? 550 : 190, s = i ? 1 : -1, O: P2 = [x + 56, 500], tip = (w: number): P2 => { const l = Math.hypot(w, ahead); return [O[0] - (w / l) * ARROW, O[1] - (ahead / l) * ARROW]; }, a = tip(was), b = tip(now);
+          return <g key={side}>
+            <Tyre at={() => [x, y0]} turn={() => s * e} w={44} h={120} /><text x={x} y={y0 - 84} textAnchor="middle">{i ? "外侧轮" : "内侧轮"}</text>
+            <path className="mark" d={`M${O[0] - ARROW} ${O[1]}A${ARROW} ${ARROW} 0 0 1 ${O[0]} ${O[1] - ARROW}`} /><path className="span" d={line([O[0] - ARROW - 8, O[1]], [O[0] + 14, O[1]])} />
+            <path className="line a" d={line(O, a)} /><Vec className="b" from={O} to={b} />
+            <path className="thin" d={line([a[0], a[1]], [O[0] + 14, a[1]])} /><path className="thin" d={line([b[0], b[1]], [O[0] + 14, b[1]])} />
+            <Vec className="b" from={[O[0] + 14, O[1]]} to={[O[0] + 14, b[1]]} /><text x={O[0] + 24} y={(O[1] + b[1]) / 2 + 6}>{i ? "推得少" : "推得多"}</text>
+            <text x={O[0] - 60} y={O[1] + 34} textAnchor="middle">{i ? "往旁边错得多" : "往旁边错得少"}</text>
+          </g>;
+        })}
+        <Turn className="b" at={[370, 214]} r={84} from={2.35} to={0.8} /><text x={370} y={34} textAnchor="middle">车头被往弯外拧</text>
+      </Show>
+      <Show on={two}>
+        <g className="axis">{[-1000, -500, 0, 500, 1000, 1500].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([96, Y(v)], [700, Y(v)])} /><text x={86} y={Y(v) + 6} textAnchor="end">{num(v)}</text></g>)}<text x={24} y={50}>内侧比外侧多推（N）</text></g>
+        {BARS.map((x, i) => <g key={x}><rect className="total" x={x - 42} width={84} y={Y(inn[i]!)} height={Math.max(2, Y(out[i]!) - Y(inn[i]!))} /><path className="line a" d={line([x - 58, Y(was[i]!)], [x + 58, Y(was[i]!)])} />
+          <text x={x} y={Y(inn[i]!) - 12} textAnchor="middle">内束 {num(inn[i]!)}</text><text x={x} y={Y(out[i]!) + 26} textAnchor="middle">外束 {num(out[i]!)}</text><text x={x} y={572} textAnchor="middle">{BENDS[i]}</text></g>)}
+      </Show>
+    </Art>
+  );
+}
+
+/* limit ———— 完整计算。先是弯中的平衡，三种弯，束角推到两头；再是弯中的极限比原始高多少、低多少 */
+export function Limit() {
+  const [out, was, inn] = [-SHOWN, STOCK.r, SHOWN].map((r) => table(r).map((b) => b * 100)) as [number[], number[], number[]], y: Scale = { from: 0, to: 16, at: [530, 80] }, Y = on(y);
+  const faster = [-SHOWN, SHOWN].map((r) => BENDS.map((_, i) => 100 * (limitOf(r, i) / limitOf(STOCK.r, i) - 1))) as [number[], number[]], z: Scale = { from: -1, to: 2, at: [530, 80] }, Z = on(z), one = (t: number) => until(t, 0), two = (t: number) => since(t, 1);
+  return (
+    <Art label={`弯中的平衡：${BENDS.map((c, i) => `${c}外束 ${pct(out[i]! / 100)}，原始 ${pct(was[i]! / 100)}，内束 ${pct(inn[i]! / 100)}`).join("；")}。弯中的极限和原始比：${BENDS.map((c, i) => `${c}外束 ${signed(faster[0][i]!, 1)}%，内束 ${signed(faster[1][i]!, 1)}%`).join("；")}`}>
+      <Show on={one}>
+        <g className="axis">{[0, 4, 8, 12, 16].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([80, Y(v)], [700, Y(v)])} /><text x={68} y={Y(v) + 6} textAnchor="end">{v ? `+${v}` : "0"}</text></g>)}<text x={24} y={50}>弯中的平衡（%）</text></g>
+        <text x={700} y={Y(15.2)} textAnchor="end" className="dim">越高，车头越先滑</text>
+        {BARS.map((x, i) => <g key={x}><rect className="total" x={x - 42} width={84} y={Y(inn[i]!)} height={Y(out[i]!) - Y(inn[i]!)} /><path className="line a" d={line([x - 58, Y(was[i]!)], [x + 58, Y(was[i]!)])} /><text x={x} y={Y(out[i]!) + 30} textAnchor="middle">挪了 {num(inn[i]! - out[i]!, 1)}</text></g>)}
+      </Show>
+      <Show on={two}>
+        <g className="axis">{[-1, 0, 1, 2].map((v) => <g key={v}><path className={v ? "" : "base"} d={line([80, Z(v)], [700, Z(v)])} /><text x={68} y={Z(v) + 6} textAnchor="end">{signed(v)}</text></g>)}<text x={24} y={50}>弯中的极限，比原始高多少（%）</text></g>
+        {BARS.map((x, i) => <g key={x}>{faster.map((v, k) => { const x0 = x + (k ? 6 : -58); return <g key={k}><rect className={k ? "rear" : "total"} x={x0} width={52} y={Math.min(Z(0), Z(v[i]!))} height={Math.max(2, Math.abs(Z(v[i]!) - Z(0)))} /><text x={x0 + 26} y={v[i]! > 0 ? Z(v[i]!) - 12 : Z(v[i]!) + 26} textAnchor="middle">{signed(v[i]!, 1)}</text>{!i && <text x={x0 + 26} y={k ? Z(0) - 12 : Z(0) + 26} textAnchor="middle" className="dim">{k ? "内束" : "外束"}</text>}</g>; })}</g>)}
+      </Show>
+      {BARS.map((x, i) => <text key={x} x={x} y={572} textAnchor="middle">{BENDS[i]}</text>)}
     </Art>
   );
 }

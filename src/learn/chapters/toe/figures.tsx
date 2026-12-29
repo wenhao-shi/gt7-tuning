@@ -13,12 +13,12 @@ import { hands } from "../../state.ts";
 import { Sketch } from "../../three/Sketch.tsx";
 import { course, righting, SHOWN, type Moment } from "./back.ts";
 import { price } from "./lab.ts";
-import { extra, rearLimit } from "./pair.ts";
+import { extra } from "./pair.ts";
 import { ROD_VIEW, stepOf, strokes } from "./rod.ts";
-import { start, STOCK } from "./start.ts";
+import { END, start, STOCK } from "./start.ts";
 import "./style.css";
 
-export { Curve, Knock, Limit, Peak, Steer, Stop, Terms } from "./plots.tsx";
+export { Curve, Knock, Limit, Lock, Peak, Steer, Stop, Terms } from "./plots.tsx";
 export { Fight, Lever, Price, Ruler } from "./wheels.tsx";
 
 const { m, of } = kit("toe"), { use, put } = hands("toe"), Rod3d = live(() => import("./Rod.tsx"));
@@ -33,23 +33,23 @@ const ToeKnob = () => <Range name={<>后束角 {m`\vep`}</>} of={of("ep")} value
 /* ---------- pair ---------- */
 export const PairKnobs = () => (
   <div className="sliders">
-    <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0} max={1.43} step={0.01} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
+    <Range name={<>横向加速度 {m`\vn`}</>} of={of("n")} value={use((s) => s.n)} from={start.n} min={0} max={END} step={0.01} show={(x) => `${x.toFixed(2)} g`} onChange={(n) => put({ n })} />
     <ToeKnob />
   </div>
 );
-const LIMIT = rearLimit(), CURVE = 60;
+const CURVE = 60;
 /** pair：最大的一幅是合起来多出多少，随横向加速度；下面是两个轮子怎么凑出这个数 */
 export function Pair() {
-  const toe = use((s) => s.toe), n = use((s) => s.n), now = extra(n, toe), was = extra(n, STOCK.r), all = (toe: number) => (n: number) => extra(n, toe).all, left = n > 1.05, [low, high] = toe < 0 ? [-430, 180] : [-50, 250];
+  const toe = use((s) => s.toe), n = use((s) => s.n), now = extra(n, toe), was = extra(n, STOCK.r), all = (toe: number) => (n: number) => extra(n, toe).all, left = n > 1.02, [low, high] = toe < 0 ? [-430, 180] : [-50, 250];
   return (
     <>
-      <Plot label={`横向 ${n.toFixed(2)} 个 g，${nameOf(toe)}：后轴比两轮平行时多出 ${num(now.all)} 牛，原始束角多出 ${num(was.all)} 牛`} height={380} x={{ min: 0, max: 1.5, ticks: [0, 0.5, 1, 1.5], name: "横向加速度 n（g）", show: (x) => (x ? x.toFixed(1) : "0") }} y={{ min: low, max: high, ticks: toe < 0 ? [-400, -200, 0] : [0, 100, 200], name: "两个后轮合起来，比平行时多出（N）", show: (x) => num(x) }}>
+      <Plot label={`横向 ${n.toFixed(2)} 个 g，${nameOf(toe)}：后轴比两轮平行时多出 ${num(now.all)} 牛，原始束角多出 ${num(was.all)} 牛`} height={380} x={{ min: 0, max: 1.4, ticks: [0, 0.5, 1], name: "横向加速度 n（g）", show: (x) => (x ? x.toFixed(1) : "0") }} y={{ min: low, max: high, ticks: toe < 0 ? [-400, -200, 0] : [0, 100, 200], name: "两个后轮合起来，比平行时多出（N）", show: (x) => num(x) }}>
         {({ X, Y, curve }) => <>
-          <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(1.5)}`} />
-          <path className="mark" d={`M${X(LIMIT)} ${Y(low)}V${Y(high)}`} /><text x={X(LIMIT) - 7} y={Y(low) - 9} textAnchor="end" className="dim">后轴用满</text>
-          <path className="line b" d={curve(all(toe), 0, LIMIT - 0.001, CURVE)} /><path className="line a" d={curve(all(STOCK.r), 0, LIMIT - 0.001, CURVE)} />
+          <path className="line soft" d={`M${X(0)} ${Y(0)}H${X(1.4)}`} />
+          <path className="mark" d={`M${X(END)} ${Y(low)}V${Y(high)}`} /><text x={X(END) - 7} y={Y(low) - 9} textAnchor="end" className="dim">前轴用满，车到头了</text>
+          <path className="line b" d={curve(all(toe), 0, END, CURVE)} /><path className="line a" d={curve(all(STOCK.r), 0, END, CURVE)} />
           <g className="def" data-s={of("Fe")}><path className="gap wide" d={`M${X(n)} ${Y(0)}V${Y(now.all)}`} /><circle className="now" cx={X(n)} cy={Y(now.all)} r={7} /><circle className="was" cx={X(n)} cy={Y(was.all)} r={5} />
-            <text x={X(n) + (left ? -12 : 12)} y={now.all < 0 ? Y(now.all) + 20 : Y(Math.max(now.all, was.all)) - (n < 0.3 ? 84 : 14)} textAnchor={left ? "end" : "start"}><Letter s={of("Fe")} /> = {signed(now.all)}</text></g>
+            <text x={X(n) + (left ? -12 : 12)} y={left && Math.abs(now.all) > 45 ? Y(now.all / 2) + 6 : now.all < 0 ? Y(now.all) + 20 : Y(Math.max(now.all, was.all)) - (n < 0.3 ? 84 : 14)} textAnchor={left ? "end" : "start"}><Letter s={of("Fe")} /> = {signed(now.all)}</text></g>
         </>}
       </Plot>
       <Rows label={`外侧轮 ${signed(now.out)}，内侧轮 ${signed(now.in)}，合起来 ${signed(now.all)}`} min={-1000} max={1000} joined aimed sides={["少出", "多出"]} rows={[
@@ -61,7 +61,7 @@ export function Pair() {
 }
 export function PairReads() {
   const toe = use((s) => s.toe), n = use((s) => s.n), now = extra(n, toe), was = extra(n, STOCK.r);
-  return <Reads><Read name={<>后轴多出 {m`\vFe`}</>} was={`原始 ${num(was.all)}`}>{signed(now.all)}</Read><Read name="直道上多拖" was={`原始 ${num(price(0, STOCK.r), 1)}`}>{num(price(0, toe), 1, "N")}</Read><Read name={<>后轴用满 {m`\vnr`}</>}>{num(LIMIT, 2, "g")}</Read></Reads>;
+  return <Reads><Read name={<>后轴多出 {m`\vFe`}</>} was={`原始 ${num(was.all)}`}>{signed(now.all)}</Read><Read name="直道上多拖" was={`原始 ${num(price(0, STOCK.r), 1)}`}>{num(price(0, toe), 1, "N")}</Read><Read name="前轴用满">{num(END, 2, "g")}</Read></Reads>;
 }
 
 /* ---------- back ---------- */

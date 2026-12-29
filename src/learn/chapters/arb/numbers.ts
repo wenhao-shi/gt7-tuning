@@ -1,7 +1,7 @@
 import { GT3 } from "../../../library/index.ts";
 import { arbState } from "../../../parts/index.ts";
 import { num, once, pct, share } from "../../kit/format.ts";
-import { at, atLimit } from "../../model/gap.ts";
+import { at, atLimit, engine } from "../../model/gap.ts";
 import { BAR_ARM, REF, WHEEL_RATE } from "../../model/reference.ts";
 import { barK, barRate, shareOf, simple, springK, STEPS, STOCK, SWING, type Bars } from "./model.ts";
 
@@ -19,6 +19,9 @@ const limit = once(() => atLimit(at()));
 const barTravel = () => (BAR_ARM * (limit().travel[1] - limit().travel[0])) / REF.track;
 const stiff = (x: number) => num(x / 1000, 0, "N/mm"), roll = (x: number) => num(x / 1000, 0);
 
+/** 实验室的完整计算：原始设定，这么急的弯，弯中的平衡 */
+const lab = (radius: number) => pct(engine(at({}, REF, radius)).balance);
+
 export const numbers = {
   kwF: () => stiff(WHEEL_RATE.f), kwR: () => stiff(WHEEL_RATE.r), KsF: () => roll(springK("f")), KsR: () => roll(springK("r")),
   springOnly: () => num(springK("f") / (springK("f") + springK("r")), 3),
@@ -30,5 +33,6 @@ export const numbers = {
   KbF: () => roll(barK("f", STOCK.f)), KbR: () => roll(barK("r", STOCK.r)), lam: () => num(shareOf(STOCK), 3),
   lamMin: () => num(shareOf(SWING), 3), lamMax: () => num(shareOf({ f: STEPS.f, r: 1 }), 3), barPart: () => share(bars / (springK("f") + springK("r") + bars)),
   B: () => pct(simple(STOCK).balance),
+  lab20: () => lab(20), lab55: () => lab(55), lab130: () => lab(130),
   lamSoft: () => num(shareOf({ f: 1, r: 1 }), 2), lamHard: () => num(shareOf(STEPS), 2), stiffer: () => share(whole(STEPS) / whole({ f: 1, r: 1 }) - 1),
 };

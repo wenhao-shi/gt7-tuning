@@ -3,14 +3,14 @@ import { buildCar, LOWER, solveCorner, UPPER } from "../../../assembly/index.ts"
 import { DEFAULT_SETUP, GT3, type Setup } from "../../../library/index.ts";
 import type { Term } from "../../chapter.ts";
 import { balance, limits, type SimpleCar } from "../../model/car.ts";
-import { at, carOf, type At } from "../../model/gap.ts";
+import { at, carOf, has, type At, type CauseId } from "../../model/gap.ts";
 import { grow } from "../../model/grow.ts";
 import { G, REF } from "../../model/reference.ts";
 import { grip } from "../../model/tyre.ts";
 import arb from "../arb/index.ts";
-import spring, { rollStiffness, wheelRateOf } from "../spring/index.ts";
+import spring, { stiffnessOn, wheelRateOf } from "../spring/index.ts";
 import { centreOf, rollCentre, type Arm, type Centre, type Point } from "./arms.ts";
-import { moment, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
+import { moment, movedPerNewton, rollPerG, shareWithArms, type Axle as Side } from "./split.ts";
 
 const half = GT3.body.value.track / 2, AXLES = ["f", "r"] as const;
 /** 两根轴的侧倾中心各多高 m */
@@ -64,23 +64,41 @@ export function pivotFor(h: number, track = REF.track) {
 
 /* ---------- 整车 ---------- */
 export const weight = (a: Axle, car: SimpleCar = REF) => car.mass * G * (a === "f" ? car.frontWeight : 1 - car.frontWeight);
-export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF): Record<Axle, Side> {
-  const of = (a: Axle): Side => { const { both, real } = rollStiffness(a, setup, car.track); return { K: both, Kx: real, W: weight(a, car), hc: hc[a] }; };
+/** 车轮那一头（车轮、轮毂、刹车）的重心离地多高 m。假设，和引擎用的是同一个数 */
+export const HUB = 0.35;
+/** 每 1 g，一根轴两个车轮自己的离心力另外搬过去多少 N·m：它们的重心在 HUB，不在侧倾中心 */
+export const ownOf = (hc: number) => 2 * GT3.body.value.unsprung * G * (HUB - hc);
+export function sidesOf(hc: Heights, setup: Partial<Setup> = {}, car: SimpleCar = REF, on?: readonly CauseId[]): Record<Axle, Side> {
+  const of = (a: Axle): Side => { const { K, Kx } = stiffnessOn(a, setup, car.track, on), arms = has(on, "links"); return { K, Kx, W: weight(a, car), hc: arms ? hc[a] : 0, own: arms ? ownOf(hc[a]) : 0 }; };
   return { f: of("f"), r: of("r") };
 }
-/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走多少 N。每根轴的侧向力按它压着的重量算，和引擎一样 */
-export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF) {
-  const { f, r } = sidesOf(hc, setup, car), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
-  return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, all: D.f + D.r };
+/** 每 1 g：车身歪多少 rad，前轴分走几成，每根轴搬多少 N，其中摆臂直接传走 arms，车轮自己搬走 own。每根轴的侧向力按它压着的重量算：匀速过弯、左右后轮推得一样时正好是这样 */
+export function splitOf(hc: Heights = STOCK, setup: Partial<Setup> = {}, car: SimpleCar = REF, on?: readonly CauseId[]) {
+  const { f, r } = sidesOf(hc, setup, car, on), roll = rollPerG(f, r, car.cgHeight), D = { f: moment(f, roll) / car.track, r: moment(r, roll) / car.track };
+  return { roll, share: shareWithArms(f, r, car.cgHeight), moved: D, arms: { f: (f.W * f.hc) / car.track, r: (r.W * r.hc) / car.track }, own: { f: f.own! / car.track, r: r.own! / car.track }, all: D.f + D.r };
 }
+/** [links/part] 不经过弹簧和杆的两份，各占全部要顶住的力矩几成。都扣掉轮胎压扁以后弹簧和杆又接回去的 */
+export function partOf(a: Axle, hc: Heights = STOCK) {
+  const { K, Kx, W, hc: h, own } = sidesOf(hc)[a], k = Kx / K / (REF.mass * G * REF.cgHeight);
+  return { arms: k * W * h, own: k * own!, Q: k * (W * h + own!) };
+}
+/** 摆臂一点都不传，只剩车轮自己那一份时，前轴分走几成 */
+export const bare = () => splitOf({ f: 0, r: 0 }).share;
 /** 横向加速度是 n 个 g 时车身歪多少 rad，摆臂传走的那一份已经扣掉 */
 export const rollAngle = (n: number, setup: Partial<Setup> = {}, car: SimpleCar = REF) => n * splitOf(heightsOf(setup), setup, car).roll;
 export const shareOf = (setup: Partial<Setup> = {}, car: SimpleCar = REF) => splitOf(heightsOf(setup), setup, car).share;
 
-/** 这一章讲细了哪一项：前轴分走几成。歪得少了，重心歪出去多搬的那一点也跟着变 */
+/**
+ * 这一章讲细了哪一项：前轴分走几成。歪得少了，重心歪出去多搬的那一点也跟着变。
+ * 后面的章会让两根轴要出的侧向力不再按重量分，摆臂传走的就跟着变。所以两项都多认一个数 extra：前轴比按重量分的多多少 N。由 grow 填，见那里
+ */
 const termWith = (heights: (setup: Partial<Setup>) => Heights): Term => ({
   covers: ["links"], needs: ["squash", "lean"], within: 0.0015,
-  replace: (_before, { setup, car }) => { const { share, all } = splitOf(heights(setup), setup, car); return { share: () => share, moved: (n) => all * n }; },
+  replace: (_before, { setup, car }, on) => {
+    const hc = heights(setup), { moved: D } = splitOf(hc, setup, car, on), { f, r } = sidesOf(hc, setup, car, on), per = movedPerNewton(f, r, car.cgHeight, car.track);
+    const front = (n: number, extra: number) => D.f * n + per.f * extra, moved = (n: number, extra = 0) => front(n, extra) + D.r * n + per.r * extra;
+    return { moved, share: (n: number, extra = 0) => (n || extra ? front(n, extra) / moved(n, extra) : D.f / (D.f + D.r)) };
+  },
 });
 export const term = termWith(heightsOf);
 /** 读到这一页为止的小模型。侧倾中心可以自己给 */

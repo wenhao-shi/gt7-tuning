@@ -4,7 +4,7 @@ import { Checks, Code, Step } from "../../kit/Prose.tsx";
 import { CAUSE } from "../../model/gap.ts";
 import { hands } from "../../state.ts";
 import { nameOf } from "../arb/index.ts";
-import { Account, Carry, Cars, Doubts, Fails, Gap, Groups, LabLink, Ladder, Offset, Order, OrderReads, Owner, Pairs, Path, Retry, RetryKnobs, RetryReads, Stranger, StrangerKnobs, StrangerReads, Swing, Switches, Taller, TallerKnob, TallerReads } from "./figures.tsx";
+import { Account, Carry, Cars, Doubts, Fails, Gap, Groups, LabLink, Ladder, Offset, Order, OrderReads, Owner, Pairs, Path, Retry, RetryKnobs, RetryReads, Stranger, StrangerKnobs, StrangerReads, Swing, Switches, Taller, TallerKnob, TallerReads, Two } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("again"), arb = hands("arb");
 
@@ -20,8 +20,9 @@ export default function BackToWhole() {
     <>
       <Carry />
       <p className="lead">同一辆车，同样的两根防倾杆，同一个半径 <V id="whole/radius" /> 的弯。问题还是最早那一个：开快了，哪一头先滑？</p>
-      <p>最早的小模型说前轴先用满，{m`\vB = ${q("arb/B")}`}。实验室的完整计算说后轴先用满，{m`\vB = ${q("realB")}`}。差 <V id="gap" /> 个点，连方向都是反的。后来的几章把漏算的事一件一件补上，小模型现在自己走到了 <V id="smallB" />。</p>
-      <p>八步各有各的道理，分开记很难记住，换一辆车也不知道从哪里想起。这一页不讲新的零件，只做一件事：<strong>把八步写进同一本账</strong>。然后看这本账哪里可以放心用，哪里不行。</p>
+      <p>最早的小模型说前轴先用满，{m`\vB = ${q("arb/B")}`}。实验室的完整计算也说前轴先用满，{m`\vB = ${q("realB")}`}。方向一样，只差 <V id="gap" /> 个点。后来的几章把漏算的事一件一件补上，小模型现在自己走到了 <V id="smallB" />。</p>
+      <p>可是中间漏了整整九件事。<strong>漏了这么多，方向为什么还对？</strong>是这九件都不要紧，还是它们互相抵掉了？</p>
+      <p>这一页不讲新的零件，只做一件事：<strong>把九件事写进同一本账</strong>。然后看这本账哪里可以放心用，哪里不行。</p>
 
       <Beside id="account" picture={<Account />} notes={[
         <>{m`\vnf`}、{m`\vnr`} 从零量起，是前轴、后轴正好用满时横向有几个 g。{m`\vB`} 是后轴比前轴多出来的那一截，占前轴的几成；正的，前轴先用满。</>,
@@ -51,7 +52,7 @@ export default function BackToWhole() {
             <li>{m`\vcf = \vdf`}：要出的和能出的一起多，极限不变。前后重量不等，车头却不一定先滑，就是这个道理。</li>
             <li>{m`1+\vef`} 和 {m`1+\ver`} 总是正的，只改大小，不改方向。</li>
           </Checks>
-          <p>小模型的五项各有位置。<strong>要出多少</strong>，进 {m`\vdf`}、{m`\vdr`}。<strong>压着多少、一共搬多少、前轴分几成</strong>，还有<strong>一个轮子能出多少</strong>，都进 {m`\vcf`}、{m`\vcr`}。八件事再不一样，也只能从这里进来。</p>
+          <p>小模型的五项各有位置。<strong>要出多少</strong>，进 {m`\vdf`}、{m`\vdr`}。<strong>压着多少、一共搬多少、前轴分几成</strong>，还有<strong>一个轮子能出多少</strong>，都进 {m`\vcf`}、{m`\vcr`}。九件事再不一样，也只能从这里进来。</p>
         </Block>
       </Beside>
 
@@ -59,13 +60,13 @@ export default function BackToWhole() {
         <>浅点是前轴，深点是后轴，横着量各在几个 g 用满。最右一列是平衡动几个百分点，正的往推头。每一行都在上一行的基础上多算一件事。</>,
         <>红箭头是这一步里两根轴的极限各变百分之几。后轴减前轴，差不多就是右边那一列。</>,
         <>红箭头是这一步里两根轴的极限各变百分之几。后轮推车这一行，前轴一点没动。</>,
-        <>红箭头是这一步里两根轴的极限各变百分之几。束角那一行的变化比点还小。</>,
+        <>红箭头是这一步里两根轴的极限各变百分之几。变化比点还小的，只写数。</>,
         <>红箭头是这一步里两根轴的极限各变百分之几。两根轴都往右走了一大截。</>,
       ]}>
-        <Block id="gap" big title="八件事，走一条梯子">
-          <p>从最上面的小模型走到最下面的完整计算。开始时后轴的点在右边，前轴先用满；走到最后，后轴的点到了左边，后轴先用满。</p>
-          <p>起点对得上：八件全关掉，完整计算给出 <V id="off" />，最早的小模型是 <V id="Bfine" />。</p>
-          <p>八件事看着各不相同，动两根轴的办法只有四种。下面一种一种看。</p>
+        <Block id="gap" big title="九件事，走一条梯子">
+          <p>从最上面的小模型走到最下面的完整计算，两头都是前轴的点在左边，前轴先用满。<strong>中间却换过一次</strong>：多算一件“{CAUSE.push}”，后轴的点跑到了左边；再多算一件“{CAUSE.slant}”，又跑了回去。</p>
+          <p>起点对得上：九件全关掉，完整计算给出 <V id="off" />，最早的小模型是 <V id="Bfine" />。</p>
+          <p>九件事看着各不相同，动两根轴的办法只有四种。下面一种一种看。</p>
         </Block>
         <Block id="share" title="第一种：换一种分法">
           <p>摆臂和轮胎都让前轴少分一点载荷（<R eq="links/share" />、<R eq="spring/tyre" />），一路算完，{m`\vlam`} 从 <V id="arb/lam" /> 走到 <V id="realShare" />。守恒的是载荷：前轴少搬多少，后轴就多搬多少。所以<strong>一头升，一头降，往甩尾走</strong>。</p>
@@ -75,23 +76,33 @@ export default function BackToWhole() {
         </Block>
         <Block id="grip" title="第二种：改一个轮子能出多少">
           <p>外倾帮前轴多，帮后轴的外侧轮少，还拖累压得实的内侧后轮（<R eq="camber/grip" />）。</p>
-          <p>推车只扣后轮的（<R eq="tyre/rear" />），前轴一点没动，所以它<strong>最偏心，也最大</strong>：后轴一下子落到前轴左边，先滑的那一头就在这里换了。</p>
+          <p>推车只扣后轮的（<R eq="tyre/rear" />），前轴一点没动，所以它<strong>最偏心</strong>：后轴一下子落到前轴左边，{m`\vB`} 变成 <V id="pushB" />，车尾先滑。</p>
+          <p>只算到这里，先滑的那一头就说反了。</p>
           <p>讲它们的是<Owner causes={["camber", "push"]}>轮胎</Owner>。</p>
         </Block>
         <Block id="need" title="第三种：改要出多少">
-          <p>差速器让外侧后轮多推，车头被往弯里带，前轴少出、后轴多出（<R eq="diff/yaw" />）。前轴的极限升得多，往甩尾走。</p>
-          <p>束角也从这里进来（<R eq="toe/arm" />），只是力臂只挪几毫米，几乎看不出。</p>
-          <p>讲它们的是<Owner causes={["diff", "toe"]}>传动和束角</Owner>。</p>
+          <p>前轮斜着，外侧的那一个把车头往弯外拽，前轴得多出，后轴少出（<R eq="tyre/tug" />）。车头斜着，又把载荷从前轴搬到后轴（<R eq="tyre/shift" />）。两样都为难前轴、帮了后轴，所以这一步<strong>最大</strong>，{m`\vB`} 回到 <V id="slantB" />。</p>
+          <p>差速器和束角也从这里进来（<R eq="diff/yaw" />、<R eq="toe/arm" />），排在这里都动不到一个点。差速器让两根轴各降一点，正好抵掉。</p>
+          <p>讲它们的是<Owner causes={["slant", "diff", "toe"]}>轮胎、传动和束角</Owner>。</p>
         </Block>
         <Block id="press" title="第四种：两头都压重">
-          <p>下压力让两根轴都涨，前轴 <V id="airF" />，后轴 <V id="airR" />。它是动得最多的一件事，留给平衡的却只是两个大数的差（<R eq="air/even" />）。</p>
-          <p>后轴涨得多一点，所以往推头走，把前面欠的补回来一截。</p>
+          <p>下压力让两根轴都涨，前轴 <V id="airF" />，后轴 <V id="airR" />。两根轴一共动得最多的就是它，留给平衡的却只是两个大数的差（<R eq="air/even" />）。</p>
+          <p>这辆车后轴涨得多，所以往推头走。</p>
           <p>讲它的是<Owner causes={["air"]}>空气</Owner>。</p>
         </Block>
       </Beside>
 
+      <Beside id="two" picture={<Two />} notes={[<>每个弯都按梯子的次序算，横着量平衡动几个百分点，零在中间的竖线。红的是上面两笔加起来。另外七件事没有画。</>]}>
+        <Block id="two" big title="两笔大账，方向相反">
+          <p>方向没有错，主要是因为这两件：“{CAUSE.push}”，还有“{CAUSE.slant}”。它们是<strong>同一个角度的两面</strong>。轮胎要斜着才有侧向力：斜着就有拖拽，后轮得推车，后轴先不够用；斜着又拽车头、搬载荷，前轴先不够用。</p>
+          <p>一正一反，先抵掉一截，剩下的才算数。<strong>弯不一样，抵掉的也不一样多。</strong>慢弯里前轮打得多，斜着的那笔大得多。弯越快，后轮要推的越多，推车的那笔就追上来。</p>
+          <p>快弯里两笔差不多大，谁更大，还要看先算哪一笔。所以快弯离中性最近，换一套假设就可能变。</p>
+          <p>记住这一条：<strong>大账要成对记。</strong>两笔都漏掉，方向还对；只补上推车，反而错了。</p>
+        </Block>
+      </Beside>
+
       <Block id="told" title="每一章还了哪一笔">
-        <p>两份代码各写各的：一边是小模型一章一章换零件，一边是完整计算一件一件打开。终点对得上，中间每一步都差不到零点几个点。所以差别确实都在这八件事里，没有别的。</p>
+        <p>两份代码各写各的：一边是小模型一章一章换零件，一边是完整计算一件一件打开。终点对得上，中间每一步都差不到零点几个点。所以差别确实都在这九件事里，没有别的。</p>
         <Gap />
         <p>一路走下来，手里有了一个能算的东西：四个数描述一辆车，两个数描述轮胎，再加上从钢管算起的防倾杆，现在的档位是 <Mine />。换一辆车只要换数，后来的每一章都只是换掉五项里的一两项。最早的那一份全在这里：</p>
         <Code {...ALL} title="整个小模拟器" />
@@ -99,59 +110,60 @@ export default function BackToWhole() {
 
       <Beside id="path" picture={<Path />} notes={[
         <>{m`\ver`} 是后轴的：横向每快一成，它自己多亏几成。横轴是后轴的极限，从蓝圈走到红点。下面四条是平衡动几点。</>,
-        <>{m`\vef`} 是前轴的；负的，是说开快一点它反而有余。横轴是前轴的极限，从蓝圈走到红点。下面四条是平衡动几点。</>,
+        <>横着量每一步让平衡动几个百分点。虚线框是用这个式子估的，{m`e`} 取换进来以后、起点上的；实的是小模型真的变了多少。</>,
       ]}>
-        <Block id="drive" big title="方向全对，大小要看沿路">
+        <Block id="drive" big title="方向全对，有一步要看沿路">
           <Again eq="tilt" />
-          <p>这个式子只管小的变化。拿它估每一步，正负全对，大多数差不到两成。推车和下压力差得多，因为 {m`e`} 自己也在变。</p>
+          <p>这个式子只管小的变化。拿它估每一步，正负全对，大小也多半很准。只有推车那一步差得多，因为 {m`e`} 自己也在变。</p>
           <p>要推的力随 {m`\vn`} 变，推车一换进来，{m`\ver`} 就从 <V id="eOld" /> 变成 <V id="eFrom" />。估出来的从 <V id="pushKept" /> 变成 <V id="pushSays" />，近了一大步，实际是 <V id="pushIs" />。</p>
-          <p>剩下的差在半路上。后轴的极限往下走，正好穿过前轴快用满的那一段：前轮的侧偏角涨得飞快（<R eq="whole/brush" />），拖住车的力跟着涨，后轮要推的也跟着涨（<R eq="tyre/push" />）。所以两头是 <V id="eFrom" /> 和 <V id="eTo" />，沿路平均却有 <V id="eMean" />，用它估是 <V id="pushAlong" />。</p>
+          <p>剩下的差在半路上。后轴的极限往下走，正好穿过前轴快用满的那一段：前轮的侧偏角涨得飞快（<R eq="whole/brush" />），拖住车的力跟着涨，后轮要推的也跟着涨（<R eq="tyre/push" />）。所以两头都是 <V id="eFrom" />，沿路平均却有 <V id="eMean" />，用它估是 <V id="pushAlong" />。</p>
         </Block>
-        <Block id="wind" title="下压力反过来">
-          <p>这次是前轴的极限往上走，穿过后轴快用满的那一段。后轮越斜，差速器让内侧多推的那份越小（<R eq="diff/apart" />），前轴要出的力就涨得慢。{m`\vef`} 在起点是负的，过了这一段又几乎是零。</p>
-          <p>用原来的估是 <V id="airKept" />，用起点的是 <V id="airSays" />，沿路平均是 <V id="airAlong" />，实际是 <V id="airIs" />。</p>
-          <p>沿路的平均要先知道终点，只能用来找原因。所以<strong>用这个式子定方向，大小交给模型</strong>。</p>
+        <Block id="wind" title="别的几步，起点上的就够了">
+          <p>别的七步，估的和实际都差不到零点二个点，连最大的那一步也是。</p>
+          <p>但要用<strong>换进来以后</strong>的 {m`e`}。下压力让车越快越压得重，后轴自己亏得就慢，{m`\ver`} 从 <V id="windOld" /> 降到 <V id="windFrom" />。用原来的估是 <V id="airKept" />，用新的是 <V id="airSays" />，实际是 <V id="airIs" />。</p>
+          <p>推车那一步的沿路平均，要先知道终点才算得出，只能用来找原因。所以<strong>用这个式子定方向，大小交给模型</strong>。</p>
         </Block>
       </Beside>
 
       <Explore id="order" code={ORDER} controls={<Switches />} reads={<OrderReads />} notes={<>
-        <p>同一个零件，单独装上是 <V id="diffAlone" />，在<R fig="gap" />里排第六是 <V id="diffBy" />，连方向都换了。两份推力在打架（<R eq="diff/apart" />）：路不一样长，让内侧多推；压得不一样重，让外侧多推，它是推力乘上左右的差。</p>
-        <p>只有推车时，两份是 <V id="path1" /> 和 <V id="weight1" />。再算上轮胎压扁，内侧后轮更轻，变成 <V id="path2" /> 和 <V id="weight2" />，刚好翻过来一点。换成摆臂也一样。</p></>}>
+        <p>同一个零件，单独装上是 <V id="diffAlone" />，在<R fig="gap" />里排第七却只有 <V id="diffBy" />。两份推力在打架（<R eq="diff/apart" />）：路不一样长，让内侧多推；压得不一样重，让外侧多推，它是推力乘上左右的差。</p>
+        <p>只有推车时，两份是 <V id="path1" /> 和 <V id="weight1" />。前五件都打开，载荷多搬到后轴，内侧后轮更轻，变成 <V id="path2" /> 和 <V id="weight2" />，翻了过来，往甩尾走。</p>
+        <p>再让车头斜着，前轴用满得早，那时内侧后轮还没有那么轻，车头又把载荷往后压。变成 <V id="path3" /> 和 <V id="weight3" />，又翻回去一点。</p></>}>
         <Order />
       </Explore>
 
       <Beside id="pairs" picture={<Pairs />} notes={[
         <>横着量这一步让平衡动几个百分点，粗竖线是零。带子从最小画到最大，短白线是按原来的次序打开时的数。红的两条跨过了零。</>,
         <>两件事都打开时动的，减去各自单独打开时动的，剩下的就是互相牵的，单位是百分点。带子从最小画到最大，白点是平均。</>,
-        <>量法和前一屏一样。白点是另外六件开或者关的各种情况的平均。</>,
+        <>量法和前一屏一样。白点是另外七件开或者关的各种情况的平均。</>,
       ]}>
         <Block id="spans" big title="先算谁，不一样">
           <p>每个数都带着一个条件：前面几件事已经打开。前一件事改了此刻的载荷和推力，后一件事的价钱就变了。</p>
-          <p>八件事有四万多种排法，但一步动多少，只看它前面打开了哪些，不看那些事自己的先后。所以每件事只有一百二十八种情况，全在带子里了。</p>
-          <p><strong>六件事不管怎么排，方向都不变。</strong>会变号的只有差速器和“{CAUSE.lean}”。</p>
+          <p>九件事有三十六万多种排法，但一步动多少，只看它前面打开了哪些，不看那些事自己的先后。所以每件事只有二百五十六种情况，全在带子里了。</p>
+          <p><strong>七件事不管怎么排，方向都不变。</strong>会变号的只有差速器和“{CAUSE.lean}”。“{CAUSE.slant}”排在哪里，都是最大的一步。</p>
         </Block>
         <Block id="pulls" title="差速器最看别人的脸色">
-          <p><strong>推车和差速器</strong>，比别的都牵得紧。没有人推时，初始扭矩拦着车头转弯，差速器单独打开是 <V id="diffAlone" />。有人推，压得实的外侧后轮分得多，反过来帮车头转。所以推车先打开，这一步就只剩 <V id="diffPush" />。</p>
-          <p><strong>分载荷的事和差速器。</strong>轮胎压扁、摆臂传走，都让内侧后轮变轻。谁让它变轻，谁就让差速器更偏向甩尾。</p>
+          <p><strong>推车和差速器</strong>，比别的都牵得紧。没有人推时，初始扭矩拦着车头转弯，差速器单独打开是 <V id="diffAlone" />。有人推，压得实的外侧后轮就要多分一些，把内侧多推的抵掉一截。所以推车先打开，这一步就只剩 <V id="diffPush" />。</p>
+          <p><strong>斜着和差速器</strong>正相反。车头斜着，内侧后轮压得实一些，外侧就分不到那么多。推车和斜着都先打开，这一步又回到 <V id="diffSlant" />。</p>
         </Block>
-        <Block id="others" title="另外两对，和一句提醒">
-          <p><strong>摆臂和轮胎</strong>，互相抵掉一点。轮胎一压扁，摆臂传走的那份要打折（<R eq="links/part" />里的 {m`K'/K`}），弹簧和杆又接回去一些。轮胎单独打开是 <V id="squashAlone" />，排在摆臂后面只剩 <V id="squashAfter" />。</p>
-          <p><strong>车身歪和轮子立不直。</strong>车身一歪，四个轮子一起往弯外倒（<R eq="camber/lost" />），后轴亏得多。“{CAUSE.lean}”单独是 <V id="leanAlone" />，外倾先打开以后是 <V id="leanCamber" />。</p>
-          <p>剩下的二十三对，平均都不到零点七个点，多半还会变号，不值得记。两头永远不随先后变，中间每一格会变。<R fig="gap" />用来认清有哪些原因、各往哪边推，<strong>不要当成每个零件固定的功劳</strong>。</p>
+        <Block id="others" title="另外两对，也都有那两笔">
+          <p><strong>推车和斜着</strong>，自己也互相牵着。车头斜着，后轴压得重，推车就亏得少：推车单独打开是 <V id="pushAlone" />，排在斜着后面是 <V id="pushSlant" />。</p>
+          <p><strong>斜着和下压力。</strong>有了下压力，车过弯更快：前轴快用满时，外侧前轮拽得更狠；后轴快用满时，往后搬的载荷更多。斜着单独打开是 <V id="slantAlone" />，排在下压力后面是 <V id="slantAir" />。</p>
+          <p>剩下的三十二对，平均都不到一个点，多半还会变号，不值得记。两头永远不随先后变，中间每一格会变。<R fig="gap" />用来认清有哪些原因、各往哪边推，<strong>不要当成每个零件固定的功劳</strong>。</p>
         </Block>
       </Beside>
 
       <Beside id="offset" picture={<Offset />} notes={[<>竖着量平衡，单位是百分点，零以上前轴先用满。每一条竖线是一种档位，两头是同一种档位的两个答案。</>]}>
         <Block id="offset" big title="数不对，方向还能用吗">
-          <p>最早的小模型错了 <V id="gap" /> 个点。可是调车的时候，要问的往往不是“现在是多少”，那个跑一圈就知道。要问的是<strong>“我动这一下，往哪边走，走多远”</strong>。</p>
-          <p>动之前、动之后各算一次，相减。如果漏掉的八件事只是把结果整个推开一段，一减就消掉了。</p>
-          <p>推开的那一段，<V id="combos" /> 种档位里最少 <V id="apartLo" /> 点，最多 <V id="apartHi" /> 点。大部分不变，消得掉；没有消掉的，是杆和八件事互相牵的那一点。</p>
+          <p>最早的小模型少说了 <V id="gap" /> 个点。可是调车的时候，要问的往往不是“现在是多少”，那个跑一圈就知道。要问的是<strong>“我动这一下，往哪边走，走多远”</strong>。</p>
+          <p>动之前、动之后各算一次，相减。如果漏掉的九件事只是把结果整个推开一段，一减就消掉了。</p>
+          <p>推开的那一段，<V id="combos" /> 种档位里最少 <V id="apartLo" /> 点，最多 <V id="apartHi" /> 点。大部分不变，消得掉；没有消掉的，是杆和九件事互相牵的那一点。</p>
         </Block>
       </Beside>
 
       <Explore id="retry" code={MODEL} controls={<RetryKnobs />} reads={<RetryReads />} notes={<>
-        <p>往哪边，一次也没有说反；大小平均是 <V id="slope" /> 倍。所以要真的变 <V id="need" /> 点，就去找小模型说 <V id="needS" /> 点左右的档位。</p>
-        <p>极限最高的是 <V id="best" />，<V id="bestLimit" /> g，平衡是 <V id="bestB" />：两头一起用满时整车最快。想看这两根杆动起来，<LabLink>带上现在这一对去实验室</LabLink>。</p></>}>
+        <p>往哪边，一次也没有说反。真的变化平均是小模型说的 <V id="slope" /> 倍，所以想变 <V id="need" /> 点，就去找小模型说 <V id="needS" /> 点左右的档位。</p>
+        <p>前轴先用满，帮了前轴，整车才更快。极限最高的是 <V id="best" />，<V id="bestLimit" /> g。那时平衡还有 <V id="bestB" />：两根杆全部用上，也还是车头先滑。想看这两根杆动起来，<LabLink>带上现在这一对去实验室</LabLink>。</p></>}>
         <Retry />
       </Explore>
 
@@ -159,14 +171,14 @@ export default function BackToWhole() {
         <>每一条横着量，两根杆从一头调到另一头，平衡一共动几个百分点。中间几条是多算一件事以后，这个数变了多少。</>,
         <>每个点是一种档位，和原始比变了几个百分点。落在斜线上，就是说多少变多少。</>,
       ]}>
-        <Block id="swing" title="少动的那一点，去了哪里">
+        <Block id="swing" title="多动的那一点，从哪里来">
           <p>轮胎和弹簧、杆串联，杆再硬也要经过它，前轴分走的就动得少。</p>
           <p>前杆越硬，内侧前轮越轻，它朝错的方向倒也就越不碍事，外倾帮前轴更多，又抵掉一些。</p>
-          <p>差速器正相反：后杆越软，内侧后轮越实，往甩尾的那一项变小，补回来一截，道理和<R fig="order" />里的一样。</p>
+          <p>后两件正相反，补回来的更多。前杆硬了，外侧前轮分得更多，把车头拽得更狠。后杆软了，内侧后轮更实，差速器就让它多推，道理和<R fig="order" />里的一样。</p>
         </Block>
-        <Block id="grown" title="八件事都换进来，就说准了">
-          <p>空心的点是换进八件事以后的小模型，几乎都落在斜线上。</p>
-          <p>两根杆从头调到尾，最早的小模型说 <V id="swingS" /> 点，换进八件事以后说 <V id="swingG" /> 点，完整计算是 <V id="swingR" /> 点。</p>
+        <Block id="grown" title="九件事都换进来，就说准了">
+          <p>空心的点是换进九件事以后的小模型，几乎都落在斜线上。</p>
+          <p>两根杆从头调到尾，最早的小模型说 <V id="swingS" /> 点，换进九件事以后说 <V id="swingG" /> 点，完整计算是 <V id="swingR" /> 点。</p>
         </Block>
       </Beside>
 
@@ -201,13 +213,13 @@ export default function BackToWhole() {
         <Block id="groups" title="倍数为什么变小">
           <p>那辆轿跑，<R eq="worth" />说 <V id="worthTimes" /> 倍，最早的小模型说 <V id="swingTimesS" /> 倍，完整计算是 <V id="swingTimes" /> 倍。方向对，“更大”也对，大小多估了。</p>
           <p>分载荷和外倾的四件，在两辆车上都抵掉一半多，按比例差不多。</p>
-          <p>差别主要在推车和差速器：参考车上它们顺着防倾杆又添了一截，轿跑上添得少。为什么少，这里没有往下拆。</p>
+          <p>另外五件顺着防倾杆又添了一截，两辆车上差不多一样多，没有跟着放大。为什么没有，这里没有往下拆。</p>
           <p>一辆没见过的车，轮子都还压着地，四个数就能说准往哪边、更大还是更小；大几成，说不准。</p>
         </Block>
       </Beside>
 
       <Explore id="taller" code={HIGH} controls={<TallerKnob />} reads={<TallerReads />} notes={<>
-        <p>按<R eq="worth" />，重心越高前杆越管用。一开始确实如此，从 <V id="frontCoupe" /> 点涨到 <V id="frontBest" /> 点。到 <V id="tall" />，只剩 <V id="frontTall" /> 点。</p>
+        <p>按<R eq="worth" />，重心越高前杆越管用。一开始确实如此：前杆从头调到尾，前轴的极限降 <V id="frontCoupe" />；重心到 <V id="topH" />，降 <V id="frontBest" />。再高一点，到 <V id="tall" />，就只降 <V id="frontTall" />。</p>
         <p>道理在<P id="whole" />就有：一根轴最多只能把内侧轮的载荷全搬走，{m`\vD`} 到了 {m`\vW/2`} 就到头。前杆再硬，前轴也分不到更多，多出来的只能去后轴。</p></>}>
         <Taller />
       </Explore>
@@ -217,20 +229,22 @@ export default function BackToWhole() {
         <>横轴 {m`\vlam`} 是前轴搬走的那份占几成。竖着是两根轴一共亏掉的抓地，比各搬一半时多几成，只算载荷转移那一项。</>,
       ]}>
         <Block id="fails" big title="出弯给油，杆够不着">
-          <p>这辆车在同一个弯的出口，平衡是 <V id="exit" />。两根杆全部用上，也只能在 <V id="exitLow" /> 到 <V id="exitHigh" /> 之间挪，离零还远。</p>
+          <p>这辆车在同一个弯的出口，平衡是 <V id="exit" />，车尾先滑。两根杆全部用上，也只能在 <V id="exitLow" /> 到 <V id="exitHigh" /> 之间挪，离零还远。</p>
           <p>后轮忙着往前推，按<R eq="tyre/rear" />，侧面已经不剩多少。差的不是那点载荷转移。</p>
+          <p>弯中也挪不到零，而且要帮的正好是另一头：<strong>弯中帮前轴，出弯帮后轴，同一对杆只能顾一头</strong>。</p>
         </Block>
         <Block id="lost" title="它不产生抓地">
           <p>防倾杆只挪载荷转移。两头各搬一半时，一共亏得最少，但还是要亏。</p>
-          <p>这辆车的前轴搬 <V id="realShare" />，离一半已经不远，只比最少多亏 <V id="waste" />，再挪也省不下多少。它真正能做的，是<strong>让两头正好一起用满</strong>。</p>
+          <p>这辆车的前轴搬 <V id="realShare" />，离一半已经不远，只比最少多亏 <V id="waste" />，再挪也省不下多少。它真正能做的，是<strong>让先用满的那一头轻松一点</strong>，另一头多担一点。</p>
         </Block>
       </Beside>
 
       <Beside id="doubts" picture={<Doubts />} notes={[<>每一行只换一样，用完整计算重算中速弯。点是现在的平衡，单位 %；带子是两根杆从一头调到另一头，最右一列是一共动几点。</>]}>
         <Block id="doubts" big title="假设换一换，还剩什么">
           <p>小模型和完整计算对得上，只说明推导没有错。它们用的是同一条轮胎、同一套空气，这些数很多没有实测。每次把一样换到合理范围的一头，再算一遍。</p>
-          <p><strong>平衡的那个数守不住。</strong>轮胎斜得少一点就用满，后轮要推的就少，这辆车会从甩尾变成推头。</p>
-          <p>两根杆的方向稳得多，只有一行例外：轮胎最好的倾斜很小、倒对了又多抓很多。杆省下的，外倾几乎全数拿回去，有些档位连方向都反。</p>
+          <p>轮胎斜多少才用满，换到 5° 是 <V id="soft5" />，换到 9° 是 <V id="soft9" />。两笔大账都来自这个角度，一起变大，一起变小，抵完剩下的就差不多。</p>
+          <p>只有一行例外：轮胎最好的倾斜很小，倒对了又多抓很多。平衡变成 <V id="picky" />；杆省下的，外倾几乎全数拿回去，有些档位连方向都反。</p>
+          <p><strong>两笔大账在真的 GT3 上各有多大，没有实测过。</strong>方向来自推导，大小靠假设。</p>
           <p>所以<strong>方向能带走，数字不能；带到游戏里，方向也要自己动一格试一次</strong>。</p>
         </Block>
       </Beside>
@@ -238,8 +252,7 @@ export default function BackToWhole() {
       <Block id="debts" title="这个模型没有问过的">
         <table className="debts"><thead><tr><th scope="col">还欠着</th><th scope="col">会改变什么</th></tr></thead><tbody>
           <tr><td>只算了弯中：匀速，车已经稳下来</td><td>入弯和出弯各有自己的答案，见<P id="brake" />和<P id="tyre" />。车头转起来的过程，见<P id="transient" /></td></tr>
-          <tr><td>只看了一个半径</td><td>慢弯是 <V id="slowB" />，快弯是 <V id="fastB" />。差速器在慢弯里一直往推头走，下压力在快弯里大得多</td></tr>
-          <tr><td>推车多算了大约一个点，见<P id="tyre" />的近似</td><td>真正的平衡没有这么偏甩尾。小模型和实验室错得一样，所以互相对照看不出来</td></tr>
+          <tr><td>只看了一个半径</td><td>慢弯是 <V id="slowB" />，快弯是 <V id="fastB" />，都是前轴先用满。为什么越快越接近中性，见<R fig="two" /></td></tr>
           <tr><td>差速器从锁住到打滑的那一下，和用满以后的事</td><td>哪一头先滑不变，滑得多突然不知道</td></tr>
           <tr><td>一边过弯一边压颠簸</td><td>轮子压得忽轻忽重，极限会低一些。哪一头先滑也可能换</td></tr>
           <tr><td>轮胎的温度和磨损</td><td>几圈以后，前后不再是同一条轮胎，平衡会慢慢挪。往哪边挪，没有算过</td></tr>
@@ -248,11 +261,12 @@ export default function BackToWhole() {
       </Block>
 
       <Block id="rule" big title="带走一条规则">
-        <p>碰到一件没学过的事，新零件也好，新设定也好，按顺序问三句：</p>
+        <p>碰到一件没学过的事，新零件也好，新设定也好，按顺序问四句：</p>
         <ol>
           <li><strong>它碰了哪一项？</strong>要出的力，压着的力，还是能出的力。三样都没碰，就不会动平衡。</li>
           <li><strong>哪根轴碰得多？</strong>后轴得的多，往推头走；前轴得的多，往甩尾走；一样多，只改快慢。</li>
           <li><strong>它要靠谁才起作用？</strong>像差速器，有没有推力，往哪边推就可能不一样。那个“谁”变了，它的方向就要重新问。</li>
+          <li><strong>有没有一笔正好相反的？</strong>像推车和斜着，来自同一个角度。只记一笔，先滑的那一头就可能说反。</li>
         </ol>
         <p>这个模型回答了最早的问题：开快了，哪一头先滑。但它不知道你的时间是不是丢在这个弯里，也不会告诉你，能动同一头的那么多设定，该先动哪一个。知道每个旋钮为什么起作用以后，剩下的是怎么挑，<P id="choose" />就从这里问起。</p>
       </Block>

@@ -12,7 +12,7 @@ import { PART, rolls } from "./turn.ts";
 export const N = MOMENT, STOCK = holdOf(at());
 /** 加速灵敏度每一级，β 多多少 */
 export const PER_STEP = carOf(at()).drive.diff.power / DEFAULT_SETUP["diff.accel"];
-export const weld = once(() => { const w = state({ n: N, R: RADIUS }, WELDED); return { ...w, ...halves(w, RADIUS) }; });
+export const weld = once(() => { const w = state({ n: N, R: RADIUS }, WELDED); return { ...w, ...halves(w) }; });
 /** 初始扭矩不动，加速灵敏度几级时正好锁住 */
 export const need = once(() => { const { drive: { diff, wheelRadius } } = carOf(at()); return (weld().Pd - diff.preload / wheelRadius) / (weld().P * PER_STEP); });
 const T2L = REF.track / (2 * WHEELBASE), steady = once(() => outward({ R: RADIUS })), hard = once(() => outward({ R: RADIUS, a: 0.5 }));
@@ -30,7 +30,7 @@ export const numbers = {
   ...table("entryOpen", () => lab().entry.open), ...table("entryNow", () => lab().entry.now), ...table("midOpen", () => lab().mid.open), ...table("midNow", () => lab().mid.now), ...table("exitOpen", () => lab().exit.open), ...table("exitNow", () => lab().exit.now),
   f0: () => num(edges("f", 0)[0], 2), f0s: () => num(edges("f", 0)[1], 2), r0: () => num(edges("r", 0)[0], 2), r0s: () => num(edges("r", 0)[1], 2),
   f5: () => num(edges("f", 0.5)[0], 2), f5s: () => num(edges("f", 0.5)[1], 2), r5: () => num(edges("r", 0.5)[0], 2), r5s: () => num(edges("r", 0.5)[1], 2),
-  brakeLow: () => pct(cells("entry", { "diff.brake": 5 })[0]!), brakeNow: () => pct(cells("entry")[0]!), brakeHigh: () => pct(cells("entry", { "diff.brake": 60 })[0]!),
-  accelLow: () => pct(cells("exit", low)[1]!), accelEntryLow: () => pct(cells("entry", low)[0]!), accelMidLow: () => pct(cells("mid", low)[0]!),
+  brakeLow: () => pct(cells("entry", { "diff.brake": 5 })[0]!), brakeLow130: () => pct(cells("entry", { "diff.brake": 5 })[2]!), brakeNow: () => pct(cells("entry")[0]!), brakeHigh: () => pct(cells("entry", { "diff.brake": 60 })[0]!),
+  accelLow: () => pct(cells("exit", low)[1]!), accelMidLow: () => pct(cells("mid", low)[0]!),
   initLow: () => pct(cells("entry", { "diff.initial": 5 })[0]!), initHigh: () => pct(cells("entry", { "diff.initial": 60 })[0]!),
 };

@@ -23,7 +23,7 @@ const PURE = /^(engine\/|library\/|parts\/(index|types)\.ts|parts\/[^/]+\/(law|p
 function importsOf(src: string): { path: string; type: boolean }[] {
   const code = src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
   return [
-    ...[...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^;]*?from\s*(["'])([^"']+)\2/gm)].map(([, type, , path]) => ({ path, type: !!type })),
+    ...[...code.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^;]*?from\s*(["'])([^"'\s]+)\2/gm)].map(([, type, , path]) => ({ path, type: !!type })),
     ...[...code.matchAll(/^\s*import\s*(["'])([^"']+)\1/gm)].map(([, , path]) => ({ path, type: false })),
     ...[...code.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1/g)].map(([, , path]) => ({ path, type: false })),
   ];
@@ -70,4 +70,29 @@ test("学习部分：一章只从别的章的入口拿东西，而且只拿前�
     }
   }
   expect(order.length).toBeGreaterThan(1); expect(bad).toEqual([]);
+});
+
+/*
+ * stanceOf 的第四个参数（前轴比按重量分的多出多少侧向力）漏写时不会报错，只会悄悄变成近似。
+ * 过弯时要读载荷、行程、车高，用 tyresOf(car)(…).stance，它已经解好了。直接用 stanceOf 的只许是下面这些，每一处都写明为什么不会漏
+ */
+const STANCE: Record<string, string> = {
+  "engine/stance.ts": "定义",
+  "engine/index.ts": "入口",
+  "engine/wheels.ts": "过弯时传的就是解出来的值；直线上的下压力和阻力是 0",
+  "engine/profile.ts": "直道上踩满油门",
+  "assembly/assemble.ts": "直线匀速，空力试验台用",
+  "learn/chapters/air/model.ts": "只问车头抬起、车尾坐下以后的下压力，和侧向力无关",
+  "learn/chapters/camber/model.ts": "直线刹车",
+  "learn/chapters/spring/numbers.ts": "直线匀速、直线刹车",
+};
+test("过弯时不直接问 stanceOf：谁在用，都写明了为什么不会漏掉真正的侧向力", async () => {
+  const used: string[] = [], root = import.meta.dir;
+  for await (const file of new Glob("**/*.{ts,tsx}").scan(root)) if (!/\.test\.tsx?$/.test(file) && /\bstanceOf\b/.test((await Bun.file(join(root, file)).text()).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""))) used.push(file);
+  expect(used.sort()).toEqual(Object.keys(STANCE).sort());
+});
+test("bodyOf 要自己给出两根轴的侧向力，引擎里只有解轮胎的那一处才知道，别处都不直接用", async () => {
+  const used: string[] = [], root = import.meta.dir;
+  for await (const file of new Glob("engine/*.ts").scan(root)) if (!/\.test\.ts$/.test(file) && /\bbodyOf\b/.test(await Bun.file(join(root, file)).text())) used.push(file);
+  expect(used.sort()).toEqual(["engine/stance.ts", "engine/tyres.ts"]);
 });

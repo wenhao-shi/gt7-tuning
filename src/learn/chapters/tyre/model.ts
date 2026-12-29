@@ -3,6 +3,7 @@ import type { Term } from "../../chapter.ts";
 import { used, type Terms } from "../../model/car.ts";
 import { carOf, type At } from "../../model/gap.ts";
 import { TYRE } from "../../model/reference.ts";
+import { turned, turning, type Ways } from "../../model/turn.ts";
 
 /** [tyre/side] 最多能出 most 牛的一块接地面，朝前用掉 fx 以后，侧面最多还剩多少 */
 export const sideLeft = (most: number, fx: number) => Math.sqrt(Math.max(most ** 2 - fx ** 2, 0));
@@ -28,14 +29,23 @@ export const total = (p: { air: number; front: number; rear: number }) => p.air 
 /** 往前最多能推 along、往侧面最多能拐 most，圆就成了椭圆：先把往前的力按比例换到圆上。立直的轮子两样一样多，还是圆 */
 export const wider = (most: number, along = most) => (along > 0 ? most / along : 1);
 
-/** 这一章讲细了哪一项：后轮的抓地先拿一份去推车，剩下的才用来拐弯。左右各推一半。driven 是哪根轴在推 */
-export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
+/** 在斜着的轮子上再加几样，重新解一遍，换掉小模型的各项。后面的章（差速器、束角）也用它 */
+export function turnWith(before: Terms, at: At, more: Partial<Ways>): Partial<Terms> {
+  const { base, ways } = before.turn ?? { base: before, ways: { full: TYRE.full, driven: "r" as const, push: false, slant: false, toe: { f: 0, r: 0 } } }, all = { ...ways, ...more }, area = dragArea(at);
+  return { ...turned(base, turning(base, at, (n) => airDrag(area, n * G * at.radius), all)), turn: { base, ways: all } };
+}
+/** 第一步，后轮还要推车：轮子斜着滚，把车往后拖，空气也往后拖，后轮要拿出一份抓地推回去。车头和车轮还当作顺着路线。左右各推一半。driven 是哪根轴在推 */
+export const pushTerm = (full = TYRE.full, driven: Axle = "r"): Term => ({
   covers: ["push"], within: 0.001,
-  replace: (before, at) => {
-    const need = pushNeeded(before, at, full, driven), known = new Map<number, number>();
-    // 同一个 n 要问四次，记住就好
-    const each = (n: number) => { let p = known.get(n); if (p === undefined) known.set(n, (p = total(need(n)) / 2)); return p; };
-    return { grip: (axle: Axle, side, N, n) => { const most = before.grip(axle, side, N, n); return axle === driven ? sideLeft(most, each(n) * wider(most, before.along?.(axle, side, N, n))) : most; } };
-  },
+  replace: (before, at) => turnWith(before, at, { full, driven, push: true }),
+});
+/** 第二步，车头和车轮斜着：侧向力跟着歪，外侧前轮把车头往弯外拽，过弯的加速度也有一份落在“往前”上 */
+export const slantTerm: Term = { covers: ["slant"], needs: ["push"], within: 0.001, replace: (before, at) => turnWith(before, at, { slant: true }) };
+/** 两步，按讲的先后 */
+export const terms = [pushTerm(), slantTerm] as const;
+/** 两步并成一步 */
+export const termFor = (full = TYRE.full, driven: Axle = "r"): Term => ({
+  covers: ["push", "slant"], within: 0.001,
+  replace: (before, at) => turnWith(before, at, { full, driven, push: true, slant: true }),
 });
 export const term = termFor();

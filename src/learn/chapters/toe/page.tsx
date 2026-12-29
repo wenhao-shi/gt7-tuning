@@ -2,7 +2,7 @@ import { BOOK } from "../../book.ts";
 import { codeOf } from "../../kit/code.ts" with { type: "macro" };
 import { kit } from "../../kit/kit.tsx";
 import { Checks, Step } from "../../kit/Prose.tsx";
-import { Back, BackKnobs, BackReads, Curve, Fight, Knock, Lever, Limit, Pair, PairKnobs, PairReads, Peak, Price, RodStage, Ruler, Steer, Stop, Terms } from "./figures.tsx";
+import { Back, BackKnobs, BackReads, Curve, Fight, Knock, Lever, Limit, Lock, Pair, PairKnobs, PairReads, Peak, Price, RodStage, Ruler, Steer, Stop, Terms } from "./figures.tsx";
 
 const { m, d, q, V, Eq, R, P, Again, Beside, Block, Explore } = kit("toe");
 
@@ -15,8 +15,8 @@ const later = BOOK.pages.find((p) => String(p.id) === "transient"), Moving = () 
 export default function Toe() {
   return (
     <>
-      <p className="lead"><P id="whole" />把同一根轴上的两个轮子当成装得完全平行。真车故意不平行，差零点几度，还能调。有人按 0.01° 去试，说感觉得到；可是在实验室里，它只让平衡动 <V id="step" /> 个点，是八件事里最小的一件。</p>
-      <p>谁说得对？这一页先算稳稳过弯的时候，看它的作用去了哪里；再算车被推歪以后，和方向刚打下去的那一下。</p>
+      <p className="lead"><P id="whole" />把同一根轴上的两个轮子当成装得完全平行。真车故意不平行，差零点几度，还能调。有人按 0.01° 去试，说感觉得到；也有人说，左右两个轮子一个多斜、一个少斜，正好抵消，什么也改变不了。</p>
+      <p>谁说得对？这一页先算稳稳过弯的时候，看它的作用从哪里漏出来；再算车被推歪以后，和方向刚打下去的那一下。</p>
 
       <Beside id="rod" picture={(at) => <RodStage at={at} />} notes={[
         <>从上往下看车尾，上方是车头。盖在拉杆上面的上摆臂画成半透明。</>,
@@ -94,7 +94,7 @@ export default function Toe() {
           <p><strong>第一项</strong>来自外侧轮压得重。内束让重的那个轮子多斜，所以多出力；外束反过来。</p>
           <p><strong>第二项</strong>总是扣，内束外束都扣：曲线往下弯，两个轮子一前一后分开，平均就低一点，和 <R eq="whole/axle" /> 里左右压得不均是同一种亏。</p>
         </Block>
-        <Block id="edge" title="到了极限，什么也不剩">
+        <Block id="edge" title="用满的那根轴，什么也不剩">
           <Again eq="gain" />
           <Checks>
             <li>整根轴用满，{m`\vt = 1`}：两项都是零。外侧轮已经到顶，再斜也不多；内侧轮还差一点点，0.5° 时只差 {m`(0.5/8)^3 = ${q("end")}`}。</li>
@@ -102,10 +102,11 @@ export default function Toe() {
             <li>内束太大时，第二项会追上第一项。所以内束不是越多越好。</li>
             <li>单位：角度相除以后没有单位，剩下的是牛。</li>
           </Checks>
+          <p>这辆车在弯中先用满的是前轴，那时后轴还没有用满，后轮的束角还有作用。</p>
         </Block>
       </Beside>
 
-      <Beside id="peak" picture={<Peak />} notes={[<>{m`\vn`} 是横向加速度，几个 g；{m`\vnr`} 是后轴用满时的 {m`\vn`}。“剩下的坡度”是侧偏角再多一点，力还能涨多快。红线画高了一倍。</>]}>
+      <Beside id="peak" picture={<Peak />} notes={[<>{m`\vn`} 是横向加速度，几个 g；{m`\vnr`} 是后轴用满时的 {m`\vn`}。“剩下的坡度”是侧偏角再多一点，力还能涨多快。红线画高了一倍。前轴用满时，后轴走到自己极限的 <V id="reach" />。</>]}>
         <Block id="peak" title="最管用的地方，在六成">
           <Step kind="approx">只看第一项。由 <R eq="whole/grip" />，{m`\vFo-\vFi = 2\vDr(\va-\vb\vWr)`}，正比于载荷转移，也就正比于 {m`\vn`}。又由 <R eq="whole/brush" />，{m`(1-\vt)^3 = 1-\vn/\vnr`}。所以第一项正比于 {m`\vn\,(1-\vn/\vnr)^{2/3}`}。对 {m`\vn`} 求导，令它等于零，{m`3(\vnr-\vn) = 2\vn`}：</Step>
           <Eq id="peak" />
@@ -114,13 +115,13 @@ export default function Toe() {
       </Beside>
 
       <Explore id="pair" code={PAIR} controls={<PairKnobs />} reads={<PairReads />} notes={<>
-        <p>后轴在 <V id="nr" /> 用满，六成是 <V id="peak" />。原始的内束在这里让后轴多出 <V id="best" />，是它侧向力的 <V id="bestPart" />。改成外束，亏的比内束赚的多，因为第二项两边都扣。</p>
-        <p><strong>实验室的平衡表只看最右边</strong>：哪根轴先用满。束角的作用恰好在那里消失，所以表里几乎看不到它。</p>
+        <p>后轴自己要到 <V id="nr" /> 才用满，六成是 <V id="peak" />。原始的内束在这里让后轴多出 <V id="best" />，是它侧向力的 <V id="bestPart" />。改成外束，亏的比内束赚的多，因为第二项两边都扣。</p>
+        <p><strong>可是前轴在 <V id="nf" /> 就先用满，车只能到这里。</strong>那时后轴还多出 <V id="left" />，车尾少斜一点，前轴要出的力却没有因此少掉。这里算的车还没有装差速器，也没有下压力。</p>
       </>}><Pair /></Explore>
 
       <Beside id="lever" picture={<Lever />} notes={[<>四个轮子都内束 0.2°，画大 60 倍。点线是每个侧向力的延长线，红点是它们在车身中线上的交点。{m`\vlf`}、{m`\vlr`} 从重心量到车轴，{m`\vT`} 从左轮中线量到右轮中线，单位 m。</>]}>
-        <Block id="lever" big title="极限时还剩下的：力歪了">
-          <p>极限时 <R eq="gain" /> 是零，可是平衡表里还有 <V id="step" /> 个点。它从力的方向来。</p>
+        <Block id="lever" big title="漏出来的第一份：力歪了">
+          <p>后轴多出的力帮不到前轴。可是在实验室里，原始的后束角让中速弯的平衡多了 <V id="step" /> 个点，往转向不足走。它是从两个地方漏出来的。第一个是力的方向。</p>
           <Step kind="derive">侧向力垂直于车轮，车轮转了 {m`\vep`}，力也跟着转。内束时，外侧轮的力有一份朝后，内侧轮的有一份朝前，两份都在拦着车头往弯里转。合起来，就像这根轴往后挪了 {m`\tfrac{\vT}2\sin\vep`}。<P id="whole" />里前后力矩相等的式子变成：</Step>
           <Eq id="arm" />
           <Checks>
@@ -130,15 +131,54 @@ export default function Toe() {
         </Block>
       </Beside>
 
-      <Beside id="limit" picture={<Limit />} notes={[<>实验室的完整计算。正是车头先滑，负是车尾先滑。红块是后束角从外束 0.5° 推到内束 0.5° 时平衡走过的范围，蓝虚线是原始的内束 0.2°。</>]}>
-        <Block id="limit" title="推到两头，也不到一个点">
-          <p>真正得到的比力臂那一份还少。内束让压得重的轮子斜得更多，轮胎往后拖得多一点，后轮要多推一点，按 <R eq="tyre/rear" /> 又还回去一些。两样都放进小模型，原始的后束角值 <V id="bySmall" /> 点；完整计算只打开推车和束角这两件，也是 <V id="byReal" />。再加上别的几件事，就剩下<P id="again" />那张图里的零点一。</p>
+      <Beside id="lock" picture={<Lock />} notes={[
+        <>快弯，后轮内束 0.5°，束角画大四倍。蓝虚线是平行时力的方向，红的是内束时的。竖着的箭头是朝前的那一份。箭头只看方向，不看大小。</>,
+        <>实验室的完整计算，比原始的极限低百分之三。单位 N，正是内侧推得多，负是外侧推得多。红块是后束角从外束 0.5° 推到内束 0.5°，蓝虚线是原始的内束 0.2°。</>,
+      ]}>
+        <Block id="lock" big title="漏出来的第二份：锁住的差速器">
+          <p>第二份大得多。<P id="diff" />讲过，锁住的时候两个后轮转得一样快。每个轮子的力朝哪边，看毛根往前错开多少、往旁边错开多少。</p>
+          <Step kind="derive">内束时，外侧轮往旁边错得更多，力就更偏向侧面，<strong>推得少了</strong>；内侧轮往旁边错得少，力更偏向前，<strong>推得多了</strong>。内侧推得多，按 <R eq="diff/yaw" />，车头被往弯外拧，前轴要多出力。外束正好反过来。</Step>
+          <p>所以后轮内束让车更推头，后轮外束让车更肯转。</p>
+        </Block>
+        <Block id="slipping" title="慢弯里离合片在打滑，束角插不上手">
+          <p>能不能换边，要看差速器锁没锁住。</p>
+          <ul>
+            <li><strong>慢弯</strong>里两条路差得太多，离合片已经在打滑。左右差多少由离合片说了算：外束 <V id="apartSO" />，内束 <V id="apartSI" />，几乎一样。</li>
+            <li><strong>中速弯</strong>快到极限时，离合片锁得住：从 <V id="apartMO" /> 变成 <V id="apartMI" />。</li>
+            <li><strong>快弯</strong>里本来是外侧推得多，内束让它少推：从 <V id="apartFO" /> 变成 <V id="apartFI" />。</li>
+          </ul>
+        </Block>
+      </Beside>
+
+      <Beside id="limit" picture={<Limit />} notes={[
+        <>实验室的完整计算。正是车头先滑。红块是后束角从外束 0.5° 推到内束 0.5° 时平衡走过的范围，蓝虚线是原始的内束 0.2°。</>,
+        <>同一套计算，弯中最多能有的横向加速度。红的是后轮外束 0.5°，灰的是内束 0.5°，零是原始的内束 0.2°。</>,
+      ]}>
+        <Block id="limit" title="加起来：慢弯几乎不动，中速弯和快弯三四个点">
+          <p>中速弯里，原始的后束角和平行比，一份一份加：</p>
+          <ul>
+            <li>力臂值 <V id="byArm" /> 点。放进小模型，后轮多拖了一点，车头少斜了一点，又还回去一些，剩 <V id="bySmall" />。</li>
+            <li>装上差速器，变成 <V id="byDiff" />。别的几件事也打开，就是<P id="again" />那张图里的 <V id="step" />。</li>
+          </ul>
+          <p>推到两头，中速弯一共走 <V id="spanAll" /> 个点；换成开放式差速器，只走 <V id="spanOpen" />。</p>
           <table className="values"><thead><tr><th scope="col">弯中的平衡</th><th scope="col">慢弯</th><th scope="col">中速弯</th><th scope="col">快弯</th></tr></thead><tbody>
             <tr><th scope="row">后轮外束 0.5°</th><td><V id="aS" /></td><td><V id="aM" /></td><td><V id="aF" /></td></tr>
             <tr><th scope="row">原始，内束 0.2°</th><td><V id="bS" /></td><td><V id="bM" /></td><td><V id="bF" /></td></tr>
             <tr><th scope="row">后轮内束 0.5°</th><td><V id="cS" /></td><td><V id="cM" /></td><td><V id="cF" /></td></tr>
           </tbody></table>
-          <p>表格没有错，它只是问了一个束角答不上来的问题。</p>
+        </Block>
+        <Block id="faster" title="外束让弯里快一点，拿车尾去换">
+          <p>慢弯和中速弯，弯中先滑的是前轴；快弯前后差不多，按这辆车的数也偏向前轴。车头少推一点，前轴就能撑到更快：</p>
+          <table className="values"><thead><tr><th scope="col">弯中的极限，和原始比</th><th scope="col">慢弯</th><th scope="col">中速弯</th><th scope="col">快弯</th></tr></thead><tbody>
+            <tr><th scope="row">后轮外束 0.5°</th><td><V id="upS" /></td><td><V id="upM" /></td><td><V id="upF" /></td></tr>
+            <tr><th scope="row">后轮内束 0.5°</th><td><V id="downS" /></td><td><V id="downM" /></td><td><V id="downF" /></td></tr>
+          </tbody></table>
+          <p>换出去的有三样：</p>
+          <ul>
+            <li><strong>弯里车尾更飘。</strong>中速弯同样快，后轴从斜 <V id="slipWas" /> 变成 <V id="slipOut" />。</li>
+            <li><strong>出弯更甩。</strong>出弯本来就是后轴先滑，中速弯从 <V id="exitM" /> 变成 <V id="exitMO" />，快弯从 <V id="exitF" /> 变成 <V id="exitFO" />。</li>
+            <li><strong>直道上被碰一下，车歪得更多。</strong>这一样最麻烦，下面算。</li>
+          </ul>
         </Block>
       </Beside>
 
@@ -148,7 +188,7 @@ export default function Toe() {
         <>同一辆车，被推歪以后 0.1 秒。{m`\vpsi`} 和 {m`\vchi`} 从原来的方向量起，{m`\val`} 是车头和车走的方向的夹角；都是朝歪的那一边为正，画大 14 倍。</>,
       ]}>
         <Block id="knock" big title="被推了一下，车头先往哪边转">
-          <p>现在换一个问题。车直着开 200 km/h，一阵侧风或者一道坎把车头推歪了 1°，车还在往原来的方向走。从这里起，是这一页自己的估算，实验室没有东西可以核对。</p>
+          <p>现在换一个问题。车直着开 200 km/h，一阵侧风或者一道坎把车头推歪了 1°，车还在往原来的方向走。从这里起，是这一页自己的估算：没有装差速器，轮子也当作笔直地踩在地上。</p>
           <Step kind="derive">两根轴都斜了 1°，侧向力都朝同一边。前轴在重心前面，把车头往外推；后轴在重心后面，把车头转回来，和风向标的尾巴一样：</Step>
           <Eq id="back" />
           <p>大于零，车头先往回转；小于零，先接着往外转。最后停在哪里，还要看车走的方向怎么变。</p>
@@ -190,7 +230,7 @@ export default function Toe() {
             <li>全滑的角度不随载荷变，等于说轮胎的侧向刚度几乎跟着载荷一起涨。真的轮胎涨得慢一些，“外侧轮压得重”那一份会小一些；假如完全不涨，它在角度小时就没有了。</li>
             <li>刷毛的曲线从零开始就往下弯。真的轮胎开头更直，“曲线是弯的”那一份也会小一些。</li>
           </ul>
-          <p>把这两条换掉，再算车最后偏出去多少。<strong>后轮外束 0.5° 每次都比平行偏得多。</strong>“内束比平行好一点点”守不住：假如轮胎的刚度不跟着载荷涨，内束反而略差。</p>
+          <p>把这两条换掉，或者装上差速器、算上轮子的倾斜，再算车最后偏出去多少。<strong>后轮外束 0.5° 每次都比平行偏得多。</strong>“内束比平行好一点点”守不住：假如轮胎的刚度不跟着载荷涨，内束反而略差。</p>
         </Block>
       </Beside>
 
@@ -212,7 +252,7 @@ export default function Toe() {
           <p>两句话都对，一句比的是同样的方向，一句比的是同样的弯。早多少，要按时间一步一步算，那是<Moving />的事；答案是很少，半度也只早百分之几秒。</p>
           <p>所以“轮胎早就绷着”这个理由不成立，外束早到位靠的是方向多打了一点。</p>
         </Block>
-        <Block id="steady" title="实验室为什么永远看不见">
+        <Block id="steady" title="这一下，实验室看不见">
           <p>实验室求的是<strong>稳态</strong>：给定车速和弯，找一个所有东西都停下来不再变的状态。答案里只有最后那个样子，没有怎么走到那里的。</p>
           <p>可是同样的车速、同样的侧偏角，载荷搬没搬过去，力就不一样。“搬了多少”取决于已经过了多久。稳态的答案里没有时间，所以不管算得多准，都分不出这两条线。它的弯道回放也一样，每一刻都当成已经停稳。</p>
         </Block>
@@ -232,26 +272,26 @@ export default function Toe() {
       ]}>
         <Block id="stop" big title="坐进 GT7：后轮加到 0.2° 先停下">
           <p><strong>高速上被颠一下，车就偏到一边，老要修方向</strong>：先看后轮是不是外束，是就往内束加。</p>
-          <p>加到 0.2° 左右就停下。从平行加到 0.2°，偏出去的只少 <V id="less" />；再加到 0.5°，这一点又退了回去，拖拽却按平方涨：</p>
+          <p>加到 0.2° 左右就停下。从平行加到 0.2°，偏出去的只少 <V id="less" />；再加到 0.5°，按这个估算又退了回去，拖拽却按平方涨，中速弯和快弯也更推头：</p>
           <table className="values"><thead><tr><th scope="col">后轮</th><th scope="col">外束<wbr />0.5°</th><th scope="col">外束<wbr />0.2°</th><th scope="col">平行</th><th scope="col">内束<wbr />0.2°</th><th scope="col">内束<wbr />0.5°</th></tr></thead><tbody>
             <tr><th scope="row">几秒对齐</th><td><V id="tOut5" /></td><td><V id="tOut2" /></td><td><V id="tFlat" /></td><td><V id="tIn2" /></td><td><V id="tIn5" /></td></tr>
             <tr><th scope="row">最后偏出去（°）</th><td><V id="eOut5" /></td><td><V id="eOut2" /></td><td><V id="eFlat" /></td><td><V id="eIn2" /></td><td><V id="eIn5" /></td></tr>
           </tbody></table>
-          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意一直修方向。车越快越要小心。外束 0.5° 时，对齐要花的时间，<V id="slowV" /> 是 <V id="slowT" />，200 km/h 是 <V id="midT" />，<V id="fastV" /> 是 <V id="fastT" />。</p>
-          <p>再快下去，总有一个车速，两个方向不再对齐：夹角停在一个小角度，车自己一直拐，要等车手修正。到底是多快，要看轮胎倾斜时的抓地怎么算，所以这里不给数。</p>
+          <p><strong>后轮不要外束</strong>，除非车钝得怎么都不肯转，而且你愿意一直修方向。车越快越要小心。外束 0.5° 时，对齐要花的时间，<V id="slowV" /> 是 <V id="slowT" />，<V id="fastV" /> 是 <V id="fastT" />，200 km/h 是 <V id="midT" />。</p>
+          <p>再快下去，总有一个车速，两个方向不再对齐：夹角停在一个小角度，车自己一直拐，要等车手修正。实验室的整辆车装着差速器，也算轮子的倾斜，外束 0.5° 时约 <V id="lostV" /> 就到了；原始的内束，开到最高车速也不会。这个车速跟着轮胎的假设走，换一套能差几十 km/h。</p>
         </Block>
         <Block id="front" title="前轮从零开始，一次动 0.1°">
           <ul>
             <li><strong>前轮从零开始。</strong>方向打得一样多，外束略钝、更稳，被推歪以后，外束 0.2° 偏出去的少 <V id="frontLess" />；内束反过来，更敏感。过同一个弯，外束要多打一点方向，车头早一点点到位。两边各试 0.2°，相信你试出来的。</li>
-            <li><strong>弯中推头或者甩尾，不要找它。</strong>到了极限它就没有了，去调防倾杆、弹簧和空力。</li>
-            <li><strong>一次动 0.1°，不要动 0.01°。</strong>最管用的时候，0.01° 也只换来 <V id="hairN" />。</li>
+            <li><strong>弯中推头，先调防倾杆、弹簧和空力。</strong>还差一点，再把后轮从内束 0.2° 减到平行：按这辆车的数，中速弯的极限 <V id="flatM" />，快弯 <V id="flatF" />。减到平行就停，别再往外束走。</li>
+            <li><strong>一次动 0.1°，不要动 0.01°。</strong>后轮动 0.01°，最管用的时候也只换来 <V id="hairN" />，中速弯的平衡只动 <V id="hairB" /> 个点。</li>
           </ul>
           <p>正负号要先弄清楚。实验室里正数是内束，GT7 的正负号我们没有在游戏里核对过。可以把后束角先后推到两头，各跑一次高速直道，轻点一下方向再松开：<strong>车尾更快安静下来的那一头，按这一页的算法就是内束。</strong></p>
         </Block>
       </Beside>
 
       <Block id="rule" big title="带走一条规则">
-        <p><strong>后轮别外束，内束 0.2° 左右就够；到了极限才先滑一头，找别处。</strong>束角让一个轮子多斜一点，另一个少斜一点。没到极限，多斜就多出力；到了极限，两个轮子都已经用满，再斜也换不来什么。</p>
+        <p><strong>后轮别外束，内束 0.2° 左右就够。</strong>束角让一个轮子多斜一点，另一个少斜一点。左右压得不一样重，就抵消不干净；差速器锁着，两个后轮推多少也跟着换边。内束让车尾更稳，中速弯和快弯多推头一点；外束反过来，弯里快一点，直道和出弯都更难开。</p>
         <p><strong>还欠着的</strong>有这几样：</p>
         <ul>
           <li>被推歪以后，这一页当作载荷立刻搬完，方向盘不动。弯里被碰歪会怎样，留给<Moving />。</li>

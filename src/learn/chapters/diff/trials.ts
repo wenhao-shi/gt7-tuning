@@ -2,26 +2,26 @@ import type { Trial } from "../../chapter.ts";
 import { num } from "../../kit/format.ts";
 import { at } from "../../model/gap.ts";
 import { RADIUS } from "../../model/reference.ts";
-import { holdOf, standing, state, WELDED, weldedAt } from "./model.ts";
+import { holdOf, spent, standing, state, WELDED, weldedAt } from "./model.ts";
 import { need } from "./numbers.ts";
 import { MOMENT, start, type Hands } from "./start.ts";
 
 /** 滑块最快到这里 */
 export const LIMIT = 1.33;
 /** 中速弯里还开得到的最快一刻：离合片怎么调，前轴都是再快一点点就用满 */
-export const REACH = 1.32;
-export interface End { /** 横向几个 g */ n: number; axle: "f" | "r" }
+export const REACH = 1.235;
+export interface End { /** 还撑得住的最后一刻，横向几个 g */ n: number; axle: "f" | "r" }
 const ends = new Map<number, End | undefined>();
 /** 后轴焊死，这个弯里先用满的是哪根轴，在横向几个 g。滑块到头还没用满就是空的。再快的那些都到不了 */
 export function endOf(R: number): End | undefined {
   if (ends.has(R)) return ends.get(R);
-  const full = (n: number): End["axle"] | undefined => { const { use } = state({ n, R }, WELDED); return use.f >= 1 ? "f" : use.r >= 1 ? "r" : undefined; };
+  const full = (n: number): End["axle"] | undefined => { return spent(state({ n, R }, WELDED)); };
   let lo = 0.4, hi = LIMIT, axle = full(hi);
   if (axle) for (let i = 0; i < 16; i++) { const n = (lo + hi) / 2, x = full(n); if (x) { hi = n; axle = x; } else lo = n; }
-  const end: End | undefined = axle ? { n: hi, axle } : undefined; ends.set(R, end); return end;
+  const end: End | undefined = axle ? { n: lo, axle } : undefined; ends.set(R, end); return end;
 }
 /** 这一刻到不到得了：到不了，就说是哪根轴先用满的 */
-export const beyond = ({ n, R }: Pick<Hands, "n" | "R">) => { const end = endOf(R); return end && n >= end.n ? end.axle : undefined; };
+export const beyond = ({ n, R }: Pick<Hands, "n" | "R">) => { const end = endOf(R); return end && n > end.n ? end.axle : undefined; };
 export const AXLE = { f: "前轴", r: "后轴" } as const;
 /** 小于这么多 N，就算两边一样多 */
 export const EVEN = 150;
@@ -31,7 +31,7 @@ export const SAME = 100;
 export const about = (x: number) => (Math.abs(x) < 100 ? "不到 100 N" : `约 ${num(Math.round(Math.abs(x) / 100) * 100)} N`);
 
 const apart: Trial<Hands> = {
-  presets: [{ name: "原始", set: { n: MOMENT, R: RADIUS } }, { name: "急弯 20 m", set: { n: MOMENT, R: 20 } }, { name: "慢慢开 0.6 g", set: { n: 0.6, R: RADIUS } }, { name: "快弯 130 m", set: { n: MOMENT, R: 130 } }, { name: "快弯到极限", set: { n: LIMIT, R: 130 } }],
+  presets: [{ name: "原始", set: { n: MOMENT, R: RADIUS } }, { name: "急弯 20 m", set: { n: 1.1, R: 20 } }, { name: "慢慢开 0.6 g", set: { n: 0.6, R: RADIUS } }, { name: "快弯 130 m", set: { n: MOMENT, R: 130 } }, { name: "快弯到极限", set: { n: 1.31, R: 130 } }],
   tell: ({ n, R }) => {
     const out = beyond({ n, R }); if (out) return `${AXLE[out]}已经用满，车开不到这么快。`;
     const now = weldedAt({ n, R }).Pd, by = now - weldedAt({ n: start.n, R: start.R }).Pd;

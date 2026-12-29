@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { DEG, drive, downforce, G, PHASES, sampleAt, simulate, stanceOf, tyresOf, type Frame } from "../engine/index.ts";
+import { assess, causes, DEG, drive, downforce, G, PHASES, sampleAt, simulate, stanceOf, tyresOf, type Frame } from "../engine/index.ts";
 import { CORNERS, DEFAULT_SETUP, GT3, ITEM_IDS, ITEMS, type MeasureId, type Setup, type TuningItem } from "../library/index.ts";
 import { MOTION_RATIO } from "./linkage.ts";
 import { buildCar, measure, solve } from "./index.ts";
@@ -103,13 +103,14 @@ describe("外倾角", () => {
 });
 
 /*
- * 束角的作用本来就小：稳定过弯时，两个车轮一个多斜一点、一个少斜一点，合起来几乎抵消。剩下的是阻力，和前后轴的力臂差一点点。
+ * 稳定过弯时，两个车轮一个多斜一点、一个少斜一点，合起来几乎抵消，所以前束的作用很小。
+ * 后束不完全抵消：外侧后轮出力大，内束让它斜得正好，外束让它先滑过头，从外束 0.5° 推到内束 0.5°，中、高速弯能差三四个百分点。
  * 流行的说法“前轮外束，入弯更灵”只对一半：打一样多的方向，车头反而略钝；要过同一个弯，得多打一点方向，车头才早一点点到位。
  * 后一半发生在刚打方向的那一下，这个模型每一刻都当作已经停稳，算不出来
  */
 describe("束角", () => {
-  test("后轮内束让每一格都更偏转向不足，也就是车尾更稳；幅度不到 1 个百分点", () => {
-    for (const p of PHASES) cells({ "toe.r": 0.5 }, p).forEach((x, i) => { const d = x - cells({ "toe.r": -0.5 }, p)[i]; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(1.5); });
+  test("后轮内束让每一格都更偏转向不足，也就是车尾更稳；从外 0.5° 到内 0.5°，最多差不到 4 个百分点", () => {
+    for (const p of PHASES) cells({ "toe.r": 0.5 }, p).forEach((x, i) => { const d = x - cells({ "toe.r": -0.5 }, p)[i]; expect(d).toBeGreaterThan(0); expect(d).toBeLessThan(4); });
   });
   test("前轮外束：弯中和出弯更偏转向过度；入弯几乎不变，差不到 0.3 个百分点", () => {
     const out: B = { "toe.f": -0.5 };
@@ -131,9 +132,10 @@ describe("空力", () => {
     expect(fast).toBeGreaterThan(0.05); expect(slow).toBeLessThan(fast / 5);
     expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") * 1.1); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5);
   });
-  test("后面加三成：阻力变大，最高车速变低，高速弯更快", () => {
+  test("后面加三成：阻力变大，最高车速变低；高速弯本来就推头，后面压得再重也快不了，反而慢一点。前面加三成才更快", () => {
     const b: B = { "aero.r": 130 };
-    expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") + 20); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5); expect(m(b, "limit.fast")).toBeGreaterThan(m({}, "limit.fast") * 1.03);
+    expect(m(b, "drag")).toBeGreaterThan(m({}, "drag") + 20); expect(m(b, "topSpeed")).toBeLessThan(m({}, "topSpeed") - 5); expect(m(b, "limit.fast")).toBeLessThan(m({}, "limit.fast") * 0.99);
+    expect(m({ "aero.f": 130 }, "limit.fast")).toBeGreaterThan(m({}, "limit.fast") * 1.03);
   });
   test("回放里每一刻的下压力，取的是那一刻的高度", () => {
     const { frames } = base.run(2), q = (f: Frame) => 0.5 * 1.225 * f.speed ** 2;
@@ -147,24 +149,25 @@ describe("空力", () => {
 describe("所有滑块", () => {
   const controls = ITEM_IDS.flatMap((i) => (ITEMS[i] as TuningItem).controls);
   const from = (key: string): B => (key === "ballast.position" ? { "ballast.mass": 100 } : {});
-  test("推到任何位置，正好开到极限的回放里也没有轮胎超出它的抓地", () => {
+  test.each(CORNERS.map((c) => [c.name, c] as const))("推到任何位置，正好开到极限的回放里也没有轮胎超出它的抓地：%s", (_, corner) => {
     for (const { key, min, max, step } of controls) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
       const c = buildCar({ ...DEFAULT_SETUP, ...from(key), [key]: min + Math.round(((max - min) * k) / step) * step });
-      for (const corner of CORNERS) for (const f of drive(c, corner, 1).frames) for (const w of f.wheels) expect(w.use).toBeLessThan(1 + 1e-4);
+      for (const f of drive(c, corner, 1).frames) for (const w of f.wheels) expect(w.use).toBeLessThan(1 + 1e-4);
     }
   });
-  /* 平衡表里最快的一格每一步动多少：空力一格 5%，制动一格 1%，防倾杆一格就是一档，都不到 2 个百分点；其他滑块不到 1 */
-  test("动一小格，平衡表没有一格会突然跳", () => {
-    const wide = new Set(["aero.f", "aero.r", "brake.front", "arb.f", "arb.r"]);
-    for (const { key, min, max, step } of controls.filter((c) => !/^(bump|rebound|gear|power)/.test(c.key))) {
-      // 格子很细的滑块隔着看，一次跨几格也不许超过一格的限度
-      const n = Math.round((max - min) / step), skip = Math.max(1, Math.floor(n / 25));
-      let last: number[] | undefined;
-      for (let i = 0; i <= n; i += skip) {
-        const { table } = make({ ...from(key), [key]: min + i * step }), now = PHASES.flatMap((p) => table.map((r) => r.cells[p].balance * 100));
-        now.forEach((x, k) => { if (last) expect({ key, i, k, ok: Math.abs(x - last[k]) < (wide.has(key) ? 2 : 1) * (skip > 1 ? 1.5 : 1) }).toEqual({ key, i, k, ok: true }); });
-        last = now;
-      }
+  /*
+   * 平衡表里最快的一格每一步动多少：空力一格 5%，制动一格 1%，防倾杆一格就是一档，都不到 2 个百分点；其他滑块不到 1。
+   * 只有一步略微多过 2：前下压力从 115% 到 120%，高速弯入弯动了 2.05（改角度以前最多的一步是 1.88）。
+   * 那不是突然跳，前后每一格都差不多是 2：高速入弯先用满的是前轴还是后轴，正好在那附近换过来，后轴的倍数不动，前轴每多 5% 下压力就能多撑 2.6%
+   */
+  const wide = new Set(["aero.f", "aero.r", "brake.front", "arb.f", "arb.r"]), known = (key: string, v: number, k: number) => (key === "aero.f" && v === 120 && k === 2 ? 2.1 : 0);
+  test.each(controls.filter((c) => !/^(bump|rebound|gear|power)/.test(c.key)))("动一小格，平衡表没有一格会突然跳：$key", ({ key, min, max, step }) => {
+    // 格子很细的滑块隔着看，一次跨几格也不许超过一格的限度
+    const n = Math.round((max - min) / step), skip = Math.max(1, Math.floor(n / 25)); let last: number[] | undefined;
+    for (let i = 0; i <= n; i += skip) {
+      const { table } = make({ ...from(key), [key]: min + i * step }), now = PHASES.flatMap((p) => table.map((r) => r.cells[p].balance * 100));
+      now.forEach((x, k) => { if (last) { const v = min + i * step, most = known(key, v, k) || (wide.has(key) ? 2 : 1) * (skip > 1 ? 1.5 : 1); expect({ v, k, ok: Math.abs(x - last[k]!) < most }).toEqual({ v, k, ok: true }); } });
+      last = now;
     }
   });
   test("减振器不改变平衡表和极限", () => {
@@ -177,4 +180,23 @@ describe("所有滑块", () => {
 test("重心和侧倾中心静止时的高度就是资料库里的数", () => {
   expect(SPRUNG).toBe(GT3.body.value.mass); expect(car.body.cgHeight).toBe(GT3.body.value.cgHeight);
   for (const a of ["f", "r"] as const) expect(car.axle[a].rollCenter).toBeCloseTo(GT3.rollCenter.value[a], 12);
+});
+
+describe("assess 的第四个参数：轮胎斜着的两半影响，只关掉一半", () => {
+  const car = buildCar(DEFAULT_SETUP);
+  test("不写它，和加这个参数以前的结果一样", () => {
+    // 加参数以前那一版算的：极限 g，平衡，侧倾 rad，内侧前轮压着多少 N
+    for (const [radius, limit, balance, roll, inner] of [[20, 1.2763816019824736, 0.14545474694982063, 0.015441936506862626, 1485.1495794022092], [55, 1.3876899108108895, 0.10626746593411562, 0.015437289772067491, 1586.5408012795572], [130, 1.6270610996234527, 0.04023198499635594, 0.015438293385876631, 1891.0079654255912]] as const) {
+      const now = assess(car, 1, radius);
+      expect(now).toEqual(assess(car, 1, radius, undefined));
+      // 换一种处理器，舍入不一样，第九位会差
+      expect(now.limit).toBeCloseTo(limit, 8); expect(now.balance).toBeCloseTo(balance, 8); expect(now.roll).toBeCloseTo(roll, 8); expect(now.load.f.inner).toBeCloseTo(inner, 5);
+    }
+  });
+  test("写了它，平衡变的和 causes 说的弯中是同一个数；极限也跟着变", () => {
+    for (const corner of CORNERS) {
+      const all = assess(car, 1, corner.radius), by = causes(car, corner, "mid");
+      for (const off of ["slipDrag", "slant"] as const) { const x = assess(car, 1, corner.radius, off); expect(Math.abs(all.balance - x.balance - by[off])).toBeLessThan(1e-4); expect(Math.abs(x.limit - all.limit)).toBeGreaterThan(0.001); }
+    }
+  });
 });
